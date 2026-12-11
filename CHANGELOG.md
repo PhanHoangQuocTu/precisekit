@@ -2,6 +2,19 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.5.3
+
+### Performance
+
+- Reuse a bounded cache of locale parsing rules for repeated number, currency and percent inputs while preserving exact decimal output and strict validation.
+
+### Maintenance
+
+- Update Node.js types, typescript-eslint, Rollup and transitive development dependencies.
+- Pin CI and publish to Node.js 26.15.0 LTS and npm 12.2.3. Add Node.js 26 to the package compatibility matrix and update the pinned CodeQL action.
+- Run source type checks with TypeScript 7.0.2 and retain TypeScript 6 checks for the Jest and lint toolchain.
+- Verify installation of the packed package with npm, Yarn 4.19.0, pnpm 12.29.0 and Bun 1.4.5. Accept npm 11 and 12 pack output and isolate TypeScript consumer checks from parent project configuration.
+
 ## 0.5.2
 
 ### Security

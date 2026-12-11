@@ -4369,51 +4369,83 @@ function applyDiscount(amount, discount, options) {
 }
 
 // src/modules/locale/index.ts
-function parse(value, options, style, currencyOptions) {
-  if (typeof value !== "string") throw new TypeError("value must be a string");
-  if (!options || typeof options.locale !== "string" || !options.locale) throw new TypeError("locale must be a nonempty string");
-  if (value.length > MAX_EXPONENT2 * 2 + 100) throw outOfRange("Localized input is too long");
-  let currency;
-  if (style === "currency") {
-    if (typeof currencyOptions?.currency !== "string") throw new TypeError("currency must be a string");
-    currency = currencyOptions.currency.toUpperCase();
-    if (!Object.values(countryCurrencies).some((codes) => codes.includes(currency))) throw outOfRange("Unsupported currency");
-    if (currencyOptions.currencyDisplay !== void 0 && !["symbol", "code", "narrowSymbol"].includes(currencyOptions.currencyDisplay)) throw outOfRange("Invalid currencyDisplay");
-    if (currencyOptions.currencySign !== void 0 && !["standard", "accounting"].includes(currencyOptions.currencySign)) throw outOfRange("Invalid currencySign");
+var LOCALE_PROFILE_LIMIT = 64;
+var localeProfiles = /* @__PURE__ */ new Map();
+function getLocaleProfile(locale, format) {
+  const key = JSON.stringify([locale, format]);
+  const cached = localeProfiles.get(key);
+  if (cached) {
+    localeProfiles.delete(key);
+    localeProfiles.set(key, cached);
+    return cached;
   }
-  const formatter = new Intl.NumberFormat(options.locale, {
-    style,
-    currency,
-    currencyDisplay: currencyOptions?.currencyDisplay,
-    currencySign: currencyOptions?.currencySign,
-    maximumFractionDigits: 20
-  });
+  const formatter = new Intl.NumberFormat(locale, { ...format, maximumFractionDigits: 20 });
   const decimalSeparator = formatter.formatToParts(1.1234567).find((p) => p.type === "decimal")?.value;
   const groupParts = formatter.formatToParts(123456789012345n);
   const groupSeparator = groupParts.find((p) => p.type === "group")?.value;
   const digits = /* @__PURE__ */ new Map();
-  const digitFormatter = new Intl.NumberFormat(options.locale, { useGrouping: false });
+  const digitFormatter = new Intl.NumberFormat(locale, { useGrouping: false });
   for (let i = 0; i < 10; i++) digits.set(digitFormatter.format(i), String(i));
   const lengths = groupParts.filter((p) => p.type === "integer").map((p) => [...p.value].length);
   const primary = lengths[lengths.length - 1];
   const secondary = lengths[lengths.length - 2] ?? primary;
   const numericTypes = /* @__PURE__ */ new Set(["integer", "group", "decimal", "fraction"]);
-  let body;
-  let negative = false;
-  for (const sample2 of [12345.6, -12345.6]) {
+  const affixes = [12345.6, -12345.6].map((sample2) => {
     const parts = formatter.formatToParts(sample2);
     const start = parts.findIndex((p) => numericTypes.has(p.type));
     let end = parts.length - 1;
     while (!numericTypes.has(parts[end].type)) end--;
-    const prefix = parts.slice(0, start).map((p) => p.value).join("");
-    const suffix = parts.slice(end + 1).map((p) => p.value).join("");
+    return {
+      prefix: parts.slice(0, start).map((p) => p.value).join(""),
+      suffix: parts.slice(end + 1).map((p) => p.value).join(""),
+      negative: sample2 < 0
+    };
+  });
+  const profile = {
+    formatter,
+    decimalSeparator,
+    groupSeparator,
+    digits,
+    primary,
+    secondary,
+    affixes,
+    groupingByExponent: /* @__PURE__ */ new Map()
+  };
+  localeProfiles.set(key, profile);
+  if (localeProfiles.size > LOCALE_PROFILE_LIMIT) localeProfiles.delete(localeProfiles.keys().next().value);
+  return profile;
+}
+function parse(value, options, style, currencyOptions) {
+  if (typeof value !== "string") throw new TypeError("value must be a string");
+  const locale = options && options.locale;
+  if (typeof locale !== "string" || !locale) throw new TypeError("locale must be a nonempty string");
+  if (value.length > MAX_EXPONENT2 * 2 + 100) throw outOfRange("Localized input is too long");
+  let currency;
+  let currencyDisplay;
+  let currencySign;
+  if (style === "currency") {
+    const requestedCurrency = currencyOptions?.currency;
+    if (!currencyOptions || typeof requestedCurrency !== "string") throw new TypeError("currency must be a string");
+    const code = requestedCurrency.toUpperCase();
+    if (!Object.values(countryCurrencies).some((codes) => codes.includes(code))) throw outOfRange("Unsupported currency");
+    currency = code;
+    currencyDisplay = currencyOptions.currencyDisplay;
+    if (currencyDisplay !== void 0 && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) throw outOfRange("Invalid currencyDisplay");
+    currencySign = currencyOptions.currencySign;
+    if (currencySign !== void 0 && !["standard", "accounting"].includes(currencySign)) throw outOfRange("Invalid currencySign");
+  }
+  const { formatter, decimalSeparator, groupSeparator, digits, primary, secondary, affixes, groupingByExponent } = getLocaleProfile(locale, { style, currency, currencyDisplay, currencySign });
+  let body;
+  let negative = false;
+  for (const affix of affixes) {
+    const { prefix, suffix } = affix;
     if (value.startsWith(prefix) && value.endsWith(suffix)) {
       const candidate = value.slice(prefix.length, suffix ? -suffix.length : void 0);
       if ([...candidate].some((c) => digits.has(c))) {
         const forbidden = [...candidate].some((c) => !digits.has(c) && c !== decimalSeparator && c !== groupSeparator);
         if (!forbidden) {
           body = candidate;
-          negative = sample2 < 0;
+          negative = affix.negative;
           break;
         }
       }
@@ -4438,7 +4470,14 @@ function parse(value, options, style, currencyOptions) {
     if (integerGroups[integerGroups.length - 1].length !== primary || integerGroups[0].length > secondary || integerGroups.slice(1, -1).some((g) => g.length !== secondary)) throw outOfRange("Malformed grouping");
     const totalDigits = integerGroups.reduce((n, g) => n + g.length, 0);
     const sampleExponent = totalDigits - (style === "percent" ? 3 : 1);
-    if (totalDigits <= 15 && sampleExponent >= 0 && !formatter.formatToParts(10n ** BigInt(sampleExponent)).some((p) => p.type === "group")) throw outOfRange("Grouping not used at this magnitude");
+    if (totalDigits <= 15 && sampleExponent >= 0) {
+      let usesGrouping = groupingByExponent.get(sampleExponent);
+      if (usesGrouping === void 0) {
+        usesGrouping = formatter.formatToParts(10n ** BigInt(sampleExponent)).some((p) => p.type === "group");
+        groupingByExponent.set(sampleExponent, usesGrouping);
+      }
+      if (!usesGrouping) throw outOfRange("Grouping not used at this magnitude");
+    }
   }
   const fraction = fractions.length === 2 ? decode(fractions[1]) : "";
   const canonical = (negative ? "-" : "") + integerGroups.join("") + (fraction ? "." + fraction : "");

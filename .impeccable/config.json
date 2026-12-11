@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/index.html"
+        ],
+        "createdAt": "2026-12-11T09:57:06.849Z",
+        "reason": "Agent: The browser scan at 390px shows no cramped padding. Section padding and the spacing inside table cells, playground panes, and FAQ rows provide the text inset. The static findings are identical in 0.5.2 and 0.5.3."
+      }
+    ]
+  }
+}

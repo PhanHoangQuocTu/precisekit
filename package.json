@@ -1,6 +1,7 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.5.2",
+  "version": "0.5.3",
+  "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
   "branding": {
     "displayName": "PreciseKit",
@@ -30,7 +31,7 @@
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "prepublishOnly": "npm run check && npm run docs:sync && npm run test:package && npm run test:docs && npm run test:site",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node node_modules/typescript-native/bin/tsc --noEmit && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test -- --runInBand && npm run build",
     "test:package": "node scripts/verify-package.mjs",
     "test:bun": "bun test src/__tests__/numeric.test.ts src/__tests__/differential.test.ts src/__tests__/edge-cases.test.ts src/__tests__/oracle-decimal.test.ts src/__tests__/oracle-date.test.ts src/__tests__/index.test.ts src/__tests__/formatter.test.ts src/__tests__/money.test.ts src/__tests__/locale.test.ts src/__tests__/normalization.test.ts src/__tests__/security.test.ts src/__tests__/business.test.ts src/__tests__/concurrent.test.ts src/__tests__/v051-helpers.test.ts src/__tests__/v052-security-parsing.test.ts",
@@ -122,14 +123,16 @@
   "license": "MIT",
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.5",
-    "@typescript-eslint/eslint-plugin": "^8.72.0",
-    "@typescript-eslint/parser": "^8.72.0",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@yarnpkg/cli-dist": "4.19.0",
     "date-fns": "^4.4.0",
     "decimal.js": "^10.6.0",
     "eslint": "^10.13.0",
     "jest": "^30.5.2",
-    "rollup": "^4.65.0",
+    "pnpm": "12.29.0",
+    "rollup": "^4.70.2",
     "rollup-plugin-dts": "^6.5.1",
     "ts-jest": "^29.4.15",
     "tsup": "^9.0.0",
@@ -167,8 +170,8 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "unrs-resolver@1.12.2": true,
-    "@parcel/watcher": false
+    "@parcel/watcher": false,
+    "pnpm@12.29.0": false
   },
   "overrides": {
     "sucrase": {

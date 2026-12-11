@@ -6,9 +6,9 @@ Security problems must not be reported in public issues: see [SECURITY.md](SECUR
 
 ## Development setup
 
-- **Node.js 22.18 or newer** is needed to build and test the project, because the build toolchain (tsup 9) requires it.
-- The **published package** still supports Node.js 18 and newer. Do not use syntax or APIs that break the package on Node 18 in runtime code; CI loads the built output on Node 18, 20, 22 and 24.
-- Install with `npm ci` (not `npm install`) so the lockfile is respected.
+- **Node.js 22.18 or newer** is needed to build and test the project, because the build toolchain (tsup 9) requires it. Use `nvm use` to match the Node.js 26 LTS version pinned for CI.
+- The **published package** still supports Node.js 18 and newer. CI loads the built output on Node 18, 20, 22, 24 and 26.
+- Use the npm version in `package.json` to match CI and run `npm ci` to install from the lockfile. Yarn and pnpm are development tools for testing package installation.
 - [Bun](https://bun.sh) is optional, but needed for `npm run test:bun` and `npm run test:tarball`.
 
 ```bash
@@ -38,7 +38,7 @@ Run the checks that match your change. Report anything you could not run.
 | `npm run test:package` | Exports, types or build changes |
 | `npm run test:docs` | Documentation examples and API data |
 | `npm run test:site` | Documentation site and playground consistency |
-| `npm run test:tarball` | Exports, types, build or packaging changes (needs Bun) |
+| `npm run test:tarball` | Pack, install with npm, Yarn, pnpm and Bun, and check exports and types (needs Bun) |
 
 ## Adding a public function
 

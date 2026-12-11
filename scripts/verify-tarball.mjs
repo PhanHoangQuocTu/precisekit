@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -18,10 +18,14 @@ function run(binary, args, cwd = root) {
 }
 const release = join(root, ".release");
 mkdirSync(release, { recursive: true });
-const pack = JSON.parse(run(npm, ["pack", "--ignore-scripts", "--json", "--pack-destination", release]))[0];
-const names = pack.files.map(file => file.path);
+const packOutput = JSON.parse(run(npm, ["pack", "--ignore-scripts", "--json", "--pack-destination", release]));
+// npm 11 returns an array. npm 12 returns an object keyed by package name.
+const packs = Object.values(packOutput);
+assert.equal(packs.length, 1, "Expected npm pack to produce exactly one tarball");
+const [pack] = packs;
 assert.equal(pack.name, manifest.name, "packed name must match the working manifest");
 assert.equal(pack.version, manifest.version, "packed version must match the working manifest");
+const names = pack.files.map(file => file.path);
 const allowed = ["package.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md"];
 for (const name of ["dist/index.js", "dist/index.mjs", "dist/index.d.ts", "dist/index.d.mts", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]) assert.ok(names.includes(name), name);
 assert.ok(names.every(name => name.startsWith("dist/") || allowed.includes(name)), "Unexpected packaged file");
@@ -54,6 +58,35 @@ const probe = readFileSync(join(root, "scripts/verify-package.mjs"), "utf8");
 writeFileSync(join(consumer, "probe.mjs"), probe);
 console.log(run(process.execPath, ["probe.mjs", installedManifest], consumer).trim());
 console.log(run("bun", ["run", "probe.mjs", installedManifest], consumer).trim());
+
+const bunVersion = run("bun", ["--version"]).trim();
+const installers = [
+  { name: "yarn", version: manifest.devDependencies["@yarnpkg/cli-dist"],
+    binary: process.execPath, args: [join(root, "node_modules/@yarnpkg/cli-dist/bin/yarn.js")] },
+  { name: "pnpm", version: manifest.devDependencies.pnpm,
+    binary: process.execPath, args: [join(root, "node_modules/pnpm/bin/pnpm.mjs")] },
+  { name: "bun", version: bunVersion, binary: "bun", args: [] },
+];
+for (const { name, version, binary, args } of installers) {
+  const project = mkdtempSync(join(tmpdir(), `precisekit-${name}-`));
+  copyFileSync(artifact, join(project, "precisekit.tgz"));
+  writeFileSync(join(project, "package.json"), JSON.stringify({
+    name: "release-consumer", version: "1.0.0", private: true, packageManager: `${name}@${version}`,
+    dependencies: { [manifest.name]: "file:./precisekit.tgz" },
+  }));
+  if (name === "yarn") {
+    writeFileSync(join(project, "yarn.lock"), "");
+    writeFileSync(join(project, ".yarnrc.yml"), "nodeLinker: node-modules\nenableGlobalCache: false\n");
+  }
+  assert.equal(run(binary, [...args, "--version"], project).trim(), version);
+  run(binary, [...args, "install"], project);
+  const installed = join(project, "node_modules", ...packageParts, "package.json");
+  assert.equal(JSON.parse(readFileSync(installed, "utf8")).version, manifest.version);
+  writeFileSync(join(project, "probe.mjs"), probe);
+  run(process.execPath, ["probe.mjs", installed], project);
+  console.log(`${name} ${version} installed the tarball and verified ESM and CommonJS exports.`);
+}
+
 const packageSpecifier = JSON.stringify(manifest.name);
 const fixture = `import { formatCurrency, shortenString, getCountryCurrencies, summary, factorial, divide, NumericRangeError, getAbortError, isAbortError, wait, withRetry, getTimeZoneOffset, formatInTimeZone, type Comparator, type BytesFormatOptions, type NumericInput, type AbortErrorType, type WithRetryParameters, type DateInput, type TimeZoneNameStyle, type TimeZoneOffsetOptions, formatDate, parseISO, addDays, addMonths, addYears, startOfDay, endOfDay, differenceInCalendarDays, isWithinInterval, isNode, enumerate, sumBy, safeJsonParse, buildQueryString, type DateInterval, type WeekOptions, type SafeJsonResult, type QueryValue, parseDuration, parseBytes, setByPath, escapeRegExp, type FormatDateOptions, type ParseBytesOptions, type DateFnsLikeLocale } from ${packageSpecifier};
 import { strip, lstrip, rstrip, title, firstChar, lastChar, safeToNumber, safeToInteger, safeToBigInt, safeToBoolean, safeToString, capitalize } from ${packageSpecifier};
@@ -206,11 +239,11 @@ void [compacted, keptFalsy, present, readonlyPath, picked, narrowedPick, stillNu
 `;
 for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture);
 console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
-  "--noEmit", "--strict", "--module", "NodeNext", "--moduleResolution", "NodeNext",
+  "--ignoreConfig", "--noEmit", "--strict", "--module", "NodeNext", "--moduleResolution", "NodeNext",
   "--target", "ES2020", "--skipLibCheck", "false", "consumer.mts", "consumer.cts"], consumer));
 writeFileSync(join(release, "verification.json"), JSON.stringify({
   artifact, consumer, integrity: pack.integrity, shasum: pack.shasum,
-  files: names, node: process.version, bun: run("bun", ["--version"]).trim(),
+  files: names, node: process.version, bun: bunVersion,
 }, null, 2) + "\n");
 console.log("Verified tarball installation, Node/Bun ESM+CJS, and TypeScript ESM+CJS consumers.");
 console.log(artifact);

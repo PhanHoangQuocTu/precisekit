@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.5.2](#new-in-052) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.5.3](#new-in-053) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,12 +76,11 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.5.2
+## New in 0.5.3
 
-Security maintenance: linear-time date/number parsing and FAQ text extraction,
-with regression tests for adversarial inputs. Public APIs and runtime dependencies
-are unchanged. CI and OIDC release verification are documented in
-[the release report](https://github.com/PhanHoangQuocTu/precisekit/blob/master/plans/v0.5.2-security-ci-release-report.md).
+Locale parsers reuse digit, grouping and sign rules across rows with the same locale and formatting options.
+Release checks install the packed package with npm, Yarn, pnpm and Bun.
+The source also type-checks with the native TypeScript 7 compiler.
 
 ### Helpers added in 0.5.1
 
