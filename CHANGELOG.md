@@ -2,6 +2,12 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.5.4
+
+### Maintenance
+
+- Fix the packed-install check so Yarn can write its lockfile when `CI=true`, which stopped the 0.5.3 publish workflow before anything was published. The package contents are unchanged from 0.5.3.
+
 ## 0.5.3
 
 ### Performance

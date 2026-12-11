@@ -1,12 +1,12 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
   "branding": {
     "displayName": "PreciseKit",
     "tagline": "Exact, Safe & Reliable TypeScript Utilities",
-    "seoTitle": "PreciseKit \u2013 Exact & Safe TypeScript Utilities",
+    "seoTitle": "PreciseKit – Exact & Safe TypeScript Utilities",
     "seoDescription": "PreciseKit is a zero-dependency TypeScript utility library for precise calculations, safe data handling, internationalization, dates and async workflows."
   },
   "main": "dist/index.js",

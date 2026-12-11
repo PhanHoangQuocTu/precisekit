@@ -76,7 +76,7 @@ for (const { name, version, binary, args } of installers) {
   }));
   if (name === "yarn") {
     writeFileSync(join(project, "yarn.lock"), "");
-    writeFileSync(join(project, ".yarnrc.yml"), "nodeLinker: node-modules\nenableGlobalCache: false\n");
+    writeFileSync(join(project, ".yarnrc.yml"), "nodeLinker: node-modules\nenableGlobalCache: false\nenableImmutableInstalls: false\n");
   }
   assert.equal(run(binary, [...args, "--version"], project).trim(), version);
   run(binary, [...args, "install"], project);

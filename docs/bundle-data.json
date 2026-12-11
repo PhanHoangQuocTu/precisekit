@@ -1,6 +1,6 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "node": "v26.15.0",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
