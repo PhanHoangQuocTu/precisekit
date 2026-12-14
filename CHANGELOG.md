@@ -2,6 +2,23 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.7.0
+
+### Added
+
+- DST-safe timezone conversions in `@fatdevcon/precisekit/timezone`: `utcToZonedParts` (exact Gregorian wall-clock decomposition with milliseconds and UTC offset across years 0000–9999) and `zonedTimeToUtc` (wall-clock to UTC `Date` with TC39 Temporal-compatible DST disambiguation: `"compatible" | "earlier" | "later" | "reject"`, emitting `ERR_AMBIGUOUS_TIME` and `ERR_NONEXISTENT_TIME`).
+- Money formatting and explicit rounding in `@fatdevcon/precisekit/money`: `roundMoney` and `formatMoney` (enforcing strict currency precision before cached `Intl.NumberFormat` formatting).
+- Exact arbitrary-precision math in `@fatdevcon/precisekit/math`: `sqrt` (exact BigInt Newton `isqrt` with configurable `precision` 1–10000), `sign`, `minBig` and `maxBig`.
+- Unified cross-realm error guard `hasErrorCode(error, code?)` and `PreciseKitErrorCode` type exported from root and domain subpaths.
+
+### Packaging
+
+- Strip redundant esbuild-hoisted bare `import './chunk-*.mjs'` lines from `dist/subpaths/*.mjs` after verifying transitive reachability via named imports (`scripts/clean-subpath-imports.mjs`), and assert zero esbuild warnings across all 12 subpaths in `scripts/measure-bundle.mjs`.
+
+### Compatibility
+
+- 100% backward compatible with 0.6.2: zero runtime dependencies, `sideEffects: false`, readable unminified output and standalone `dist/index.*` are preserved.
+
 ## 0.6.2
 
 ### Performance & Packaging

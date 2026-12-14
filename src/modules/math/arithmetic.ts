@@ -302,3 +302,32 @@ export function isNumeric(value: unknown): value is NumericInput {
 export function toDecimalString(value: NumericInput): string {
   return decimalToString(toDecimal(value, "value"));
 }
+
+/**
+ * Exact square root of a non-negative number, bigint or numeric string.
+ * Returns `number` for a number input, otherwise a plain decimal string keeping `options.precision` significant digits (default 40).
+ * Rejects negative values with `NumericRangeError("ERR_OUT_OF_RANGE")`.
+ * @example sqrt("2", { precision: 10 }) // "1.414213562"
+ */
+export function sqrt(value: number, options?: DivideOptions): number;
+export function sqrt(value: NumericInput, options?: DivideOptions): string;
+export function sqrt(value: NumericInput, options: DivideOptions = {}): NumericInput {
+  const precision = resolvePrecision(options.precision);
+  const d = toDecimal(value, "value");
+  if (d.isNeg() && !d.isZero()) {
+    throw outOfRange(`value must be non-negative for sqrt, received ${describeValue(value)}`);
+  }
+  if (d.isZero()) return typeof value === "number" ? 0 : "0";
+  const result = guardBigInt(() => d.sqrt(precision));
+  return typeof value === "number" ? decimalToNumber(result) : decimalToString(result);
+}
+
+/**
+ * Exact sign of any finite number, bigint or numeric string: `-1` if negative, `0` if zero (including `-0`), `1` if positive.
+ * @example sign("-0.0001") // -1
+ */
+export function sign(value: NumericInput): -1 | 0 | 1 {
+  const d = toDecimal(value, "value");
+  if (d.isZero()) return 0;
+  return d.isNeg() ? -1 : 1;
+}

@@ -53,8 +53,12 @@ for (const subpath of ["money", "math", "locale", "date", "timezone", "normaliza
       entryPoints: [subEntry], bundle: true, write: false,
       platform: "browser", format: "esm", target: "es2020", minify: true, treeShaking: true,
     });
+    assert.deepEqual(subBundle.warnings, [], `subpath ${subpath} must bundle with zero esbuild warnings`);
     report.subpaths[subpath] = sizes(subBundle.outputFiles[0].contents);
-  } catch { /* older baseline artifacts without subpaths */ }
+  } catch (error) {
+    if (error?.code === "ERR_ASSERTION") throw error;
+    /* older baseline artifacts without subpaths */
+  }
 }
 for (const [name, names] of Object.entries(fixtures)) {
   if (names?.some(key => !(key in api))) continue;

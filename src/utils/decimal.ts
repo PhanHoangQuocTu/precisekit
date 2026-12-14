@@ -412,6 +412,31 @@ export class Decimal {
   }
 
   /** Plain decimal notation, never an exponent. Zero prints as "0" whatever its sign. */
+  /** Square root of a non-negative finite value, rounded half-up to `precision` significant digits. */
+  sqrt(precision: number): Decimal {
+    if (!this.fin) return Decimal.nonFinite(false);
+    if (this.c === 0n) return Decimal.from(this.neg, 0n, 0);
+    const trimmed = this.trimmed();
+    let c = trimmed.c;
+    let x = trimmed.x;
+    if (x % 2 !== 0) {
+      c *= 10n;
+      x -= 1;
+    }
+    const halfExp = x / 2;
+    const cDigits = digitCount(c);
+    const rootDigits = Math.ceil(cDigits / 2);
+    if (rootDigits <= precision) {
+      const shift = precision - rootDigits;
+      const scaled = shift === 0 ? c : c * pow10(2 * shift);
+      let root = isqrt(scaled);
+      if (scaled - root * root > root) root += 1n;
+      return Decimal.from(false, root, halfExp - shift).trimmed();
+    }
+    const root = isqrt(c);
+    return roundSignificant(Decimal.from(false, root, halfExp), precision).trimmed();
+  }
+
   toFixed(): string {
     if (!this.fin) return this.neg ? "-Infinity" : "Infinity";
     if (this.c === 0n) return "0";
@@ -436,6 +461,18 @@ export class Decimal {
     return this.toFixed();
   }
 }
+
+/** Integer square root floor(sqrt(n)) for non-negative bigint n using Newton's method. */
+const isqrt = (n: bigint): bigint => {
+  if (n < 2n) return n;
+  const bits = n.toString(16).length * 4;
+  let x = 1n << BigInt((bits + 1) >> 1);
+  for (;;) {
+    const next = (x + n / x) >> 1n;
+    if (next >= x) return x;
+    x = next;
+  }
+};
 
 /** Round a finite non-zero magnitude to `precision` significant digits, half-up. */
 const roundSignificant = (value: Decimal, precision: number): Decimal => {

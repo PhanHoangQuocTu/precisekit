@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.6.2](#new-in-062) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.0](#new-in-070) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -64,7 +64,7 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 
 | Need | APIs |
 | --- | --- |
-| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney` |
+| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney` |
 | External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
 | Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createBackoffDelay`, `withTimeout` |
@@ -76,7 +76,14 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.6.2
+## New in 0.7.0
+
+- **DST-safe Timezone v2 (`@fatdevcon/precisekit/timezone`):** Added `utcToZonedParts` and `zonedTimeToUtc` with TC39 Temporal-compatible DST fold/gap disambiguation (`"compatible"`, `"earlier"`, `"later"`, `"reject"`).
+- **Money & Exact Decimal depth (`@fatdevcon/precisekit/money`, `/math`):** Added `roundMoney`, `formatMoney` (strict precision guard + cached `Intl.NumberFormat`), `sqrt`, `sign`, `minBig`, and `maxBig`.
+- **Unified error guard:** Added cross-realm `hasErrorCode(error, code?)` and `PreciseKitErrorCode`.
+- **0-warning subpath builds:** Eliminated remaining esbuild `[ignored-bare-import]` warnings across all 12 subpaths and locked `warnings.length === 0` in CI bundle verification.
+
+### Earlier: 0.6.2
 
 - **Cleaner subpath bundles:** Removed the transitive JSON/UTF-8 chunk link from `@fatdevcon/precisekit/normalization` and added measured subpath sizes to the documentation site.
 - **Business calendar fast path:** Default weekend/no-holiday calls in `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay` and `listBusinessDays` reuse an immutable rule table with zero per-call allocation.

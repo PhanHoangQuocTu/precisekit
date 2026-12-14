@@ -130,6 +130,17 @@ for (const api of [esm, cjs]) {
   assert.equal(api.createBackoffDelay({ baseMs: 100, factor: 2 })({ count: 2 }), 400);
   assert.equal(api.constantTimeEqual("abc", "abc"), true);
   assert.deepEqual(api.safeJsonParse('{"__proto__":{"a":1},"ok":true}', { protoPolicy: "strip" }), { ok: true, value: { ok: true } });
+  // v0.7.0 APIs
+  assert.equal(api.utcToZonedParts("2026-01-15T17:30:00.250Z", "Asia/Ho_Chi_Minh").hour, 0);
+  assert.equal(api.zonedTimeToUtc("2026-01-16T00:30:00", "Asia/Ho_Chi_Minh").toISOString(), "2026-01-15T17:30:00.000Z");
+  assert.equal(api.zonedTimeToUtc("2026-11-01T01:30:00", "America/New_York", { disambiguation: "later" }).toISOString(), "2026-11-01T06:30:00.000Z");
+  assert.equal(api.roundMoney("1.005", { currency: "USD", roundingMode: "half-even" }), "1.00");
+  assert.equal(api.formatMoney("1234.50", { currency: "USD", locale: "en-US" }), "$1,234.50");
+  assert.equal(api.sqrt("2", { precision: 10 }), "1.414213562");
+  assert.equal(api.sign("-0.001"), -1);
+  assert.equal(api.minBig([10, "9.5", 10n]), "9.5");
+  assert.equal(api.maxBig([10, "10.5", 10n]), "10.5");
+  assert.equal(api.hasErrorCode(new api.NumericRangeError("ERR_OVERFLOW", "overflow"), "ERR_OVERFLOW"), true);
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [

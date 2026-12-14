@@ -1,10 +1,23 @@
 import { countryCurrencies } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
+import { hasErrorCode } from "../../utils/errors";
+import type { PreciseKitErrorCode } from "../../utils/errors";
+import { getNumberFormat, toIntlNumber } from "../../utils/intl";
 import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 
+export { hasErrorCode };
+export type { PreciseKitErrorCode };
+
 /** Currency scales depend on the runtime ICU/CLDR data; supported codes use the bundled active-tender snapshot. */
 export interface MoneyOptions { currency: string; roundingMode?: RoundingMode }
+export interface RoundMoneyOptions { currency: string; roundingMode: RoundingMode }
+export interface FormatMoneyOptions extends MoneyOptions {
+  locale?: Intl.LocalesArgument;
+  currencyDisplay?: Intl.NumberFormatOptions["currencyDisplay"];
+  currencySign?: Intl.NumberFormatOptions["currencySign"];
+  useGrouping?: Intl.NumberFormatOptions["useGrouping"];
+}
 export interface ConvertMoneyOptions { from: string; to: string; roundingMode?: RoundingMode }
 export interface TaxOptions extends MoneyOptions { mode: "inclusive" | "exclusive" }
 export interface TaxResult { subtotal: string; tax: string; total: string }
@@ -254,4 +267,43 @@ export function convertMoney(amount: NumericInput, rate: NumericInput, options: 
     const denominator = d * 10n ** BigInt(fromDigits);
     return render(rounded(numerator, denominator, options.roundingMode ?? "half-even"), toDigits);
   });
+}
+
+/** Explicitly round an exact amount to the currency's minor-unit scale using the required `roundingMode`.
+ * @param amount Exact decimal amount.
+ * @param options Active currency code and required rounding mode.
+ * @returns Fixed-scale decimal string in the currency's minor units.
+ * @throws TypeError for invalid inputs; RangeError for unsupported currency, missing/invalid roundingMode or magnitude.
+ * @example roundMoney("1.005", { currency: "USD", roundingMode: "half-even" }) // "1.00"
+ */
+export function roundMoney(amount: NumericInput, options: RoundMoneyOptions): string {
+  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (options.roundingMode === undefined) throw outOfRange("roundingMode is required for roundMoney");
+  const digits = scale(options);
+  return render(toMinorUnits(amount, options), digits);
+}
+
+/** Format an exact monetary amount using the currency's strict precision policy and cached `Intl.NumberFormat`.
+ * Excess input precision rejects unless `roundingMode` is explicit, preventing silent `Intl` rounding.
+ * @param amount Exact monetary amount.
+ * @param options Active currency code, optional `roundingMode`, and optional locale/display formatting options.
+ * @returns Localized formatted currency string preserving every significant digit.
+ * @throws TypeError for invalid inputs; RangeError for unsupported currency, excess precision or magnitude.
+ * @example formatMoney("1234.50", { currency: "USD", locale: "en-US" }) // "$1,234.50"
+ */
+export function formatMoney(amount: NumericInput, options: FormatMoneyOptions): string {
+  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  const digits = scale(options);
+  const fixed = render(toMinorUnits(amount, options), digits);
+  const code = options.currency.toUpperCase();
+  const formatOptions: Intl.NumberFormatOptions = {
+    style: "currency",
+    currency: code,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  };
+  if (options.currencyDisplay !== undefined) formatOptions.currencyDisplay = options.currencyDisplay;
+  if (options.currencySign !== undefined) formatOptions.currencySign = options.currencySign;
+  if (options.useGrouping !== undefined) formatOptions.useGrouping = options.useGrouping;
+  return getNumberFormat(options.locale ?? "en-US", formatOptions).format(toIntlNumber(fixed, "amount") as number);
 }

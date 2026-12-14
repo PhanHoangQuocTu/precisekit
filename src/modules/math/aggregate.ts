@@ -130,3 +130,29 @@ export function medianBig(values: readonly NumericInput[]): string {
   const mid = parsed.length >> 1;
   return decimalToString(parsed.length % 2 === 1 ? parsed[mid] : parsed[mid - 1].add(parsed[mid]).mul(0.5));
 }
+
+/** Exact minimum of numbers, bigints and numeric strings as a canonical decimal string, or `undefined` for an empty array. */
+export function minBig(values: readonly NumericInput[]): string | undefined {
+  assertArray(values, "values");
+  if (values.length === 0) return undefined;
+  let best = toDecimal(values[0], "values[0]");
+  for (let i = 1; i < values.length; i++) {
+    if (!(i in values)) throw invalidNumber(`values[${i}]`, undefined);
+    const current = toDecimal(values[i], `values[${i}]`);
+    if (current.cmp(best) < 0) best = current;
+  }
+  return decimalToString(best);
+}
+
+/** Exact maximum of numbers, bigints and numeric strings as a canonical decimal string, or `undefined` for an empty array. */
+export function maxBig(values: readonly NumericInput[]): string | undefined {
+  assertArray(values, "values");
+  if (values.length === 0) return undefined;
+  let best = toDecimal(values[0], "values[0]");
+  for (let i = 1; i < values.length; i++) {
+    if (!(i in values)) throw invalidNumber(`values[${i}]`, undefined);
+    const current = toDecimal(values[i], `values[${i}]`);
+    if (current.cmp(best) > 0) best = current;
+  }
+  return decimalToString(best);
+}

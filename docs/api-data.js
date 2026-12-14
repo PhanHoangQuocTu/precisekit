@@ -260,6 +260,22 @@ isNumeric(" 1");      // false` },
 toDecimalString("+0.50");   // "0.5"
 toDecimalString("-0.000");  // "0"
 toDecimalString(1e21);      // "1000000000000000000000"` },
+      { name: "sqrt", sig: "sqrt(value: number, options?: DivideOptions): number\nsqrt(value: NumericInput, options?: DivideOptions): string",
+        desc: "Exact square root of a non-negative number, bigint or numeric string. Keeps options.precision significant digits (default 40), rounded half-up.",
+        params: [p("value", NUM, "Non-negative numeric input."), PRECISION],
+        returns: "number for a number input, otherwise a plain decimal string.",
+        throws: [E.invalid, E.range("value is negative or options.precision is outside 1 to 10000"), E.notInt("options.precision is not an integer")],
+        ex: `sqrt(9);                          // 3
+sqrt("2", { precision: 10 });     // "1.414213562"
+sqrt(10000n);                     // "100"` },
+      { name: "sign", sig: "sign(value: NumericInput): -1 | 0 | 1",
+        desc: "Exact sign of any finite number, bigint or numeric string (-0 and \"0.00\" return 0).",
+        params: [p("value", NUM, "Numeric input.")],
+        returns: "-1, 0 or 1.",
+        throws: [E.invalid],
+        ex: `sign("-0.0001"); // -1
+sign(-0);        // 0
+sign(10n);       // 1` },
     ],
   },
   /* ------------------------------------------------------------------ */
@@ -336,6 +352,18 @@ median([]);             // 0` },
         returns: 'string, "0" for an empty array.', throws: [E.invalid],
         ex: `medianBig(["1e30", 3, 5n, "0.5"]); // "4"
 medianBig(["1", "2"]);             // "1.5"` },
+      { name: "minBig", sig: "minBig(values: readonly NumericInput[]): string | undefined",
+        desc: "Exact minimum of numbers, bigints and numeric strings without floating-point coercion.",
+        params: [p("values", "readonly NumericInput[]", "Numeric values; sparse slots and invalid entries throw.")],
+        returns: "Canonical plain decimal string, or undefined for an empty array.", throws: [E.invalid],
+        ex: `minBig([10, "9.99999999999999999999", 10n]); // "9.99999999999999999999"
+minBig([]);                                  // undefined` },
+      { name: "maxBig", sig: "maxBig(values: readonly NumericInput[]): string | undefined",
+        desc: "Exact maximum of numbers, bigints and numeric strings without floating-point coercion.",
+        params: [p("values", "readonly NumericInput[]", "Numeric values; sparse slots and invalid entries throw.")],
+        returns: "Canonical plain decimal string, or undefined for an empty array.", throws: [E.invalid],
+        ex: `maxBig(["100000000000000000000000000000", "1000000000000000000000000000001"]); // "1000000000000000000000000000001"
+maxBig([]);                                                                      // undefined` },
       { name: "sumBig", sig: "sumBig(values: readonly NumericInput[]): string",
         desc: "Exact sum of numbers, bigints and numeric strings. Intermediate totals never overflow. All-bigint input is added natively.",
         params: [p("values", "(number | bigint | string)[]", "Numeric values.")],
@@ -659,6 +687,18 @@ getTimeZoneOffset(new Date("2026-07-15T12:00:00Z"), "America/New_York"); // -240
         ex: `formatInTimeZone(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh", "en-GB", {
   dateStyle: "short", timeStyle: "short", hourCycle: "h23",
 }); // 15/01/2026, 19:00` },
+      { name: "utcToZonedParts", sig: "utcToZonedParts(date: DateInput, timeZone: string): ZonedDateTimeParts",
+        desc: "Extracts exact Gregorian wall-clock components (year..millisecond) and UTC offset in seconds for an instant in an IANA time zone.",
+        params: [p("date", "DateInput", "The instant to decompose."), p("timeZone", "string", "IANA timezone identifier.")],
+        returns: "{ year, month, day, hour, minute, second, millisecond, offsetSeconds, timeZone }.",
+        throws: [e("TypeError", "", "date or timeZone has invalid type"), e("RangeError", "", "date or timeZone is invalid")],
+        ex: `utcToZonedParts("2026-01-15T17:30:00.250Z", "Asia/Ho_Chi_Minh").hour; // 0` },
+      { name: "zonedTimeToUtc", sig: "zonedTimeToUtc(input: ZonedWallTimeInput, timeZone: string, options?: ZonedTimeToUtcOptions): Date",
+        desc: "Converts a wall-clock date/time (object or offset-free ISO string) in an IANA time zone into a UTC Date with TC39 Temporal-compatible DST disambiguation (compatible, earlier, later, reject).",
+        params: [p("input", "ZonedWallTimeInput", "Wall-clock parts object or offset-free ISO wall-time string."), p("timeZone", "string", "IANA timezone identifier."), p("options", "ZonedTimeToUtcOptions", "DST disambiguation policy.", '{ disambiguation: "compatible" }')],
+        returns: "UTC Date instant.",
+        throws: [e("TypeError", "", "input or options has invalid type"), e("RangeError", "ERR_AMBIGUOUS_TIME / ERR_NONEXISTENT_TIME", "date/timeZone is invalid or disambiguation is reject on a DST fold/gap")],
+        ex: `zonedTimeToUtc("2026-01-16T00:30:00", "Asia/Ho_Chi_Minh").toISOString(); // "2026-01-15T17:30:00.000Z"` },
     ],
   },
   /* ------------------------------------------------------------------ */
@@ -1121,6 +1161,7 @@ isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
       { name: "isBoolean", sig: "isBoolean(value: unknown): value is boolean", desc: "True for primitive booleans.", params: [p("value", "unknown", "Anything.")], returns: "boolean.", ex: `isBoolean(false); // true` },
       { name: "isFunction", sig: "isFunction(value: unknown): value is Function", desc: "True for callable values.", params: [p("value", "unknown", "Anything.")], returns: "boolean.", ex: `isFunction(() => 1); // true` },
       { name: "isPromiseLike", sig: "isPromiseLike(value: unknown): value is PromiseLike<unknown>", desc: "True for an object or function with a callable then.", params: [p("value", "unknown", "Anything.")], returns: "boolean.", ex: `isPromiseLike(Promise.resolve()); // true` },
+      { name: "hasErrorCode", sig: "hasErrorCode(error: unknown, code?: string): error is Error & { code: string }", desc: "Cross-realm type guard checking whether an error carries a non-empty string code (and optionally matches an exact code). Never throws.", params: [p("error", "unknown", "Caught error value."), p("code", "string", "Optional exact error code to match.")], returns: "boolean.", ex: `hasErrorCode(Object.assign(new RangeError("boom"), { code: "ERR_OVERFLOW" }), "ERR_OVERFLOW"); // true` },
     ],
   },
 ];
