@@ -5,6 +5,7 @@ import type { NumericInput } from "../../utils/numeric";
 
 /** Currency scales depend on the runtime ICU/CLDR data; supported codes use the bundled active-tender snapshot. */
 export interface MoneyOptions { currency: string; roundingMode?: RoundingMode }
+export interface ConvertMoneyOptions { from: string; to: string; roundingMode?: RoundingMode }
 export interface TaxOptions extends MoneyOptions { mode: "inclusive" | "exclusive" }
 export interface TaxResult { subtotal: string; tax: string; total: string }
 export type DiscountOptions = { type: "fixed" | "percentage"; value: NumericInput };
@@ -12,10 +13,20 @@ export interface DiscountResult { original: string; discount: string; final: str
 
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 const scaleCache = new Map<string, number>();
+let supportedCurrencies: Set<string> | undefined;
+function getSupportedCurrencies(): Set<string> {
+  if (!supportedCurrencies) {
+    supportedCurrencies = new Set<string>();
+    for (const codes of Object.values(countryCurrencies)) {
+      for (const code of codes) supportedCurrencies.add(code);
+    }
+  }
+  return supportedCurrencies;
+}
 function scale(options: MoneyOptions): number {
   if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
   const code = options.currency.toUpperCase();
-  if (!Object.values(countryCurrencies).some(codes => codes.includes(code))) throw outOfRange("Unsupported currency");
+  if (!getSupportedCurrencies().has(code)) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
   let digits = scaleCache.get(code);
   if (digits === undefined) {
@@ -140,5 +151,107 @@ export function applyDiscount(amount: NumericInput, discount: DiscountOptions, o
     const reduction = discount.type === "fixed" ? toMinorUnits(discount.value, options) : rounded(units * n, d * 100n, options.roundingMode ?? "half-even");
     if (reduction > units) throw outOfRange("Discount exceeds original amount");
     return { original: render(units, digits), discount: render(reduction, digits), final: render(units - reduction, digits) };
+  });
+}
+
+/** Add two exact amounts in the same currency scale without floating-point error.
+ * @param a First exact amount.
+ * @param b Second exact amount.
+ * @param options Currency and optional input rounding mode.
+ * @returns Fixed-scale decimal string for the sum.
+ * @throws TypeError for invalid numeric inputs; RangeError for unsupported currency, excess precision or magnitude.
+ * @example addMoney("10.10", "0.20", { currency: "USD" }) // "10.30"
+ */
+export function addMoney(a: NumericInput, b: NumericInput, options: MoneyOptions): string {
+  const digits = scale(options);
+  const left = toMinorUnits(a, options);
+  const right = toMinorUnits(b, options);
+  return guardBigInt(() => render(left + right, digits));
+}
+
+/** Subtract `b` from `a` in the same currency scale without floating-point error.
+ * @param a Minuend amount.
+ * @param b Subtrahend amount.
+ * @param options Currency and optional input rounding mode.
+ * @returns Fixed-scale decimal string for the difference.
+ * @throws TypeError for invalid numeric inputs; RangeError for unsupported currency, excess precision or magnitude.
+ * @example subtractMoney("10.00", "2.75", { currency: "USD" }) // "7.25"
+ */
+export function subtractMoney(a: NumericInput, b: NumericInput, options: MoneyOptions): string {
+  const digits = scale(options);
+  const left = toMinorUnits(a, options);
+  const right = toMinorUnits(b, options);
+  return guardBigInt(() => render(left - right, digits));
+}
+
+/** Sum an array of exact amounts in the same currency scale. Returns zero at currency scale for an empty array.
+ * @param amounts Readonly array of exact amounts; sparse slots reject.
+ * @param options Currency and optional input rounding mode.
+ * @returns Fixed-scale decimal string for the total.
+ * @throws TypeError for non-array or invalid numeric entries; RangeError for unsupported currency, excess precision or magnitude.
+ * @example sumMoney(["1.10", "2.20", "3.30"], { currency: "USD" }) // "6.60"
+ */
+export function sumMoney(amounts: readonly NumericInput[], options: MoneyOptions): string {
+  const digits = scale(options);
+  if (!Array.isArray(amounts)) throw new TypeError("amounts must be an array");
+  let total = 0n;
+  for (let i = 0; i < amounts.length; i++) {
+    if (!(i in amounts)) throw new TypeError("amounts must not contain sparse slots");
+    total = guardBigInt(() => total + toMinorUnits(amounts[i], options));
+  }
+  return render(total, digits);
+}
+
+/** Compare two exact amounts in the same currency scale.
+ * @param a First exact amount.
+ * @param b Second exact amount.
+ * @param options Currency and optional input rounding mode.
+ * @returns `-1` if `a < b`, `0` if equal, `1` if `a > b`.
+ * @throws TypeError for invalid numeric inputs; RangeError for unsupported currency, excess precision or magnitude.
+ * @example compareMoney("10.00", "10.05", { currency: "USD" }) // -1
+ */
+export function compareMoney(a: NumericInput, b: NumericInput, options: MoneyOptions): -1 | 0 | 1 {
+  const left = toMinorUnits(a, options);
+  const right = toMinorUnits(b, options);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** Multiply an exact amount by a rational factor and round the result to currency minor units (default: half-even).
+ * @param amount Exact monetary amount; excess input precision requires explicit roundingMode.
+ * @param factor Exact decimal multiplier (positive, zero or negative).
+ * @param options Currency and optional rounding mode (defaults to half-even for the product).
+ * @returns Fixed-scale decimal string in the currency's minor units.
+ * @throws TypeError for invalid numeric inputs; RangeError for unsupported currency, excess input precision or magnitude.
+ * @example multiplyMoney("19.99", "3", { currency: "USD" }) // "59.97"
+ */
+export function multiplyMoney(amount: NumericInput, factor: NumericInput, options: MoneyOptions): string {
+  const digits = scale(options);
+  const units = toMinorUnits(amount, options);
+  const [n, d] = ratio(factor, "factor");
+  return guardBigInt(() => render(rounded(units * n, d, options.roundingMode ?? "half-even"), digits));
+}
+
+/** Convert an exact amount from one currency to another using an exact positive exchange rate.
+ * Input precision exceeding `from` currency scale requires explicit `roundingMode`; target conversion defaults to half-even.
+ * @param amount Exact amount in `from` currency.
+ * @param rate Strictly positive exact exchange rate (`1 from = rate to`).
+ * @param options Source currency, target currency and optional rounding mode.
+ * @returns Fixed-scale decimal string in `to` currency minor units.
+ * @throws TypeError for invalid numeric or option inputs; RangeError for unsupported currency, non-positive rate, excess precision or magnitude.
+ * @example convertMoney("100.00", "25450", { from: "USD", to: "VND" }) // "2545000"
+ */
+export function convertMoney(amount: NumericInput, rate: NumericInput, options: ConvertMoneyOptions): string {
+  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  const fromOptions: MoneyOptions = { currency: options.from, roundingMode: options.roundingMode };
+  const toOptions: MoneyOptions = { currency: options.to, roundingMode: options.roundingMode };
+  const fromDigits = scale(fromOptions);
+  const toDigits = scale(toOptions);
+  const fromUnits = toMinorUnits(amount, fromOptions);
+  const [n, d] = ratio(rate, "rate");
+  if (n <= 0n) throw outOfRange("Exchange rate must be positive");
+  return guardBigInt(() => {
+    const numerator = fromUnits * n * 10n ** BigInt(toDigits);
+    const denominator = d * 10n ** BigInt(fromDigits);
+    return render(rounded(numerator, denominator, options.roundingMode ?? "half-even"), toDigits);
   });
 }

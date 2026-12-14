@@ -1,6 +1,6 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
   "branding": {
@@ -22,7 +22,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
-    "build": "tsup && npm run build:types",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && npm run build:types",
     "build:types": "rollup --config rollup.config.mjs",
     "dev": "tsup --watch --onSuccess \"npm run build:types\"",
     "test": "jest",
@@ -163,6 +163,126 @@
       "require": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      }
+    },
+    "./money": {
+      "import": {
+        "types": "./dist/subpaths/money.d.mts",
+        "default": "./dist/subpaths/money.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/money.d.ts",
+        "default": "./dist/subpaths/money.js"
+      }
+    },
+    "./math": {
+      "import": {
+        "types": "./dist/subpaths/math.d.mts",
+        "default": "./dist/subpaths/math.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/math.d.ts",
+        "default": "./dist/subpaths/math.js"
+      }
+    },
+    "./locale": {
+      "import": {
+        "types": "./dist/subpaths/locale.d.mts",
+        "default": "./dist/subpaths/locale.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/locale.d.ts",
+        "default": "./dist/subpaths/locale.js"
+      }
+    },
+    "./date": {
+      "import": {
+        "types": "./dist/subpaths/date.d.mts",
+        "default": "./dist/subpaths/date.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/date.d.ts",
+        "default": "./dist/subpaths/date.js"
+      }
+    },
+    "./timezone": {
+      "import": {
+        "types": "./dist/subpaths/timezone.d.mts",
+        "default": "./dist/subpaths/timezone.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/timezone.d.ts",
+        "default": "./dist/subpaths/timezone.js"
+      }
+    },
+    "./normalization": {
+      "import": {
+        "types": "./dist/subpaths/normalization.d.mts",
+        "default": "./dist/subpaths/normalization.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/normalization.d.ts",
+        "default": "./dist/subpaths/normalization.js"
+      }
+    },
+    "./security": {
+      "import": {
+        "types": "./dist/subpaths/security.d.mts",
+        "default": "./dist/subpaths/security.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/security.d.ts",
+        "default": "./dist/subpaths/security.js"
+      }
+    },
+    "./async": {
+      "import": {
+        "types": "./dist/subpaths/async.d.mts",
+        "default": "./dist/subpaths/async.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/async.d.ts",
+        "default": "./dist/subpaths/async.js"
+      }
+    },
+    "./object": {
+      "import": {
+        "types": "./dist/subpaths/object.d.mts",
+        "default": "./dist/subpaths/object.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/object.d.ts",
+        "default": "./dist/subpaths/object.js"
+      }
+    },
+    "./array": {
+      "import": {
+        "types": "./dist/subpaths/array.d.mts",
+        "default": "./dist/subpaths/array.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/array.d.ts",
+        "default": "./dist/subpaths/array.js"
+      }
+    },
+    "./formatter": {
+      "import": {
+        "types": "./dist/subpaths/formatter.d.mts",
+        "default": "./dist/subpaths/formatter.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/formatter.d.ts",
+        "default": "./dist/subpaths/formatter.js"
+      }
+    },
+    "./validator": {
+      "import": {
+        "types": "./dist/subpaths/validator.d.mts",
+        "default": "./dist/subpaths/validator.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/validator.d.ts",
+        "default": "./dist/subpaths/validator.js"
       }
     },
     "./package.json": "./package.json",

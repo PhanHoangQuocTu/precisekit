@@ -3035,14 +3035,255 @@ var heapify = (arr, n, i, compareFn) => {
   }
 };
 
+// src/modules/date/business.ts
+var DAY = 864e5;
+var MIN = -719528;
+var MAX = 2932896;
+var weekday = (day) => ((day + 4) % 7 + 7) % 7;
+function parseDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Expected YYYY-MM-DD");
+  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new RangeError("Invalid Gregorian calendar date");
+  }
+  return date.getTime() / DAY;
+}
+function formatDate2(day) {
+  if (day < MIN || day > MAX) throw new RangeError("Calendar result outside years 0000 through 9999");
+  return new Date(day * DAY).toISOString().slice(0, 10);
+}
+function calendar(options) {
+  const weekend = options.weekend ?? [0, 6];
+  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new RangeError("Invalid weekend");
+  const excluded = new Set(weekend);
+  if (excluded.size === 7) throw new RangeError("Calendar must contain a working weekday");
+  if (options.holidays !== void 0 && !Array.isArray(options.holidays)) throw new TypeError("holidays must be an array");
+  const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))].filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
+  const lower = (day) => {
+    let lo = 0, hi = holidays.length;
+    while (lo < hi) {
+      const mid = lo + hi >>> 1;
+      if (holidays[mid] < day) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const count = (start, end) => {
+    const length = end - start;
+    let total = Math.floor(length / 7) * (7 - excluded.size);
+    for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
+    return total - (lower(end) - lower(start));
+  };
+  return { count, isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day };
+}
+function isBusinessDay(date, options = {}) {
+  return calendar(options).isBusiness(parseDate(date));
+}
+function addBusinessDays(date, amount, options = {}) {
+  const start = parseDate(date), rules = calendar(options);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  if (amount === 0) return date;
+  const positive = amount > 0, target = Math.abs(amount);
+  const available = positive ? MAX - start : start - MIN;
+  const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
+  if (count(available) < target) throw new RangeError("Calendar result outside years 0000 through 9999");
+  let low = 1, high = available;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (count(mid) >= target) high = mid;
+    else low = mid + 1;
+  }
+  return formatDate2(start + (positive ? low : -low));
+}
+function differenceInBusinessDays(start, end, options = {}) {
+  const a = parseDate(start), b = parseDate(end), rules = calendar(options);
+  return a <= b ? rules.count(a, b) : -rules.count(b, a);
+}
+function nextBusinessDay(date, options = {}) {
+  return addBusinessDays(date, 1, options);
+}
+function previousBusinessDay(date, options = {}) {
+  return addBusinessDays(date, -1, options);
+}
+function listBusinessDays(start, end, options = {}) {
+  const from = parseDate(start);
+  const to = parseDate(end);
+  const rules = calendar(options);
+  if (from > to) return [];
+  const result = [];
+  for (let day = from; day <= to; day++) {
+    if (rules.isBusiness(day)) result.push(formatDate2(day));
+  }
+  return result;
+}
+function isValidCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+function compareCalendarDates(a, b) {
+  const left = parseDate(a);
+  const right = parseDate(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+function addCalendarDays(date, amount) {
+  const start = parseDate(date);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  const target = start + amount;
+  if (!Number.isSafeInteger(target)) throw new RangeError("Calendar result outside years 0000 through 9999");
+  return formatDate2(target);
+}
+var isGregorianLeapYear = (year) => year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+var daysInGregorianMonth = (year, monthIndex) => {
+  if (monthIndex === 1) return isGregorianLeapYear(year) ? 29 : 28;
+  return monthIndex === 3 || monthIndex === 5 || monthIndex === 8 || monthIndex === 10 ? 30 : 31;
+};
+function addCalendarMonths(date, amount) {
+  parseDate(date);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  const year = +date.slice(0, 4);
+  const monthIndex = +date.slice(5, 7) - 1;
+  const day = +date.slice(8);
+  const totalMonths = year * 12 + monthIndex + amount;
+  if (!Number.isSafeInteger(totalMonths) || totalMonths < 0 || totalMonths > 9999 * 12 + 11) {
+    throw new RangeError("Calendar result outside years 0000 through 9999");
+  }
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonthIndex = totalMonths % 12;
+  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
+  return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}
+
+// src/utils/utf8.ts
+var cachedEncoder;
+function encodeUtf8(value) {
+  if (typeof TextEncoder === "function") {
+    cachedEncoder ?? (cachedEncoder = new TextEncoder());
+    return cachedEncoder.encode(value);
+  }
+  const bytes = [];
+  for (let i = 0; i < value.length; i++) {
+    let code = value.charCodeAt(i);
+    if (code >= 55296 && code <= 56319 && i + 1 < value.length) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 56320 && next <= 57343) {
+        code = 65536 + (code - 55296 << 10) + (next - 56320);
+        i++;
+      }
+    }
+    if (code < 128) {
+      bytes.push(code);
+    } else if (code < 2048) {
+      bytes.push(192 | code >> 6, 128 | code & 63);
+    } else if (code < 65536) {
+      bytes.push(224 | code >> 12, 128 | code >> 6 & 63, 128 | code & 63);
+    } else {
+      bytes.push(
+        240 | code >> 18,
+        128 | code >> 12 & 63,
+        128 | code >> 6 & 63,
+        128 | code & 63
+      );
+    }
+  }
+  return new Uint8Array(bytes);
+}
+function utf8ByteLength(value) {
+  return encodeUtf8(value).byteLength;
+}
+
 // src/modules/helper/conversion.ts
-function safeJsonParse(text) {
+var UNSAFE_JSON_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+function inspectAndSanitizeJson(root, maxDepth, protoPolicy) {
+  if (root === null || typeof root !== "object") {
+    return { ok: true, value: root };
+  }
+  if (maxDepth !== void 0 && maxDepth < 1) {
+    return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+  }
+  const stack = [{ node: root, depth: 1 }];
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop();
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        const child = node[i];
+        if (child !== null && typeof child === "object") {
+          const nextDepth = depth + 1;
+          if (maxDepth !== void 0 && nextDepth > maxDepth) {
+            return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+          }
+          stack.push({ node: child, depth: nextDepth });
+        }
+      }
+    } else {
+      const record = node;
+      for (const key of Object.getOwnPropertyNames(record)) {
+        if (UNSAFE_JSON_KEYS.has(key)) {
+          if (protoPolicy === "reject") {
+            return { ok: false, error: new TypeError(`Disallowed JSON property: ${key}`) };
+          }
+          if (protoPolicy === "strip") {
+            delete record[key];
+            continue;
+          }
+        }
+        const desc = Object.getOwnPropertyDescriptor(record, key);
+        const child = desc && "value" in desc ? desc.value : void 0;
+        if (child !== null && typeof child === "object") {
+          const nextDepth = depth + 1;
+          if (maxDepth !== void 0 && nextDepth > maxDepth) {
+            return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+          }
+          stack.push({ node: child, depth: nextDepth });
+        }
+      }
+    }
+  }
+  return { ok: true, value: root };
+}
+function safeJsonParse(text, options) {
   if (typeof text !== "string") throw new TypeError("text must be a string");
+  let maxBytes;
+  let maxDepth;
+  let protoPolicy = "preserve";
+  if (options !== void 0) {
+    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    if (options.maxBytes !== void 0) {
+      if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
+        throw new RangeError("maxBytes must be a positive safe integer");
+      }
+      maxBytes = options.maxBytes;
+    }
+    if (options.maxDepth !== void 0) {
+      if (!Number.isSafeInteger(options.maxDepth) || options.maxDepth < 0) {
+        throw new RangeError("maxDepth must be a non-negative safe integer");
+      }
+      maxDepth = options.maxDepth;
+    }
+    if (options.protoPolicy !== void 0) {
+      if (options.protoPolicy !== "preserve" && options.protoPolicy !== "strip" && options.protoPolicy !== "reject") {
+        throw new RangeError('protoPolicy must be "preserve", "strip", or "reject"');
+      }
+      protoPolicy = options.protoPolicy;
+    }
+  }
+  if (maxBytes !== void 0 && utf8ByteLength(text) > maxBytes) {
+    return { ok: false, error: new RangeError("JSON input exceeds maxBytes") };
+  }
+  let parsed;
   try {
-    return { ok: true, value: JSON.parse(text) };
+    parsed = JSON.parse(text);
   } catch (error2) {
     return { ok: false, error: error2 };
   }
+  if (maxDepth !== void 0 || protoPolicy !== "preserve") {
+    return inspectAndSanitizeJson(parsed, maxDepth, protoPolicy);
+  }
+  return { ok: true, value: parsed };
 }
 function safeJsonStringify(value) {
   try {
@@ -3153,6 +3394,30 @@ function safeToString(value) {
   } catch {
     return null;
   }
+}
+function safeToDecimalString(value) {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    try {
+      const decimal = toDecimal(trimmed, "value");
+      return decimal.isZero() ? "0" : decimal.toString();
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value === "number" || typeof value === "bigint") {
+    try {
+      const decimal = toDecimal(value, "value");
+      return decimal.isZero() ? "0" : decimal.toString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+function safeToCalendarDate(value) {
+  return isValidCalendarDate(value) ? value : null;
 }
 
 // src/modules/helper/query.ts
@@ -3945,21 +4210,94 @@ async function retry(fn, options = {}) {
     }
   }
 }
-function withTimeout(promise, ms, message) {
+function createBackoffDelay(options = {}) {
+  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  const {
+    baseMs = 100,
+    maxMs = 3e4,
+    factor = 2,
+    jitter = "none",
+    random = Math.random
+  } = options;
+  assertWait(baseMs, "baseMs");
+  assertWait(maxMs, "maxMs");
+  assertFiniteNumber(factor, "factor");
+  if (factor < 1) throw new RangeError("factor must be at least 1");
+  if (jitter !== "none" && jitter !== "full" && jitter !== "equal") {
+    throw new RangeError('jitter must be "none", "full", or "equal"');
+  }
+  assertFunction(random, "random");
+  return ({ count }) => {
+    if (!Number.isInteger(count) || count < 0) {
+      throw new RangeError("count must be a non-negative integer");
+    }
+    const raw = baseMs * factor ** count;
+    const capped = Number.isFinite(raw) ? Math.min(raw, maxMs) : maxMs;
+    if (jitter === "none") return capped;
+    const sample2 = random();
+    if (typeof sample2 !== "number" || !Number.isFinite(sample2) || sample2 < 0 || sample2 >= 1) {
+      throw new RangeError("random() must return a finite number in [0, 1)");
+    }
+    if (jitter === "full") return Math.floor(sample2 * capped);
+    const half = capped / 2;
+    return Math.floor(half + sample2 * half);
+  };
+}
+function withTimeout(promise, ms, optionsOrMessage) {
   assertWait(ms, "ms");
+  let message;
+  let signal;
+  if (typeof optionsOrMessage === "string") {
+    message = optionsOrMessage;
+  } else if (optionsOrMessage !== void 0) {
+    if (typeof optionsOrMessage !== "object" || optionsOrMessage === null) {
+      throw new TypeError("options must be a string or object");
+    }
+    if (optionsOrMessage.message !== void 0 && typeof optionsOrMessage.message !== "string") {
+      throw new TypeError("message must be a string");
+    }
+    message = optionsOrMessage.message;
+    signal = optionsOrMessage.signal;
+  }
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      Promise.resolve(promise).then(() => {
+      }, () => {
+      });
+      reject(getAbortError(signal));
+      return;
+    }
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(getAbortError(signal));
+    };
     const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       const error2 = new Error(message ?? `Timed out after ${ms}ms`);
       error2.name = "TimeoutError";
       reject(error2);
     }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
     Promise.resolve(promise).then(
       (value) => {
-        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
+        cleanup();
         resolve(value);
       },
       (error2) => {
-        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
+        cleanup();
         reject(error2);
       }
     );
@@ -4287,10 +4625,20 @@ function isServer() {
 // src/modules/money/index.ts
 var modes = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 var scaleCache = /* @__PURE__ */ new Map();
+var supportedCurrencies;
+function getSupportedCurrencies() {
+  if (!supportedCurrencies) {
+    supportedCurrencies = /* @__PURE__ */ new Set();
+    for (const codes of Object.values(countryCurrencies)) {
+      for (const code of codes) supportedCurrencies.add(code);
+    }
+  }
+  return supportedCurrencies;
+}
 function scale2(options) {
   if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
   const code = options.currency.toUpperCase();
-  if (!Object.values(countryCurrencies).some((codes) => codes.includes(code))) throw outOfRange("Unsupported currency");
+  if (!getSupportedCurrencies().has(code)) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
   let digits = scaleCache.get(code);
   if (digits === void 0) {
@@ -4380,6 +4728,54 @@ function applyDiscount(amount, discount, options) {
     const reduction = discount.type === "fixed" ? toMinorUnits(discount.value, options) : rounded(units * n, d * 100n, options.roundingMode ?? "half-even");
     if (reduction > units) throw outOfRange("Discount exceeds original amount");
     return { original: render(units, digits), discount: render(reduction, digits), final: render(units - reduction, digits) };
+  });
+}
+function addMoney(a, b, options) {
+  const digits = scale2(options);
+  const left = toMinorUnits(a, options);
+  const right = toMinorUnits(b, options);
+  return guardBigInt(() => render(left + right, digits));
+}
+function subtractMoney(a, b, options) {
+  const digits = scale2(options);
+  const left = toMinorUnits(a, options);
+  const right = toMinorUnits(b, options);
+  return guardBigInt(() => render(left - right, digits));
+}
+function sumMoney(amounts, options) {
+  const digits = scale2(options);
+  if (!Array.isArray(amounts)) throw new TypeError("amounts must be an array");
+  let total = 0n;
+  for (let i = 0; i < amounts.length; i++) {
+    if (!(i in amounts)) throw new TypeError("amounts must not contain sparse slots");
+    total = guardBigInt(() => total + toMinorUnits(amounts[i], options));
+  }
+  return render(total, digits);
+}
+function compareMoney(a, b, options) {
+  const left = toMinorUnits(a, options);
+  const right = toMinorUnits(b, options);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+function multiplyMoney(amount, factor, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  const [n, d] = ratio(factor, "factor");
+  return guardBigInt(() => render(rounded(units * n, d, options.roundingMode ?? "half-even"), digits));
+}
+function convertMoney(amount, rate, options) {
+  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  const fromOptions = { currency: options.from, roundingMode: options.roundingMode };
+  const toOptions = { currency: options.to, roundingMode: options.roundingMode };
+  const fromDigits = scale2(fromOptions);
+  const toDigits = scale2(toOptions);
+  const fromUnits = toMinorUnits(amount, fromOptions);
+  const [n, d] = ratio(rate, "rate");
+  if (n <= 0n) throw outOfRange("Exchange rate must be positive");
+  return guardBigInt(() => {
+    const numerator = fromUnits * n * 10n ** BigInt(toDigits);
+    const denominator = d * 10n ** BigInt(fromDigits);
+    return render(rounded(numerator, denominator, options.roundingMode ?? "half-even"), toDigits);
   });
 }
 
@@ -4511,6 +4907,7 @@ function parseLocalizedPercent(value, options) {
 }
 
 // src/modules/normalization/index.ts
+var NESTED_NORMALIZER = /* @__PURE__ */ Symbol("precisekit.nestedNormalizer");
 var error = (path, code) => ({ path, code, message: `Normalization failed: ${code}` });
 var unsafe = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 var plain = (v) => typeof v === "object" && v !== null && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
@@ -4540,6 +4937,8 @@ function normalizeRecord(input, schema, options = {}) {
       const field = descriptor.value;
       let fn = field;
       let fallback;
+      let isOptional = false;
+      let isNullable = false;
       if (typeof field !== "function") {
         if (!plain(field)) {
           errors.push(error([key], "INVALID_SCHEMA"));
@@ -4548,13 +4947,39 @@ function normalizeRecord(input, schema, options = {}) {
         const fd = Object.getOwnPropertyDescriptor(field, "normalize");
         fn = fd && "value" in fd ? fd.value : void 0;
         fallback = Object.getOwnPropertyDescriptor(field, "default");
+        const optDesc = Object.getOwnPropertyDescriptor(field, "optional");
+        if (optDesc) {
+          if (!("value" in optDesc)) {
+            errors.push(error([key], "ACCESSOR"));
+            continue;
+          }
+          if (optDesc.value !== void 0 && typeof optDesc.value !== "boolean") {
+            errors.push(error([key], "INVALID_SCHEMA"));
+            continue;
+          }
+          isOptional = optDesc.value === true;
+        }
+        const nullDesc = Object.getOwnPropertyDescriptor(field, "nullable");
+        if (nullDesc) {
+          if (!("value" in nullDesc)) {
+            errors.push(error([key], "ACCESSOR"));
+            continue;
+          }
+          if (nullDesc.value !== void 0 && typeof nullDesc.value !== "boolean") {
+            errors.push(error([key], "INVALID_SCHEMA"));
+            continue;
+          }
+          isNullable = nullDesc.value === true;
+        }
       }
       if (typeof fn !== "function") {
         errors.push(error([key], "INVALID_SCHEMA"));
         continue;
       }
-      const source = Object.getOwnPropertyDescriptor(input, key) ?? fallback;
+      const ownInput = Object.getOwnPropertyDescriptor(input, key);
+      const source = ownInput ?? fallback;
       if (!source) {
+        if (isOptional) continue;
         errors.push(error([key], "MISSING_FIELD"));
         continue;
       }
@@ -4562,10 +4987,31 @@ function normalizeRecord(input, schema, options = {}) {
         errors.push(error([key], "ACCESSOR"));
         continue;
       }
+      if (source.value === void 0 && isOptional) {
+        Object.defineProperty(data, key, { value: void 0, enumerable: true, writable: true, configurable: true });
+        continue;
+      }
+      if (source.value === null && isNullable) {
+        Object.defineProperty(data, key, { value: null, enumerable: true, writable: true, configurable: true });
+        continue;
+      }
       try {
-        const value = Reflect.apply(fn, void 0, [source.value]);
-        if (value === null || value === void 0) errors.push(error([key], "INVALID_FIELD"));
-        else Object.defineProperty(data, key, { value, enumerable: true, writable: true, configurable: true });
+        if (Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER)) {
+          const nested = Reflect.apply(fn, void 0, [source.value]);
+          if (nested && nested.success) {
+            Object.defineProperty(data, key, { value: nested.data, enumerable: true, writable: true, configurable: true });
+          } else if (nested && Array.isArray(nested.errors) && nested.errors.length > 0) {
+            for (const nestedError of nested.errors) {
+              errors.push(error([key, ...nestedError.path], nestedError.code));
+            }
+          } else {
+            errors.push(error([key], "INVALID_FIELD"));
+          }
+        } else {
+          const value = Reflect.apply(fn, void 0, [source.value]);
+          if (value === null || value === void 0) errors.push(error([key], "INVALID_FIELD"));
+          else Object.defineProperty(data, key, { value, enumerable: true, writable: true, configurable: true });
+        }
       } catch {
         errors.push(error([key], "INVALID_FIELD"));
       }
@@ -4641,6 +5087,19 @@ function normalizeArray(input, normalizer, options = {}) {
   }
   return errors.length ? { success: false, entries, errors } : { success: true, data: entries.map((entry) => entry.data) };
 }
+function createRecordNormalizer(schema, options = {}) {
+  const normalizer = ((input) => normalizeRecord(input, schema, options));
+  Object.defineProperty(normalizer, NESTED_NORMALIZER, { value: true, enumerable: false, writable: false, configurable: false });
+  return normalizer;
+}
+function createArrayNormalizer(itemNormalizer, options = {}) {
+  const normalizer = ((input) => {
+    const result = normalizeArray(input, itemNormalizer, options);
+    return result.success ? { success: true, data: result.data } : { success: false, errors: result.errors };
+  });
+  Object.defineProperty(normalizer, NESTED_NORMALIZER, { value: true, enumerable: false, writable: false, configurable: false });
+  return normalizer;
+}
 
 // src/modules/security/index.ts
 function isSafeRedirectUrl(value, options = {}) {
@@ -4676,10 +5135,12 @@ function getSafeRedirectTarget(value, options) {
 }
 function redactSensitiveFields(value, options) {
   try {
-    if (!options || typeof options !== "object" || !Array.isArray(options.keys) || !options.keys.every((key) => typeof key === "string") || options.replacement !== void 0 && typeof options.replacement !== "string" || options.caseSensitive !== void 0 && typeof options.caseSensitive !== "boolean") throw new TypeError();
+    if (!options || typeof options !== "object" || options.keys === void 0 && options.keyPatterns === void 0 || options.keys !== void 0 && (!Array.isArray(options.keys) || !options.keys.every((key) => typeof key === "string")) || options.keyPatterns !== void 0 && (!Array.isArray(options.keyPatterns) || !options.keyPatterns.every((pattern) => pattern instanceof RegExp)) || options.replacement !== void 0 && typeof options.replacement !== "string" || options.caseSensitive !== void 0 && typeof options.caseSensitive !== "boolean" || options.mask !== void 0 && typeof options.mask !== "function") throw new TypeError();
     const seen = /* @__PURE__ */ new WeakMap();
-    const keys = new Set(options.keys.map((key) => options.caseSensitive ? key : key.toLowerCase()));
+    const keys = new Set((options.keys ?? []).map((key) => options.caseSensitive ? key : key.toLowerCase()));
+    const patterns = (options.keyPatterns ?? []).map((pattern) => new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, "")));
     const replacement = options.replacement ?? "[REDACTED]";
+    const mask = options.mask;
     const clone = (node) => {
       if (typeof node === "function" || typeof node === "symbol") throw new TypeError();
       if (node === null || typeof node !== "object") return node;
@@ -4698,8 +5159,20 @@ function redactSensitiveFields(value, options) {
       for (const key of Reflect.ownKeys(node)) {
         const descriptor = Object.getOwnPropertyDescriptor(node, key);
         if (!descriptor || !("value" in descriptor)) throw new TypeError();
-        const matches = typeof key === "string" && keys.has(options.caseSensitive ? key : key.toLowerCase());
-        Object.defineProperty(output, key, { ...descriptor, value: matches ? replacement : clone(descriptor.value) });
+        const matches = typeof key === "string" && (keys.has(options.caseSensitive ? key : key.toLowerCase()) || patterns.some((pattern) => pattern.test(key)));
+        let nextValue;
+        if (matches) {
+          if (mask) {
+            const masked = mask(descriptor.value, key);
+            if (typeof masked !== "string") throw new TypeError();
+            nextValue = masked;
+          } else {
+            nextValue = replacement;
+          }
+        } else {
+          nextValue = clone(descriptor.value);
+        }
+        Object.defineProperty(output, key, { ...descriptor, value: nextValue });
       }
       return output;
     };
@@ -4725,6 +5198,25 @@ function sanitizeUrlForLogging(value, options = {}) {
   } catch {
     return "[INVALID_URL]";
   }
+}
+function constantTimeEqual(a, b) {
+  let left;
+  let right;
+  if (typeof a === "string" && typeof b === "string") {
+    left = encodeUtf8(a);
+    right = encodeUtf8(b);
+  } else if (a instanceof Uint8Array && b instanceof Uint8Array) {
+    left = a;
+    right = b;
+  } else {
+    throw new TypeError("constantTimeEqual requires two strings or two Uint8Arrays");
+  }
+  const maxLength = Math.max(left.length, right.length);
+  let diff = left.length ^ right.length;
+  for (let i = 0; i < maxLength; i++) {
+    diff |= (left[i] ?? 0) ^ (right[i] ?? 0);
+  }
+  return diff === 0;
 }
 
 // src/modules/function/concurrent.ts
@@ -4822,75 +5314,75 @@ function batchAsync(items, processor, options) {
     return processor(items.slice(start, start + batchSize));
   }, { concurrency: options.concurrency ?? 1, signal: options.signal }, false);
 }
-
-// src/modules/date/business.ts
-var DAY = 864e5;
-var MIN = -719528;
-var MAX = 2932896;
-var weekday = (day) => ((day + 4) % 7 + 7) % 7;
-function parseDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Expected YYYY-MM-DD");
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
-  const date = /* @__PURE__ */ new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw new RangeError("Invalid Gregorian calendar date");
-  }
-  return date.getTime() / DAY;
-}
-function formatDate2(day) {
-  if (day < MIN || day > MAX) throw new RangeError("Calendar result outside years 0000 through 9999");
-  return new Date(day * DAY).toISOString().slice(0, 10);
-}
-function calendar(options) {
-  const weekend = options.weekend ?? [0, 6];
-  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new RangeError("Invalid weekend");
-  const excluded = new Set(weekend);
-  if (excluded.size === 7) throw new RangeError("Calendar must contain a working weekday");
-  if (options.holidays !== void 0 && !Array.isArray(options.holidays)) throw new TypeError("holidays must be an array");
-  const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))].filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
-  const lower = (day) => {
-    let lo = 0, hi = holidays.length;
-    while (lo < hi) {
-      const mid = lo + hi >>> 1;
-      if (holidays[mid] < day) lo = mid + 1;
-      else hi = mid;
+function createConcurrencyLimiter(concurrency) {
+  positiveInteger(concurrency, "concurrency");
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    while (active < concurrency && queue.length > 0) {
+      const start = queue.shift();
+      start?.();
     }
-    return lo;
   };
-  const count = (start, end) => {
-    const length = end - start;
-    let total = Math.floor(length / 7) * (7 - excluded.size);
-    for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
-    return total - (lower(end) - lower(start));
-  };
-  return { count, isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day };
-}
-function isBusinessDay(date, options = {}) {
-  return calendar(options).isBusiness(parseDate(date));
-}
-function addBusinessDays(date, amount, options = {}) {
-  const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
-  if (amount === 0) return date;
-  const positive = amount > 0, target = Math.abs(amount);
-  const available = positive ? MAX - start : start - MIN;
-  const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
-  if (count(available) < target) throw new RangeError("Calendar result outside years 0000 through 9999");
-  let low = 1, high = available;
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if (count(mid) >= target) high = mid;
-    else low = mid + 1;
-  }
-  return formatDate2(start + (positive ? low : -low));
-}
-function differenceInBusinessDays(start, end, options = {}) {
-  const a = parseDate(start), b = parseDate(end), rules = calendar(options);
-  return a <= b ? rules.count(a, b) : -rules.count(b, a);
-}
-function nextBusinessDay(date, options = {}) {
-  return addBusinessDays(date, 1, options);
+  const limiter = ((fn, options = {}) => {
+    if (typeof fn !== "function") throw new TypeError("fn must be a function");
+    const { signal } = options;
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        const index = queue.indexOf(run);
+        if (index >= 0) queue.splice(index, 1);
+        cleanup();
+        reject(signal?.reason);
+      };
+      const run = () => {
+        if (settled) return;
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        settled = true;
+        cleanup();
+        active++;
+        let result;
+        try {
+          result = fn();
+        } catch (error2) {
+          active--;
+          reject(error2);
+          next();
+          return;
+        }
+        Promise.resolve(result).then(
+          (value) => {
+            active--;
+            resolve(value);
+            next();
+          },
+          (error2) => {
+            active--;
+            reject(error2);
+            next();
+          }
+        );
+      };
+      if (active < concurrency) {
+        run();
+      } else {
+        signal?.addEventListener("abort", onAbort, { once: true });
+        queue.push(run);
+      }
+    });
+  });
+  Object.defineProperties(limiter, {
+    activeCount: { get: () => active, enumerable: true },
+    pendingCount: { get: () => queue.length, enumerable: true }
+  });
+  return limiter;
 }
 
-export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addDays, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareNumbers, countBy, countWords, countingSort, countingSortByDigit, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBy, modulo, multiply, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sleep, slugify, snakeCase, sort, sortBy, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, sumBig, sumBy, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, wait, withRetry, withTimeout, zip };
+export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addCalendarDays, addCalendarMonths, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createRecordNormalizer, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBy, modulo, multiply, multiplyMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, previousBusinessDay, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sleep, slugify, snakeCase, sort, sortBy, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, wait, withRetry, withTimeout, zip };

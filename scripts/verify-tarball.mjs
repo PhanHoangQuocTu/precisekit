@@ -28,6 +28,11 @@ assert.equal(pack.version, manifest.version, "packed version must match the work
 const names = pack.files.map(file => file.path);
 const allowed = ["package.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md"];
 for (const name of ["dist/index.js", "dist/index.mjs", "dist/index.d.ts", "dist/index.d.mts", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]) assert.ok(names.includes(name), name);
+for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "validator"]) {
+  for (const ext of ["js", "mjs", "d.ts", "d.mts"]) {
+    assert.ok(names.includes(`dist/subpaths/${subpath}.${ext}`), `missing dist/subpaths/${subpath}.${ext}`);
+  }
+}
 assert.ok(names.every(name => name.startsWith("dist/") || allowed.includes(name)), "Unexpected packaged file");
 assert.ok(!names.some(name => name.endsWith(".map")), "Source maps must not ship");
 const artifact = resolve(release, pack.filename);
@@ -53,6 +58,11 @@ for (const file of ["index.js", "index.mjs"]) {
   assert.ok(code.split("\n").length > 500, `${file} must stay readable, not minified`);
   assert.ok(!/\b(eval|child_process|XMLHttpRequest)\b|process\.env|new Function\(|require\(["'](?!node:)/.test(code), `${file} must not touch eval, the shell, the network or the environment`);
   assert.doesNotMatch(code, /\b(?:fetch|WebSocket|EventSource)\s*\(/, `${file} must not initiate network calls`);
+}
+for (const file of readdirSync(join(installedPackage, "dist", "subpaths")).filter(entry => entry.endsWith(".js") || entry.endsWith(".mjs"))) {
+  const code = readFileSync(join(installedPackage, "dist", "subpaths", file), "utf8");
+  assert.ok(!/\b(eval|child_process|XMLHttpRequest)\b|process\.env|new Function\(|require\(["'](?!\.\/|node:)/.test(code), `subpaths/${file} must not touch eval, the shell, external packages or the environment`);
+  assert.doesNotMatch(code, /\b(?:fetch|WebSocket|EventSource)\s*\(/, `subpaths/${file} must not initiate network calls`);
 }
 const probe = readFileSync(join(root, "scripts/verify-package.mjs"), "utf8");
 writeFileSync(join(consumer, "probe.mjs"), probe);
@@ -241,7 +251,37 @@ pickBy({ a: 1 }, "a");
 hasByPath({}, 5);
 void [compacted, keptFalsy, present, readonlyPath, picked, narrowedPick, omitted, narrowedOmit, stillNullable];
 `;
-for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture);
+const v060Fixture = `
+import { addMoney, convertMoney } from "@fatdevcon/precisekit/money";
+import { addCalendarMonths, listBusinessDays, isValidCalendarDate } from "@fatdevcon/precisekit/date";
+import { createRecordNormalizer, createArrayNormalizer, safeToDecimalString, safeToCalendarDate } from "@fatdevcon/precisekit/normalization";
+import { createConcurrencyLimiter, createBackoffDelay, withTimeout as withTimeoutSub } from "@fatdevcon/precisekit/async";
+import { constantTimeEqual, safeJsonParse as safeJsonParseSub, redactSensitiveFields as redactSub } from "@fatdevcon/precisekit/security";
+const addedMoney: string = addMoney("0.10", "0.20", { currency: "USD" });
+const convertedMoney: string = convertMoney("100.00", "25450", { from: "USD", to: "VND" });
+const nextMonth: string = addCalendarMonths("2026-01-31", 1);
+const businessList: string[] = listBusinessDays("2026-12-24", "2026-12-28");
+const validDate: boolean = isValidCalendarDate("2026-02-28");
+const nestedNorm = createRecordNormalizer({
+  note: { normalize: safeToDecimalString, optional: true as const, nullable: true as const },
+  dates: createArrayNormalizer(createRecordNormalizer({ d: safeToCalendarDate })),
+});
+const nestedRes = nestedNorm({ note: null, dates: [{ d: "2026-01-01" }] });
+if (nestedRes.success) {
+  const n: string | null | undefined = nestedRes.data.note;
+  const d: string = nestedRes.data.dates[0].d;
+  void [n, d];
+}
+const limiter = createConcurrencyLimiter(2);
+const limited: Promise<number> = limiter(() => 1);
+const delayMs: number = createBackoffDelay({ jitter: "equal" })({ count: 1 });
+const timed: Promise<number> = withTimeoutSub(Promise.resolve(1), 100, { signal: new AbortController().signal });
+const eqSecret: boolean = constantTimeEqual("a", "a");
+const safeParsed = safeJsonParseSub('{"ok":true}', { protoPolicy: "strip", maxDepth: 2, maxBytes: 64 });
+const patternRedacted = redactSub({ apiToken: "123456" }, { keyPatterns: [/token/i], mask: () => "***" });
+void [addedMoney, convertedMoney, nextMonth, businessList, validDate, limited, delayMs, timed, eqSecret, safeParsed, patternRedacted];
+`;
+for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture);
 console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
   "--ignoreConfig", "--noEmit", "--strict", "--module", "NodeNext", "--moduleResolution", "NodeNext",
   "--target", "ES2020", "--skipLibCheck", "false", "consumer.mts", "consumer.cts"], consumer));

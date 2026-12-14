@@ -1,4 +1,5 @@
-import { batchAsync, mapConcurrent, mapSettledConcurrent } from "../modules/function/concurrent";
+import { batchAsync, createConcurrencyLimiter, mapConcurrent, mapSettledConcurrent } from "../modules/function/concurrent";
+import { createBackoffDelay, withRetry, withTimeout } from "../modules/function";
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -87,5 +88,100 @@ describe("bounded async workflows", () => {
   it.each([0, -1, 1.1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])("rejects invalid size %s", (value) => {
     expect(() => mapConcurrent([], (n) => n, { concurrency: value })).toThrow(RangeError);
     expect(() => batchAsync([], (n) => n, { batchSize: value })).toThrow(RangeError);
+    expect(() => createConcurrencyLimiter(value)).toThrow(RangeError);
+  });
+
+  it("createConcurrencyLimiter enforces FIFO concurrency, tracks counts and cancels queued tasks on abort", async () => {
+    const limit = createConcurrencyLimiter(2);
+    expect(limit.activeCount).toBe(0);
+    expect(limit.pendingCount).toBe(0);
+
+    let peak = 0;
+    const order: number[] = [];
+    const resolvers: (() => void)[] = [];
+    const makeTask = (id: number) => () => new Promise<number>((resolve) => {
+      peak = Math.max(peak, limit.activeCount);
+      order.push(id);
+      resolvers.push(() => resolve(id));
+    });
+
+    const p1 = limit(makeTask(1));
+    const p2 = limit(makeTask(2));
+    const abortCtrl = new AbortController();
+    const abortedFn = jest.fn(() => 99);
+    const p3 = limit(abortedFn, { signal: abortCtrl.signal });
+    const p4 = limit(makeTask(4));
+
+    expect(limit.activeCount).toBe(2);
+    expect(limit.pendingCount).toBe(2);
+
+    abortCtrl.abort("cancelled");
+    await expect(p3).rejects.toBe("cancelled");
+    expect(abortedFn).not.toHaveBeenCalled();
+    expect(limit.pendingCount).toBe(1);
+
+    resolvers.shift()?.();
+    await tick();
+    resolvers.shift()?.();
+    await tick();
+    resolvers.shift()?.();
+
+    expect(await Promise.all([p1, p2, p4])).toEqual([1, 2, 4]);
+    expect(order).toEqual([1, 2, 4]);
+    expect(peak).toBe(2);
+    expect(limit.activeCount).toBe(0);
+    expect(limit.pendingCount).toBe(0);
+
+    // Sync throw releases slot
+    await expect(limit(() => { throw new Error("boom"); })).rejects.toThrow("boom");
+    expect(limit.activeCount).toBe(0);
+    expect(() => limit("bad" as unknown as () => number)).toThrow(TypeError);
+  });
+
+  it("createBackoffDelay computes capped exponential delays with jitter and integrates with withRetry", async () => {
+    const plain = createBackoffDelay({ baseMs: 100, factor: 2, maxMs: 500 });
+    expect(plain({ count: 0 })).toBe(100);
+    expect(plain({ count: 1 })).toBe(200);
+    expect(plain({ count: 2 })).toBe(400);
+    expect(plain({ count: 3 })).toBe(500);
+    expect(plain({ count: 10000 })).toBe(500);
+
+    const full = createBackoffDelay({ baseMs: 100, factor: 2, maxMs: 500, jitter: "full", random: () => 0.5 });
+    expect(full({ count: 1 })).toBe(100);
+    const equal = createBackoffDelay({ baseMs: 100, factor: 2, maxMs: 500, jitter: "equal", random: () => 0.5 });
+    expect(equal({ count: 1 })).toBe(150);
+
+    let attempts = 0;
+    const result = await withRetry(async () => {
+      attempts++;
+      if (attempts < 2) throw new Error("retry");
+      return "ok";
+    }, { retryCount: 2, delay: createBackoffDelay({ baseMs: 0 }) });
+    expect(result).toBe("ok");
+    expect(attempts).toBe(2);
+
+    expect(() => createBackoffDelay({ factor: 0.5 })).toThrow(RangeError);
+    expect(() => createBackoffDelay({ jitter: "bad" as "none" })).toThrow(RangeError);
+    expect(() => plain({ count: -1 })).toThrow(RangeError);
+  });
+
+  it("withTimeout supports AbortSignal alongside string message compatibility", async () => {
+    const controller = new AbortController();
+    const remove = jest.spyOn(controller.signal, "removeEventListener");
+    const pending = withTimeout(new Promise<string>(() => {}), 5000, { signal: controller.signal, message: "slow" });
+    controller.abort("stop-now");
+    await expect(pending).rejects.toBe("stop-now");
+    expect(remove).toHaveBeenCalledWith("abort", expect.any(Function));
+
+    const preAborted = new AbortController();
+    preAborted.abort("already");
+    await expect(withTimeout(Promise.reject(new Error("late")), 100, { signal: preAborted.signal })).rejects.toBe("already");
+    await tick();
+
+    await expect(withTimeout(new Promise<never>(() => {}), 10, { message: "custom timeout" })).rejects.toMatchObject({
+      name: "TimeoutError",
+      message: "custom timeout",
+    });
+    expect(await withTimeout(Promise.resolve("fast"), 100, { signal: new AbortController().signal })).toBe("fast");
   });
 });

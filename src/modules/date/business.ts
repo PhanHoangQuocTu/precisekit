@@ -118,3 +118,110 @@ export function differenceInBusinessDays(start: CalendarDateInput, end: Calendar
 export function nextBusinessDay(date: CalendarDateInput, options: BusinessCalendarOptions = {}): CalendarDateResult {
   return addBusinessDays(date, 1, options);
 }
+
+/** Returns the first business date strictly before date, never date itself.
+ * @param date Gregorian YYYY-MM-DD starting date.
+ * @param options Caller-provided weekends and holidays.
+ * @returns Previous business date as YYYY-MM-DD.
+ * @throws {RangeError} If dates, rules or result range are invalid.
+ * @throws {TypeError} If holidays is not an array.
+ * @example previousBusinessDay("2026-12-28", { holidays: ["2026-12-25"] }) // "2026-12-24"
+ */
+export function previousBusinessDay(date: CalendarDateInput, options: BusinessCalendarOptions = {}): CalendarDateResult {
+  return addBusinessDays(date, -1, options);
+}
+
+/** Lists all business dates in the inclusive interval [start, end]; returns an empty array when start > end.
+ * @param start Inclusive Gregorian YYYY-MM-DD start date.
+ * @param end Inclusive Gregorian YYYY-MM-DD end date.
+ * @param options Caller-provided weekends and holidays.
+ * @returns Ordered YYYY-MM-DD business dates.
+ * @throws {RangeError} If dates or weekend rules are invalid.
+ * @throws {TypeError} If holidays is not an array.
+ * @example listBusinessDays("2026-12-24", "2026-12-28", { holidays: ["2026-12-25"] }) // ["2026-12-24", "2026-12-28"]
+ */
+export function listBusinessDays(
+  start: CalendarDateInput,
+  end: CalendarDateInput,
+  options: BusinessCalendarOptions = {},
+): CalendarDateResult[] {
+  const from = parseDate(start);
+  const to = parseDate(end);
+  const rules = calendar(options);
+  if (from > to) return [];
+  const result: CalendarDateResult[] = [];
+  for (let day = from; day <= to; day++) {
+    if (rules.isBusiness(day)) result.push(formatDate(day));
+  }
+  return result;
+}
+
+/** Type guard for strict Gregorian YYYY-MM-DD date strings in years 0000 through 9999. Never throws.
+ * @param value Unknown candidate value.
+ * @returns True if value is a valid YYYY-MM-DD Gregorian calendar date.
+ * @example isValidCalendarDate("2024-02-29") // true
+ */
+export function isValidCalendarDate(value: unknown): value is CalendarDateResult {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** Compares two validated Gregorian YYYY-MM-DD dates chronologically.
+ * @param a First Gregorian YYYY-MM-DD date.
+ * @param b Second Gregorian YYYY-MM-DD date.
+ * @returns `-1` if `a < b`, `0` if equal, `1` if `a > b`.
+ * @throws {RangeError} If either date is invalid.
+ * @example compareCalendarDates("2026-01-01", "2026-01-02") // -1
+ */
+export function compareCalendarDates(a: CalendarDateInput, b: CalendarDateInput): -1 | 0 | 1 {
+  const left = parseDate(a);
+  const right = parseDate(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** Adds signed calendar days to a YYYY-MM-DD date independently of local timezone and DST.
+ * @param date Starting Gregorian YYYY-MM-DD date.
+ * @param amount Signed safe integer day offset.
+ * @returns Resulting YYYY-MM-DD date.
+ * @throws {RangeError} If date, amount or resulting year (0000–9999) is invalid.
+ * @example addCalendarDays("2026-02-28", 1) // "2026-03-01"
+ */
+export function addCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult {
+  const start = parseDate(date);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  const target = start + amount;
+  if (!Number.isSafeInteger(target)) throw new RangeError("Calendar result outside years 0000 through 9999");
+  return formatDate(target);
+}
+
+const isGregorianLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+const daysInGregorianMonth = (year: number, monthIndex: number): number => {
+  if (monthIndex === 1) return isGregorianLeapYear(year) ? 29 : 28;
+  return monthIndex === 3 || monthIndex === 5 || monthIndex === 8 || monthIndex === 10 ? 30 : 31;
+};
+
+/** Adds signed calendar months to a YYYY-MM-DD date with end-of-month clamping, independent of timezone and DST.
+ * @param date Starting Gregorian YYYY-MM-DD date.
+ * @param amount Signed safe integer month offset.
+ * @returns Resulting YYYY-MM-DD date.
+ * @throws {RangeError} If date, amount or resulting year (0000–9999) is invalid.
+ * @example addCalendarMonths("2026-01-31", 1) // "2026-02-28"
+ */
+export function addCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult {
+  parseDate(date);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  const year = +date.slice(0, 4);
+  const monthIndex = +date.slice(5, 7) - 1;
+  const day = +date.slice(8);
+  const totalMonths = year * 12 + monthIndex + amount;
+  if (!Number.isSafeInteger(totalMonths) || totalMonths < 0 || totalMonths > 9999 * 12 + 11) {
+    throw new RangeError("Calendar result outside years 0000 through 9999");
+  }
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonthIndex = totalMonths % 12;
+  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
+  return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}

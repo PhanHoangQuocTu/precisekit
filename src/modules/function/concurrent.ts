@@ -150,3 +150,95 @@ export function batchAsync<T, R>(
     return processor(items.slice(start, start + batchSize));
   }, { concurrency: options.concurrency ?? 1, signal: options.signal }, false) as Promise<R[]>;
 }
+
+/** Options for scheduling a task through a concurrency limiter. */
+export interface ConcurrencyLimitOptions {
+  signal?: AbortSignal;
+}
+
+/** A reusable FIFO concurrency limiter exposing live active and queued task counts. */
+export interface ConcurrencyLimiter {
+  <T>(fn: () => T | PromiseLike<T>, options?: ConcurrencyLimitOptions): Promise<T>;
+  readonly activeCount: number;
+  readonly pendingCount: number;
+}
+
+/**
+ * Create a reusable FIFO concurrency limiter (semaphore) with optional per-task AbortSignal cancellation.
+ * Tasks aborted before starting are removed from the queue and reject with the signal reason without running.
+ * @param concurrency Maximum number of tasks allowed to run simultaneously.
+ * @returns Callable limiter function with readonly `activeCount` and `pendingCount` properties.
+ * @throws {RangeError} If concurrency is not a positive safe integer.
+ * @example const limit = createConcurrencyLimiter(2); await limit(() => fetchData());
+ */
+export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimiter {
+  positiveInteger(concurrency, "concurrency");
+  let active = 0;
+  const queue: (() => void)[] = [];
+
+  const next = () => {
+    while (active < concurrency && queue.length > 0) {
+      const start = queue.shift();
+      start?.();
+    }
+  };
+
+  const limiter = (<T>(
+    fn: () => T | PromiseLike<T>,
+    options: ConcurrencyLimitOptions = {},
+  ): Promise<T> => {
+    if (typeof fn !== "function") throw new TypeError("fn must be a function");
+    const { signal } = options;
+    if (signal?.aborted) return Promise.reject(signal.reason);
+
+    return new Promise<T>((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        const index = queue.indexOf(run);
+        if (index >= 0) queue.splice(index, 1);
+        cleanup();
+        reject(signal?.reason);
+      };
+
+      const run = () => {
+        if (settled) return;
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        settled = true;
+        cleanup();
+        active++;
+        let result: T | PromiseLike<T>;
+        try {
+          result = fn();
+        } catch (error) {
+          active--;
+          reject(error);
+          next();
+          return;
+        }
+        Promise.resolve(result).then(
+          (value) => { active--; resolve(value); next(); },
+          (error: unknown) => { active--; reject(error); next(); },
+        );
+      };
+
+      if (active < concurrency) {
+        run();
+      } else {
+        signal?.addEventListener("abort", onAbort, { once: true });
+        queue.push(run);
+      }
+    });
+  }) as ConcurrencyLimiter;
+
+  Object.defineProperties(limiter, {
+    activeCount: { get: () => active, enumerable: true },
+    pendingCount: { get: () => queue.length, enumerable: true },
+  });
+  return limiter;
+}

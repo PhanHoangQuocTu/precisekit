@@ -1,6 +1,6 @@
-import { normalizeArray, normalizeRecord } from "../modules/normalization";
+import { createArrayNormalizer, createRecordNormalizer, normalizeArray, normalizeRecord } from "../modules/normalization";
 import { strip } from "../modules/formatter/cleaning";
-import { safeToInteger, safeToBoolean } from "../modules/helper/conversion";
+import { safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger } from "../modules/helper/conversion";
 
 describe("normalization", () => {
   const age = (value: unknown): number | null => typeof value === "string" && /^\d+$/.test(value) ? Number(value) : null;
@@ -91,5 +91,80 @@ describe("normalization", () => {
     expect(result).toMatchObject({ success: false, errors: [{ path: [0, "age"], code: "INVALID_FIELD" }] });
     expect(JSON.stringify(result)).not.toContain("private secret");
     expect(get).not.toHaveBeenCalled();
+  });
+  test("optional and nullable descriptors preserve type inference and safety", () => {
+    const schema = {
+      name: strip,
+      nickname: { normalize: strip, optional: true as const },
+      note: { normalize: strip, nullable: true as const },
+      tag: { normalize: strip, optional: true as const, nullable: true as const },
+    };
+    const ok1 = normalizeRecord({ name: " Minh ", note: null }, schema);
+    expect(ok1).toEqual({ success: true, data: { name: "Minh", note: null } });
+    if (ok1.success) {
+      const nick: string | undefined = ok1.data.nickname;
+      const note: string | null = ok1.data.note;
+      const tag: string | null | undefined = ok1.data.tag;
+      expect([nick, note, tag]).toEqual([undefined, null, undefined]);
+    }
+    expect(normalizeRecord({ name: "Minh", nickname: undefined, note: " hi ", tag: null }, schema)).toEqual({
+      success: true,
+      data: { name: "Minh", nickname: undefined, note: "hi", tag: null },
+    });
+    expect(normalizeRecord({ name: "Minh", nickname: null, note: "hi" }, schema).success).toBe(false);
+    expect(normalizeRecord({ name: "Minh", note: undefined }, schema).success).toBe(false);
+    const get = jest.fn(() => true);
+    expect(normalizeRecord({}, { a: Object.defineProperty({ normalize: strip }, "optional", { get }) }).success).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+  });
+  test("composable nested record and array normalizers preserve full error paths and types", () => {
+    const addressNormalizer = createRecordNormalizer({ city: strip, zip: safeToInteger });
+    const itemNormalizer = createRecordNormalizer({ sku: strip, price: safeToDecimalString, due: safeToCalendarDate });
+    const orderNormalizer = createRecordNormalizer({
+      address: addressNormalizer,
+      items: createArrayNormalizer(itemNormalizer),
+    });
+
+    const ok = orderNormalizer({
+      address: { city: "  Hanoi ", zip: "100000" },
+      items: [{ sku: " A1 ", price: " 12.500 ", due: "2026-12-31" }],
+    });
+    expect(ok).toEqual({
+      success: true,
+      data: {
+        address: { city: "Hanoi", zip: 100000 },
+        items: [{ sku: "A1", price: "12.5", due: "2026-12-31" }],
+      },
+    });
+    if (ok.success) {
+      const city: string = ok.data.address.city;
+      const price: string = ok.data.items[0].price;
+      expect([city, price]).toEqual(["Hanoi", "12.5"]);
+    }
+
+    const bad = orderNormalizer({
+      address: { city: "Hanoi", zip: "bad" },
+      items: [{ sku: "A1", price: "10", due: "2026-02-29" }],
+    });
+    expect(bad.success).toBe(false);
+    if (!bad.success) {
+      expect(bad.errors.map(e => e.path)).toEqual([["address", "zip"], ["items", 0, "due"]]);
+    }
+  });
+  test("safeToDecimalString and safeToCalendarDate bridge helpers", () => {
+    expect(safeToDecimalString(" 12.3400 ")).toBe("12.34");
+    expect(safeToDecimalString("-0.00")).toBe("0");
+    expect(safeToDecimalString(123456789012345678901234567890n)).toBe("123456789012345678901234567890");
+    expect(safeToDecimalString(0.5)).toBe("0.5");
+    expect(safeToDecimalString(NaN)).toBeNull();
+    expect(safeToDecimalString(Infinity)).toBeNull();
+    expect(safeToDecimalString("   ")).toBeNull();
+    expect(safeToDecimalString("1,000")).toBeNull();
+    expect(safeToDecimalString(null)).toBeNull();
+
+    expect(safeToCalendarDate("2024-02-29")).toBe("2024-02-29");
+    expect(safeToCalendarDate("2026-02-29")).toBeNull();
+    expect(safeToCalendarDate("2026-1-01")).toBeNull();
+    expect(safeToCalendarDate(null)).toBeNull();
   });
 });

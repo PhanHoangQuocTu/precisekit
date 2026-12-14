@@ -1,5 +1,13 @@
+import { encodeUtf8 } from "../../utils/utf8";
+
 export interface SafeRedirectOptions { allowedOrigins?: readonly string[]; allowRelative?: boolean }
-export interface RedactionOptions { keys: readonly string[]; caseSensitive?: boolean; replacement?: string }
+export interface RedactionOptions {
+  keys?: readonly string[];
+  keyPatterns?: readonly RegExp[];
+  caseSensitive?: boolean;
+  replacement?: string;
+  mask?: (value: unknown, key: string) => string;
+}
 /** Redaction can replace any matched field, including a numeric field, with a string. */
 export type Redacted<T> = T extends Date ? Date : T extends readonly (infer U)[] ? (Redacted<U> | string)[] : T extends object ? { [K in keyof T]: Redacted<T[K]> | string } : T;
 export interface UrlLoggingOptions { sensitiveQueryKeys?: readonly string[]; caseSensitive?: boolean; replacement?: string; preserveFragment?: boolean }
@@ -64,10 +72,21 @@ export function getSafeRedirectTarget(value: unknown, options: SafeRedirectOptio
  */
 export function redactSensitiveFields<T>(value: T, options: RedactionOptions): Redacted<T> {
   try {
-  if (!options || typeof options !== "object" || !Array.isArray(options.keys) || !options.keys.every(key => typeof key === "string") || (options.replacement !== undefined && typeof options.replacement !== "string") || (options.caseSensitive !== undefined && typeof options.caseSensitive !== "boolean")) throw new TypeError();
+  if (
+    !options ||
+    typeof options !== "object" ||
+    (options.keys === undefined && options.keyPatterns === undefined) ||
+    (options.keys !== undefined && (!Array.isArray(options.keys) || !options.keys.every(key => typeof key === "string"))) ||
+    (options.keyPatterns !== undefined && (!Array.isArray(options.keyPatterns) || !options.keyPatterns.every(pattern => pattern instanceof RegExp))) ||
+    (options.replacement !== undefined && typeof options.replacement !== "string") ||
+    (options.caseSensitive !== undefined && typeof options.caseSensitive !== "boolean") ||
+    (options.mask !== undefined && typeof options.mask !== "function")
+  ) throw new TypeError();
   const seen = new WeakMap<object, object>();
-  const keys = new Set(options.keys.map(key => options.caseSensitive ? key : key.toLowerCase()));
+  const keys = new Set((options.keys ?? []).map(key => options.caseSensitive ? key : key.toLowerCase()));
+  const patterns = (options.keyPatterns ?? []).map(pattern => new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, "")));
   const replacement = options.replacement ?? "[REDACTED]";
+  const mask = options.mask;
   const clone = (node: unknown): unknown => {
     if (typeof node === "function" || typeof node === "symbol") throw new TypeError();
     if (node === null || typeof node !== "object") return node;
@@ -86,8 +105,23 @@ export function redactSensitiveFields<T>(value: T, options: RedactionOptions): R
     for (const key of Reflect.ownKeys(node)) {
       const descriptor = Object.getOwnPropertyDescriptor(node, key);
       if (!descriptor || !("value" in descriptor)) throw new TypeError();
-      const matches = typeof key === "string" && keys.has(options.caseSensitive ? key : key.toLowerCase());
-      Object.defineProperty(output, key, { ...descriptor, value: matches ? replacement : clone(descriptor.value) });
+      const matches = typeof key === "string" && (
+        keys.has(options.caseSensitive ? key : key.toLowerCase()) ||
+        patterns.some(pattern => pattern.test(key))
+      );
+      let nextValue: unknown;
+      if (matches) {
+        if (mask) {
+          const masked = mask(descriptor.value, key);
+          if (typeof masked !== "string") throw new TypeError();
+          nextValue = masked;
+        } else {
+          nextValue = replacement;
+        }
+      } else {
+        nextValue = clone(descriptor.value);
+      }
+      Object.defineProperty(output, key, { ...descriptor, value: nextValue });
     }
     return output;
   };
@@ -120,4 +154,33 @@ export function sanitizeUrlForLogging(value: string, options: UrlLoggingOptions 
     url.search = params.toString();
     return url.href;
   } catch { return "[INVALID_URL]"; }
+}
+
+/**
+ * Runtime-neutral constant-time comparison for two strings (UTF-8 encoded) or two `Uint8Array` buffers.
+ * Avoids short-circuiting on the first differing byte; throws `TypeError` on invalid or mismatched input types.
+ * @param a First secret string or byte buffer.
+ * @param b Second secret string or byte buffer (must match `a`'s type).
+ * @returns True if both inputs have identical byte contents.
+ * @throws {TypeError} If arguments are not both strings or both Uint8Arrays.
+ * @example constantTimeEqual("sig_abc", "sig_abc") // true
+ */
+export function constantTimeEqual(a: string | Uint8Array, b: string | Uint8Array): boolean {
+  let left: Uint8Array;
+  let right: Uint8Array;
+  if (typeof a === "string" && typeof b === "string") {
+    left = encodeUtf8(a);
+    right = encodeUtf8(b);
+  } else if (a instanceof Uint8Array && b instanceof Uint8Array) {
+    left = a;
+    right = b;
+  } else {
+    throw new TypeError("constantTimeEqual requires two strings or two Uint8Arrays");
+  }
+  const maxLength = Math.max(left.length, right.length);
+  let diff = left.length ^ right.length;
+  for (let i = 0; i < maxLength; i++) {
+    diff |= (left[i] ?? 0) ^ (right[i] ?? 0);
+  }
+  return diff === 0;
 }

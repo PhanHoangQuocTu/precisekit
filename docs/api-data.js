@@ -115,6 +115,17 @@ safeToBoolean("yes"); // null` },
 safeToString(123n); // "123"
 safeToString(null); // null
 safeToString([1n]); // null` },
+      { name: "safeToDecimalString", sig: "safeToDecimalString(value: unknown): string | null",
+        desc: "Return a canonical plain decimal string from finite numbers, BigInts or trimmed decimal strings. Rejects NaN, Infinity, blank text, separators and unsupported magnitudes without throwing.",
+        params: [p("value", "unknown", "Number, BigInt or decimal string candidate.")], returns: "Canonical plain decimal string or null.",
+        ex: `safeToDecimalString(" 12.3400 "); // "12.34"
+safeToDecimalString("-0.00"); // "0"
+safeToDecimalString("1,000"); // null` },
+      { name: "safeToCalendarDate", sig: "safeToCalendarDate(value: unknown): string | null",
+        desc: "Validate a strict Gregorian YYYY-MM-DD calendar date string (years 0000–9999) without throwing.",
+        params: [p("value", "unknown", "Candidate date-only string.")], returns: "Validated YYYY-MM-DD string or null.",
+        ex: `safeToCalendarDate("2024-02-29"); // "2024-02-29"
+safeToCalendarDate("2026-02-29"); // null` },
     ],
   },
   /* ------------------------------------------------------------------ */
@@ -993,12 +1004,12 @@ controller.abort(); // pending rejects with AbortError` },
   retryCount: 4,
   signal: controller.signal,
 });` },
-      { name: "withTimeout", run: false, sig: "withTimeout<T>(promise: PromiseLike<T>, ms: number, message?: string): Promise<T>",
-        desc: 'Rejects with an Error named "TimeoutError" when the promise is not settled within ms, and clears its timer as soon as the promise settles. It does not cancel the underlying work. Node and browsers cap timer delays at 2147483647 ms (about 24.8 days): a larger ms fires almost immediately, so keep ms below that.',
-        params: [p("promise", "PromiseLike<T>", "The operation to wait for."), p("ms", "number", "Time limit in milliseconds, 0 or more."), p("message", "string", "Error message.", '"Timed out after {ms}ms"')],
-        returns: "Promise<T>.", throws: [e("TypeError", "", "ms is not a finite number"), e("RangeError", "", "ms is negative")],
+      { name: "withTimeout", run: false, sig: "withTimeout<T>(promise: PromiseLike<T>, ms: number, optionsOrMessage?: string | WithTimeoutOptions): Promise<T>",
+        desc: 'Rejects with an Error named "TimeoutError" when the promise is not settled within ms, or with an AbortError if options.signal aborts. Clears its timer and abort listener as soon as the promise settles. It does not cancel the underlying work. Node and browsers cap timer delays at 2147483647 ms (about 24.8 days): a larger ms fires almost immediately, so keep ms below that.',
+        params: [p("promise", "PromiseLike<T>", "The operation to wait for."), p("ms", "number", "Time limit in milliseconds, 0 or more."), p("optionsOrMessage", "string | WithTimeoutOptions", "Custom timeout message or { message?, signal? }.", '"Timed out after {ms}ms"')],
+        returns: "Promise<T>.", throws: [e("TypeError", "", "ms is not a finite number or options is invalid"), e("RangeError", "", "ms is negative")],
         ex: `try {
-  await withTimeout(fetch(url), 5000);
+  await withTimeout(fetch(url), 5000, { signal: controller.signal });
 } catch (error) {
   if (error.name === "TimeoutError") { /* too slow */ }
 }` },
@@ -1089,7 +1100,7 @@ isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
       { name: "minBy", run: false, sig: "minBy<T, R>(array: readonly T[], selector: (item: T, index: number) => R, compareFn?: Comparator<R>): T | undefined", desc: "Item with lowest selected value; first wins ties.", params: [p("array", "readonly T[]", "Items."), p("selector", "Function", "Select a comparable value.")], returns: "T | undefined.", ex: `minBy([{ n: 2 }, { n: 1 }], x => x.n);` },
       { name: "maxBy", run: false, sig: "maxBy<T, R>(array: readonly T[], selector: (item: T, index: number) => R, compareFn?: Comparator<R>): T | undefined", desc: "Item with highest selected value; first wins ties.", params: [p("array", "readonly T[]", "Items."), p("selector", "Function", "Select a comparable value.")], returns: "T | undefined.", ex: `maxBy([{ n: 2 }, { n: 1 }], x => x.n);` },
       { name: "sumBy", sig: "sumBy<T>(array: readonly T[], selector: (item: T, index: number) => NumericInput): NumericInput", desc: "Exact sum of selected numeric values; empty array is 0.", params: [p("array", "readonly T[]", "Items."), p("selector", "Function", "Select a numeric value.")], returns: "number, bigint or decimal string.", ex: `sumBy([{ price: 10 }, { price: 20 }], x => x.price); // 30` },
-      { name: "safeJsonParse", sig: "safeJsonParse(text: string): SafeJsonResult<unknown>", desc: "JSON parse result that preserves a syntax failure instead of throwing.", params: [p("text", "string", "JSON text.")], returns: "{ ok: true, value } or { ok: false, error }.", ex: `safeJsonParse("{\\\"ok\\\":true}").ok; // true` },
+      { name: "safeJsonParse", sig: "safeJsonParse(text: string, options?: SafeJsonParseOptions): SafeJsonResult<unknown>", desc: 'JSON parse result that preserves syntax and hardening failures instead of throwing. Optional options enforce maxBytes, maxDepth and protoPolicy ("preserve" | "strip" | "reject").', params: [p("text", "string", "JSON text."), p("options", "SafeJsonParseOptions", "Optional { maxBytes?, maxDepth?, protoPolicy? }.", "preserve")], returns: "{ ok: true, value } or { ok: false, error }.", ex: `safeJsonParse("{\\\"ok\\\":true}").ok; // true\nsafeJsonParse('{"__proto__":{"a":1},"ok":true}', { protoPolicy: "strip" }); // { ok: true, value: { ok: true } }` },
       { name: "safeJsonStringify", sig: "safeJsonStringify(value: unknown): SafeJsonResult<string | undefined>", desc: "JSON stringify result that preserves cycle and BigInt failures.", params: [p("value", "unknown", "Value to serialize.")], returns: "Result object.", ex: `safeJsonStringify({ ok: true }).value; // '{"ok":true}'` },
       { name: "toString", sig: "toString(value: unknown): string", desc: "Deterministic text for primitives, valid Dates, arrays and plain objects; cycles and nested BigInts throw.", params: [p("value", "unknown", "Supported value.")], returns: "string.", ex: `toString({ a: 1 }); // '{"a":1}'` },
       { name: "toNumber", sig: "toNumber(value: number | bigint | string): number", desc: "Strict finite conversion that rejects unsafe integer text and BigInts.", params: [p("value", "number | bigint | string", "Finite numeric input.")], returns: "number.", ex: `toNumber("1.5"); // 1.5` },

@@ -1,5 +1,17 @@
 import DecimalOracle from "decimal.js";
-import { allocateMoney, applyDiscount, calculateTax, fromMinorUnits, toMinorUnits } from "../modules/money";
+import {
+  addMoney,
+  allocateMoney,
+  applyDiscount,
+  calculateTax,
+  compareMoney,
+  convertMoney,
+  fromMinorUnits,
+  multiplyMoney,
+  subtractMoney,
+  sumMoney,
+  toMinorUnits,
+} from "../modules/money";
 import type { RoundingMode } from "../modules/math/arithmetic";
 
 const usd = { currency: "USD" };
@@ -72,5 +84,44 @@ describe("exact money", () => {
     expect(shares.reduce((sum, value) => sum + toMinorUnits(value, usd), 0n)).toBe(1234567890123456789012345678999n);
     expect(ratios[0]).toBe("0");
     expect(calculateTax("12345678901234567890123456789.00", "0.1", { ...usd, mode: "exclusive" }).tax).toBe("1234567890123456789012345678.90");
+  });
+  test("addMoney, subtractMoney, sumMoney, compareMoney, multiplyMoney and convertMoney", () => {
+    expect(addMoney("0.10", "0.20", usd)).toBe("0.30");
+    expect(addMoney("-5.50", "2.25", usd)).toBe("-3.25");
+    expect(subtractMoney("10.00", "2.75", usd)).toBe("7.25");
+    expect(subtractMoney("2.75", "10.00", usd)).toBe("-7.25");
+    expect(sumMoney([], usd)).toBe("0.00");
+    expect(sumMoney([], { currency: "VND" })).toBe("0");
+    expect(sumMoney(["1.10", "2.20", "3.30"], usd)).toBe("6.60");
+    expect(sumMoney(["-10", "4.50", "5.50"], usd)).toBe("0.00");
+    expect(compareMoney("10.00", "10.05", usd)).toBe(-1);
+    expect(compareMoney("10.00", "10", usd)).toBe(0);
+    expect(compareMoney("10.05", "10.00", usd)).toBe(1);
+    expect(multiplyMoney("19.99", "3", usd)).toBe("59.97");
+    expect(multiplyMoney("1.00", "0.005", usd)).toBe("0.00"); // half-even
+    expect(multiplyMoney("1.00", "0.005", { ...usd, roundingMode: "half-up" })).toBe("0.01");
+    expect(multiplyMoney("-10.00", "0.125", usd)).toBe("-1.25");
+    expect(convertMoney("100.00", "25450", { from: "USD", to: "VND" })).toBe("2545000");
+    expect(convertMoney("25450", "0.0000392927", { from: "VND", to: "USD" })).toBe("1.00");
+    expect(convertMoney("10.00", "0.3075", { from: "USD", to: "KWD" })).toBe("3.075");
+    expect(convertMoney("-10.00", "0.9255", { from: "USD", to: "EUR", roundingMode: "half-up" })).toBe("-9.26");
+
+    // Validation & edge cases
+    expect(() => addMoney("1.001", "1.00", usd)).toThrow();
+    expect(() => sumMoney(Array(2) as string[], usd)).toThrow(TypeError);
+    expect(() => sumMoney("not-array" as unknown as string[], usd)).toThrow(TypeError);
+    expect(() => convertMoney("10.00", "0", { from: "USD", to: "EUR" })).toThrow(RangeError);
+    expect(() => convertMoney("10.00", "-1.2", { from: "USD", to: "EUR" })).toThrow(RangeError);
+    expect(() => convertMoney("10.001", "1.2", { from: "USD", to: "EUR" })).toThrow(RangeError);
+    expect(() => convertMoney("10.00", "1.2", { from: "ZZZ", to: "EUR" })).toThrow(RangeError);
+    expect(() => convertMoney("10.00", "1.2", { from: "USD", to: "ZZZ" })).toThrow(RangeError);
+
+    // Oracle check for convertMoney & multiplyMoney
+    const Oracle = DecimalOracle.clone({ precision: 100, rounding: DecimalOracle.ROUND_HALF_EVEN });
+    for (const rate of ["0.918273", "1.3333333", "25432.5"]) {
+      const actual = convertMoney("123.45", rate, { from: "USD", to: "EUR" });
+      expect(actual).toBe(new Oracle("123.45").mul(rate).toFixed(2));
+      expect(multiplyMoney("123.45", rate, usd)).toBe(new Oracle("123.45").mul(rate).toFixed(2));
+    }
   });
 });

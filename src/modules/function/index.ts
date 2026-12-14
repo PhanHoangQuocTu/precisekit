@@ -333,18 +333,132 @@ export async function retry<T>(fn: () => T | Promise<T>, options: RetryOptions =
   }
 }
 
-/** Rejects with an Error named "TimeoutError" if `promise` is not settled within `ms`. */
-export function withTimeout<T>(promise: PromiseLike<T>, ms: number, message?: string): Promise<T> {
+export interface BackoffDelayOptions {
+  /** Base delay in ms for attempt 0. Default: 100. */
+  baseMs?: number;
+  /** Maximum capped delay in ms. Default: 30_000. */
+  maxMs?: number;
+  /** Exponential multiplier (>= 1). Default: 2. */
+  factor?: number;
+  /** Jitter strategy ("none", "full", or "equal"). Default: "none". */
+  jitter?: "none" | "full" | "equal";
+  /** Optional deterministic RNG returning [0, 1) for testing. Default: Math.random. */
+  random?: () => number;
+}
+
+/**
+ * Creates a bounded exponential backoff delay function compatible with `withRetry({ delay })`.
+ * @param options Base delay, maximum cap, exponential factor, jitter policy and optional RNG.
+ * @returns Function mapping `{ count }` (0-based retry index) to delay in milliseconds.
+ * @throws {TypeError} If options or random are invalid.
+ * @throws {RangeError} If numeric bounds or jitter strategy are invalid.
+ * @example createBackoffDelay({ baseMs: 100, factor: 2, maxMs: 5000 })({ count: 2 }) // 400
+ */
+export function createBackoffDelay(
+  options: BackoffDelayOptions = {},
+): (config: { count: number; error?: unknown }) => number {
+  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  const {
+    baseMs = 100,
+    maxMs = 30_000,
+    factor = 2,
+    jitter = "none",
+    random = Math.random,
+  } = options;
+  assertWait(baseMs, "baseMs");
+  assertWait(maxMs, "maxMs");
+  assertFiniteNumber(factor, "factor");
+  if (factor < 1) throw new RangeError("factor must be at least 1");
+  if (jitter !== "none" && jitter !== "full" && jitter !== "equal") {
+    throw new RangeError('jitter must be "none", "full", or "equal"');
+  }
+  assertFunction(random, "random");
+
+  return ({ count }: { count: number; error?: unknown }): number => {
+    if (!Number.isInteger(count) || count < 0) {
+      throw new RangeError("count must be a non-negative integer");
+    }
+    const raw = baseMs * (factor ** count);
+    const capped = Number.isFinite(raw) ? Math.min(raw, maxMs) : maxMs;
+    if (jitter === "none") return capped;
+    const sample = random();
+    if (typeof sample !== "number" || !Number.isFinite(sample) || sample < 0 || sample >= 1) {
+      throw new RangeError("random() must return a finite number in [0, 1)");
+    }
+    if (jitter === "full") return Math.floor(sample * capped);
+    const half = capped / 2;
+    return Math.floor(half + sample * half);
+  };
+}
+
+export interface WithTimeoutOptions {
+  /** Optional message for the TimeoutError. */
+  message?: string;
+  /** Optional AbortSignal to cancel waiting before timeout or settlement. */
+  signal?: AbortSignal;
+}
+
+/** Rejects with an Error named "TimeoutError" if `promise` is not settled within `ms`, or with an AbortError if `signal` aborts. */
+export function withTimeout<T>(
+  promise: PromiseLike<T>,
+  ms: number,
+  optionsOrMessage?: string | WithTimeoutOptions,
+): Promise<T> {
   assertWait(ms, "ms");
+  let message: string | undefined;
+  let signal: AbortSignal | undefined;
+  if (typeof optionsOrMessage === "string") {
+    message = optionsOrMessage;
+  } else if (optionsOrMessage !== undefined) {
+    if (typeof optionsOrMessage !== "object" || optionsOrMessage === null) {
+      throw new TypeError("options must be a string or object");
+    }
+    if (optionsOrMessage.message !== undefined && typeof optionsOrMessage.message !== "string") {
+      throw new TypeError("message must be a string");
+    }
+    message = optionsOrMessage.message;
+    signal = optionsOrMessage.signal;
+  }
+
   return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) {
+      Promise.resolve(promise).then(() => {}, () => {});
+      reject(getAbortError(signal));
+      return;
+    }
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(getAbortError(signal));
+    };
     const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       const error = new Error(message ?? `Timed out after ${ms}ms`);
       error.name = "TimeoutError";
       reject(error);
     }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
     Promise.resolve(promise).then(
-      (value) => { clearTimeout(timer); resolve(value); },
-      (error) => { clearTimeout(timer); reject(error); }
+      (value) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(error);
+      }
     );
   });
 }

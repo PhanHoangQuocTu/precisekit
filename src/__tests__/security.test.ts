@@ -1,4 +1,5 @@
-import { getSafeRedirectTarget, isSafeRedirectUrl, redactSensitiveFields, sanitizeUrlForLogging } from "../modules/security";
+import { constantTimeEqual, getSafeRedirectTarget, isSafeRedirectUrl, redactSensitiveFields, sanitizeUrlForLogging } from "../modules/security";
+import { safeJsonParse } from "../modules/helper/conversion";
 
 describe("redirect safety", () => {
   const options = { allowedOrigins: ["https://example.com"] };
@@ -67,5 +68,55 @@ describe("URL logging", () => {
     expect(sanitizeUrlForLogging("javascript:secret")).toBe("[INVALID_URL]");
     const result = new URL(sanitizeUrlForLogging("https://example.com/?key=secret#ok", { sensitiveQueryKeys: ["key"], replacement: "x", preserveFragment: true }));
     expect(result.searchParams.get("key")).toBe("x"); expect(result.hash).toBe("#ok");
+  });
+});
+describe("security v2 helpers", () => {
+  test("constantTimeEqual compares strings and Uint8Arrays without short-circuiting", () => {
+    expect(constantTimeEqual("secret-token", "secret-token")).toBe(true);
+    expect(constantTimeEqual("secret-token", "secret-tokeN")).toBe(false);
+    expect(constantTimeEqual("short", "longer")).toBe(false);
+    expect(constantTimeEqual("", "")).toBe(true);
+    expect(constantTimeEqual("café", "café")).toBe(true);
+    expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]))).toBe(true);
+    expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4]))).toBe(false);
+    expect(constantTimeEqual(new Uint8Array([1, 2]), new Uint8Array([1, 2, 0]))).toBe(false);
+    expect(() => constantTimeEqual("a", new Uint8Array([97]))).toThrow(TypeError);
+    expect(() => constantTimeEqual(123 as unknown as string, "123")).toThrow(TypeError);
+  });
+
+  test("redactSensitiveFields supports keyPatterns and custom mask without mutating RegExp", () => {
+    const pattern = /secret|token/gi;
+    pattern.lastIndex = 3;
+    const output = redactSensitiveFields(
+      { apiToken: "tok_123456", userSecret: "sec_9999", publicId: "pub_1" },
+      { keyPatterns: [pattern], mask: (val) => typeof val === "string" ? `***${val.slice(-4)}` : "[REDACTED]" },
+    );
+    expect(output).toEqual({ apiToken: "***3456", userSecret: "***9999", publicId: "pub_1" });
+    expect(pattern.lastIndex).toBe(3); // caller RegExp never mutated
+    expect(() => redactSensitiveFields({ a: 1 }, {})).toThrow("Unsupported value for redaction");
+    expect(() => redactSensitiveFields({ secret: 1 }, { keys: ["secret"], mask: () => 123 as unknown as string })).toThrow("Unsupported value for redaction");
+  });
+
+  test("safeJsonParse enforces maxBytes, maxDepth and protoPolicy iteratively", () => {
+    expect(safeJsonParse('{"ok":true}')).toEqual({ ok: true, value: { ok: true } });
+    expect(safeJsonParse('{"a":1}', { maxBytes: 7 })).toEqual({ ok: true, value: { a: 1 } });
+    expect(safeJsonParse('{"a":1}', { maxBytes: 6 }).ok).toBe(false);
+    expect(safeJsonParse('"hello"', { maxDepth: 0 })).toEqual({ ok: true, value: "hello" });
+    expect(safeJsonParse('{"a":1}', { maxDepth: 0 }).ok).toBe(false);
+    expect(safeJsonParse('{"a":1}', { maxDepth: 1 })).toEqual({ ok: true, value: { a: 1 } });
+    expect(safeJsonParse('{"a":{"b":1}}', { maxDepth: 1 }).ok).toBe(false);
+    expect(safeJsonParse('{"a":{"b":1}}', { maxDepth: 2 })).toEqual({ ok: true, value: { a: { b: 1 } } });
+
+    const polluted = '{"__proto__":{"admin":true},"constructor":"bad","ok":1}';
+    expect(safeJsonParse(polluted, { protoPolicy: "reject" }).ok).toBe(false);
+    const stripped = safeJsonParse(polluted, { protoPolicy: "strip" });
+    expect(stripped).toEqual({ ok: true, value: { ok: 1 } });
+    if (stripped.ok) {
+      expect(Object.getOwnPropertyNames(stripped.value as object)).toEqual(["ok"]);
+    }
+
+    expect(() => safeJsonParse("{}", { maxBytes: 0 })).toThrow(RangeError);
+    expect(() => safeJsonParse("{}", { maxDepth: -1 })).toThrow(RangeError);
+    expect(() => safeJsonParse("{}", { protoPolicy: "bad" as "strip" })).toThrow(RangeError);
   });
 });

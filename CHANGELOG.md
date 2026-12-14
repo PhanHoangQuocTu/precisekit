@@ -2,6 +2,21 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.6.0
+
+### Added
+
+- Curated subpath exports (`./money`, `./math`, `./locale`, `./date`, `./timezone`, `./normalization`, `./security`, `./async`, `./object`, `./array`, `./formatter`, `./validator`) with matching ESM, CommonJS and TypeScript `.d.ts`/`.d.mts` declarations, while keeping `dist/index.mjs` and `dist/index.js` standalone.
+- Exact money v2 helpers: `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney` and `convertMoney`, plus O(1) lazy `Set` currency validation.
+- Normalization v2: `optional` and `nullable` field descriptors with accurate TypeScript inference, composable `createRecordNormalizer` and `createArrayNormalizer` preserving nested error paths, and `safeToDecimalString` / `safeToCalendarDate` bridge converters.
+- Async & concurrency v2: `createConcurrencyLimiter` (FIFO semaphore with `AbortSignal`, `activeCount` and `pendingCount`), `createBackoffDelay` (capped exponential backoff with full/equal jitter) and `AbortSignal` support in `withTimeout`.
+- Civil date & business calendar v2: `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays` and `addCalendarMonths` (timezone-independent Gregorian `YYYY-MM-DD` with end-of-month clamping).
+- Boundary security v2: runtime-neutral `constantTimeEqual`, hardened `safeJsonParse` options (`maxBytes`, `maxDepth`, `protoPolicy: "preserve" | "strip" | "reject"`), and `keyPatterns` + custom `mask` callback in `redactSensitiveFields`.
+
+### Compatibility
+
+- 100% backward compatible with 0.5.5: no existing function, signature, runtime result, error code or root/`dist/*` export path changed. Zero runtime dependencies and `sideEffects: false` are preserved.
+
 ## 0.5.5
 
 ### Added

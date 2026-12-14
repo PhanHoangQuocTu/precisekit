@@ -1,4 +1,15 @@
-import { addBusinessDays, differenceInBusinessDays, isBusinessDay, nextBusinessDay } from "../modules/date/business";
+import {
+  addBusinessDays,
+  addCalendarDays,
+  addCalendarMonths,
+  compareCalendarDates,
+  differenceInBusinessDays,
+  isBusinessDay,
+  isValidCalendarDate,
+  listBusinessDays,
+  nextBusinessDay,
+  previousBusinessDay,
+} from "../modules/date/business";
 
 describe("date-only business calendar", () => {
   const options = { holidays: ["2026-12-25", "2026-12-25", "2026-12-26"] };
@@ -70,5 +81,42 @@ describe("date-only business calendar", () => {
         expect(differenceInBusinessDays(start, result, rules) + 1 - Number(isBusinessDay(start, rules))).toBe(offset);
       }
     }
+  });
+  it("supports previousBusinessDay, listBusinessDays and civil calendar helpers", () => {
+    expect(previousBusinessDay("2026-12-28", options)).toBe("2026-12-24");
+    expect(previousBusinessDay("2026-12-25")).toBe("2026-12-24");
+    expect(listBusinessDays("2026-12-24", "2026-12-28", options)).toEqual(["2026-12-24", "2026-12-28"]);
+    expect(listBusinessDays("2026-12-25", "2026-12-27", options)).toEqual([]);
+    expect(listBusinessDays("2026-12-28", "2026-12-24", options)).toEqual([]);
+    expect(listBusinessDays("2026-12-24", "2026-12-24", options)).toEqual(["2026-12-24"]);
+
+    expect(isValidCalendarDate("2024-02-29")).toBe(true);
+    expect(isValidCalendarDate("0000-01-01")).toBe(true);
+    expect(isValidCalendarDate("9999-12-31")).toBe(true);
+    expect(isValidCalendarDate("1900-02-29")).toBe(false);
+    expect(isValidCalendarDate("2026-2-01")).toBe(false);
+    expect(isValidCalendarDate(null)).toBe(false);
+    expect(isValidCalendarDate(20260101)).toBe(false);
+
+    expect(compareCalendarDates("2026-01-01", "2026-01-02")).toBe(-1);
+    expect(compareCalendarDates("2026-01-01", "2026-01-01")).toBe(0);
+    expect(compareCalendarDates("2026-01-02", "2026-01-01")).toBe(1);
+    expect(() => compareCalendarDates("bad", "2026-01-01")).toThrow(RangeError);
+
+    expect(addCalendarDays("2026-02-28", 1)).toBe("2026-03-01");
+    expect(addCalendarDays("2024-02-28", 1)).toBe("2024-02-29");
+    expect(addCalendarDays("2026-01-01", -1)).toBe("2025-12-31");
+    expect(() => addCalendarDays("0000-01-01", -1)).toThrow(RangeError);
+    expect(() => addCalendarDays("9999-12-31", 1)).toThrow(RangeError);
+    expect(() => addCalendarDays("2026-01-01", 1.5)).toThrow(RangeError);
+
+    expect(addCalendarMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addCalendarMonths("2024-01-31", 1)).toBe("2024-02-29");
+    expect(addCalendarMonths("2024-02-29", 12)).toBe("2025-02-28");
+    expect(addCalendarMonths("2026-03-31", -1)).toBe("2026-02-28");
+    expect(addCalendarMonths("0000-01-31", 0)).toBe("0000-01-31");
+    expect(() => addCalendarMonths("0000-01-01", -1)).toThrow(RangeError);
+    expect(() => addCalendarMonths("9999-12-01", 1)).toThrow(RangeError);
+    expect(() => addCalendarMonths("2026-01-01", Number.MAX_SAFE_INTEGER)).toThrow(RangeError);
   });
 });

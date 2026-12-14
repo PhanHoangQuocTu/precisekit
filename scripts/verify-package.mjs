@@ -108,6 +108,49 @@ for (const api of [esm, cjs]) {
   assert.equal(api.hasByPath({}, "toString"), false);
   assert.deepEqual(api.pickBy({ a: 1, b: 2 }, value => value > 1), { b: 2 });
   assert.deepEqual(api.omitBy({ a: 1, b: 2 }, value => value > 1), { a: 1 });
+  // v0.6.0 APIs
+  assert.equal(api.addMoney("0.10", "0.20", { currency: "USD" }), "0.30");
+  assert.equal(api.subtractMoney("10.00", "2.75", { currency: "USD" }), "7.25");
+  assert.equal(api.sumMoney(["1.10", "2.20"], { currency: "USD" }), "3.30");
+  assert.equal(api.compareMoney("10.00", "10.05", { currency: "USD" }), -1);
+  assert.equal(api.multiplyMoney("19.99", "3", { currency: "USD" }), "59.97");
+  assert.equal(api.convertMoney("100.00", "25450", { from: "USD", to: "VND" }), "2545000");
+  assert.equal(api.previousBusinessDay("2026-12-28", { holidays: ["2026-12-25"] }), "2026-12-24");
+  assert.deepEqual(api.listBusinessDays("2026-12-24", "2026-12-28", { holidays: ["2026-12-25"] }), ["2026-12-24", "2026-12-28"]);
+  assert.equal(api.isValidCalendarDate("2024-02-29"), true);
+  assert.equal(api.compareCalendarDates("2026-01-01", "2026-01-02"), -1);
+  assert.equal(api.addCalendarDays("2026-02-28", 1), "2026-03-01");
+  assert.equal(api.addCalendarMonths("2026-01-31", 1), "2026-02-28");
+  assert.equal(api.safeToDecimalString(" 1.2500 "), "1.25");
+  assert.equal(api.safeToCalendarDate("2026-02-28"), "2026-02-28");
+  const nestedNorm = api.createRecordNormalizer({ items: api.createArrayNormalizer(api.createRecordNormalizer({ id: api.safeToInteger })) });
+  assert.deepEqual(nestedNorm({ items: [{ id: "7" }] }), { success: true, data: { items: [{ id: 7 }] } });
+  const limiter = api.createConcurrencyLimiter(2);
+  assert.equal(await limiter(() => 42), 42);
+  assert.equal(api.createBackoffDelay({ baseMs: 100, factor: 2 })({ count: 2 }), 400);
+  assert.equal(api.constantTimeEqual("abc", "abc"), true);
+  assert.deepEqual(api.safeJsonParse('{"__proto__":{"a":1},"ok":true}', { protoPolicy: "strip" }), { ok: true, value: { ok: true } });
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
-console.log(`Package exports verified (ESM + CommonJS) on ${globalThis.Bun ? "Bun " + Bun.version : "Node " + process.version}.`);
+const subpaths = [
+  ["money", "addMoney"],
+  ["math", "summary"],
+  ["locale", "parseLocalizedNumber"],
+  ["date", "addCalendarMonths"],
+  ["timezone", "formatInTimeZone"],
+  ["normalization", "createRecordNormalizer"],
+  ["security", "constantTimeEqual"],
+  ["async", "createConcurrencyLimiter"],
+  ["object", "omitBy"],
+  ["array", "compactNullish"],
+  ["formatter", "formatCurrency"],
+  ["validator", "isEmail"],
+];
+for (const [subpath, sampleExport] of subpaths) {
+  const subEsm = await import(`${metadata.name}/${subpath}`);
+  const subCjs = require(`${metadata.name}/${subpath}`);
+  assert.equal(typeof subEsm[sampleExport], "function", `${subpath} ESM missing ${sampleExport}`);
+  assert.equal(typeof subCjs[sampleExport], "function", `${subpath} CJS missing ${sampleExport}`);
+  assert.deepEqual(Object.keys(subEsm).filter(key => key !== "default").sort(), Object.keys(subCjs).sort(), `${subpath} ESM/CJS export mismatch`);
+}
+console.log(`Package exports verified (ESM + CommonJS + 12 subpaths) on ${globalThis.Bun ? "Bun " + Bun.version : "Node " + process.version}.`);

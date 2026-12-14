@@ -1,14 +1,116 @@
+import { isValidCalendarDate } from "../date/business";
+import { toDecimal } from "../../utils/numeric";
+import { utf8ByteLength } from "../../utils/utf8";
+
 /** A non-throwing JSON operation result. `ok: false` preserves the original failure. */
 export type SafeJsonResult<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
-/** Parses JSON into an unknown value without pretending that a TypeScript generic validates it at runtime. */
-export function safeJsonParse(text: string): SafeJsonResult<unknown> {
+export interface SafeJsonParseOptions {
+  /** Maximum allowed UTF-8 byte length of the raw JSON text. */
+  maxBytes?: number;
+  /** Maximum container nesting depth (0 = primitives only, 1 = flat object/array, etc.). */
+  maxDepth?: number;
+  /** Handling of own `__proto__`, `constructor` and `prototype` keys. Default: "preserve". */
+  protoPolicy?: "preserve" | "strip" | "reject";
+}
+
+const UNSAFE_JSON_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function inspectAndSanitizeJson(
+  root: unknown,
+  maxDepth: number | undefined,
+  protoPolicy: "preserve" | "strip" | "reject",
+): SafeJsonResult<unknown> {
+  if (root === null || typeof root !== "object") {
+    return { ok: true, value: root };
+  }
+  if (maxDepth !== undefined && maxDepth < 1) {
+    return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+  }
+  const stack: { node: object; depth: number }[] = [{ node: root, depth: 1 }];
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop() as { node: object; depth: number };
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        const child: unknown = node[i];
+        if (child !== null && typeof child === "object") {
+          const nextDepth = depth + 1;
+          if (maxDepth !== undefined && nextDepth > maxDepth) {
+            return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+          }
+          stack.push({ node: child, depth: nextDepth });
+        }
+      }
+    } else {
+      const record = node as Record<string, unknown>;
+      for (const key of Object.getOwnPropertyNames(record)) {
+        if (UNSAFE_JSON_KEYS.has(key)) {
+          if (protoPolicy === "reject") {
+            return { ok: false, error: new TypeError(`Disallowed JSON property: ${key}`) };
+          }
+          if (protoPolicy === "strip") {
+            delete record[key];
+            continue;
+          }
+        }
+        const desc = Object.getOwnPropertyDescriptor(record, key);
+        const child = desc && "value" in desc ? desc.value : undefined;
+        if (child !== null && typeof child === "object") {
+          const nextDepth = depth + 1;
+          if (maxDepth !== undefined && nextDepth > maxDepth) {
+            return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+          }
+          stack.push({ node: child as object, depth: nextDepth });
+        }
+      }
+    }
+  }
+  return { ok: true, value: root };
+}
+
+/**
+ * Parses JSON into an unknown value without pretending that a TypeScript generic validates it at runtime.
+ * Optional hardening options enforce `maxBytes`, `maxDepth` and `protoPolicy` ("preserve" | "strip" | "reject").
+ */
+export function safeJsonParse(text: string, options?: SafeJsonParseOptions): SafeJsonResult<unknown> {
   if (typeof text !== "string") throw new TypeError("text must be a string");
+  let maxBytes: number | undefined;
+  let maxDepth: number | undefined;
+  let protoPolicy: "preserve" | "strip" | "reject" = "preserve";
+  if (options !== undefined) {
+    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    if (options.maxBytes !== undefined) {
+      if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
+        throw new RangeError("maxBytes must be a positive safe integer");
+      }
+      maxBytes = options.maxBytes;
+    }
+    if (options.maxDepth !== undefined) {
+      if (!Number.isSafeInteger(options.maxDepth) || options.maxDepth < 0) {
+        throw new RangeError("maxDepth must be a non-negative safe integer");
+      }
+      maxDepth = options.maxDepth;
+    }
+    if (options.protoPolicy !== undefined) {
+      if (options.protoPolicy !== "preserve" && options.protoPolicy !== "strip" && options.protoPolicy !== "reject") {
+        throw new RangeError('protoPolicy must be "preserve", "strip", or "reject"');
+      }
+      protoPolicy = options.protoPolicy;
+    }
+  }
+  if (maxBytes !== undefined && utf8ByteLength(text) > maxBytes) {
+    return { ok: false, error: new RangeError("JSON input exceeds maxBytes") };
+  }
+  let parsed: unknown;
   try {
-    return { ok: true, value: JSON.parse(text) };
+    parsed = JSON.parse(text);
   } catch (error) {
     return { ok: false, error };
   }
+  if (maxDepth !== undefined || protoPolicy !== "preserve") {
+    return inspectAndSanitizeJson(parsed, maxDepth, protoPolicy);
+  }
+  return { ok: true, value: parsed };
 }
 
 /** Stringifies JSON without swallowing cycles, BigInt values or custom serialization failures. */
@@ -156,4 +258,39 @@ export function safeToString(value: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Canonical exact decimal string or null from finite numbers, BigInts or trimmed decimal strings.
+ * Rejects NaN, Infinity, blank text, radix prefixes, separators and unsupported magnitudes. Never throws.
+ * @example safeToDecimalString(" 1.2500 ") // "1.25"
+ */
+export function safeToDecimalString(value: unknown): string | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    try {
+      const decimal = toDecimal(trimmed, "value");
+      return decimal.isZero() ? "0" : decimal.toString();
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value === "number" || typeof value === "bigint") {
+    try {
+      const decimal = toDecimal(value, "value");
+      return decimal.isZero() ? "0" : decimal.toString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Strict Gregorian YYYY-MM-DD calendar date string (years 0000–9999) or null. Never throws.
+ * @example safeToCalendarDate("2026-02-28") // "2026-02-28"
+ */
+export function safeToCalendarDate(value: unknown): string | null {
+  return isValidCalendarDate(value) ? value : null;
 }

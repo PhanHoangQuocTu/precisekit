@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.5.5](#new-in-055) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.6.0](#new-in-060) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -64,19 +64,28 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 
 | Need | APIs |
 | --- | --- |
-| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `calculateTax`, `applyDiscount` |
-| External data | `normalizeRecord`, `normalizeArray`, nullable `safeTo*` converters |
+| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney` |
+| External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `withTimeout` |
-| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay` |
-| Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
+| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createBackoffDelay`, `withTimeout` |
+| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `addCalendarMonths` |
+| Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse` |
 | Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deepMerge` |
 | Existing utilities | Exact arithmetic, date/timezone formatting, Unicode text, immutable collections, retry, debounce and validators |
 
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.5.5
+## New in 0.6.0
+
+- **Subpath exports:** Import domain modules directly (`@fatdevcon/precisekit/money`, `/math`, `/locale`, `/date`, `/timezone`, `/normalization`, `/security`, `/async`, `/object`, `/array`, `/formatter`, `/validator`) in ESM, CommonJS and TypeScript, while keeping root imports and standalone `dist/index.*` unchanged.
+- **Money v2:** `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney` and `convertMoney`.
+- **Normalization v2:** `optional` and `nullable` field descriptors, composable `createRecordNormalizer` and `createArrayNormalizer` with nested error paths, plus `safeToDecimalString` and `safeToCalendarDate`.
+- **Async v2:** `createConcurrencyLimiter`, `createBackoffDelay` (full/equal jitter) and `AbortSignal` support in `withTimeout`.
+- **Civil Date v2:** `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays` and `addCalendarMonths`.
+- **Security v2:** `constantTimeEqual`, hardened `safeJsonParse` (`maxBytes`, `maxDepth`, `protoPolicy`) and `keyPatterns` + custom `mask` in `redactSensitiveFields`.
+
+### Earlier: 0.5.5
 
 `omitBy` is the complement of `pickBy`: it copies an object without the properties a predicate accepts.
 
@@ -213,7 +222,7 @@ const { summary } = require("@fatdevcon/precisekit");
 | TypeScript | Bundled `.d.ts` / `.d.mts`, checked with strict NodeNext `.mts` and `.cts` consumers |
 | Dependencies | None at runtime. `decimal.js` and `date-fns` are dev-only test oracles |
 | Tree-shaking | `sideEffects: false`, named exports, no import-time work |
-| Package paths | The root export and `dist/*` are retained |
+| Package paths | Root export, 12 domain subpaths (`./money`, `./date`, `./security`, etc.) and `dist/*` |
 
 Building this repository needs Node.js 22.18+ because of its toolchain; using the
 published package does not.
