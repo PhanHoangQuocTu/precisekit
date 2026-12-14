@@ -417,8 +417,8 @@ formatPercent(1n);      // "100%"
 formatPercent("0.123456789012345678901234567890", "en-US", { maximumFractionDigits: 20 });
 // "12.34567890123456789012%"` },
       { name: "formatCurrency", sig: "formatCurrency(value: NumericInput, currency: string, locale?: Intl.LocalesArgument, options?: CurrencyFormatOptions): string",
-        desc: "Formats money for a three-letter ISO 4217 code, using the currency's standard number of decimals. Pass the amount as a string to keep cents exact beyond 2^53.",
-        params: [VALUE_NUM, p("currency", "string", "Three-letter ISO 4217 code, case-insensitive."), LOCALE_P(), p("options", "CurrencyFormatOptions", "Intl.NumberFormat options except style and currency, e.g. currencySign.", "{}")],
+        desc: "Formats money for a three-letter currency code, using the currency's standard number of decimals. Any three letters are accepted, so custom or unassigned codes such as XYZ work; only the syntax is validated, and display or decimals for unknown codes depend on the runtime. Pass the amount as a string to keep cents exact beyond 2^53.",
+        params: [VALUE_NUM, p("currency", "string", "Three-letter code (ISO 4217 or custom), case-insensitive."), LOCALE_P(), p("options", "CurrencyFormatOptions", "Intl.NumberFormat options except style and currency, e.g. currencySign.", "{}")],
         returns: "string.", throws: [E.invalid, e("TypeError", "", "currency is not a string"), e("RangeError", "", "currency is not a three-letter code")],
         ex: `formatCurrency(1234.5, "USD");                       // "$1,234.50"
 formatCurrency(1500, "JPY");                         // "¥1,500"

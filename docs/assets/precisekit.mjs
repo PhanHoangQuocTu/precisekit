@@ -1085,8 +1085,8 @@ function formatCurrency(value, currency, locale = "en-US", options = {}) {
   return formatWith(value, locale, { ...options, style: "currency", currency: code });
 }
 function normalizeCurrency(currency) {
-  if (typeof currency !== "string") throw new TypeError("currency must be a string");
-  if (!/^[a-z]{3}$/i.test(currency)) throw new RangeError("currency must be a three-letter ISO 4217 code");
+  if (typeof currency !== "string") throw new TypeError(`currency must be a string, received ${describeValue(currency)}`);
+  if (!/^[a-z]{3}$/i.test(currency)) throw new RangeError(`currency must be a three-letter ISO 4217 code, received ${describeValue(currency)}`);
   return currency.toUpperCase();
 }
 function formatUnit(value, unit2, locale = "en-US", options = {}) {

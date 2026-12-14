@@ -2,6 +2,16 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.7.3
+
+### Documentation & DX
+
+- Document that `formatCurrency`, `getCurrencySymbol` and `getCurrencyName` accept any three-letter currency code, including custom or unassigned codes such as `XYZ`. Only the syntax is validated; display name and decimals for unknown codes depend on the runtime's `Intl` data.
+- `normalizeCurrency` errors now include the received value (`currency must be a three-letter ISO 4217 code, received "USDT"`). The message prefix is unchanged.
+- Shorten the README: release history now lives only in this changelog. Keep the subpath table and the object/array helper examples.
+
+No runtime behavior changes other than the error message text.
+
 ## 0.7.2
 
 ### Documentation & DX

@@ -36,7 +36,11 @@ export function formatPercent(
   return formatWith(value, locale, { maximumFractionDigits: 2, ...options, style: "percent" });
 }
 
-/** Format money for an ISO 4217 code. Accepts number, bigint and numeric strings, so amounts keep every digit. */
+/**
+ * Format money for a three-letter currency code. Accepts number, bigint and numeric strings, so amounts keep every digit.
+ * Custom codes such as `"XYZ"` are accepted; only the three-letter syntax is validated, not whether the code is assigned.
+ * @example formatCurrency("1234.5", "USD") // "$1,234.50"
+ */
 export function formatCurrency(
   value: NumericInput,
   currency: string,
@@ -47,10 +51,16 @@ export function formatCurrency(
   return formatWith(value, locale, { ...options, style: "currency", currency: code });
 }
 
-/** Validates code syntax; Intl accepts well-formed unassigned codes too. */
+/**
+ * Validates currency code syntax and returns it upper-cased. Any three ASCII letters are accepted, so custom or
+ * unassigned codes such as `"XYZ"` pass; display name and decimals for them depend on the runtime's `Intl` data.
+ * @throws {TypeError} If `currency` is not a string.
+ * @throws {RangeError} If `currency` is not exactly three letters (for example `"USDT"`, `"US1"` or `""`).
+ * @example normalizeCurrency("usd") // "USD"
+ */
 export function normalizeCurrency(currency: string): string {
-  if (typeof currency !== "string") throw new TypeError("currency must be a string");
-  if (!/^[a-z]{3}$/i.test(currency)) throw new RangeError("currency must be a three-letter ISO 4217 code");
+  if (typeof currency !== "string") throw new TypeError(`currency must be a string, received ${describeValue(currency)}`);
+  if (!/^[a-z]{3}$/i.test(currency)) throw new RangeError(`currency must be a three-letter ISO 4217 code, received ${describeValue(currency)}`);
   return currency.toUpperCase();
 }
 

@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.2](#new-in-072) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.3](#new-in-073) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,28 +76,10 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.7.2
+## New in 0.7.3
 
-- **Clearer errors:** validation messages now name the offending argument and the value received, for example `items must be an array, received "x"` and `mapper must be a function, received 1`. Redirect, redaction and `normalizeArray` errors say what to fix. Messages keep their previous prefix, so `toThrow("Invalid redirect fallback")`-style checks still match.
-- **Documented error codes:** see [Error handling](#error-handling). The API reference now lists `NumericTypeError`, `NumericRangeError`, `heapify` and `countingSortByDigit`, and every public function has JSDoc.
-
-### Earlier: 0.7.1
-
-- **Hardened caches & hot paths:** Case-insensitive bounded LRU cache for IANA timezone formatters (`src/utils/zone.ts`), shared O(1) `isSupportedCurrency` lookup in both `money` and `locale`, and bounded `Intl.DisplayNames` cache for `getCurrencyName`.
-- **Correctness & DX:** `deepEqual(new Date(NaN), new Date(NaN))` now returns `true` (matching `NaN` equality); soft `@deprecated` JSDoc guidance on `sleep` (`wait`) and `retry` (`withRetry`); copyable subpath import badges on the docs site; expanded `test:bun` to 24 test suites; added `npm run bench`.
-
-### Earlier: 0.7.0
-
-- **DST-safe Timezone v2 (`@fatdevcon/precisekit/timezone`):** Added `utcToZonedParts` and `zonedTimeToUtc` with TC39 Temporal-compatible DST fold/gap disambiguation (`"compatible"`, `"earlier"`, `"later"`, `"reject"`).
-- **Money & Exact Decimal depth (`@fatdevcon/precisekit/money`, `/math`):** Added `roundMoney`, `formatMoney` (strict precision guard + cached `Intl.NumberFormat`), `sqrt`, `sign`, `minBig`, and `maxBig`.
-- **Unified error guard:** Added cross-realm `hasErrorCode(error, code?)` and `PreciseKitErrorCode`.
-- **0-warning subpath builds:** Eliminated remaining esbuild `[ignored-bare-import]` warnings across all 12 subpaths and locked `warnings.length === 0` in CI bundle verification.
-
-### Earlier: 0.6.2
-
-- **Cleaner subpath bundles:** Removed the transitive JSON/UTF-8 chunk link from `@fatdevcon/precisekit/normalization` and added measured subpath sizes to the documentation site.
-- **Business calendar fast path:** Default weekend/no-holiday calls in `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay` and `listBusinessDays` reuse an immutable rule table with zero per-call allocation.
-- **Verification & security hygiene:** Strict TypeScript `.mts`/`.cts` tarball consumer checks now cover all 12 subpaths, and `npm audit` reports 0 vulnerabilities including devDependencies.
+- **Currency codes:** `formatCurrency`, `getCurrencySymbol` and `getCurrencyName` accept any three-letter code, so custom codes such as `XYZ` work. Invalid codes now report the received value.
+- **Shorter README:** release history lives only in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -118,43 +100,10 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 | `@fatdevcon/precisekit/formatter` | `formatCurrency`, `formatBytes`, `truncateText`, `slugify` |
 | `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined` |
 
-### Earlier: 0.6.1
-
-- **Hardening & parity:** Pure-JS UTF-8 fallback now encodes unpaired UTF-16 surrogates as `U+FFFD` to match `TextEncoder` byte-for-byte in bare VM realms; decoupled `safeJsonParse` so `@fatdevcon/precisekit/security` stays completely free of numeric/date chunks; `createConcurrencyLimiter` validates non-object `options` with explicit `TypeError`.
-- **Verification & metrics:** Added `v061-hardening.test.ts` regression coverage and measured all 12 subpath bundle sizes in [docs/bundle-data.json](docs/bundle-data.json).
-
-### Earlier: 0.6.0
-
-- **Subpath exports:** Import domain modules directly (`@fatdevcon/precisekit/money`, `/math`, `/locale`, `/date`, `/timezone`, `/normalization`, `/security`, `/async`, `/object`, `/array`, `/formatter`, `/validator`) in ESM, CommonJS and TypeScript, while keeping root imports and standalone `dist/index.*` unchanged.
-- **Money v2:** `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney` and `convertMoney`.
-- **Normalization v2:** `optional` and `nullable` field descriptors, composable `createRecordNormalizer` and `createArrayNormalizer` with nested error paths, plus `safeToDecimalString` and `safeToCalendarDate`.
-- **Async v2:** `createConcurrencyLimiter`, `createBackoffDelay` (full/equal jitter) and `AbortSignal` support in `withTimeout`.
-- **Civil Date v2:** `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays` and `addCalendarMonths`.
-- **Security v2:** `constantTimeEqual`, hardened `safeJsonParse` (`maxBytes`, `maxDepth`, `protoPolicy`) and `keyPatterns` + custom `mask` in `redactSensitiveFields`.
-
-### Earlier: 0.5.5
-
-`omitBy` is the complement of `pickBy`: it copies an object without the properties a predicate accepts.
+### Object and array helpers
 
 ```ts
-import { omitBy } from "@fatdevcon/precisekit";
-
-omitBy({ id: 7, note: null, flag: false }, (value) => value === null);
-// { id: 7, flag: false }
-```
-
-Time zone, localized date and currency helpers also reuse `Intl` formatters across repeated calls. Results and errors are unchanged.
-
-### Earlier: 0.5.3
-
-Locale parsers reuse digit, grouping and sign rules across rows with the same locale and formatting options.
-Release checks install the packed package with npm, Yarn, pnpm and Bun.
-The source also type-checks with the native TypeScript 7 compiler.
-
-### Helpers added in 0.5.1
-
-```ts
-import { compactNullish, hasByPath, getByPath, pickBy } from "@fatdevcon/precisekit";
+import { compactNullish, hasByPath, getByPath, pickBy, omitBy } from "@fatdevcon/precisekit";
 
 compactNullish([0, null, "", undefined, false, 1]); // [0, "", false, 1]
 
@@ -166,10 +115,14 @@ hasByPath({}, "toString"); // false (inherited, not own)
 
 pickBy({ id: 7, note: null, flag: false }, (value) => value !== null);
 // { id: 7, flag: false }
+
+omitBy({ id: 7, note: null, flag: false }, (value) => value === null);
+// { id: 7, flag: false }
 ```
 
 - `compactNullish` removes only `null` and `undefined`; `0`, `false`, `""`, `NaN` and `0n` stay.
 - `hasByPath` checks own properties only, never runs getters and returns `false` for array holes and primitives.
+- `omitBy` is the complement of `pickBy`: it copies an object without the properties the predicate accepts.
 - `pickBy` keeps own enumerable string and symbol keys the predicate accepts and writes plain data properties, so an own `__proto__` key cannot pollute prototypes.
 
 ## Money without hidden rounding
