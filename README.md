@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.2](#new-in-082) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.3](#new-in-083) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,11 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.8.2
+## New in 0.8.3
+
+- **Verification only, no API change:** CI now loads the built ESM bundle in a real Chrome (`npm run test:browser`, 20 checks including `Intl.Segmenter`, time zones and money formatting) and compiles type-level contracts against the published declarations for ESM and CommonJS consumers (`npm run test:types`).
+
+### Earlier: 0.8.2
 
 - **Custom currencies in money helpers:** pass `fractionDigits` (and `fromFractionDigits` / `toFractionDigits` to `convertMoney`) to use a three-letter code that is not in the bundled list. See [Custom currencies](#custom-currencies). Existing calls behave exactly as before.
 

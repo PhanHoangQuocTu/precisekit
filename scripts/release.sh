@@ -57,6 +57,7 @@ npm run check
 npm run docs:sync
 git diff --quiet -- docs README.md .github/repository-metadata.json || fail "generated docs are stale: commit the docs:sync output first"
 npm run test:package
+npm run test:browser
 npm run test:docs
 npm run test:site
 npm audit --audit-level=low --omit=dev

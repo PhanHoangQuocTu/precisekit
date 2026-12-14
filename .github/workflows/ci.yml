@@ -93,3 +93,24 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Load the built package on this Node.js version
         run: node scripts/verify-package.mjs
+
+  # Runs the built ESM bundle in a real browser (the runner's preinstalled Google Chrome), not in Node.
+  browser:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Run the browser smoke suite
+        run: node scripts/verify-browser.mjs
+        env:
+          PRECISEKIT_REQUIRE_BROWSER: "1"

@@ -2,6 +2,16 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.8.3
+
+### Verification
+
+- Add `npm run test:browser` (`scripts/verify-browser.mjs`): serves `dist` locally and loads `dist/index.mjs` and the `money` subpath through a native module script in headless Chrome or Chromium, then runs 20 checks (exact math, money, `Intl` formatting, grapheme-safe truncation, time zones with DST, security helpers, async helpers and error codes). It needs no extra dependency. Without a browser it reports "not run"; CI sets `PRECISEKIT_REQUIRE_BROWSER=1` so a missing browser fails there.
+- Add `npm run test:types` (`scripts/types/`): compiles an ESM `.mts` and a CommonJS `.cts` consumer against `dist` under NodeNext. It asserts overload return kinds (`number`, `bigint`, `string`), `hasErrorCode` narrowing, the money options and subpath types, and ten `@ts-expect-error` negative cases. `npm run check` now runs it after the build.
+- Add a `browser` job to the CI workflow and run `test:browser` in `scripts/release.sh`.
+
+No runtime or declaration changes; the published package contents are identical apart from the version.
+
 ## 0.8.2
 
 ### Added

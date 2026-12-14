@@ -1,0 +1,73 @@
+// Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
+// the same files a consumer receives, under NodeNext as an ES module.
+import {
+  addMoney, clamp, divide, formatMoney, hasErrorCode, mapConcurrent, roundMoney, round, summary, toMinorUnits,
+} from "../../dist/index.mjs";
+import type { MoneyOptions, PreciseKitErrorCode } from "../../dist/index.mjs";
+import { toMinorUnits as toMinorUnitsFromSubpath } from "../../dist/subpaths/money.mjs";
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+const expectType = <T extends true>(): T | undefined => undefined;
+
+// Return kind follows the input kind (number -> number, bigint -> bigint, anything else -> string).
+const n = summary(0.1, 0.2);
+const b = summary(1n, 2n);
+const s = summary("0.1", "0.2");
+const mixed = summary(1, "2");
+expectType<Equal<typeof n, number>>();
+expectType<Equal<typeof b, bigint>>();
+expectType<Equal<typeof s, string>>();
+expectType<Equal<typeof mixed, string>>();
+
+const q = divide(1, 3);
+const qs = divide("1", "3", { precision: 10 });
+expectType<Equal<typeof q, number>>();
+expectType<Equal<typeof qs, string>>();
+const r1 = round(1.005, 2);
+const r2 = round("1.005", 2, "half-even");
+const r3 = round(5n);
+expectType<Equal<typeof r1, number>>();
+expectType<Equal<typeof r2, string>>();
+expectType<Equal<typeof r3, bigint>>();
+const c1 = clamp(5, 1, 3);
+const c2 = clamp(5n, 1n, 3n);
+expectType<Equal<typeof c1, number>>();
+expectType<Equal<typeof c2, bigint>>();
+
+// Money.
+const minor = toMinorUnits("1.23", { currency: "USD" });
+expectType<Equal<typeof minor, bigint>>();
+const custom: MoneyOptions = { currency: "XYZ", fractionDigits: 3 };
+expectType<Equal<typeof toMinorUnitsFromSubpath, typeof toMinorUnits>>();
+const added = addMoney("1.000", "2.000", custom);
+const shown = formatMoney("1", custom);
+expectType<Equal<typeof added, string>>();
+expectType<Equal<typeof shown, string>>();
+
+// Error guard narrows the code to the requested literal.
+declare const caught: unknown;
+if (hasErrorCode(caught, "ERR_TIMEOUT")) expectType<Equal<typeof caught.code, "ERR_TIMEOUT">>();
+if (hasErrorCode(caught)) expectType<Equal<typeof caught.code, string>>();
+const code: PreciseKitErrorCode = "ERR_INVALID_ARG_TYPE";
+void code;
+
+// Negative cases: each line must be a compile error.
+// @ts-expect-error an object is not a NumericInput
+summary({}, 1);
+// @ts-expect-error divide needs two operands
+divide(1);
+// @ts-expect-error a boolean is not a NumericInput
+round(true);
+// @ts-expect-error currency is required
+toMinorUnits("1", {});
+// @ts-expect-error roundingMode is required for roundMoney
+roundMoney("1", { currency: "USD" });
+// @ts-expect-error concurrency is required
+mapConcurrent([1], async (v) => v, {});
+// @ts-expect-error unknown rounding mode
+round(1, 2, "nearest");
+// @ts-expect-error fractionDigits must be a number
+toMinorUnits("1", { currency: "XYZ", fractionDigits: "3" });
+// @ts-expect-error not a known error code
+const bad: PreciseKitErrorCode = "ERR_NOPE";
+void bad;
