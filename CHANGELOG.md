@@ -2,6 +2,20 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.8.2
+
+### Added
+
+- Money helpers accept an optional `fractionDigits` (integer 0 through 18) so a custom three-letter currency code works with `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `roundMoney` and `formatMoney`. `convertMoney` accepts `fromFractionDigits` and `toFractionDigits`.
+- `RoundMoneyOptions` now extends `MoneyOptions`.
+
+### Compatibility
+
+- Purely additive. Without `fractionDigits`, every call, result and error message is unchanged, including `Unsupported currency: "XYZ"` for unknown codes.
+- A supported code keeps its standard scale. A different `fractionDigits` is rejected with `ERR_INVALID_ARG_VALUE`, so a typo cannot silently change a real currency's precision.
+- Invalid `fractionDigits` throws `ERR_INVALID_ARG_TYPE` (not a number) or `ERR_OUT_OF_RANGE`. A custom code that is not three letters throws `ERR_INVALID_ARG_VALUE`.
+- No global registry and no module-level state: the scale applies per call.
+
 ## 0.8.1
 
 ### Added

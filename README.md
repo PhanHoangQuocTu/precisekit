@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.1](#new-in-081) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.2](#new-in-082) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,11 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.8.1
+## New in 0.8.2
+
+- **Custom currencies in money helpers:** pass `fractionDigits` (and `fromFractionDigits` / `toFractionDigits` to `convertMoney`) to use a three-letter code that is not in the bundled list. See [Custom currencies](#custom-currencies). Existing calls behave exactly as before.
+
+### Earlier: 0.8.1
 
 - **`ERR_TIMEOUT`:** the `TimeoutError` from `withTimeout` now has `code: "ERR_TIMEOUT"`. Its name and message are unchanged.
 - **More specific messages:** about 25 validation messages now end with `, received <value>`, and `formatMoney` reports the unsupported currency or rounding mode.
@@ -150,6 +154,22 @@ and percentage discounts default to half-even. Tax rate `"0.08"` means 8%;
 discount percentage `"15"` means 15%. Discounts above the original reject.
 Currency support uses the bundled active-tender snapshot and ICU decimal scales;
 these helpers do not implement jurisdiction-specific accounting or tax law.
+
+### Custom currencies
+
+A code outside the bundled list is rejected unless you say how many minor-unit digits it has:
+
+```ts
+import { toMinorUnits, formatMoney, convertMoney } from "@fatdevcon/precisekit";
+
+const points = { currency: "PTS", fractionDigits: 3 };
+toMinorUnits("1.234", points); // 1234n
+formatMoney("1234.5", { ...points, locale: "en-US" }); // "PTS 1,234.500"
+convertMoney("1.000", "2", { from: "PTS", fromFractionDigits: 3, to: "USD" }); // "2.00"
+```
+
+`fractionDigits` is an integer from 0 through 18. A supported code keeps its standard scale, and a conflicting value
+(`{ currency: "USD", fractionDigits: 3 }`) is rejected. Without `fractionDigits`, behavior is unchanged.
 
 ## Normalize untrusted records
 

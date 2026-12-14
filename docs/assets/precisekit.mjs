@@ -4900,12 +4900,28 @@ var scaleCache = /* @__PURE__ */ new Map();
 function scale2(options) {
   if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
   const code = options.currency.toUpperCase();
-  if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
+  const custom = options.fractionDigits;
+  if (custom !== void 0) {
+    if (typeof custom !== "number") throw codedTypeError("ERR_INVALID_ARG_TYPE", `fractionDigits must be a number, received ${describeValue(custom)}`);
+    if (!Number.isInteger(custom) || custom < 0 || custom > 18) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `fractionDigits must be an integer from 0 through 18, received ${describeValue(custom)}`);
+    }
+  }
+  if (!isSupportedCurrency(code)) {
+    if (custom === void 0) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
+    if (!/^[A-Z]{3}$/.test(code)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", `currency must be a three-letter code, received ${describeValue(options.currency)}`);
+    }
+    return custom;
+  }
   if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
   let digits = scaleCache.get(code);
   if (digits === void 0) {
     digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
     scaleCache.set(code, digits);
+  }
+  if (custom !== void 0 && custom !== digits) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `fractionDigits ${custom} conflicts with the standard scale ${digits} of ${code}`);
   }
   return digits;
 }
@@ -5027,8 +5043,8 @@ function multiplyMoney(amount, factor, options) {
 }
 function convertMoney(amount, rate, options) {
   if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `convertMoney options must be an object, received ${describeValue(options)}`);
-  const fromOptions = { currency: options.from, roundingMode: options.roundingMode };
-  const toOptions = { currency: options.to, roundingMode: options.roundingMode };
+  const fromOptions = { currency: options.from, roundingMode: options.roundingMode, fractionDigits: options.fromFractionDigits };
+  const toOptions = { currency: options.to, roundingMode: options.roundingMode, fractionDigits: options.toFractionDigits };
   const fromDigits = scale2(fromOptions);
   const toDigits = scale2(toOptions);
   const fromUnits = toMinorUnits(amount, fromOptions);

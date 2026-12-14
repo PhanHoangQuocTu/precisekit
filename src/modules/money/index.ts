@@ -1,4 +1,4 @@
-import { codedTypeError, hasErrorCode } from "../../utils/errors";
+import { codedRangeError, codedTypeError, hasErrorCode } from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
@@ -10,16 +10,35 @@ import type { NumericInput } from "../../utils/numeric";
 export { hasErrorCode };
 export type { PreciseKitErrorCode };
 
-/** Currency scales depend on the runtime ICU/CLDR data; supported codes use the bundled active-tender snapshot. */
-export interface MoneyOptions { currency: string; roundingMode?: RoundingMode }
-export interface RoundMoneyOptions { currency: string; roundingMode: RoundingMode }
+/**
+ * Currency scales depend on the runtime ICU/CLDR data; supported codes use the bundled active-tender snapshot.
+ * Custom three-letter codes need an explicit `fractionDigits`.
+ */
+export interface MoneyOptions {
+  currency: string;
+  roundingMode?: RoundingMode;
+  /**
+   * Minor-unit digits for a custom currency code that is not in the bundled list (for example an in-app token).
+   * An integer from 0 through 18. A supported code keeps its standard scale, and a different value is rejected.
+   */
+  fractionDigits?: number;
+}
+export interface RoundMoneyOptions extends MoneyOptions { roundingMode: RoundingMode }
 export interface FormatMoneyOptions extends MoneyOptions {
   locale?: Intl.LocalesArgument;
   currencyDisplay?: Intl.NumberFormatOptions["currencyDisplay"];
   currencySign?: Intl.NumberFormatOptions["currencySign"];
   useGrouping?: Intl.NumberFormatOptions["useGrouping"];
 }
-export interface ConvertMoneyOptions { from: string; to: string; roundingMode?: RoundingMode }
+export interface ConvertMoneyOptions {
+  from: string;
+  to: string;
+  roundingMode?: RoundingMode;
+  /** Minor-unit digits when `from` is a custom currency code; see `MoneyOptions.fractionDigits`. */
+  fromFractionDigits?: number;
+  /** Minor-unit digits when `to` is a custom currency code; see `MoneyOptions.fractionDigits`. */
+  toFractionDigits?: number;
+}
 export interface TaxOptions extends MoneyOptions { mode: "inclusive" | "exclusive" }
 export interface TaxResult { subtotal: string; tax: string; total: string }
 export type DiscountOptions = { type: "fixed" | "percentage"; value: NumericInput };
@@ -30,12 +49,28 @@ const scaleCache = new Map<string, number>();
 function scale(options: MoneyOptions): number {
   if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
   const code = options.currency.toUpperCase();
-  if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
+  const custom = options.fractionDigits;
+  if (custom !== undefined) {
+    if (typeof custom !== "number") throw codedTypeError("ERR_INVALID_ARG_TYPE", `fractionDigits must be a number, received ${describeValue(custom)}`);
+    if (!Number.isInteger(custom) || custom < 0 || custom > 18) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `fractionDigits must be an integer from 0 through 18, received ${describeValue(custom)}`);
+    }
+  }
+  if (!isSupportedCurrency(code)) {
+    if (custom === undefined) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
+    if (!/^[A-Z]{3}$/.test(code)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", `currency must be a three-letter code, received ${describeValue(options.currency)}`);
+    }
+    return custom;
+  }
   if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
   let digits = scaleCache.get(code);
   if (digits === undefined) {
     digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
     scaleCache.set(code, digits); // bounded: only codes from the bundled currency list reach here
+  }
+  if (custom !== undefined && custom !== digits) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `fractionDigits ${custom} conflicts with the standard scale ${digits} of ${code}`);
   }
   return digits;
 }
@@ -246,8 +281,8 @@ export function multiplyMoney(amount: NumericInput, factor: NumericInput, option
  */
 export function convertMoney(amount: NumericInput, rate: NumericInput, options: ConvertMoneyOptions): string {
   if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `convertMoney options must be an object, received ${describeValue(options)}`);
-  const fromOptions: MoneyOptions = { currency: options.from, roundingMode: options.roundingMode };
-  const toOptions: MoneyOptions = { currency: options.to, roundingMode: options.roundingMode };
+  const fromOptions: MoneyOptions = { currency: options.from, roundingMode: options.roundingMode, fractionDigits: options.fromFractionDigits };
+  const toOptions: MoneyOptions = { currency: options.to, roundingMode: options.roundingMode, fractionDigits: options.toFractionDigits };
   const fromDigits = scale(fromOptions);
   const toDigits = scale(toOptions);
   const fromUnits = toMinorUnits(amount, fromOptions);
