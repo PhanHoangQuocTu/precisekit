@@ -294,7 +294,10 @@ export function once<F extends AnyFunction>(fn: F): (...args: Parameters<F>) => 
   };
 }
 
-/** Resolves after `ms` milliseconds. */
+/**
+ * Resolves after `ms` milliseconds.
+ * @deprecated Prefer `wait(ms, { signal })` which supports `AbortSignal` cancellation.
+ */
 export function sleep(ms: number): Promise<void> {
   assertWait(ms, "ms");
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -311,7 +314,10 @@ export interface RetryOptions {
   shouldRetry?: (error: unknown, attempt: number) => boolean;
 }
 
-/** Calls `fn` until it resolves, retrying on rejection; rethrows the last error. */
+/**
+ * Calls `fn` until it resolves, retrying on rejection; rethrows the last error.
+ * @deprecated Prefer `withRetry(fn, { retryCount, delay, shouldRetry, signal })` for `AbortSignal` and `createBackoffDelay` support.
+ */
 export async function retry<T>(fn: () => T | Promise<T>, options: RetryOptions = {}): Promise<T> {
   assertFunction(fn, "fn");
   const { retries = 3, delayMs = 0, factor = 1, shouldRetry } = options;

@@ -2,6 +2,29 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.7.1
+
+### Security & Performance
+
+- Normalize `timeZone` cache keys case-insensitively and bound `offsetFormatters` with a 64-entry LRU cache (`src/utils/zone.ts`), preventing unbounded memory growth from mixed-case IANA timezone inputs.
+- Share a lazily-indexed `O(1)` `isSupportedCurrency` `Set` between `money` and `locale`, eliminating the linear `countryCurrencies` scan in `parseLocalizedCurrency`.
+- Reuse a bounded LRU `Intl.DisplayNames` cache (`getDisplayNames` in `src/utils/intl-cache.ts`) for `getCurrencyName`.
+
+### Fixed
+
+- Treat `deepEqual(new Date(NaN), new Date(NaN))` as `true` (consistent with `deepEqual(NaN, NaN)`) and remove the remaining `any` cast in `src/modules/object/index.ts`.
+
+### Documentation, Tests & DX
+
+- Add soft `@deprecated` JSDoc guidance on `sleep` (prefer `wait`) and `retry` (prefer `withRetry`) without changing behavior.
+- Add copyable subpath import badges to API groups in the documentation UI and update FAQ entries for 12 subpaths, `zonedTimeToUtc`, `formatMoney` and `sqrt`.
+- Add `src/__tests__/v071-polish.test.ts` and expand `npm run test:bun` from 19 to 24 test suites for stronger Node/Bun parity.
+- Add reproducible `npm run bench` (`scripts/benchmark.mjs`) measuring exact math vs `decimal.js`, cached `Intl` helpers, business calendar fast path and security/normalization hot paths.
+
+### Compatibility
+
+- 100% backward compatible with 0.7.0: zero runtime dependencies, `sideEffects: false`, zero bundler warnings across all 12 subpaths.
+
 ## 0.7.0
 
 ### Added

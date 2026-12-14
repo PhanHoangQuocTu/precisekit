@@ -1,4 +1,4 @@
-import { countryCurrencies } from "../formatter/country-currencies";
+import { isSupportedCurrency } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
 import { hasErrorCode } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
@@ -26,20 +26,10 @@ export interface DiscountResult { original: string; discount: string; final: str
 
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 const scaleCache = new Map<string, number>();
-let supportedCurrencies: Set<string> | undefined;
-function getSupportedCurrencies(): Set<string> {
-  if (!supportedCurrencies) {
-    supportedCurrencies = new Set<string>();
-    for (const codes of Object.values(countryCurrencies)) {
-      for (const code of codes) supportedCurrencies.add(code);
-    }
-  }
-  return supportedCurrencies;
-}
 function scale(options: MoneyOptions): number {
   if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
   const code = options.currency.toUpperCase();
-  if (!getSupportedCurrencies().has(code)) throw outOfRange("Unsupported currency");
+  if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
   let digits = scaleCache.get(code);
   if (digits === undefined) {

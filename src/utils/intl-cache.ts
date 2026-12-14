@@ -30,6 +30,7 @@ const cached = <T>(cache: Map<string, T>, key: string | undefined, create: () =>
 
 const numberCache = new Map<string, Intl.NumberFormat>();
 const dateCache = new Map<string, Intl.DateTimeFormat>();
+const displayNamesCache = new Map<string, Intl.DisplayNames>();
 
 /** `new Intl.NumberFormat` costs far more than `format`, so reuse instances for repeated option sets. */
 export const getNumberFormat = (locale: Intl.LocalesArgument, options: Intl.NumberFormatOptions): Intl.NumberFormat =>
@@ -38,3 +39,7 @@ export const getNumberFormat = (locale: Intl.LocalesArgument, options: Intl.Numb
 /** Same reuse for `Intl.DateTimeFormat`, which is also far costlier to construct than to call. */
 export const getDateTimeFormat = (locale: Intl.LocalesArgument, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
   cached(dateCache, cacheKey(locale, options), () => new Intl.DateTimeFormat(locale, options));
+
+/** Bounded LRU reuse for `Intl.DisplayNames` (used by `getCurrencyName`). */
+export const getDisplayNames = (locale: Intl.LocalesArgument, options: Intl.DisplayNamesOptions): Intl.DisplayNames =>
+  cached(displayNamesCache, cacheKey(locale, options), () => new Intl.DisplayNames(locale, options));

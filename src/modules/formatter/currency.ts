@@ -1,4 +1,4 @@
-import { getNumberFormat } from "../../utils/intl-cache";
+import { getDisplayNames, getNumberFormat } from "../../utils/intl-cache";
 import { countryCurrencies } from "./country-currencies";
 import { normalizeCurrency } from "./number";
 
@@ -23,5 +23,5 @@ export function getCurrencySymbol(
 
 export function getCurrencyName(currency: string, locale: Intl.LocalesArgument = "en-US"): string {
   const code = normalizeCurrency(currency);
-  return new Intl.DisplayNames(locale, { type: "currency" }).of(code) ?? code;
+  return getDisplayNames(locale, { type: "currency" }).of(code) ?? code;
 }

@@ -334,9 +334,11 @@ a.chip:hover { border-color: var(--blue); color: var(--blue); }
 .api-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-bottom: 4px; }
 .group { margin-top: 36px; }
 .api-toolbar + #api-reference > .group:first-child { margin-top: 20px; }
-.group-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
 .group-title { font-size: var(--fs-xl); letter-spacing: -0.03em; }
 .group-count { font: 400 var(--fs-sm) var(--font-mono); color: var(--muted); }
+.subpath-badge { margin-left: auto; font: 500 12px/1.3 var(--font-mono); color: var(--blue); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 3px 8px; cursor: pointer; }
+.subpath-badge:hover { border-color: var(--blue-solid); }
 .group-note { color: var(--muted); max-width: 74ch; margin: 12px 0 0; font-size: var(--fs-sm); }
 .fns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; }
 

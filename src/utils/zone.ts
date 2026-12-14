@@ -1,13 +1,19 @@
 import { toValidDate } from "./date";
 import type { DateInput } from "./date";
 
+const ZONE_CACHE_LIMIT = 64;
 const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
 
 /** Throws a TypeError for a non-string and a RangeError for a zone the runtime does not know. */
 export const getOffsetFormatter = (timeZone: unknown): Intl.DateTimeFormat => {
   if (typeof timeZone !== "string") throw new TypeError("timeZone must be a string");
-  const cached = offsetFormatters.get(timeZone);
-  if (cached) return cached;
+  const key = timeZone.toLowerCase();
+  const cached = offsetFormatters.get(key);
+  if (cached) {
+    offsetFormatters.delete(key);
+    offsetFormatters.set(key, cached);
+    return cached;
+  }
   try {
     const formatter = new Intl.DateTimeFormat("en-US-u-ca-iso8601-nu-latn", {
       timeZone,
@@ -19,7 +25,10 @@ export const getOffsetFormatter = (timeZone: unknown): Intl.DateTimeFormat => {
       second: "2-digit",
       hourCycle: "h23",
     });
-    offsetFormatters.set(timeZone, formatter);
+    offsetFormatters.set(key, formatter);
+    if (offsetFormatters.size > ZONE_CACHE_LIMIT) {
+      offsetFormatters.delete(offsetFormatters.keys().next().value as string);
+    }
     return formatter;
   } catch {
     throw new RangeError(`Invalid time zone: ${timeZone}`);

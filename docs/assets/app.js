@@ -404,9 +404,40 @@ const total = GROUPS.reduce((sum, g) => sum + g.fns.length, 0);
 let items = [];
 let groupItems = [];
 
+const GROUP_SUBPATHS = {
+  money: "money",
+  "locale-parsing": "locale",
+  normalization: "normalization",
+  concurrency: "async",
+  "business-calendar": "date",
+  security: "security",
+  cleaning: "formatter",
+  "safe-conversion": "normalization",
+  arithmetic: "math",
+  "number-theory": "math",
+  statistics: "math",
+  "number-formatting": "formatter",
+  "currency-metadata": "formatter",
+  text: "formatter",
+  dates: "date",
+  "time-zones": "timezone",
+  arrays: "array",
+  objects: "object",
+  functions: "async",
+  validators: "validator",
+  "calendar-v040": "date",
+  "type-guards": "validator",
+};
+
 if (reference) {
   reference.innerHTML = GROUPS.map(
-    (g) => `<section id="${g.id}" class="group" aria-labelledby="${g.id}-title"><div class="group-head"><h3 class="group-title" id="${g.id}-title">${esc(g.title)}</h3><span class="group-count">${g.fns.length}</span></div>${g.note ? `<p class="group-note">${esc(g.note)}</p>` : ""}<div class="fns">${g.fns.map((f, at) => card(f, g, at)).join("")}</div></section>`
+    (g) => {
+      const sub = GROUP_SUBPATHS[g.id];
+      const badge = sub
+        ? `<button type="button" class="subpath-badge" data-copy-text="@fatdevcon/precisekit/${sub}" title="Click to copy subpath import">@fatdevcon/precisekit/${sub}</button>`
+        : "";
+      return `<section id="${g.id}" class="group" aria-labelledby="${g.id}-title"><div class="group-head"><h3 class="group-title" id="${g.id}-title">${esc(g.title)}</h3><span class="group-count">${g.fns.length}</span>${badge}</div>${g.note ? `<p class="group-note">${esc(g.note)}</p>` : ""}<div class="fns">${g.fns.map((f, at) => card(f, g, at)).join("")}</div></section>`;
+    }
   ).join("");
   nav.innerHTML = `<ul>${GROUPS.map(
     (g) => `<li class="grp" data-group="${esc(g.id)}"><a href="#${g.id}"><span>${esc(g.title)}</span><span class="count">${g.fns.length}</span></a><ul class="fnlist">${g.fns.map((f) => `<li data-name="${f.name.toLowerCase()}"><a href="#${f.name}">${f.name}</a></li>`).join("")}</ul></li>`

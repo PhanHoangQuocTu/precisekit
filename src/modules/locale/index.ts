@@ -1,4 +1,4 @@
-import { countryCurrencies } from "../formatter/country-currencies";
+import { isSupportedCurrency } from "../formatter/country-currencies";
 import { decimalToString, MAX_EXPONENT, outOfRange, toDecimal } from "../../utils/numeric";
 
 /** Standard decimal notation only. Locale digits, grouping and affixes must match ICU data exactly. */
@@ -80,7 +80,7 @@ function parse(value: string, options: LocalizedNumberOptions, style: LocalizedS
     const requestedCurrency = currencyOptions?.currency;
     if (!currencyOptions || typeof requestedCurrency !== "string") throw new TypeError("currency must be a string");
     const code = requestedCurrency.toUpperCase();
-    if (!Object.values(countryCurrencies).some(codes => codes.includes(code))) throw outOfRange("Unsupported currency");
+    if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
     currency = code;
     currencyDisplay = currencyOptions.currencyDisplay;
     if (currencyDisplay !== undefined && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) throw outOfRange("Invalid currencyDisplay");

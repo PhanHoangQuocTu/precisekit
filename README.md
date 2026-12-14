@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.0](#new-in-070) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.1](#new-in-071) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,12 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.7.0
+## New in 0.7.1
+
+- **Hardened caches & hot paths:** Case-insensitive bounded LRU cache for IANA timezone formatters (`src/utils/zone.ts`), shared O(1) `isSupportedCurrency` lookup in both `money` and `locale`, and bounded `Intl.DisplayNames` cache for `getCurrencyName`.
+- **Correctness & DX:** `deepEqual(new Date(NaN), new Date(NaN))` now returns `true` (matching `NaN` equality); soft `@deprecated` JSDoc guidance on `sleep` (`wait`) and `retry` (`withRetry`); copyable subpath import badges on the docs site; expanded `test:bun` to 24 test suites; added `npm run bench`.
+
+### Earlier: 0.7.0
 
 - **DST-safe Timezone v2 (`@fatdevcon/precisekit/timezone`):** Added `utcToZonedParts` and `zonedTimeToUtc` with TC39 Temporal-compatible DST fold/gap disambiguation (`"compatible"`, `"earlier"`, `"later"`, `"reject"`).
 - **Money & Exact Decimal depth (`@fatdevcon/precisekit/money`, `/math`):** Added `roundMoney`, `formatMoney` (strict precision guard + cached `Intl.NumberFormat`), `sqrt`, `sign`, `minBig`, and `maxBig`.

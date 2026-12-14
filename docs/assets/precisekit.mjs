@@ -1039,8 +1039,10 @@ var cached = (cache, key, create) => {
 };
 var numberCache = /* @__PURE__ */ new Map();
 var dateCache = /* @__PURE__ */ new Map();
+var displayNamesCache = /* @__PURE__ */ new Map();
 var getNumberFormat = (locale, options) => cached(numberCache, cacheKey(locale, options), () => new Intl.NumberFormat(locale, options));
 var getDateTimeFormat = (locale, options) => cached(dateCache, cacheKey(locale, options), () => new Intl.DateTimeFormat(locale, options));
+var getDisplayNames = (locale, options) => cached(displayNamesCache, cacheKey(locale, options), () => new Intl.DisplayNames(locale, options));
 
 // src/utils/intl.ts
 var exactStrings;
@@ -2060,6 +2062,16 @@ var countryCurrencies = {
     "USD"
   ]
 };
+var supportedCurrencySet;
+function isSupportedCurrency(code) {
+  if (!supportedCurrencySet) {
+    supportedCurrencySet = /* @__PURE__ */ new Set();
+    for (const codes of Object.values(countryCurrencies)) {
+      for (const entry of codes) supportedCurrencySet.add(entry);
+    }
+  }
+  return supportedCurrencySet.has(code);
+}
 
 // src/modules/formatter/currency.ts
 function getCountryCurrencies(countryCode) {
@@ -2077,7 +2089,7 @@ function getCurrencySymbol(currency, locale = "en-US", display = "symbol") {
 }
 function getCurrencyName(currency, locale = "en-US") {
   const code = normalizeCurrency(currency);
-  return new Intl.DisplayNames(locale, { type: "currency" }).of(code) ?? code;
+  return getDisplayNames(locale, { type: "currency" }).of(code) ?? code;
 }
 
 // src/utils/date-format.ts
@@ -2529,11 +2541,17 @@ var toValidDate = (date) => {
 };
 
 // src/utils/zone.ts
+var ZONE_CACHE_LIMIT = 64;
 var offsetFormatters = /* @__PURE__ */ new Map();
 var getOffsetFormatter = (timeZone) => {
   if (typeof timeZone !== "string") throw new TypeError("timeZone must be a string");
-  const cached2 = offsetFormatters.get(timeZone);
-  if (cached2) return cached2;
+  const key = timeZone.toLowerCase();
+  const cached2 = offsetFormatters.get(key);
+  if (cached2) {
+    offsetFormatters.delete(key);
+    offsetFormatters.set(key, cached2);
+    return cached2;
+  }
   try {
     const formatter = new Intl.DateTimeFormat("en-US-u-ca-iso8601-nu-latn", {
       timeZone,
@@ -2545,7 +2563,10 @@ var getOffsetFormatter = (timeZone) => {
       second: "2-digit",
       hourCycle: "h23"
     });
-    offsetFormatters.set(timeZone, formatter);
+    offsetFormatters.set(key, formatter);
+    if (offsetFormatters.size > ZONE_CACHE_LIMIT) {
+      offsetFormatters.delete(offsetFormatters.keys().next().value);
+    }
     return formatter;
   } catch {
     throw new RangeError(`Invalid time zone: ${timeZone}`);
@@ -3905,7 +3926,11 @@ var deepEqual = (a, b) => {
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
     if (seen.get(x) === y) return true;
     seen.set(x, y);
-    if (x instanceof Date) return x.getTime() === y.getTime();
+    if (x instanceof Date) {
+      const tx = x.getTime();
+      const ty = y.getTime();
+      return tx === ty || Number.isNaN(tx) && Number.isNaN(ty);
+    }
     if (x instanceof RegExp) return String(x) === String(y);
     if (x instanceof Map) {
       const other = y;
@@ -3916,7 +3941,9 @@ var deepEqual = (a, b) => {
       return x.size === other.size && [...x].every((v) => other.has(v));
     }
     const keysX = Object.keys(x);
-    return keysX.length === Object.keys(y).length && keysX.every((key) => hasOwn(y, key) && compare(x[key], y[key]));
+    const left = x;
+    const right = y;
+    return keysX.length === Object.keys(y).length && keysX.every((key) => hasOwn(y, key) && compare(left[key], right[key]));
   };
   return compare(a, b);
 };
@@ -4863,20 +4890,10 @@ function isServer() {
 // src/modules/money/index.ts
 var modes = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 var scaleCache = /* @__PURE__ */ new Map();
-var supportedCurrencies;
-function getSupportedCurrencies() {
-  if (!supportedCurrencies) {
-    supportedCurrencies = /* @__PURE__ */ new Set();
-    for (const codes of Object.values(countryCurrencies)) {
-      for (const code of codes) supportedCurrencies.add(code);
-    }
-  }
-  return supportedCurrencies;
-}
 function scale2(options) {
   if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
   const code = options.currency.toUpperCase();
-  if (!getSupportedCurrencies().has(code)) throw outOfRange("Unsupported currency");
+  if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
   let digits = scaleCache.get(code);
   if (digits === void 0) {
@@ -5098,7 +5115,7 @@ function parse(value, options, style, currencyOptions) {
     const requestedCurrency = currencyOptions?.currency;
     if (!currencyOptions || typeof requestedCurrency !== "string") throw new TypeError("currency must be a string");
     const code = requestedCurrency.toUpperCase();
-    if (!Object.values(countryCurrencies).some((codes) => codes.includes(code))) throw outOfRange("Unsupported currency");
+    if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
     currency = code;
     currencyDisplay = currencyOptions.currencyDisplay;
     if (currencyDisplay !== void 0 && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) throw outOfRange("Invalid currencyDisplay");

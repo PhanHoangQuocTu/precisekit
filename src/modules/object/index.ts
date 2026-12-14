@@ -233,7 +233,11 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
     if (seen.get(x) === y) return true;
     seen.set(x, y);
-    if (x instanceof Date) return x.getTime() === (y as Date).getTime();
+    if (x instanceof Date) {
+      const tx = x.getTime();
+      const ty = (y as Date).getTime();
+      return tx === ty || (Number.isNaN(tx) && Number.isNaN(ty));
+    }
     if (x instanceof RegExp) return String(x) === String(y);
     if (x instanceof Map) {
       const other = y as Map<unknown, unknown>;
@@ -244,9 +248,11 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
       return x.size === other.size && [...x].every((v) => other.has(v));
     }
     const keysX = Object.keys(x);
+    const left = x as Record<string, unknown>;
+    const right = y as Record<string, unknown>;
     return (
       keysX.length === Object.keys(y).length &&
-      keysX.every((key) => hasOwn(y, key) && compare((x as any)[key], (y as any)[key]))
+      keysX.every((key) => hasOwn(y, key) && compare(left[key], right[key]))
     );
   };
   return compare(a, b);

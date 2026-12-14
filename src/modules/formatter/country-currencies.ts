@@ -776,3 +776,16 @@ export const countryCurrencies: Readonly<Record<string, readonly string[]>> = {
     "USD"
   ]
 };
+
+let supportedCurrencySet: Set<string> | undefined;
+
+/** Lazily-indexed O(1) membership check against the bundled active-tender currency snapshot. */
+export function isSupportedCurrency(code: string): boolean {
+  if (!supportedCurrencySet) {
+    supportedCurrencySet = new Set<string>();
+    for (const codes of Object.values(countryCurrencies)) {
+      for (const entry of codes) supportedCurrencySet.add(entry);
+    }
+  }
+  return supportedCurrencySet.has(code);
+}
