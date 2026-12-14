@@ -1,6 +1,6 @@
 import { encodeUtf8, utf8ByteLength } from "../utils/utf8";
 import { constantTimeEqual } from "../modules/security";
-import { safeJsonParse } from "../modules/helper/conversion";
+import { safeJsonParse } from "../modules/helper/json";
 import { createConcurrencyLimiter } from "../modules/function/concurrent";
 import { normalizeRecord } from "../modules/normalization";
 import { strip } from "../modules/formatter/cleaning";

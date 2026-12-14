@@ -1,5 +1,5 @@
 import { constantTimeEqual, getSafeRedirectTarget, isSafeRedirectUrl, redactSensitiveFields, sanitizeUrlForLogging } from "../modules/security";
-import { safeJsonParse } from "../modules/helper/conversion";
+import { safeJsonParse } from "../modules/helper/json";
 
 describe("redirect safety", () => {
   const options = { allowedOrigins: ["https://example.com"] };

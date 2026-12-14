@@ -118,5 +118,16 @@ describe("date-only business calendar", () => {
     expect(() => addCalendarMonths("0000-01-01", -1)).toThrow(RangeError);
     expect(() => addCalendarMonths("9999-12-01", 1)).toThrow(RangeError);
     expect(() => addCalendarMonths("2026-01-01", Number.MAX_SAFE_INTEGER)).toThrow(RangeError);
+
+    // Default-calendar fast path parity with explicit [0, 6] weekend & empty holidays
+    for (let offset = -14; offset <= 14; offset++) {
+      expect(addBusinessDays("2026-12-24", offset)).toBe(addBusinessDays("2026-12-24", offset, { weekend: [0, 6], holidays: [] }));
+    }
+    expect(differenceInBusinessDays("2026-01-01", "2026-12-31")).toBe(
+      differenceInBusinessDays("2026-01-01", "2026-12-31", { weekend: [0, 6], holidays: [] }),
+    );
+    expect(listBusinessDays("2026-12-21", "2026-12-27")).toEqual(
+      listBusinessDays("2026-12-21", "2026-12-27", { weekend: [0, 6], holidays: [] }),
+    );
   });
 });

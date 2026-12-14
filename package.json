@@ -1,6 +1,6 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
   "branding": {
@@ -294,11 +294,7 @@
     "pnpm@12.29.0": false
   },
   "overrides": {
-    "sucrase": {
-      "glob": "^13.0.6"
-    },
-    "test-exclude": {
-      "glob": "^13.0.6"
-    }
+    "glob": "^14.0.9",
+    "minimatch": "^11.0.12"
   }
 }

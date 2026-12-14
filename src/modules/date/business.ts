@@ -30,7 +30,29 @@ function formatDate(day: number): CalendarDateResult {
   return new Date(day * DAY).toISOString().slice(0, 10);
 }
 
+const DEFAULT_CALENDAR = {
+  count(start: number, end: number): number {
+    const length = end - start;
+    let total = Math.floor(length / 7) * 5;
+    for (let i = 0; i < length % 7; i++) {
+      const wd = weekday(start + i);
+      if (wd !== 0 && wd !== 6) total++;
+    }
+    return total;
+  },
+  isBusiness(day: number): boolean {
+    const wd = weekday(day);
+    return wd !== 0 && wd !== 6;
+  },
+};
+
 function calendar(options: BusinessCalendarOptions) {
+  if (
+    options.weekend === undefined &&
+    (options.holidays === undefined || (Array.isArray(options.holidays) && options.holidays.length === 0))
+  ) {
+    return DEFAULT_CALENDAR;
+  }
   const weekend = options.weekend ?? [0, 6];
   if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new RangeError("Invalid weekend");
   const excluded = new Set<number>(weekend);

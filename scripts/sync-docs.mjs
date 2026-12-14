@@ -82,10 +82,19 @@ const CONSUMER_LABELS = [
   ["normalization", "Normalization"], ["concurrency", "Concurrency"],
   ["compactNullish", "<code>compactNullish</code>"], ["hasByPath", "<code>hasByPath</code>"], ["pickBy", "<code>pickBy</code>"], ["omitBy", "<code>omitBy</code>"],
 ];
-const consumerRows = CONSUMER_LABELS.filter(([key]) => measurement.consumers[key]).map(([key, label]) => {
-  const sizes = measurement.consumers[key];
-  return `<tr><th scope="row">${label}</th><td>${kb(sizes.gzip)}</td><td>${kb(sizes.brotli)}</td></tr>`;
-}).join("");
+const SUBPATH_LABELS = [
+  "validator", "object", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
+];
+const consumerRows = [
+  ...CONSUMER_LABELS.filter(([key]) => measurement.consumers[key]).map(([key, label]) => {
+    const sizes = measurement.consumers[key];
+    return `<tr><th scope="row">${label}</th><td>${kb(sizes.gzip)}</td><td>${kb(sizes.brotli)}</td></tr>`;
+  }),
+  ...SUBPATH_LABELS.filter((key) => measurement.subpaths?.[key]).map((key) => {
+    const sizes = measurement.subpaths[key];
+    return `<tr><th scope="row"><code>${escapeHtml(name)}/${key}</code></th><td>${kb(sizes.gzip)}</td><td>${kb(sizes.brotli)}</td></tr>`;
+  }),
+].join("");
 
 const replaceOne = (source, pattern, replacement, label) => {
   const matches = [...source.matchAll(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g"))];

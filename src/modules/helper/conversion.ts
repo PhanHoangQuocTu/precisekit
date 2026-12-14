@@ -1,9 +1,6 @@
 import { isValidCalendarDate } from "../date/business";
 import { toDecimal } from "../../utils/numeric";
 
-export { safeJsonParse, safeJsonStringify } from "./json";
-export type { SafeJsonParseOptions, SafeJsonResult } from "./json";
-
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== "object" || value === null) return false;
   const prototype = Object.getPrototypeOf(value);

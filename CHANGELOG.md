@@ -2,6 +2,23 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.6.2
+
+### Performance & Packaging
+
+- Remove the transitive `json.ts`/`utf8.ts` re-export from `src/modules/helper/conversion.ts` so `@fatdevcon/precisekit/normalization` no longer links to JSON/UTF-8 chunks.
+- Add a zero-allocation fast path in `src/modules/date/business.ts` for the default business calendar (Saturday/Sunday weekend with no holidays).
+
+### Documentation & Maintenance
+
+- Render all 12 curated subpath export sizes (`@fatdevcon/precisekit/<subpath>`) in the documentation site bundle table and add a subpath imports table to `README.md`.
+- Expand strict TypeScript `NodeNext` `.mts`/`.cts` tarball consumer checks to cover all 12 subpath entrypoints.
+- Update `glob` (`^14.0.9`) and `minimatch` (`^11.0.12`) devDependency overrides so `npm audit` reports 0 vulnerabilities across both production and development dependencies.
+
+### Compatibility
+
+- No breaking changes, no new runtime dependencies; all root and subpath contracts remain unchanged.
+
 ## 0.6.1
 
 ### Fixed

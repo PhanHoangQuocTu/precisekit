@@ -3035,129 +3035,6 @@ var heapify = (arr, n, i, compareFn) => {
   }
 };
 
-// src/modules/date/business.ts
-var DAY = 864e5;
-var MIN = -719528;
-var MAX = 2932896;
-var weekday = (day) => ((day + 4) % 7 + 7) % 7;
-function parseDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Expected YYYY-MM-DD");
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
-  const date = /* @__PURE__ */ new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw new RangeError("Invalid Gregorian calendar date");
-  }
-  return date.getTime() / DAY;
-}
-function formatDate2(day) {
-  if (day < MIN || day > MAX) throw new RangeError("Calendar result outside years 0000 through 9999");
-  return new Date(day * DAY).toISOString().slice(0, 10);
-}
-function calendar(options) {
-  const weekend = options.weekend ?? [0, 6];
-  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new RangeError("Invalid weekend");
-  const excluded = new Set(weekend);
-  if (excluded.size === 7) throw new RangeError("Calendar must contain a working weekday");
-  if (options.holidays !== void 0 && !Array.isArray(options.holidays)) throw new TypeError("holidays must be an array");
-  const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))].filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
-  const lower = (day) => {
-    let lo = 0, hi = holidays.length;
-    while (lo < hi) {
-      const mid = lo + hi >>> 1;
-      if (holidays[mid] < day) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const count = (start, end) => {
-    const length = end - start;
-    let total = Math.floor(length / 7) * (7 - excluded.size);
-    for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
-    return total - (lower(end) - lower(start));
-  };
-  return { count, isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day };
-}
-function isBusinessDay(date, options = {}) {
-  return calendar(options).isBusiness(parseDate(date));
-}
-function addBusinessDays(date, amount, options = {}) {
-  const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
-  if (amount === 0) return date;
-  const positive = amount > 0, target = Math.abs(amount);
-  const available = positive ? MAX - start : start - MIN;
-  const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
-  if (count(available) < target) throw new RangeError("Calendar result outside years 0000 through 9999");
-  let low = 1, high = available;
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if (count(mid) >= target) high = mid;
-    else low = mid + 1;
-  }
-  return formatDate2(start + (positive ? low : -low));
-}
-function differenceInBusinessDays(start, end, options = {}) {
-  const a = parseDate(start), b = parseDate(end), rules = calendar(options);
-  return a <= b ? rules.count(a, b) : -rules.count(b, a);
-}
-function nextBusinessDay(date, options = {}) {
-  return addBusinessDays(date, 1, options);
-}
-function previousBusinessDay(date, options = {}) {
-  return addBusinessDays(date, -1, options);
-}
-function listBusinessDays(start, end, options = {}) {
-  const from = parseDate(start);
-  const to = parseDate(end);
-  const rules = calendar(options);
-  if (from > to) return [];
-  const result = [];
-  for (let day = from; day <= to; day++) {
-    if (rules.isBusiness(day)) result.push(formatDate2(day));
-  }
-  return result;
-}
-function isValidCalendarDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
-  const date = /* @__PURE__ */ new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-function compareCalendarDates(a, b) {
-  const left = parseDate(a);
-  const right = parseDate(b);
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-function addCalendarDays(date, amount) {
-  const start = parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
-  const target = start + amount;
-  if (!Number.isSafeInteger(target)) throw new RangeError("Calendar result outside years 0000 through 9999");
-  return formatDate2(target);
-}
-var isGregorianLeapYear = (year) => year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
-var daysInGregorianMonth = (year, monthIndex) => {
-  if (monthIndex === 1) return isGregorianLeapYear(year) ? 29 : 28;
-  return monthIndex === 3 || monthIndex === 5 || monthIndex === 8 || monthIndex === 10 ? 30 : 31;
-};
-function addCalendarMonths(date, amount) {
-  parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
-  const year = +date.slice(0, 4);
-  const monthIndex = +date.slice(5, 7) - 1;
-  const day = +date.slice(8);
-  const totalMonths = year * 12 + monthIndex + amount;
-  if (!Number.isSafeInteger(totalMonths) || totalMonths < 0 || totalMonths > 9999 * 12 + 11) {
-    throw new RangeError("Calendar result outside years 0000 through 9999");
-  }
-  const targetYear = Math.floor(totalMonths / 12);
-  const targetMonthIndex = totalMonths % 12;
-  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
-  return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
-}
-
 // src/utils/utf8.ts
 var cachedEncoder;
 function encodeUtf8(value) {
@@ -3299,6 +3176,147 @@ function safeJsonStringify(value) {
   } catch (error2) {
     return { ok: false, error: error2 };
   }
+}
+
+// src/modules/date/business.ts
+var DAY = 864e5;
+var MIN = -719528;
+var MAX = 2932896;
+var weekday = (day) => ((day + 4) % 7 + 7) % 7;
+function parseDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Expected YYYY-MM-DD");
+  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new RangeError("Invalid Gregorian calendar date");
+  }
+  return date.getTime() / DAY;
+}
+function formatDate2(day) {
+  if (day < MIN || day > MAX) throw new RangeError("Calendar result outside years 0000 through 9999");
+  return new Date(day * DAY).toISOString().slice(0, 10);
+}
+var DEFAULT_CALENDAR = {
+  count(start, end) {
+    const length = end - start;
+    let total = Math.floor(length / 7) * 5;
+    for (let i = 0; i < length % 7; i++) {
+      const wd = weekday(start + i);
+      if (wd !== 0 && wd !== 6) total++;
+    }
+    return total;
+  },
+  isBusiness(day) {
+    const wd = weekday(day);
+    return wd !== 0 && wd !== 6;
+  }
+};
+function calendar(options) {
+  if (options.weekend === void 0 && (options.holidays === void 0 || Array.isArray(options.holidays) && options.holidays.length === 0)) {
+    return DEFAULT_CALENDAR;
+  }
+  const weekend = options.weekend ?? [0, 6];
+  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new RangeError("Invalid weekend");
+  const excluded = new Set(weekend);
+  if (excluded.size === 7) throw new RangeError("Calendar must contain a working weekday");
+  if (options.holidays !== void 0 && !Array.isArray(options.holidays)) throw new TypeError("holidays must be an array");
+  const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))].filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
+  const lower = (day) => {
+    let lo = 0, hi = holidays.length;
+    while (lo < hi) {
+      const mid = lo + hi >>> 1;
+      if (holidays[mid] < day) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const count = (start, end) => {
+    const length = end - start;
+    let total = Math.floor(length / 7) * (7 - excluded.size);
+    for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
+    return total - (lower(end) - lower(start));
+  };
+  return { count, isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day };
+}
+function isBusinessDay(date, options = {}) {
+  return calendar(options).isBusiness(parseDate(date));
+}
+function addBusinessDays(date, amount, options = {}) {
+  const start = parseDate(date), rules = calendar(options);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  if (amount === 0) return date;
+  const positive = amount > 0, target = Math.abs(amount);
+  const available = positive ? MAX - start : start - MIN;
+  const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
+  if (count(available) < target) throw new RangeError("Calendar result outside years 0000 through 9999");
+  let low = 1, high = available;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (count(mid) >= target) high = mid;
+    else low = mid + 1;
+  }
+  return formatDate2(start + (positive ? low : -low));
+}
+function differenceInBusinessDays(start, end, options = {}) {
+  const a = parseDate(start), b = parseDate(end), rules = calendar(options);
+  return a <= b ? rules.count(a, b) : -rules.count(b, a);
+}
+function nextBusinessDay(date, options = {}) {
+  return addBusinessDays(date, 1, options);
+}
+function previousBusinessDay(date, options = {}) {
+  return addBusinessDays(date, -1, options);
+}
+function listBusinessDays(start, end, options = {}) {
+  const from = parseDate(start);
+  const to = parseDate(end);
+  const rules = calendar(options);
+  if (from > to) return [];
+  const result = [];
+  for (let day = from; day <= to; day++) {
+    if (rules.isBusiness(day)) result.push(formatDate2(day));
+  }
+  return result;
+}
+function isValidCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+function compareCalendarDates(a, b) {
+  const left = parseDate(a);
+  const right = parseDate(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+function addCalendarDays(date, amount) {
+  const start = parseDate(date);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  const target = start + amount;
+  if (!Number.isSafeInteger(target)) throw new RangeError("Calendar result outside years 0000 through 9999");
+  return formatDate2(target);
+}
+var isGregorianLeapYear = (year) => year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+var daysInGregorianMonth = (year, monthIndex) => {
+  if (monthIndex === 1) return isGregorianLeapYear(year) ? 29 : 28;
+  return monthIndex === 3 || monthIndex === 5 || monthIndex === 8 || monthIndex === 10 ? 30 : 31;
+};
+function addCalendarMonths(date, amount) {
+  parseDate(date);
+  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  const year = +date.slice(0, 4);
+  const monthIndex = +date.slice(5, 7) - 1;
+  const day = +date.slice(8);
+  const totalMonths = year * 12 + monthIndex + amount;
+  if (!Number.isSafeInteger(totalMonths) || totalMonths < 0 || totalMonths > 9999 * 12 + 11) {
+    throw new RangeError("Calendar result outside years 0000 through 9999");
+  }
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonthIndex = totalMonths % 12;
+  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
+  return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
 }
 
 // src/modules/helper/conversion.ts

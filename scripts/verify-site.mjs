@@ -146,14 +146,21 @@ expectedRows.forEach((expected, index) => {
 assert.ok(renderedRows.some(row => row.width === 1000), "the largest bar must span the full scale");
 assert.ok(site.includes("Historical fixture") && site.includes("Current measurement"), "size chart legend must separate historical fixtures from the current measurement");
 const consumerKeys = { Money: "money", "Locale parsing": "locale", Security: "security", "Business calendar": "businessCalendar", Normalization: "normalization", Concurrency: "concurrency", compactNullish: "compactNullish", hasByPath: "hasByPath", pickBy: "pickBy", "omitBy": "omitBy" };
+const subpathKeys = ["validator", "object", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
 const consumerRows = [...marker("bundle-consumers").matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
 assert.ok(consumerRows.length > 0, "named-import sizes must be rendered");
 for (const [, label, gzip, brotli] of consumerRows) {
-  const sizes = measurement.consumers[consumerKeys[label.replace(/<\/?code>/g, "")]];
+  const plainLabel = label.replace(/<\/?code>/g, "");
+  const subpathPrefix = `${name}/`;
+  const sizes = plainLabel.startsWith(subpathPrefix)
+    ? measurement.subpaths?.[plainLabel.slice(subpathPrefix.length)]
+    : measurement.consumers[consumerKeys[plainLabel]];
   assert.ok(sizes, `unknown named-import row ${label}`);
   assert.deepEqual([gzip, brotli], [kb(sizes.gzip), kb(sizes.brotli)], `${label} sizes must match the measurement`);
 }
-assert.equal(consumerRows.length, Object.keys(consumerKeys).filter(label => measurement.consumers[consumerKeys[label]]).length, "every measured named import must be listed");
+const expectedConsumerCount = Object.keys(consumerKeys).filter(label => measurement.consumers[consumerKeys[label]]).length
+  + subpathKeys.filter(key => measurement.subpaths?.[key]).length;
+assert.equal(consumerRows.length, expectedConsumerCount, "every measured named import and subpath must be listed");
 const count = GROUPS.reduce((sum, group) => sum + group.fns.length, 0);
 assert.ok(site.includes(`<span id="api-count">${count}</span>`), "static API count must match documentation inventory");
 const changelog = await read("../CHANGELOG.md");

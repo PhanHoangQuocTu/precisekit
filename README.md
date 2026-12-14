@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.6.1](#new-in-061) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.6.2](#new-in-062) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,32 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.6.1
+## New in 0.6.2
+
+- **Cleaner subpath bundles:** Removed the transitive JSON/UTF-8 chunk link from `@fatdevcon/precisekit/normalization` and added measured subpath sizes to the documentation site.
+- **Business calendar fast path:** Default weekend/no-holiday calls in `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay` and `listBusinessDays` reuse an immutable rule table with zero per-call allocation.
+- **Verification & security hygiene:** Strict TypeScript `.mts`/`.cts` tarball consumer checks now cover all 12 subpaths, and `npm audit` reports 0 vulnerabilities including devDependencies.
+
+### Subpath imports
+
+Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript without loading unrelated exports:
+
+| Subpath | Example import |
+| --- | --- |
+| `@fatdevcon/precisekit/money` | `addMoney`, `convertMoney`, `allocateMoney`, `calculateTax` |
+| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `factorial` |
+| `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
+| `@fatdevcon/precisekit/date` | `formatDate`, `addBusinessDays`, `addCalendarMonths`, `listBusinessDays` |
+| `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `getTimeZoneOffset`, `isTimeZone` |
+| `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer` |
+| `@fatdevcon/precisekit/security` | `constantTimeEqual`, `safeJsonParse`, `redactSensitiveFields`, `isSafeRedirectUrl` |
+| `@fatdevcon/precisekit/async` | `mapConcurrent`, `createConcurrencyLimiter`, `createBackoffDelay`, `withTimeout` |
+| `@fatdevcon/precisekit/object` | `pickBy`, `omitBy`, `hasByPath`, `deepMerge` |
+| `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
+| `@fatdevcon/precisekit/formatter` | `formatCurrency`, `formatBytes`, `truncateText`, `slugify` |
+| `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined` |
+
+### Earlier: 0.6.1
 
 - **Hardening & parity:** Pure-JS UTF-8 fallback now encodes unpaired UTF-16 surrogates as `U+FFFD` to match `TextEncoder` byte-for-byte in bare VM realms; decoupled `safeJsonParse` so `@fatdevcon/precisekit/security` stays completely free of numeric/date chunks; `createConcurrencyLimiter` validates non-object `options` with explicit `TypeError`.
 - **Verification & metrics:** Added `v061-hardening.test.ts` regression coverage and measured all 12 subpath bundle sizes in [docs/bundle-data.json](docs/bundle-data.json).

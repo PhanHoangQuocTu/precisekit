@@ -253,15 +253,25 @@ void [compacted, keptFalsy, present, readonlyPath, picked, narrowedPick, omitted
 `;
 const v060Fixture = `
 import { addMoney, convertMoney } from "@fatdevcon/precisekit/money";
+import { summary as mathSummary } from "@fatdevcon/precisekit/math";
+import { parseLocalizedNumber as parseLocNum } from "@fatdevcon/precisekit/locale";
 import { addCalendarMonths, listBusinessDays, isValidCalendarDate } from "@fatdevcon/precisekit/date";
+import { formatInTimeZone as formatTz } from "@fatdevcon/precisekit/timezone";
 import { createRecordNormalizer, createArrayNormalizer, safeToDecimalString, safeToCalendarDate } from "@fatdevcon/precisekit/normalization";
-import { createConcurrencyLimiter, createBackoffDelay, withTimeout as withTimeoutSub } from "@fatdevcon/precisekit/async";
 import { constantTimeEqual, safeJsonParse as safeJsonParseSub, redactSensitiveFields as redactSub } from "@fatdevcon/precisekit/security";
+import { createConcurrencyLimiter, createBackoffDelay, withTimeout as withTimeoutSub } from "@fatdevcon/precisekit/async";
+import { omitBy as omitBySub } from "@fatdevcon/precisekit/object";
+import { compactNullish as compactSub } from "@fatdevcon/precisekit/array";
+import { formatCurrency as formatCurrencySub } from "@fatdevcon/precisekit/formatter";
+import { isEmail as isEmailSub } from "@fatdevcon/precisekit/validator";
 const addedMoney: string = addMoney("0.10", "0.20", { currency: "USD" });
 const convertedMoney: string = convertMoney("100.00", "25450", { from: "USD", to: "VND" });
+const mathSum: number = mathSummary(0.1, 0.2);
+const locNum: string = parseLocNum("1.234,56", { locale: "de-DE" });
 const nextMonth: string = addCalendarMonths("2026-01-31", 1);
 const businessList: string[] = listBusinessDays("2026-12-24", "2026-12-28");
 const validDate: boolean = isValidCalendarDate("2026-02-28");
+const tzFormatted: string = formatTz(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh");
 const nestedNorm = createRecordNormalizer({
   note: { normalize: safeToDecimalString, optional: true as const, nullable: true as const },
   dates: createArrayNormalizer(createRecordNormalizer({ d: safeToCalendarDate })),
@@ -279,7 +289,11 @@ const timed: Promise<number> = withTimeoutSub(Promise.resolve(1), 100, { signal:
 const eqSecret: boolean = constantTimeEqual("a", "a");
 const safeParsed = safeJsonParseSub('{"ok":true}', { protoPolicy: "strip", maxDepth: 2, maxBytes: 64 });
 const patternRedacted = redactSub({ apiToken: "123456" }, { keyPatterns: [/token/i], mask: () => "***" });
-void [addedMoney, convertedMoney, nextMonth, businessList, validDate, limited, delayMs, timed, eqSecret, safeParsed, patternRedacted];
+const omittedObj = omitBySub({ a: 1, b: null }, (v): v is null => v === null);
+const compactedArr: number[] = compactSub([1, null, undefined]);
+const formattedMoney: string = formatCurrencySub(12.34, "USD");
+const emailOk: boolean = isEmailSub("a@b.com");
+void [addedMoney, convertedMoney, mathSum, locNum, nextMonth, businessList, validDate, tzFormatted, limited, delayMs, timed, eqSecret, safeParsed, patternRedacted, omittedObj, compactedArr, formattedMoney, emailOk];
 `;
 for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture);
 console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
