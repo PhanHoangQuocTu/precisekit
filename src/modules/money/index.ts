@@ -28,10 +28,10 @@ export interface DiscountResult { original: string; discount: string; final: str
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 const scaleCache = new Map<string, number>();
 function scale(options: MoneyOptions): number {
-  if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "currency must be a string");
+  if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
   const code = options.currency.toUpperCase();
-  if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
-  if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
+  if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
+  if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
   let digits = scaleCache.get(code);
   if (digits === undefined) {
     digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -85,7 +85,7 @@ export function toMinorUnits(amount: NumericInput, options: MoneyOptions): bigin
  */
 export function fromMinorUnits(amount: bigint | string, options: MoneyOptions): string {
   const digits = scale(options);
-  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw codedTypeError("ERR_INVALID_ARG_TYPE", "minor units must be bigint or integer string");
+  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw codedTypeError("ERR_INVALID_ARG_TYPE", `minor units must be bigint or integer string, received ${describeValue(amount)}`);
   const value = toDecimal(amount, "amount").toBigInt();
   return render(value, digits);
 }
@@ -197,7 +197,7 @@ export function subtractMoney(a: NumericInput, b: NumericInput, options: MoneyOp
  */
 export function sumMoney(amounts: readonly NumericInput[], options: MoneyOptions): string {
   const digits = scale(options);
-  if (!Array.isArray(amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must be an array");
+  if (!Array.isArray(amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
   let total = 0n;
   for (let i = 0; i < amounts.length; i++) {
     if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");

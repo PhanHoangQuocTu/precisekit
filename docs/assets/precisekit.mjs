@@ -2085,8 +2085,8 @@ function isSupportedCurrency(code) {
 
 // src/modules/formatter/currency.ts
 function getCountryCurrencies(countryCode) {
-  if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "countryCode must be a string");
-  if (!/^[a-z]{2}$/i.test(countryCode)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "countryCode must be a two-letter region code");
+  if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `countryCode must be a string, received ${describeValue(countryCode)}`);
+  if (!/^[a-z]{2}$/i.test(countryCode)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `countryCode must be a two-letter region code, received ${describeValue(countryCode)}`);
   return [...countryCurrencies[countryCode.toUpperCase()] ?? []];
 }
 function getCurrencySymbol(currency, locale = "en-US", display = "symbol") {
@@ -2387,7 +2387,7 @@ var expandLong = (token, names) => {
   return long("dateTime", pick2(timeStart)).replace("{{date}}", long("date", pick2(timeStart))).replace("{{time}}", long("time", pick2(token.length - timeStart)));
 };
 var formatTokens = (fields, pattern, locale, options = {}) => {
-  if (typeof pattern !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "format must be a string");
+  if (typeof pattern !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `format must be a string, received ${describeValue(pattern)}`);
   const names = resolveNames(locale);
   const weekStartsOn = options.weekStartsOn ?? names.weekStartsOn ?? 0;
   const firstWeekContainsDate = options.firstWeekContainsDate ?? names.firstWeekContainsDate ?? 1;
@@ -2544,7 +2544,7 @@ var toValidDate = (date) => {
     const iso = parseISO(date);
     dateObj = Number.isNaN(iso.getTime()) ? new Date(date) : iso;
   } else {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", "date must be a Date, string or number");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `date must be a Date, string or number, received ${describeValue(date)}`);
   }
   if (Number.isNaN(dateObj.getTime())) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid date: ${String(date)}`);
   return dateObj;
@@ -2554,7 +2554,7 @@ var toValidDate = (date) => {
 var ZONE_CACHE_LIMIT = 64;
 var offsetFormatters = /* @__PURE__ */ new Map();
 var getOffsetFormatter = (timeZone) => {
-  if (typeof timeZone !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "timeZone must be a string");
+  if (typeof timeZone !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
   const key = timeZone.toLowerCase();
   const cached2 = offsetFormatters.get(key);
   if (cached2) {
@@ -2693,7 +2693,7 @@ function parseDuration(text) {
 
 // src/modules/formatter/case.ts
 function assertText2(value) {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "text must be a string");
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(value)}`);
 }
 function splitWords(text) {
   assertText2(text);
@@ -3244,7 +3244,7 @@ function inspectAndSanitizeJson(root, maxDepth, protoPolicy) {
   return { ok: true, value: root };
 }
 function safeJsonParse(text, options) {
-  if (typeof text !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "text must be a string");
+  if (typeof text !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(text)}`);
   let maxBytes;
   let maxDepth;
   let protoPolicy = "preserve";
@@ -3297,7 +3297,7 @@ var MIN = -719528;
 var MAX = 2932896;
 var weekday = (day) => ((day + 4) % 7 + 7) % 7;
 function parseDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Expected YYYY-MM-DD");
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Expected YYYY-MM-DD, received ${describeValue(value)}`);
   const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
   const date = /* @__PURE__ */ new Date(0);
   date.setUTCFullYear(year, month - 1, day);
@@ -3357,7 +3357,7 @@ function isBusinessDay(date, options = {}) {
 }
 function addBusinessDays(date, amount, options = {}) {
   const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   if (amount === 0) return date;
   const positive = amount > 0, target = Math.abs(amount);
   const available = positive ? MAX - start : start - MIN;
@@ -3406,7 +3406,7 @@ function compareCalendarDates(a, b) {
 }
 function addCalendarDays(date, amount) {
   const start = parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   const target = start + amount;
   if (!Number.isSafeInteger(target)) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   return formatDate2(target);
@@ -3418,7 +3418,7 @@ var daysInGregorianMonth = (year, monthIndex) => {
 };
 function addCalendarMonths(date, amount) {
   parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   const year = +date.slice(0, 4);
   const monthIndex = +date.slice(5, 7) - 1;
   const day = +date.slice(8);
@@ -3454,11 +3454,11 @@ function toString(value) {
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `value cannot be represented as deterministic JSON${detail}`);
     }
   }
-  throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a primitive, Date, array or plain object");
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a primitive, Date, array or plain object, received ${describeValue(value)}`);
 }
 function toNumber(value) {
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a finite number");
+    if (!Number.isFinite(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a finite number, received ${describeValue(value)}`);
     return value;
   }
   if (typeof value === "bigint") {
@@ -3467,7 +3467,7 @@ function toNumber(value) {
     }
     return Number(value);
   }
-  if (typeof value !== "string" || value.trim() !== value || !DECIMAL_TEXT.test(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a non-empty decimal numeric string");
+  if (typeof value !== "string" || value.trim() !== value || !DECIMAL_TEXT.test(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a non-empty decimal numeric string, received ${describeValue(value)}`);
   const result = Number(value);
   if (!Number.isFinite(result)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "value must be finite and within the JavaScript number range");
   if (Number.isInteger(result) && !Number.isSafeInteger(result)) {
@@ -3569,7 +3569,7 @@ var isPlainObject2 = (value) => {
 };
 function buildQueryString(values) {
   if (typeof values !== "object" || values === null || Array.isArray(values) || !isPlainObject2(values)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", "values must be a plain object");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `values must be a plain object, received ${describeValue(values)}`);
   }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
@@ -3581,7 +3581,7 @@ function buildQueryString(values) {
   return params.toString();
 }
 function parseQueryString(query) {
-  if (typeof query !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "query must be a string");
+  if (typeof query !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `query must be a string, received ${describeValue(query)}`);
   const result = /* @__PURE__ */ Object.create(null);
   const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   for (const [key, value] of params) {
@@ -3883,7 +3883,7 @@ var deepMerge = (target, source) => {
 };
 var parsePath = (path) => {
   if (Array.isArray(path)) return path.map(String);
-  if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "path must be a string or an array");
+  if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `path must be a string or an array, received ${describeValue(path)}`);
   return path.split(/[.[\]]+/).filter(Boolean);
 };
 var getByPath = (obj, path, defaultValue) => {
@@ -3911,7 +3911,7 @@ var hasByPath = (obj, path) => {
   return true;
 };
 var setByPath = (obj, path, value) => {
-  if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", "obj must be an object or an array");
+  if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
   const keys = parsePath(path);
   if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
   const unsafe2 = keys.find((key) => UNSAFE_KEYS2.has(key));
@@ -4431,6 +4431,7 @@ function withTimeout(promise, ms, optionsOrMessage) {
       cleanup();
       const error2 = new Error(message ?? `Timed out after ${ms}ms`);
       error2.name = "TimeoutError";
+      error2.code = "ERR_TIMEOUT";
       reject(error2);
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -4807,7 +4808,7 @@ function isTomorrow(date, options = {}) {
   return isSameDay(date, addDays(nowOf(options), 1));
 }
 function isWithinInterval(date, interval) {
-  if (typeof interval !== "object" || interval === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", "interval must be an object with start and end dates");
+  if (typeof interval !== "object" || interval === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", `interval must be an object with start and end dates, received ${describeValue(interval)}`);
   const value = toValidDate(date).getTime();
   const start = toValidDate(interval.start).getTime();
   const end = toValidDate(interval.end).getTime();
@@ -4897,10 +4898,10 @@ function isServer() {
 var modes = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 var scaleCache = /* @__PURE__ */ new Map();
 function scale2(options) {
-  if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "currency must be a string");
+  if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
   const code = options.currency.toUpperCase();
-  if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
-  if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
+  if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
+  if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
   let digits = scaleCache.get(code);
   if (digits === void 0) {
     digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -4939,7 +4940,7 @@ function toMinorUnits(amount, options) {
 }
 function fromMinorUnits(amount, options) {
   const digits = scale2(options);
-  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw codedTypeError("ERR_INVALID_ARG_TYPE", "minor units must be bigint or integer string");
+  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw codedTypeError("ERR_INVALID_ARG_TYPE", `minor units must be bigint or integer string, received ${describeValue(amount)}`);
   const value = toDecimal(amount, "amount").toBigInt();
   return render(value, digits);
 }
@@ -5005,7 +5006,7 @@ function subtractMoney(a, b, options) {
 }
 function sumMoney(amounts, options) {
   const digits = scale2(options);
-  if (!Array.isArray(amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must be an array");
+  if (!Array.isArray(amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
   let total = 0n;
   for (let i = 0; i < amounts.length; i++) {
     if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
@@ -5110,16 +5111,16 @@ function getLocaleProfile(locale, format) {
   return profile;
 }
 function parse(value, options, style, currencyOptions) {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a string");
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a string, received ${describeValue(value)}`);
   const locale = options && options.locale;
-  if (typeof locale !== "string" || !locale) throw codedTypeError("ERR_INVALID_ARG_TYPE", "locale must be a nonempty string");
+  if (typeof locale !== "string" || !locale) throw codedTypeError("ERR_INVALID_ARG_TYPE", `locale must be a nonempty string, received ${describeValue(locale)}`);
   if (value.length > MAX_EXPONENT2 * 2 + 100) throw outOfRange("Localized input is too long");
   let currency;
   let currencyDisplay;
   let currencySign;
   if (style === "currency") {
     const requestedCurrency = currencyOptions?.currency;
-    if (!currencyOptions || typeof requestedCurrency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "currency must be a string");
+    if (!currencyOptions || typeof requestedCurrency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(requestedCurrency)}`);
     const code = requestedCurrency.toUpperCase();
     if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
     currency = code;
@@ -5612,7 +5613,7 @@ function createConcurrencyLimiter(concurrency) {
     }
   };
   const limiter = ((fn, options = {}) => {
-    if (typeof fn !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", "fn must be a function");
+    if (typeof fn !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", `fn must be a function, received ${describeValue(fn)}`);
     if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);

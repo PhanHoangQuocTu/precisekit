@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.0](#new-in-080) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.1](#new-in-081) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,12 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.8.0
+## New in 0.8.1
+
+- **`ERR_TIMEOUT`:** the `TimeoutError` from `withTimeout` now has `code: "ERR_TIMEOUT"`. Its name and message are unchanged.
+- **More specific messages:** about 25 validation messages now end with `, received <value>`, and `formatMoney` reports the unsupported currency or rounding mode.
+
+### Earlier: 0.8.0
 
 - **Error codes everywhere:** every validation error thrown by PreciseKit now has a `code` (`ERR_INVALID_ARG_TYPE`, `ERR_INVALID_ARG_VALUE`, `ERR_OUT_OF_RANGE`, `ERR_UNSAFE_KEY`, ...). Classes, names and messages are unchanged. See [Error handling](#error-handling).
 
@@ -257,6 +262,7 @@ Errors thrown by PreciseKit's own validation carry a stable `code`. They are sti
 | `ERR_INVALID_ARG_TYPE` | `TypeError` | An argument has the wrong type or shape, for example `items` is not an array |
 | `ERR_INVALID_ARG_VALUE` | `RangeError` | Right type, unsupported value, for example an unknown time zone or a four-letter currency |
 | `ERR_UNSAFE_KEY` | `TypeError` | A key such as `__proto__` is refused |
+| `ERR_TIMEOUT` | `Error` named `TimeoutError` | `withTimeout` deadline passed |
 | `ERR_AMBIGUOUS_TIME` / `ERR_NONEXISTENT_TIME` | `RangeError` | Wall-clock time falls in a DST fold or gap |
 
 ```ts
@@ -270,7 +276,7 @@ try {
 }
 ```
 
-Errors that PreciseKit does not create pass through without a code: `Intl` errors (for example an unsupported unit in `formatUnit`), errors thrown by your callbacks, and abort reasons.
+Errors that PreciseKit does not create pass through without a code: `Intl` errors (for example an unsupported unit in `formatUnit`), errors thrown by your callbacks, and abort reasons (`AbortError`).
 
 ## Security
 

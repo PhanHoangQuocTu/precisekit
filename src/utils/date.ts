@@ -1,3 +1,4 @@
+import { describeValue } from "./validate";
 import { codedTypeError, codedRangeError } from "./errors";
 import { parseISO } from "./date-format";
 
@@ -13,7 +14,7 @@ export const toValidDate = (date: unknown): Date => {
     const iso = parseISO(date);
     dateObj = Number.isNaN(iso.getTime()) ? new Date(date) : iso;
   } else {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", "date must be a Date, string or number");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `date must be a Date, string or number, received ${describeValue(date)}`);
   }
   if (Number.isNaN(dateObj.getTime())) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid date: ${String(date)}`);
   return dateObj;

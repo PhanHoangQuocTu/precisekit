@@ -1,4 +1,5 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
+import type { PreciseKitErrorCode } from "../../utils/errors";
 import { assertFiniteNumber, assertFunction, describeValue } from "../../utils/validate";
 
 type AnyFunction = (...args: any[]) => any;
@@ -405,7 +406,10 @@ export interface WithTimeoutOptions {
   signal?: AbortSignal;
 }
 
-/** Rejects with an Error named "TimeoutError" if `promise` is not settled within `ms`, or with an AbortError if `signal` aborts. */
+/**
+ * Rejects with an Error named "TimeoutError" and `code` `"ERR_TIMEOUT"` if `promise` is not settled within `ms`,
+ * or with an AbortError if `signal` aborts. Abort reasons are passed through without a code.
+ */
 export function withTimeout<T>(
   promise: PromiseLike<T>,
   ms: number,
@@ -448,8 +452,9 @@ export function withTimeout<T>(
       if (settled) return;
       settled = true;
       cleanup();
-      const error = new Error(message ?? `Timed out after ${ms}ms`);
+      const error = new Error(message ?? `Timed out after ${ms}ms`) as Error & { code: PreciseKitErrorCode };
       error.name = "TimeoutError";
+      error.code = "ERR_TIMEOUT";
       reject(error);
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });

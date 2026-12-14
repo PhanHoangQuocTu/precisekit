@@ -2,6 +2,22 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.8.1
+
+### Added
+
+- `withTimeout` rejects with a `TimeoutError` that now carries `code: "ERR_TIMEOUT"`. `PreciseKitErrorCode` gains `"ERR_TIMEOUT"`.
+
+### Changed
+
+- Validation messages across money, locale, formatter, object, date, helper and async modules now include the received value, for example `countryCode must be a two-letter region code, received "VNM"` and `Unsupported currency: "ZZZ"`. Existing message prefixes are unchanged.
+- Update dev dependencies `eslint` and `rollup` to their latest patch releases.
+
+### Compatibility and migration
+
+- Error classes and names are unchanged. An exhaustive `switch` over `PreciseKitErrorCode` needs one more member, `"ERR_TIMEOUT"`.
+- Abort reasons, including the `AbortError` created by `getAbortError`, still carry no `code`: a `DOMException` already uses a numeric `code`.
+
 ## 0.8.0
 
 ### Added

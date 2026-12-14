@@ -195,7 +195,7 @@ export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimite
     fn: () => T | PromiseLike<T>,
     options: ConcurrencyLimitOptions = {},
   ): Promise<T> => {
-    if (typeof fn !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", "fn must be a function");
+    if (typeof fn !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", `fn must be a function, received ${describeValue(fn)}`);
     if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);

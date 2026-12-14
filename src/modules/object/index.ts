@@ -1,5 +1,5 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
-import { assertArray, assertFunction, assertObject } from "../../utils/validate";
+import { assertArray, assertFunction, assertObject, describeValue } from "../../utils/validate";
 
 /* Object utilities */
 const deepClone = <T>(obj: T): T => {
@@ -158,7 +158,7 @@ type ObjectPath = string | readonly (string | number)[];
 
 const parsePath = (path: ObjectPath): string[] => {
   if (Array.isArray(path)) return path.map(String);
-  if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "path must be a string or an array");
+  if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `path must be a string or an array, received ${describeValue(path)}`);
   return path.split(/[.[\]]+/).filter(Boolean);
 };
 
@@ -204,7 +204,7 @@ const hasByPath = (obj: unknown, path: ObjectPath): boolean => {
  * Throws for `__proto__`, `constructor` and `prototype` keys, and when the path crosses a Map, Date or class instance.
  */
 const setByPath = <T extends object>(obj: T, path: ObjectPath, value: unknown): T => {
-  if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", "obj must be an object or an array");
+  if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
   const keys = parsePath(path);
   if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
   const unsafe = keys.find((key) => UNSAFE_KEYS.has(key));

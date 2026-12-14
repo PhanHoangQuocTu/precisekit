@@ -1,3 +1,4 @@
+import { describeValue } from "../../utils/validate";
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { getDisplayNames, getNumberFormat } from "../../utils/intl-cache";
 import { countryCurrencies } from "./country-currencies";
@@ -5,8 +6,8 @@ import { normalizeCurrency } from "./number";
 
 /** Active legal-tender codes from the bundled CLDR snapshot. Returns a fresh array. */
 export function getCountryCurrencies(countryCode: string): string[] {
-  if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "countryCode must be a string");
-  if (!/^[a-z]{2}$/i.test(countryCode)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "countryCode must be a two-letter region code");
+  if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `countryCode must be a string, received ${describeValue(countryCode)}`);
+  if (!/^[a-z]{2}$/i.test(countryCode)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `countryCode must be a two-letter region code, received ${describeValue(countryCode)}`);
   return [...(countryCurrencies[countryCode.toUpperCase()] ?? [])];
 }
 

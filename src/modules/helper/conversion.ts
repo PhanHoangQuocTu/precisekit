@@ -1,3 +1,4 @@
+import { describeValue } from "../../utils/validate";
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { isValidCalendarDate } from "../date/business";
 import { toDecimal } from "../../utils/numeric";
@@ -29,13 +30,13 @@ export function toString(value: unknown): string {
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `value cannot be represented as deterministic JSON${detail}`);
     }
   }
-  throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a primitive, Date, array or plain object");
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a primitive, Date, array or plain object, received ${describeValue(value)}`);
 }
 
 /** Strict number conversion. It rejects blank text, non-finite values and unsafe integer text/BigInts. */
 export function toNumber(value: number | bigint | string): number {
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a finite number");
+    if (!Number.isFinite(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a finite number, received ${describeValue(value)}`);
     return value;
   }
   if (typeof value === "bigint") {
@@ -44,7 +45,7 @@ export function toNumber(value: number | bigint | string): number {
     }
     return Number(value);
   }
-  if (typeof value !== "string" || value.trim() !== value || !DECIMAL_TEXT.test(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a non-empty decimal numeric string");
+  if (typeof value !== "string" || value.trim() !== value || !DECIMAL_TEXT.test(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a non-empty decimal numeric string, received ${describeValue(value)}`);
   const result = Number(value);
   if (!Number.isFinite(result)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "value must be finite and within the JavaScript number range");
   if (Number.isInteger(result) && !Number.isSafeInteger(result)) {

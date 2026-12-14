@@ -1,3 +1,4 @@
+import { describeValue } from "../../utils/validate";
 import { codedTypeError } from "../../utils/errors";
 export type QueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];
 export type ParsedQuery = Record<string, string | string[]>;
@@ -12,7 +13,7 @@ const isPlainObject = (value: object): boolean => {
 /** Builds a query string without a leading question mark. Nullish values are omitted and arrays repeat their key. */
 export function buildQueryString(values: Record<string, QueryValue>): string {
   if (typeof values !== "object" || values === null || Array.isArray(values) || !isPlainObject(values)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", "values must be a plain object");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `values must be a plain object, received ${describeValue(values)}`);
   }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
@@ -26,7 +27,7 @@ export function buildQueryString(values: Record<string, QueryValue>): string {
 
 /** Parses a query string into a null-prototype object. Repeated keys become arrays and unsafe keys are rejected. */
 export function parseQueryString(query: string): ParsedQuery {
-  if (typeof query !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "query must be a string");
+  if (typeof query !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `query must be a string, received ${describeValue(query)}`);
   const result = Object.create(null) as ParsedQuery;
   const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   for (const [key, value] of params) {

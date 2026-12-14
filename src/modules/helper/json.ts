@@ -73,7 +73,7 @@ function inspectAndSanitizeJson(
  * Optional hardening options enforce `maxBytes`, `maxDepth` and `protoPolicy` ("preserve" | "strip" | "reject").
  */
 export function safeJsonParse(text: string, options?: SafeJsonParseOptions): SafeJsonResult<unknown> {
-  if (typeof text !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "text must be a string");
+  if (typeof text !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(text)}`);
   let maxBytes: number | undefined;
   let maxDepth: number | undefined;
   let protoPolicy: "preserve" | "strip" | "reject" = "preserve";

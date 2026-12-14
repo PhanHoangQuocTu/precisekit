@@ -2,7 +2,7 @@ import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { epochDay, parseISO } from "../../utils/date-format";
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
-import { assertInteger } from "../../utils/validate";
+import { assertInteger, describeValue } from "../../utils/validate";
 
 export { parseISO };
 
@@ -235,7 +235,7 @@ export function isTomorrow(date: DateInput, options: DateNowOptions = {}): boole
 
 /** True when `date` is inside `interval`, including its start and end instants. */
 export function isWithinInterval(date: DateInput, interval: DateInterval): boolean {
-  if (typeof interval !== "object" || interval === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", "interval must be an object with start and end dates");
+  if (typeof interval !== "object" || interval === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", `interval must be an object with start and end dates, received ${describeValue(interval)}`);
   const value = toValidDate(date).getTime();
   const start = toValidDate(interval.start).getTime();
   const end = toValidDate(interval.end).getTime();

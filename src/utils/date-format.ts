@@ -1,3 +1,4 @@
+import { describeValue } from "./validate";
 import { codedTypeError, codedRangeError } from "./errors";
 /**
  * Dependency-free ISO 8601 parsing and token-based date formatting.
@@ -428,7 +429,7 @@ const expandLong = (token: string, names: Names): string => {
  * (`''` is a quote); an unquoted letter that is not a token throws a RangeError, as does an invalid pattern.
  */
 export const formatTokens = (fields: Fields, pattern: string, locale?: FormatLocale, options: TokenFormatOptions = {}): string => {
-  if (typeof pattern !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "format must be a string");
+  if (typeof pattern !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `format must be a string, received ${describeValue(pattern)}`);
   const names = resolveNames(locale);
   const weekStartsOn = options.weekStartsOn ?? names.weekStartsOn ?? 0;
   const firstWeekContainsDate = options.firstWeekContainsDate ?? names.firstWeekContainsDate ?? 1;

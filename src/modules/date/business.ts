@@ -1,3 +1,4 @@
+import { describeValue } from "../../utils/validate";
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 /** A validated-at-runtime Gregorian date-only string, years 0000 through 9999. */
 export type CalendarDateInput = string;
@@ -16,7 +17,7 @@ const MAX = 2932896; // 9999-12-31.
 const weekday = (day: number) => ((day + 4) % 7 + 7) % 7;
 
 function parseDate(value: CalendarDateInput): number {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Expected YYYY-MM-DD");
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Expected YYYY-MM-DD, received ${describeValue(value)}`);
   const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
@@ -102,7 +103,7 @@ export function isBusinessDay(date: CalendarDateInput, options: BusinessCalendar
  */
 export function addBusinessDays(date: CalendarDateInput, amount: number, options: BusinessCalendarOptions = {}): CalendarDateResult {
   const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   if (amount === 0) return date;
   const positive = amount > 0, target = Math.abs(amount);
   const available = positive ? MAX - start : start - MIN;
@@ -214,7 +215,7 @@ export function compareCalendarDates(a: CalendarDateInput, b: CalendarDateInput)
  */
 export function addCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult {
   const start = parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   const target = start + amount;
   if (!Number.isSafeInteger(target)) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   return formatDate(target);
@@ -235,7 +236,7 @@ const daysInGregorianMonth = (year: number, monthIndex: number): number => {
  */
 export function addCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult {
   parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   const year = +date.slice(0, 4);
   const monthIndex = +date.slice(5, 7) - 1;
   const day = +date.slice(8);

@@ -27,6 +27,7 @@ export type NumericErrorCode =
  * - `ERR_INVALID_ARG_TYPE`  (TypeError)  an argument has the wrong type or shape
  * - `ERR_INVALID_ARG_VALUE` (RangeError) an argument has the right type but an unsupported value
  * - `ERR_UNSAFE_KEY`        (TypeError)  an object key such as `__proto__` is refused
+ * - `ERR_TIMEOUT`           (Error named `TimeoutError`) `withTimeout` deadline passed
  * - `ERR_AMBIGUOUS_TIME`    (RangeError) wall-clock time falls in a DST fold
  * - `ERR_NONEXISTENT_TIME`  (RangeError) wall-clock time falls in a DST gap
  *
@@ -39,7 +40,8 @@ export type PreciseKitErrorCode =
   | "ERR_NONEXISTENT_TIME"
   | "ERR_INVALID_ARG_TYPE"
   | "ERR_INVALID_ARG_VALUE"
-  | "ERR_UNSAFE_KEY";
+  | "ERR_UNSAFE_KEY"
+  | "ERR_TIMEOUT";
 
 /** Thrown for a value of the wrong kind. Extends `TypeError`, so `instanceof TypeError` still works. */
 export class NumericTypeError extends TypeError {
