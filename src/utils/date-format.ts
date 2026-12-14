@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "./errors";
 /**
  * Dependency-free ISO 8601 parsing and token-based date formatting.
  *
@@ -427,13 +428,13 @@ const expandLong = (token: string, names: Names): string => {
  * (`''` is a quote); an unquoted letter that is not a token throws a RangeError, as does an invalid pattern.
  */
 export const formatTokens = (fields: Fields, pattern: string, locale?: FormatLocale, options: TokenFormatOptions = {}): string => {
-  if (typeof pattern !== "string") throw new TypeError("format must be a string");
+  if (typeof pattern !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "format must be a string");
   const names = resolveNames(locale);
   const weekStartsOn = options.weekStartsOn ?? names.weekStartsOn ?? 0;
   const firstWeekContainsDate = options.firstWeekContainsDate ?? names.firstWeekContainsDate ?? 1;
-  if (!(weekStartsOn >= 0 && weekStartsOn <= 6)) throw new RangeError("weekStartsOn must be between 0 and 6 inclusively");
+  if (!(weekStartsOn >= 0 && weekStartsOn <= 6)) throw codedRangeError("ERR_OUT_OF_RANGE", "weekStartsOn must be between 0 and 6 inclusively");
   if (!(firstWeekContainsDate >= 1 && firstWeekContainsDate <= 7)) {
-    throw new RangeError("firstWeekContainsDate must be between 1 and 7 inclusively");
+    throw codedRangeError("ERR_OUT_OF_RANGE", "firstWeekContainsDate must be between 1 and 7 inclusively");
   }
 
   const expanded = tokenize(pattern, true)
@@ -554,7 +555,7 @@ export const formatTokens = (fields: Fields, pattern: string, locale?: FormatLoc
       case "T":
         return pad(fields.time, length);
       default:
-        throw new RangeError(`Format string contains an unescaped latin alphabet character \`${letter}\``);
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `Format string contains an unescaped latin alphabet character \`${letter}\``);
     }
   };
 
@@ -562,7 +563,7 @@ export const formatTokens = (fields: Fields, pattern: string, locale?: FormatLoc
     if (piece === "''") return { isToken: false, value: "'" };
     if (piece[0] === "'") return { isToken: false, value: unquote(piece) };
     if (TOKEN_LETTERS.includes(piece[0])) return { isToken: true, value: piece };
-    if (LETTER_RE.test(piece[0])) throw new RangeError(`Format string contains an unescaped latin alphabet character \`${piece[0]}\``);
+    if (LETTER_RE.test(piece[0])) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Format string contains an unescaped latin alphabet character \`${piece[0]}\``);
     return { isToken: false, value: piece };
   });
   if (names.preprocessor) {
@@ -575,10 +576,10 @@ export const formatTokens = (fields: Fields, pattern: string, locale?: FormatLoc
     .map(({ isToken, value }) => {
       if (!isToken) return value;
       if (!options.useAdditionalWeekYearTokens && (value === "YY" || value === "YYYY")) {
-        throw new RangeError(`Use \`${value.toLowerCase()}\` instead of \`${value}\` (in \`${pattern}\`) for formatting years; pass useAdditionalWeekYearTokens to allow it`);
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `Use \`${value.toLowerCase()}\` instead of \`${value}\` (in \`${pattern}\`) for formatting years; pass useAdditionalWeekYearTokens to allow it`);
       }
       if (!options.useAdditionalDayOfYearTokens && (value === "D" || value === "DD")) {
-        throw new RangeError(`Use \`${value.toLowerCase()}\` instead of \`${value}\` (in \`${pattern}\`) for formatting days of the month; pass useAdditionalDayOfYearTokens to allow it`);
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `Use \`${value.toLowerCase()}\` instead of \`${value}\` (in \`${pattern}\`) for formatting days of the month; pass useAdditionalDayOfYearTokens to allow it`);
       }
       return render(value);
     })

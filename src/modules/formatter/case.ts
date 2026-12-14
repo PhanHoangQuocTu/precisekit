@@ -1,7 +1,8 @@
+import { codedTypeError } from "../../utils/errors";
 import { getWordSegmenter } from "../../utils/segmenter";
 
 function assertText(value: unknown): asserts value is string {
-  if (typeof value !== "string") throw new TypeError("text must be a string");
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "text must be a string");
 }
 
 /** Split on separators and camelCase / acronym boundaries, keeping Unicode letters. */

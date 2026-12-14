@@ -1,3 +1,4 @@
+import { codedTypeError } from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
 import { decimalToString, MAX_EXPONENT, outOfRange, toDecimal } from "../../utils/numeric";
 
@@ -69,16 +70,16 @@ function getLocaleProfile(locale: string, format: Intl.NumberFormatOptions): Loc
 }
 
 function parse(value: string, options: LocalizedNumberOptions, style: LocalizedStyle, currencyOptions?: LocalizedCurrencyOptions): string {
-  if (typeof value !== "string") throw new TypeError("value must be a string");
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "value must be a string");
   const locale = options && options.locale;
-  if (typeof locale !== "string" || !locale) throw new TypeError("locale must be a nonempty string");
+  if (typeof locale !== "string" || !locale) throw codedTypeError("ERR_INVALID_ARG_TYPE", "locale must be a nonempty string");
   if (value.length > MAX_EXPONENT * 2 + 100) throw outOfRange("Localized input is too long");
   let currency: string | undefined;
   let currencyDisplay: LocalizedCurrencyOptions["currencyDisplay"];
   let currencySign: LocalizedCurrencyOptions["currencySign"];
   if (style === "currency") {
     const requestedCurrency = currencyOptions?.currency;
-    if (!currencyOptions || typeof requestedCurrency !== "string") throw new TypeError("currency must be a string");
+    if (!currencyOptions || typeof requestedCurrency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "currency must be a string");
     const code = requestedCurrency.toUpperCase();
     if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
     currency = code;

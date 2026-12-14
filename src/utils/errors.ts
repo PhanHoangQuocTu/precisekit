@@ -20,11 +20,26 @@ export type NumericErrorCode =
   | "ERR_PRECISION_LOSS"
   | "ERR_INVALID_FORMAT";
 
-/** Machine-readable error codes emitted by PreciseKit utilities. */
+/**
+ * Machine-readable error codes emitted by PreciseKit utilities.
+ *
+ * Every `NumericErrorCode`, plus:
+ * - `ERR_INVALID_ARG_TYPE`  (TypeError)  an argument has the wrong type or shape
+ * - `ERR_INVALID_ARG_VALUE` (RangeError) an argument has the right type but an unsupported value
+ * - `ERR_UNSAFE_KEY`        (TypeError)  an object key such as `__proto__` is refused
+ * - `ERR_AMBIGUOUS_TIME`    (RangeError) wall-clock time falls in a DST fold
+ * - `ERR_NONEXISTENT_TIME`  (RangeError) wall-clock time falls in a DST gap
+ *
+ * Errors thrown by PreciseKit's own validation carry one of these codes. Errors raised by the
+ * runtime (for example `Intl`), by your callbacks, or abort reasons pass through unchanged.
+ */
 export type PreciseKitErrorCode =
   | NumericErrorCode
   | "ERR_AMBIGUOUS_TIME"
-  | "ERR_NONEXISTENT_TIME";
+  | "ERR_NONEXISTENT_TIME"
+  | "ERR_INVALID_ARG_TYPE"
+  | "ERR_INVALID_ARG_VALUE"
+  | "ERR_UNSAFE_KEY";
 
 /** Thrown for a value of the wrong kind. Extends `TypeError`, so `instanceof TypeError` still works. */
 export class NumericTypeError extends TypeError {
@@ -44,6 +59,20 @@ export class NumericRangeError extends RangeError {
     this.name = "NumericRangeError";
     this.code = code;
   }
+}
+
+/** Plain `TypeError` (name and class unchanged) with a machine-readable `code`. */
+export function codedTypeError(code: PreciseKitErrorCode, message: string): TypeError & { code: PreciseKitErrorCode } {
+  const error = new TypeError(message) as TypeError & { code: PreciseKitErrorCode };
+  error.code = code;
+  return error;
+}
+
+/** Plain `RangeError` (name and class unchanged) with a machine-readable `code`. */
+export function codedRangeError(code: PreciseKitErrorCode, message: string): RangeError & { code: PreciseKitErrorCode } {
+  const error = new RangeError(message) as RangeError & { code: PreciseKitErrorCode };
+  error.code = code;
+  return error;
 }
 
 /**

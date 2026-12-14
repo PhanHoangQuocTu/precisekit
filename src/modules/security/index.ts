@@ -1,3 +1,4 @@
+import { codedTypeError } from "../../utils/errors";
 import { encodeUtf8 } from "../../utils/utf8";
 
 export interface SafeRedirectOptions { allowedOrigins?: readonly string[]; allowRelative?: boolean }
@@ -57,7 +58,7 @@ export function getSafeRedirectTarget(value: unknown, options: SafeRedirectOptio
     const fallback = options.fallback;
     if (!isSafeRedirectUrl(fallback, options)) throw new TypeError();
     return typeof value === "string" && isSafeRedirectUrl(value, options) ? value : fallback;
-  } catch { throw new TypeError("Invalid redirect fallback: fallback must itself be a safe redirect target under the given options"); }
+  } catch { throw codedTypeError("ERR_INVALID_ARG_TYPE", "Invalid redirect fallback: fallback must itself be a safe redirect target under the given options"); }
 }
 
 /**
@@ -127,7 +128,7 @@ export function redactSensitiveFields<T>(value: T, options: RedactionOptions): R
   };
   return clone(value) as Redacted<T>;
   }
-  catch { throw new TypeError("Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives"); }
+  catch { throw codedTypeError("ERR_INVALID_ARG_TYPE", "Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives"); }
 }
 
 /**
@@ -175,7 +176,7 @@ export function constantTimeEqual(a: string | Uint8Array, b: string | Uint8Array
     left = a;
     right = b;
   } else {
-    throw new TypeError("constantTimeEqual requires two strings or two Uint8Arrays");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", "constantTimeEqual requires two strings or two Uint8Arrays");
   }
   const maxLength = Math.max(left.length, right.length);
   let diff = left.length ^ right.length;

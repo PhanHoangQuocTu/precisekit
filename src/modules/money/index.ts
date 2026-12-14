@@ -1,6 +1,6 @@
+import { codedTypeError, hasErrorCode } from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
-import { hasErrorCode } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
 import type { PreciseKitErrorCode } from "../../utils/errors";
 import { getNumberFormat, toIntlNumber } from "../../utils/intl";
@@ -28,7 +28,7 @@ export interface DiscountResult { original: string; discount: string; final: str
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 const scaleCache = new Map<string, number>();
 function scale(options: MoneyOptions): number {
-  if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
+  if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "currency must be a string");
   const code = options.currency.toUpperCase();
   if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
@@ -85,7 +85,7 @@ export function toMinorUnits(amount: NumericInput, options: MoneyOptions): bigin
  */
 export function fromMinorUnits(amount: bigint | string, options: MoneyOptions): string {
   const digits = scale(options);
-  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw new TypeError("minor units must be bigint or integer string");
+  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw codedTypeError("ERR_INVALID_ARG_TYPE", "minor units must be bigint or integer string");
   const value = toDecimal(amount, "amount").toBigInt();
   return render(value, digits);
 }
@@ -197,10 +197,10 @@ export function subtractMoney(a: NumericInput, b: NumericInput, options: MoneyOp
  */
 export function sumMoney(amounts: readonly NumericInput[], options: MoneyOptions): string {
   const digits = scale(options);
-  if (!Array.isArray(amounts)) throw new TypeError("amounts must be an array");
+  if (!Array.isArray(amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must be an array");
   let total = 0n;
   for (let i = 0; i < amounts.length; i++) {
-    if (!(i in amounts)) throw new TypeError("amounts must not contain sparse slots");
+    if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
     total = guardBigInt(() => total + toMinorUnits(amounts[i], options));
   }
   return render(total, digits);
@@ -245,7 +245,7 @@ export function multiplyMoney(amount: NumericInput, factor: NumericInput, option
  * @example convertMoney("100.00", "25450", { from: "USD", to: "VND" }) // "2545000"
  */
 export function convertMoney(amount: NumericInput, rate: NumericInput, options: ConvertMoneyOptions): string {
-  if (!options || typeof options !== "object") throw new TypeError(`convertMoney options must be an object, received ${describeValue(options)}`);
+  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `convertMoney options must be an object, received ${describeValue(options)}`);
   const fromOptions: MoneyOptions = { currency: options.from, roundingMode: options.roundingMode };
   const toOptions: MoneyOptions = { currency: options.to, roundingMode: options.roundingMode };
   const fromDigits = scale(fromOptions);
@@ -268,7 +268,7 @@ export function convertMoney(amount: NumericInput, rate: NumericInput, options: 
  * @example roundMoney("1.005", { currency: "USD", roundingMode: "half-even" }) // "1.00"
  */
 export function roundMoney(amount: NumericInput, options: RoundMoneyOptions): string {
-  if (!options || typeof options !== "object") throw new TypeError(`roundMoney options must be an object, received ${describeValue(options)}`);
+  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `roundMoney options must be an object, received ${describeValue(options)}`);
   if (options.roundingMode === undefined) throw outOfRange("roundingMode is required for roundMoney");
   const digits = scale(options);
   return render(toMinorUnits(amount, options), digits);
@@ -283,7 +283,7 @@ export function roundMoney(amount: NumericInput, options: RoundMoneyOptions): st
  * @example formatMoney("1234.50", { currency: "USD", locale: "en-US" }) // "$1,234.50"
  */
 export function formatMoney(amount: NumericInput, options: FormatMoneyOptions): string {
-  if (!options || typeof options !== "object") throw new TypeError(`formatMoney options must be an object, received ${describeValue(options)}`);
+  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `formatMoney options must be an object, received ${describeValue(options)}`);
   const digits = scale(options);
   const fixed = render(toMinorUnits(amount, options), digits);
   const code = options.currency.toUpperCase();

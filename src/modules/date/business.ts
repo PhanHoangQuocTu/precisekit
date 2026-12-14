@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 /** A validated-at-runtime Gregorian date-only string, years 0000 through 9999. */
 export type CalendarDateInput = string;
 /** A Gregorian date-only string formatted as YYYY-MM-DD. */
@@ -15,18 +16,18 @@ const MAX = 2932896; // 9999-12-31.
 const weekday = (day: number) => ((day + 4) % 7 + 7) % 7;
 
 function parseDate(value: CalendarDateInput): number {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Expected YYYY-MM-DD");
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Expected YYYY-MM-DD");
   const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw new RangeError("Invalid Gregorian calendar date");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid Gregorian calendar date");
   }
   return date.getTime() / DAY;
 }
 
 function formatDate(day: number): CalendarDateResult {
-  if (day < MIN || day > MAX) throw new RangeError("Calendar result outside years 0000 through 9999");
+  if (day < MIN || day > MAX) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   return new Date(day * DAY).toISOString().slice(0, 10);
 }
 
@@ -54,10 +55,10 @@ function calendar(options: BusinessCalendarOptions) {
     return DEFAULT_CALENDAR;
   }
   const weekend = options.weekend ?? [0, 6];
-  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new RangeError("Invalid weekend");
+  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid weekend");
   const excluded = new Set<number>(weekend);
-  if (excluded.size === 7) throw new RangeError("Calendar must contain a working weekday");
-  if (options.holidays !== undefined && !Array.isArray(options.holidays)) throw new TypeError("holidays must be an array");
+  if (excluded.size === 7) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Calendar must contain a working weekday");
+  if (options.holidays !== undefined && !Array.isArray(options.holidays)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "holidays must be an array");
   // Array.from visits sparse slots as undefined so parseDate rejects them.
   const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))]
     .filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
@@ -101,12 +102,12 @@ export function isBusinessDay(date: CalendarDateInput, options: BusinessCalendar
  */
 export function addBusinessDays(date: CalendarDateInput, amount: number, options: BusinessCalendarOptions = {}): CalendarDateResult {
   const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
   if (amount === 0) return date;
   const positive = amount > 0, target = Math.abs(amount);
   const available = positive ? MAX - start : start - MIN;
   const count = (distance: number) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
-  if (count(available) < target) throw new RangeError("Calendar result outside years 0000 through 9999");
+  if (count(available) < target) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   let low = 1, high = available;
   while (low < high) {
     const mid = Math.floor((low + high) / 2);
@@ -213,9 +214,9 @@ export function compareCalendarDates(a: CalendarDateInput, b: CalendarDateInput)
  */
 export function addCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult {
   const start = parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
   const target = start + amount;
-  if (!Number.isSafeInteger(target)) throw new RangeError("Calendar result outside years 0000 through 9999");
+  if (!Number.isSafeInteger(target)) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   return formatDate(target);
 }
 
@@ -234,13 +235,13 @@ const daysInGregorianMonth = (year: number, monthIndex: number): number => {
  */
 export function addCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult {
   parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw new RangeError("amount must be a safe integer");
+  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "amount must be a safe integer");
   const year = +date.slice(0, 4);
   const monthIndex = +date.slice(5, 7) - 1;
   const day = +date.slice(8);
   const totalMonths = year * 12 + monthIndex + amount;
   if (!Number.isSafeInteger(totalMonths) || totalMonths < 0 || totalMonths > 9999 * 12 + 11) {
-    throw new RangeError("Calendar result outside years 0000 through 9999");
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   }
   const targetYear = Math.floor(totalMonths / 12);
   const targetMonthIndex = totalMonths % 12;

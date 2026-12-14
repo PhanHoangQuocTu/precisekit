@@ -1,3 +1,4 @@
+import { codedTypeError } from "../../utils/errors";
 export type QueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];
 export type ParsedQuery = Record<string, string | string[]>;
 
@@ -11,11 +12,11 @@ const isPlainObject = (value: object): boolean => {
 /** Builds a query string without a leading question mark. Nullish values are omitted and arrays repeat their key. */
 export function buildQueryString(values: Record<string, QueryValue>): string {
   if (typeof values !== "object" || values === null || Array.isArray(values) || !isPlainObject(values)) {
-    throw new TypeError("values must be a plain object");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", "values must be a plain object");
   }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
-    if (UNSAFE_KEYS.has(key)) throw new TypeError(`values must not contain the unsafe key "${key}"`);
+    if (UNSAFE_KEYS.has(key)) throw codedTypeError("ERR_UNSAFE_KEY", `values must not contain the unsafe key "${key}"`);
     if (value === null || value === undefined) continue;
     if (Array.isArray(value)) value.forEach((item) => params.append(key, String(item)));
     else params.append(key, String(value));
@@ -25,11 +26,11 @@ export function buildQueryString(values: Record<string, QueryValue>): string {
 
 /** Parses a query string into a null-prototype object. Repeated keys become arrays and unsafe keys are rejected. */
 export function parseQueryString(query: string): ParsedQuery {
-  if (typeof query !== "string") throw new TypeError("query must be a string");
+  if (typeof query !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "query must be a string");
   const result = Object.create(null) as ParsedQuery;
   const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   for (const [key, value] of params) {
-    if (UNSAFE_KEYS.has(key)) throw new TypeError(`query must not contain the unsafe key "${key}"`);
+    if (UNSAFE_KEYS.has(key)) throw codedTypeError("ERR_UNSAFE_KEY", `query must not contain the unsafe key "${key}"`);
     const previous = result[key];
     if (previous === undefined) result[key] = value;
     else result[key] = Array.isArray(previous) ? [...previous, value] : [previous, value];

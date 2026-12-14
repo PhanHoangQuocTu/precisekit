@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { utf8ByteLength } from "../../utils/utf8";
 import { describeValue } from "../../utils/validate";
 
@@ -24,7 +25,7 @@ function inspectAndSanitizeJson(
     return { ok: true, value: root };
   }
   if (maxDepth !== undefined && maxDepth < 1) {
-    return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+    return { ok: false, error: codedRangeError("ERR_OUT_OF_RANGE", "JSON nesting depth exceeds maxDepth") };
   }
   const stack: { node: object; depth: number }[] = [{ node: root, depth: 1 }];
   while (stack.length > 0) {
@@ -35,7 +36,7 @@ function inspectAndSanitizeJson(
         if (child !== null && typeof child === "object") {
           const nextDepth = depth + 1;
           if (maxDepth !== undefined && nextDepth > maxDepth) {
-            return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+            return { ok: false, error: codedRangeError("ERR_OUT_OF_RANGE", "JSON nesting depth exceeds maxDepth") };
           }
           stack.push({ node: child, depth: nextDepth });
         }
@@ -45,7 +46,7 @@ function inspectAndSanitizeJson(
       for (const key of Object.getOwnPropertyNames(record)) {
         if (UNSAFE_JSON_KEYS.has(key)) {
           if (protoPolicy === "reject") {
-            return { ok: false, error: new TypeError(`Disallowed JSON property: ${key}`) };
+            return { ok: false, error: codedTypeError("ERR_UNSAFE_KEY", `Disallowed JSON property: ${key}`) };
           }
           if (protoPolicy === "strip") {
             delete record[key];
@@ -57,7 +58,7 @@ function inspectAndSanitizeJson(
         if (child !== null && typeof child === "object") {
           const nextDepth = depth + 1;
           if (maxDepth !== undefined && nextDepth > maxDepth) {
-            return { ok: false, error: new RangeError("JSON nesting depth exceeds maxDepth") };
+            return { ok: false, error: codedRangeError("ERR_OUT_OF_RANGE", "JSON nesting depth exceeds maxDepth") };
           }
           stack.push({ node: child as object, depth: nextDepth });
         }
@@ -72,33 +73,33 @@ function inspectAndSanitizeJson(
  * Optional hardening options enforce `maxBytes`, `maxDepth` and `protoPolicy` ("preserve" | "strip" | "reject").
  */
 export function safeJsonParse(text: string, options?: SafeJsonParseOptions): SafeJsonResult<unknown> {
-  if (typeof text !== "string") throw new TypeError("text must be a string");
+  if (typeof text !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "text must be a string");
   let maxBytes: number | undefined;
   let maxDepth: number | undefined;
   let protoPolicy: "preserve" | "strip" | "reject" = "preserve";
   if (options !== undefined) {
-    if (!options || typeof options !== "object") throw new TypeError(`options must be an object, received ${describeValue(options)}`);
+    if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
     if (options.maxBytes !== undefined) {
       if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
-        throw new RangeError("maxBytes must be a positive safe integer");
+        throw codedRangeError("ERR_OUT_OF_RANGE", "maxBytes must be a positive safe integer");
       }
       maxBytes = options.maxBytes;
     }
     if (options.maxDepth !== undefined) {
       if (!Number.isSafeInteger(options.maxDepth) || options.maxDepth < 0) {
-        throw new RangeError("maxDepth must be a non-negative safe integer");
+        throw codedRangeError("ERR_OUT_OF_RANGE", "maxDepth must be a non-negative safe integer");
       }
       maxDepth = options.maxDepth;
     }
     if (options.protoPolicy !== undefined) {
       if (options.protoPolicy !== "preserve" && options.protoPolicy !== "strip" && options.protoPolicy !== "reject") {
-        throw new RangeError('protoPolicy must be "preserve", "strip", or "reject"');
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", 'protoPolicy must be "preserve", "strip", or "reject"');
       }
       protoPolicy = options.protoPolicy;
     }
   }
   if (maxBytes !== undefined && utf8ByteLength(text) > maxBytes) {
-    return { ok: false, error: new RangeError("JSON input exceeds maxBytes") };
+    return { ok: false, error: codedRangeError("ERR_OUT_OF_RANGE", "JSON input exceeds maxBytes") };
   }
   let parsed: unknown;
   try {

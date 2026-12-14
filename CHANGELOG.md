@@ -2,6 +2,21 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.8.0
+
+### Added
+
+- Every validation error thrown by PreciseKit now carries a machine-readable `code`, so `hasErrorCode(error)` and `hasErrorCode(error, code)` work for all of them. New codes: `ERR_INVALID_ARG_TYPE` (`TypeError`), `ERR_INVALID_ARG_VALUE` (`RangeError`) and `ERR_UNSAFE_KEY` (`TypeError`). Numeric-bound checks reuse `ERR_OUT_OF_RANGE`.
+- `safeJsonParse` failures it creates itself (`maxBytes`, `maxDepth`, disallowed property) carry codes too.
+- New internal guard test fails the build if a validation error is thrown without a code.
+
+### Compatibility and migration
+
+- Error classes, `name` and messages are unchanged: `instanceof TypeError` / `RangeError` and message checks keep working.
+- `PreciseKitErrorCode` is a wider union. An exhaustive `switch` over it now fails to compile with a `never` error until you add the three new members.
+- Code that used `error.code === undefined` to detect "not a PreciseKit numeric error" must use `hasErrorCode(error, "ERR_...")` instead.
+- Not coded, by design: errors raised by `Intl`, errors thrown by your own callbacks, abort reasons, and the `Timed out` error from `withTimeout`.
+
 ## 0.7.3
 
 ### Documentation & DX

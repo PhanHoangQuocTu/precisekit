@@ -1,3 +1,4 @@
+import { codedRangeError } from "../../utils/errors";
 import { Comparator, KeySelector } from "@/types";
 import { assertArray, assertFunction, assertInteger } from "../../utils/validate";
 
@@ -37,7 +38,7 @@ const sortBy = <T>(
   assertArray(arr, "arr");
   assertFunction(keySelector, "keySelector");
   if (order !== "asc" && order !== "desc") {
-    throw new RangeError('order must be "asc" or "desc"');
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", 'order must be "asc" or "desc"');
   }
   const compareFn: Comparator<T> = (a, b) => {
     const valA = keySelector(a);
@@ -56,7 +57,7 @@ const chunk = <T>(arr: T[], size: number): T[][] => {
   assertArray(arr, "arr");
   assertInteger(size, "size");
   if (size < 1) {
-    throw new RangeError("size must be a positive integer");
+    throw codedRangeError("ERR_OUT_OF_RANGE", "size must be a positive integer");
   }
   return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
     arr.slice(i * size, i * size + size)

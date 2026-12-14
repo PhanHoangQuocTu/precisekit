@@ -1,5 +1,5 @@
 import { Decimal, MAX_EXPONENT as DECIMAL_MAX_EXPONENT } from "./decimal";
-import { NumericRangeError, NumericTypeError } from "./errors";
+import { NumericRangeError, NumericTypeError, hasErrorCode } from "./errors";
 import { describeValue } from "./validate";
 
 /** A number accepted by the numeric functions. Strings use plain or exponent decimal notation: "12.5", "-1e-30". */
@@ -64,7 +64,7 @@ export const guardBigInt = <T>(operation: () => T, what = "Result"): T => {
   try {
     return operation();
   } catch (error) {
-    if (error instanceof RangeError && !(error instanceof NumericRangeError)) throw overflowError(what);
+    if (error instanceof RangeError && !(error instanceof NumericRangeError) && !hasErrorCode(error)) throw overflowError(what);
     throw error;
   }
 };

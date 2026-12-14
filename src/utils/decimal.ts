@@ -1,3 +1,4 @@
+import { codedRangeError } from "./errors";
 /**
  * Minimal arbitrary-precision decimal built on native `bigint`.
  *
@@ -329,8 +330,8 @@ export class Decimal {
    * With it, a result needing more than `precision` significant digits is correctly rounded half-up.
    */
   pow(exponent: number, precision?: number): Decimal {
-    if (!Number.isInteger(exponent)) throw new RangeError("pow exponent must be an integer");
-    if (precision === undefined && exponent < 0) throw new RangeError("pow needs a precision for a negative exponent");
+    if (!Number.isInteger(exponent)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "pow exponent must be an integer");
+    if (precision === undefined && exponent < 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "pow needs a precision for a negative exponent");
     if (!this.fin) return Decimal.nonFinite(this.neg);
     const negative = this.neg && exponent % 2 !== 0;
     if (exponent === 0) return new Decimal(1);
@@ -404,7 +405,7 @@ export class Decimal {
 
   /** Integer value as a bigint; a fraction is truncated toward zero. Throws for non-finite values. */
   toBigInt(): bigint {
-    if (!this.fin) throw new RangeError("Cannot convert a non-finite value to bigint");
+    if (!this.fin) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Cannot convert a non-finite value to bigint");
     if (this.c === 0n) return 0n;
     const { c, x } = this.trimmed();
     const magnitude = x >= 0 ? c * pow10(x) : c / pow10(-x);

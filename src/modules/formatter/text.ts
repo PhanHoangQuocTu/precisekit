@@ -1,15 +1,16 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { getGraphemeSegmenter } from "../../utils/segmenter";
 
 function assertText(value: unknown, name = "text"): asserts value is string {
-  if (typeof value !== "string") throw new TypeError(name + " must be a string");
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", name + " must be a string");
 }
 function graphemes(text: string): string[] {
   assertText(text);
   return Array.from(getGraphemeSegmenter().segment(text), item => item.segment);
 }
 function assertLength(value: number, name: string): void {
-  if (!Number.isSafeInteger(value)) throw new TypeError(name + " must be a safe integer");
-  if (value < 0) throw new RangeError(name + " must be non-negative");
+  if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", name + " must be a safe integer");
+  if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", name + " must be non-negative");
 }
 
 export interface TruncateTextOptions {
@@ -109,7 +110,7 @@ export function maskString(text: string, options: MaskStringOptions = {}): strin
   const { visibleStart = 0, visibleEnd = 4, mask = "*" } = options;
   assertLength(visibleStart, "visibleStart");
   assertLength(visibleEnd, "visibleEnd");
-  if (graphemes(mask).length !== 1) throw new RangeError("mask must contain exactly one grapheme");
+  if (graphemes(mask).length !== 1) throw codedRangeError("ERR_INVALID_ARG_VALUE", "mask must contain exactly one grapheme");
   return chars.map((char, index) =>
     index < visibleStart || index >= chars.length - visibleEnd ? char : mask
   ).join("");

@@ -1,5 +1,5 @@
+import { codedTypeError, codedRangeError, NumericRangeError, NumericTypeError } from "../../utils/errors";
 import { ExactDecimal, outOfRange, overflowError, toDecimal } from "../../utils/numeric";
-import { NumericRangeError, NumericTypeError } from "../../utils/errors";
 import { assertInteger, describeValue } from "../../utils/validate";
 import type { Decimal } from "../../utils/numeric";
 import { ROUND_HALF_UP } from "../../utils/decimal";
@@ -59,8 +59,8 @@ export function formatCurrency(
  * @example normalizeCurrency("usd") // "USD"
  */
 export function normalizeCurrency(currency: string): string {
-  if (typeof currency !== "string") throw new TypeError(`currency must be a string, received ${describeValue(currency)}`);
-  if (!/^[a-z]{3}$/i.test(currency)) throw new RangeError(`currency must be a three-letter ISO 4217 code, received ${describeValue(currency)}`);
+  if (typeof currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(currency)}`);
+  if (!/^[a-z]{3}$/i.test(currency)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `currency must be a three-letter ISO 4217 code, received ${describeValue(currency)}`);
   return currency.toUpperCase();
 }
 

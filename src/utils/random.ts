@@ -1,3 +1,4 @@
+import { codedTypeError } from "./errors";
 import { describeValue } from "./validate";
 import { outOfRange } from "./numeric";
 
@@ -12,6 +13,6 @@ export const draw = (random: () => number): number => {
 
 export const assertRandom = (random: unknown): void => {
   if (typeof random !== "function") {
-    throw new TypeError(`random must be a function, received ${describeValue(random)}`);
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `random must be a function, received ${describeValue(random)}`);
   }
 };

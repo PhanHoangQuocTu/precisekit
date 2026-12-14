@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
 
 /** Options for ordered, bounded asynchronous mapping. */
@@ -15,13 +16,13 @@ export interface BatchAsyncOptions {
 }
 
 function assertItemsAndCallback(items: unknown, callback: unknown, name: string): void {
-  if (!Array.isArray(items)) throw new TypeError(`items must be an array, received ${describeValue(items)}`);
-  if (typeof callback !== "function") throw new TypeError(`${name} must be a function, received ${describeValue(callback)}`);
+  if (!Array.isArray(items)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `items must be an array, received ${describeValue(items)}`);
+  if (typeof callback !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a function, received ${describeValue(callback)}`);
 }
 
 function positiveInteger(value: number, name: string): void {
   if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new RangeError(`${name} must be a positive safe integer`);
+    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be a positive safe integer`);
   }
 }
 
@@ -194,8 +195,8 @@ export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimite
     fn: () => T | PromiseLike<T>,
     options: ConcurrencyLimitOptions = {},
   ): Promise<T> => {
-    if (typeof fn !== "function") throw new TypeError("fn must be a function");
-    if (!options || typeof options !== "object") throw new TypeError(`options must be an object, received ${describeValue(options)}`);
+    if (typeof fn !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", "fn must be a function");
+    if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);
 

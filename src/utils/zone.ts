@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "./errors";
 import { toValidDate } from "./date";
 import type { DateInput } from "./date";
 
@@ -6,7 +7,7 @@ const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
 
 /** Throws a TypeError for a non-string and a RangeError for a zone the runtime does not know. */
 export const getOffsetFormatter = (timeZone: unknown): Intl.DateTimeFormat => {
-  if (typeof timeZone !== "string") throw new TypeError("timeZone must be a string");
+  if (typeof timeZone !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "timeZone must be a string");
   const key = timeZone.toLowerCase();
   const cached = offsetFormatters.get(key);
   if (cached) {
@@ -31,7 +32,7 @@ export const getOffsetFormatter = (timeZone: unknown): Intl.DateTimeFormat => {
     }
     return formatter;
   } catch {
-    throw new RangeError(`Invalid time zone: ${timeZone}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid time zone: ${timeZone}`);
   }
 };
 

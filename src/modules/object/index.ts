@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { assertArray, assertFunction, assertObject } from "../../utils/validate";
 
 /* Object utilities */
@@ -157,7 +158,7 @@ type ObjectPath = string | readonly (string | number)[];
 
 const parsePath = (path: ObjectPath): string[] => {
   if (Array.isArray(path)) return path.map(String);
-  if (typeof path !== "string") throw new TypeError("path must be a string or an array");
+  if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "path must be a string or an array");
   return path.split(/[.[\]]+/).filter(Boolean);
 };
 
@@ -203,18 +204,18 @@ const hasByPath = (obj: unknown, path: ObjectPath): boolean => {
  * Throws for `__proto__`, `constructor` and `prototype` keys, and when the path crosses a Map, Date or class instance.
  */
 const setByPath = <T extends object>(obj: T, path: ObjectPath, value: unknown): T => {
-  if (typeof obj !== "object" || obj === null) throw new TypeError("obj must be an object or an array");
+  if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", "obj must be an object or an array");
   const keys = parsePath(path);
-  if (keys.length === 0) throw new RangeError("path must contain at least one key");
+  if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
   const unsafe = keys.find((key) => UNSAFE_KEYS.has(key));
-  if (unsafe !== undefined) throw new TypeError(`path must not contain the unsafe key "${unsafe}"`);
+  if (unsafe !== undefined) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe}"`);
   const write = (node: unknown, depth: number): unknown => {
     const key = keys[depth];
     let copy: Record<string, unknown>;
     if (Array.isArray(node)) copy = [...node] as unknown as Record<string, unknown>;
     else if (isPlainObject(node)) copy = { ...node };
     else if (node === null || typeof node !== "object") copy = (/^(?:0|[1-9]\d*)$/.test(key) ? [] : {}) as Record<string, unknown>;
-    else throw new TypeError(`path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
+    else throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
     copy[key] = depth === keys.length - 1 ? value : write(hasOwn(copy, key) ? copy[key] : undefined, depth + 1);
     return copy;
   };

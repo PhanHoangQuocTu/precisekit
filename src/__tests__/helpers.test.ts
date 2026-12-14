@@ -56,8 +56,8 @@ describe("calendar helpers", () => {
     expect(original.getTime()).toBe(stamp);
     expect(code(() => addDays(original, 1.5))).toBe("ERR_NOT_INTEGER");
     expect(code(() => addMonths(original, NaN))).toBe("ERR_NOT_INTEGER");
-    expect(code(() => addDays("garbage", 1))).toBe("RangeError");
-    expect(code(() => addDays(new Date(8.64e15), 1))).toBe("RangeError");
+    expect(code(() => addDays("garbage", 1))).toBe("ERR_INVALID_ARG_VALUE");
+    expect(code(() => addDays(new Date(8.64e15), 1))).toBe("ERR_OUT_OF_RANGE");
   });
 
   test("addMonths clamps to the last day of shorter months", () => {

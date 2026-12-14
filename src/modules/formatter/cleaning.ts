@@ -1,7 +1,8 @@
+import { codedTypeError } from "../../utils/errors";
 import { getGraphemeSegmenter } from "../../utils/segmenter";
 
 function assertText(value: unknown, name = "text"): asserts value is string {
-  if (typeof value !== "string") throw new TypeError(`${name} must be a string`);
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string`);
 }
 
 /** Index of the last code point before end; never splits a valid surrogate pair. */

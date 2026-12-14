@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { epochDay, parseISO } from "../../utils/date-format";
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
@@ -23,7 +24,7 @@ export interface DateInterval {
 }
 
 const checked = (date: Date, what: string): Date => {
-  if (Number.isNaN(date.getTime())) throw new RangeError(`${what} is outside the range of dates JavaScript can represent`);
+  if (Number.isNaN(date.getTime())) throw codedRangeError("ERR_OUT_OF_RANGE", `${what} is outside the range of dates JavaScript can represent`);
   return date;
 };
 
@@ -112,7 +113,7 @@ const weekStartsOnOf = (options: WeekOptions): number => {
   const weekStartsOn = options.weekStartsOn ?? 0;
   assertInteger(weekStartsOn, "options.weekStartsOn");
   if (weekStartsOn < 0 || weekStartsOn > 6) {
-    throw new RangeError("options.weekStartsOn must be an integer from 0 through 6");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.weekStartsOn must be an integer from 0 through 6");
   }
   return weekStartsOn;
 };
@@ -234,11 +235,11 @@ export function isTomorrow(date: DateInput, options: DateNowOptions = {}): boole
 
 /** True when `date` is inside `interval`, including its start and end instants. */
 export function isWithinInterval(date: DateInput, interval: DateInterval): boolean {
-  if (typeof interval !== "object" || interval === null) throw new TypeError("interval must be an object with start and end dates");
+  if (typeof interval !== "object" || interval === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", "interval must be an object with start and end dates");
   const value = toValidDate(date).getTime();
   const start = toValidDate(interval.start).getTime();
   const end = toValidDate(interval.end).getTime();
-  if (start > end) throw new RangeError("interval.start must be before or equal to interval.end");
+  if (start > end) throw codedRangeError("ERR_INVALID_ARG_VALUE", "interval.start must be before or equal to interval.end");
   return value >= start && value <= end;
 }
 

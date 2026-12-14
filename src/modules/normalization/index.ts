@@ -1,3 +1,4 @@
+import { codedTypeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
 const NESTED_NORMALIZER: unique symbol = Symbol("precisekit.nestedNormalizer");
 
@@ -159,7 +160,7 @@ export function normalizeArray<T>(input: unknown, normalizer: Normalizer<T>, opt
   try {
     onError = options.onError;
     if (onError !== undefined && onError !== "collect" && onError !== "fail-fast") throw new TypeError();
-  } catch { throw new TypeError(`Invalid normalization error policy: onError must be "collect" or "fail-fast", received ${describeValue(onError)}`); }
+  } catch { throw codedTypeError("ERR_INVALID_ARG_TYPE", `Invalid normalization error policy: onError must be "collect" or "fail-fast", received ${describeValue(onError)}`); }
   try {
     if (!Array.isArray(input) || typeof normalizer !== "function") throw new TypeError();
     length = arrayLength(input);

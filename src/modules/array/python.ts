@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import type { Comparator } from "../../types";
 import { defaultCompare } from "../../utils/compare";
 import { assertFunction, assertInteger } from "../../utils/validate";
@@ -5,12 +6,12 @@ import { summary } from "../math/arithmetic";
 import type { NumericInput } from "../../utils/numeric";
 
 function assertReadonlyArray(value: unknown, name: string): asserts value is readonly unknown[] {
-  if (!Array.isArray(value)) throw new TypeError(`${name} must be an array`);
+  if (!Array.isArray(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an array`);
 }
 
 const assertCount = (count: number, name: string): void => {
   assertInteger(count, name);
-  if (count < 0) throw new RangeError(`${name} must be a non-negative integer`);
+  if (count < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be a non-negative integer`);
 };
 
 /** Returns an immutable ascending sort. The default order supports numbers, strings, bigints and Dates. */

@@ -1,3 +1,4 @@
+import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { assertFiniteNumber, assertFunction, describeValue } from "../../utils/validate";
 
 type AnyFunction = (...args: any[]) => any;
@@ -123,7 +124,7 @@ export function withRetry<Data>(
 
 const assertWait = (value: number, name: string): void => {
   assertFiniteNumber(value, name);
-  if (value < 0) throw new RangeError(`${name} must be non-negative`);
+  if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative`);
 };
 
 export interface DebounceOptions {
@@ -264,7 +265,7 @@ export function memoize<F extends AnyFunction>(fn: F, options: MemoizeOptions<F>
   const { resolver, maxSize = Infinity } = options;
   if (resolver !== undefined) assertFunction(resolver, "resolver");
   if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {
-    throw new RangeError("maxSize must be a positive integer");
+    throw codedRangeError("ERR_OUT_OF_RANGE", "maxSize must be a positive integer");
   }
   const cache = new Map<unknown, ReturnType<F>>();
   const memoized = function (this: unknown, ...args: Parameters<F>) {
@@ -322,11 +323,11 @@ export async function retry<T>(fn: () => T | Promise<T>, options: RetryOptions =
   assertFunction(fn, "fn");
   const { retries = 3, delayMs = 0, factor = 1, shouldRetry } = options;
   if (!Number.isInteger(retries) || retries < 0) {
-    throw new RangeError("retries must be a non-negative integer");
+    throw codedRangeError("ERR_OUT_OF_RANGE", "retries must be a non-negative integer");
   }
   assertWait(delayMs, "delayMs");
   assertFiniteNumber(factor, "factor");
-  if (factor < 1) throw new RangeError("factor must be at least 1");
+  if (factor < 1) throw codedRangeError("ERR_OUT_OF_RANGE", "factor must be at least 1");
   let delay = delayMs;
   for (let attempt = 0; ; attempt++) {
     try {
@@ -363,7 +364,7 @@ export interface BackoffDelayOptions {
 export function createBackoffDelay(
   options: BackoffDelayOptions = {},
 ): (config: { count: number; error?: unknown }) => number {
-  if (!options || typeof options !== "object") throw new TypeError(`createBackoffDelay options must be an object, received ${describeValue(options)}`);
+  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `createBackoffDelay options must be an object, received ${describeValue(options)}`);
   const {
     baseMs = 100,
     maxMs = 30_000,
@@ -374,22 +375,22 @@ export function createBackoffDelay(
   assertWait(baseMs, "baseMs");
   assertWait(maxMs, "maxMs");
   assertFiniteNumber(factor, "factor");
-  if (factor < 1) throw new RangeError("factor must be at least 1");
+  if (factor < 1) throw codedRangeError("ERR_OUT_OF_RANGE", "factor must be at least 1");
   if (jitter !== "none" && jitter !== "full" && jitter !== "equal") {
-    throw new RangeError('jitter must be "none", "full", or "equal"');
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", 'jitter must be "none", "full", or "equal"');
   }
   assertFunction(random, "random");
 
   return ({ count }: { count: number; error?: unknown }): number => {
     if (!Number.isInteger(count) || count < 0) {
-      throw new RangeError("count must be a non-negative integer");
+      throw codedRangeError("ERR_OUT_OF_RANGE", "count must be a non-negative integer");
     }
     const raw = baseMs * (factor ** count);
     const capped = Number.isFinite(raw) ? Math.min(raw, maxMs) : maxMs;
     if (jitter === "none") return capped;
     const sample = random();
     if (typeof sample !== "number" || !Number.isFinite(sample) || sample < 0 || sample >= 1) {
-      throw new RangeError("random() must return a finite number in [0, 1)");
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "random() must return a finite number in [0, 1)");
     }
     if (jitter === "full") return Math.floor(sample * capped);
     const half = capped / 2;
@@ -417,10 +418,10 @@ export function withTimeout<T>(
     message = optionsOrMessage;
   } else if (optionsOrMessage !== undefined) {
     if (typeof optionsOrMessage !== "object" || optionsOrMessage === null) {
-      throw new TypeError("options must be a string or object");
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", "options must be a string or object");
     }
     if (optionsOrMessage.message !== undefined && typeof optionsOrMessage.message !== "string") {
-      throw new TypeError("message must be a string");
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", "message must be a string");
     }
     message = optionsOrMessage.message;
     signal = optionsOrMessage.signal;
