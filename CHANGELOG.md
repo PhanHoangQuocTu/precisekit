@@ -2,6 +2,17 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.7.2
+
+### Documentation & DX
+
+- Make validation messages specific: they name the argument and the received value (`mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createBackoffDelay`, `convertMoney`, `roundMoney`, `formatMoney`, `zonedTimeToUtc`, JSON helpers). Redirect, redaction and `normalizeArray` errors explain what to fix. Existing message prefixes are unchanged.
+- Add an "Error handling" section to the README and an "Errors and error codes" group to the API reference, with every `ERR_*` code.
+- Document `NumericTypeError`, `NumericRangeError`, `heapify` and `countingSortByDigit` in the API reference.
+- Add JSDoc to `formatUnit`, `getCurrencyName`, `normalizeWhitespace`, `findMin`, `findMax`, `binarySearch`, `linearSearch`, `merge`, `countingSortByDigit` and `heapify`.
+
+No runtime behavior changes other than the error message text.
+
 ## 0.7.1
 
 ### Security & Performance

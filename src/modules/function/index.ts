@@ -1,4 +1,4 @@
-import { assertFiniteNumber, assertFunction } from "../../utils/validate";
+import { assertFiniteNumber, assertFunction, describeValue } from "../../utils/validate";
 
 type AnyFunction = (...args: any[]) => any;
 type Timer = ReturnType<typeof setTimeout>;
@@ -363,7 +363,7 @@ export interface BackoffDelayOptions {
 export function createBackoffDelay(
   options: BackoffDelayOptions = {},
 ): (config: { count: number; error?: unknown }) => number {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`createBackoffDelay options must be an object, received ${describeValue(options)}`);
   const {
     baseMs = 100,
     maxMs = 30_000,

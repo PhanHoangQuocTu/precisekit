@@ -1,6 +1,10 @@
 import { Comparator } from "@/types";
 
-// O(n) - Merge helper function for merge sort
+/**
+ * Merges two arrays that are each sorted by `compareFn` into a new sorted array, O(n).
+ * Stable: on ties, items from `left` come first. Inputs are not mutated and are not validated.
+ * @example merge([1, 4], [2, 3], (a, b) => a - b) // [1, 2, 3, 4]
+ */
 const merge = <T>(left: T[], right: T[], compareFn: Comparator<T>): T[] => {
   const result: T[] = [];
   let leftIndex = 0;
@@ -19,7 +23,11 @@ const merge = <T>(left: T[], right: T[], compareFn: Comparator<T>): T[] => {
   return [...result, ...left.slice(leftIndex), ...right.slice(rightIndex)];
 };
 
-// Helper function for radix sort
+/**
+ * One radix-sort pass: stable counting sort of non-negative integers by the decimal digit at `exp`
+ * (1, 10, 100...). Returns a new array; inputs are not validated.
+ * @example countingSortByDigit([21, 12, 31], 1) // [21, 31, 12]
+ */
 const countingSortByDigit = (arr: number[], exp: number): number[] => {
   const count = new Array(10).fill(0);
   const result = new Array(arr.length);
@@ -45,7 +53,10 @@ const countingSortByDigit = (arr: number[], exp: number): number[] => {
   return result;
 };
 
-// Helper function for heap sort
+/**
+ * Sifts the item at index `i` down within the first `n` items so the subtree is a max-heap by `compareFn`.
+ * Mutates `arr` in place; inputs are not validated.
+ */
 const heapify = <T>(
   arr: T[],
   n: number,

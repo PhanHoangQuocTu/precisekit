@@ -1,4 +1,5 @@
 import { utf8ByteLength } from "../../utils/utf8";
+import { describeValue } from "../../utils/validate";
 
 /** A non-throwing JSON operation result. `ok: false` preserves the original failure. */
 export type SafeJsonResult<T> = { ok: true; value: T } | { ok: false; error: unknown };
@@ -76,7 +77,7 @@ export function safeJsonParse(text: string, options?: SafeJsonParseOptions): Saf
   let maxDepth: number | undefined;
   let protoPolicy: "preserve" | "strip" | "reject" = "preserve";
   if (options !== undefined) {
-    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    if (!options || typeof options !== "object") throw new TypeError(`options must be an object, received ${describeValue(options)}`);
     if (options.maxBytes !== undefined) {
       if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
         throw new RangeError("maxBytes must be a positive safe integer");

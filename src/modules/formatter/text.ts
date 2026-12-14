@@ -53,6 +53,11 @@ export function shortenString(text: string, options: ShortenStringOptions = {}):
     + (endLength === 0 ? "" : chars.slice(-endLength).join(""));
 }
 
+/**
+ * Trims `text` and collapses every run of Unicode whitespace into one space.
+ * Throws `TypeError` when `text` is not a string.
+ * @example normalizeWhitespace("  a \n\t b  ") // "a b"
+ */
 export function normalizeWhitespace(text: string): string {
   assertText(text);
   return text.trim().replace(/\s+/gu, " ");

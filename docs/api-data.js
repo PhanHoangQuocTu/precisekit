@@ -875,6 +875,8 @@ radixSort([10n ** 30n, -5n, 3n, 0n]);          // [-5n, 0n, 3n, 1000000000000000
         throws: [e("TypeError", "", "arr is not an array, or the default comparison meets NaN")],
         ex: `binarySearch([1, 3, 5, 7], 5); // 2
 binarySearch([1, 3, 5, 7], 4); // -1` },
+      { name: "countingSortByDigit", sig: "countingSortByDigit(arr: number[], exp: number): number[]", desc: "One radix-sort pass: stable counting sort of non-negative integers by the decimal digit at exp (1, 10, 100). Low-level helper; input is not validated.", params: [p("arr", "number[]", "Non-negative integers."), p("exp", "number", "Digit place: 1, 10, 100.")], returns: "A new array.", ex: `countingSortByDigit([21, 12, 31], 1); // [21, 31, 12]` },
+      { name: "heapify", sig: "heapify<T>(arr: T[], n: number, i: number, compareFn: Comparator<T>): void", desc: "Sifts the item at index i down inside the first n items so the subtree is a max-heap. Mutates arr in place; low-level helper behind heapSort.", params: [p("arr", "T[]", "Heap storage, mutated."), p("n", "number", "Heap size."), p("i", "number", "Root index to sift down."), p("compareFn", "Comparator<T>", "Ordering function.")], returns: "void.", ex: `const heap = [1, 3, 2]; heapify(heap, 3, 0, (a, b) => a - b); heap; // [3, 1, 2]` },
       { name: "linearSearch", sig: "linearSearch<T>(arr: T[], target: T, compareFn?: Comparator<T>): number",
         desc: "Linear search. Returns the first matching index and works on unsorted arrays.",
         params: [p("arr", "T[]", "The array."), p("target", "T", "Value to find."), p("compareFn", "(a: T, b: T) => number", "Equal when it returns 0.", "ascending")], returns: "index, or -1.", tags: ["O(n)"],
@@ -1162,6 +1164,14 @@ isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
       { name: "isFunction", sig: "isFunction(value: unknown): value is Function", desc: "True for callable values.", params: [p("value", "unknown", "Anything.")], returns: "boolean.", ex: `isFunction(() => 1); // true` },
       { name: "isPromiseLike", sig: "isPromiseLike(value: unknown): value is PromiseLike<unknown>", desc: "True for an object or function with a callable then.", params: [p("value", "unknown", "Anything.")], returns: "boolean.", ex: `isPromiseLike(Promise.resolve()); // true` },
       { name: "hasErrorCode", sig: "hasErrorCode(error: unknown, code?: string): error is Error & { code: string }", desc: "Cross-realm type guard checking whether an error carries a non-empty string code (and optionally matches an exact code). Never throws.", params: [p("error", "unknown", "Caught error value."), p("code", "string", "Optional exact error code to match.")], returns: "boolean.", ex: `hasErrorCode(Object.assign(new RangeError("boom"), { code: "ERR_OVERFLOW" }), "ERR_OVERFLOW"); // true` },
+    ],
+  },
+  {
+    id: "errors", title: "Errors and error codes",
+    note: "Numeric, money, parsing and time-zone helpers throw errors with a stable string code: ERR_INVALID_NUMBER and ERR_NOT_INTEGER (TypeError); ERR_DIVISION_BY_ZERO, ERR_OVERFLOW, ERR_UNDERFLOW, ERR_OUT_OF_RANGE and ERR_PRECISION_LOSS (RangeError); ERR_INVALID_FORMAT (TypeError); ERR_AMBIGUOUS_TIME and ERR_NONEXISTENT_TIME (RangeError, DST fold or gap). Other argument checks throw plain TypeError or RangeError without a code, so match them with instanceof.",
+    fns: [
+      { name: "NumericTypeError", sig: "class NumericTypeError extends TypeError { readonly code: NumericErrorCode }", desc: "Thrown for a value of the wrong kind, for example ERR_INVALID_NUMBER, ERR_NOT_INTEGER or ERR_INVALID_FORMAT. Still passes instanceof TypeError.", params: [p("code", "NumericErrorCode", "Stable machine-readable reason."), p("message", "string", "Human-readable detail.")], returns: "An error instance.", ex: `try { divide("x", 1); } catch (e) { e instanceof NumericTypeError && e.code; } // "ERR_INVALID_NUMBER"` },
+      { name: "NumericRangeError", sig: "class NumericRangeError extends RangeError { readonly code: NumericErrorCode }", desc: "Thrown for a value outside the supported range, for example ERR_DIVISION_BY_ZERO, ERR_OVERFLOW or ERR_OUT_OF_RANGE. Still passes instanceof RangeError.", params: [p("code", "NumericErrorCode", "Stable machine-readable reason."), p("message", "string", "Human-readable detail.")], returns: "An error instance.", ex: `try { divide(1, 0); } catch (e) { hasErrorCode(e, "ERR_DIVISION_BY_ZERO"); } // true` },
     ],
   },
 ];

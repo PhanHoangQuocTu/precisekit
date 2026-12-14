@@ -4,7 +4,12 @@ import { Comparator } from "@/types";
 import { assertArray } from "../../utils/validate";
 import { defaultCompare } from "../../utils/compare";
 
-// O(log n) - Binary search on sorted array
+/**
+ * Binary search, O(log n). `arr` must already be sorted by the same `compareFn`.
+ * Returns an index of a matching item, or -1 when absent; with duplicates any match may be returned.
+ * @throws {TypeError} If `arr` is not an array.
+ * @example binarySearch([1, 3, 5, 7], 5) // 2
+ */
 const binarySearch = <T>(
   arr: T[],
   target: T,
@@ -30,8 +35,11 @@ const binarySearch = <T>(
   return -1;
 };
 
-// O(n) - Linear search through array
-// Returns the first index of target element, or -1 if not found
+/**
+ * Linear search, O(n); works on unsorted arrays. Returns the first matching index, or -1 when absent.
+ * @throws {TypeError} If `arr` is not an array.
+ * @example linearSearch(["a", "b", "c"], "c") // 2
+ */
 const linearSearch = <T>(
   arr: T[],
   target: T,

@@ -54,6 +54,11 @@ export function normalizeCurrency(currency: string): string {
   return currency.toUpperCase();
 }
 
+/**
+ * Formats `value` with a CLDR unit through `Intl.NumberFormat` (style `"unit"`).
+ * Output depends on the runtime's locale data. An unsupported `unit` throws a `RangeError` from `Intl`.
+ * @example formatUnit(16, "kilometer-per-hour", "en-US", { unitDisplay: "short" }) // "16 km/h"
+ */
 export function formatUnit(
   value: NumericInput,
   unit: string,

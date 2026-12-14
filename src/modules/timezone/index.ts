@@ -1,4 +1,5 @@
 import { toValidDate } from "../../utils/date";
+import { describeValue } from "../../utils/validate";
 import type { DateInput } from "../../utils/date";
 import { hasErrorCode } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
@@ -162,7 +163,7 @@ export function zonedTimeToUtc(
 ): Date {
   getOffsetFormatter(timeZone);
   if (!options || typeof options !== "object") {
-    throw new TypeError("options must be an object");
+    throw new TypeError(`options must be an object, received ${describeValue(options)}`);
   }
   const disambiguation = options.disambiguation ?? "compatible";
   if (

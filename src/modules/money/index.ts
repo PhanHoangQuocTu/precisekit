@@ -1,6 +1,7 @@
 import { isSupportedCurrency } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
 import { hasErrorCode } from "../../utils/errors";
+import { describeValue } from "../../utils/validate";
 import type { PreciseKitErrorCode } from "../../utils/errors";
 import { getNumberFormat, toIntlNumber } from "../../utils/intl";
 import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
@@ -244,7 +245,7 @@ export function multiplyMoney(amount: NumericInput, factor: NumericInput, option
  * @example convertMoney("100.00", "25450", { from: "USD", to: "VND" }) // "2545000"
  */
 export function convertMoney(amount: NumericInput, rate: NumericInput, options: ConvertMoneyOptions): string {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`convertMoney options must be an object, received ${describeValue(options)}`);
   const fromOptions: MoneyOptions = { currency: options.from, roundingMode: options.roundingMode };
   const toOptions: MoneyOptions = { currency: options.to, roundingMode: options.roundingMode };
   const fromDigits = scale(fromOptions);
@@ -267,7 +268,7 @@ export function convertMoney(amount: NumericInput, rate: NumericInput, options: 
  * @example roundMoney("1.005", { currency: "USD", roundingMode: "half-even" }) // "1.00"
  */
 export function roundMoney(amount: NumericInput, options: RoundMoneyOptions): string {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`roundMoney options must be an object, received ${describeValue(options)}`);
   if (options.roundingMode === undefined) throw outOfRange("roundingMode is required for roundMoney");
   const digits = scale(options);
   return render(toMinorUnits(amount, options), digits);
@@ -282,7 +283,7 @@ export function roundMoney(amount: NumericInput, options: RoundMoneyOptions): st
  * @example formatMoney("1234.50", { currency: "USD", locale: "en-US" }) // "$1,234.50"
  */
 export function formatMoney(amount: NumericInput, options: FormatMoneyOptions): string {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`formatMoney options must be an object, received ${describeValue(options)}`);
   const digits = scale(options);
   const fixed = render(toMinorUnits(amount, options), digits);
   const code = options.currency.toUpperCase();

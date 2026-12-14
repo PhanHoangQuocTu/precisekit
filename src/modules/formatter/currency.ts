@@ -21,6 +21,12 @@ export function getCurrencySymbol(
   }).formatToParts(0).find(part => part.type === "currency")?.value ?? code;
 }
 
+/**
+ * Localized display name of an ISO 4217 currency code, for example `"US Dollar"`.
+ * Falls back to the upper-cased code when the runtime has no name for it.
+ * Throws `TypeError` or `RangeError` when `currency` is not a three-letter code.
+ * @example getCurrencyName("usd", "en-US") // "US Dollar"
+ */
 export function getCurrencyName(currency: string, locale: Intl.LocalesArgument = "en-US"): string {
   const code = normalizeCurrency(currency);
   return getDisplayNames(locale, { type: "currency" }).of(code) ?? code;

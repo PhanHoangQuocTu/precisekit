@@ -4,7 +4,12 @@ import { defaultCompare } from "../../utils/compare";
 
 export { sumValueInArray, averageValueInArray } from "../math/aggregate";
 
-// O(n) - Find minimum value in array
+/**
+ * Smallest item by `compareFn` (default ordering when omitted); O(n), input is not mutated.
+ * Returns `undefined` for an empty array. For ties the first item wins.
+ * @throws {TypeError} If `arr` is not an array.
+ * @example findMin([3, 1, 2]) // 1
+ */
 const findMin = <T>(
   arr: T[],
   compareFn: Comparator<T> = defaultCompare
@@ -17,7 +22,12 @@ const findMin = <T>(
   );
 };
 
-// O(n) - Find maximum value in array
+/**
+ * Largest item by `compareFn` (default ordering when omitted); O(n), input is not mutated.
+ * Returns `undefined` for an empty array. For ties the first item wins.
+ * @throws {TypeError} If `arr` is not an array.
+ * @example findMax([3, 1, 2]) // 3
+ */
 const findMax = <T>(
   arr: T[],
   compareFn: Comparator<T> = defaultCompare

@@ -3239,7 +3239,7 @@ function safeJsonParse(text, options) {
   let maxDepth;
   let protoPolicy = "preserve";
   if (options !== void 0) {
-    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    if (!options || typeof options !== "object") throw new TypeError(`options must be an object, received ${describeValue(options)}`);
     if (options.maxBytes !== void 0) {
       if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
         throw new RangeError("maxBytes must be a positive safe integer");
@@ -4348,7 +4348,7 @@ async function retry(fn, options = {}) {
   }
 }
 function createBackoffDelay(options = {}) {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`createBackoffDelay options must be an object, received ${describeValue(options)}`);
   const {
     baseMs = 100,
     maxMs = 3e4,
@@ -4581,7 +4581,7 @@ function utcToZonedParts(date, timeZone) {
 function zonedTimeToUtc(input, timeZone, options = {}) {
   getOffsetFormatter(timeZone);
   if (!options || typeof options !== "object") {
-    throw new TypeError("options must be an object");
+    throw new TypeError(`options must be an object, received ${describeValue(options)}`);
   }
   const disambiguation = options.disambiguation ?? "compatible";
   if (disambiguation !== "compatible" && disambiguation !== "earlier" && disambiguation !== "later" && disambiguation !== "reject") {
@@ -5019,7 +5019,7 @@ function multiplyMoney(amount, factor, options) {
   return guardBigInt(() => render(rounded(units * n, d, options.roundingMode ?? "half-even"), digits));
 }
 function convertMoney(amount, rate, options) {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`convertMoney options must be an object, received ${describeValue(options)}`);
   const fromOptions = { currency: options.from, roundingMode: options.roundingMode };
   const toOptions = { currency: options.to, roundingMode: options.roundingMode };
   const fromDigits = scale2(fromOptions);
@@ -5034,13 +5034,13 @@ function convertMoney(amount, rate, options) {
   });
 }
 function roundMoney(amount, options) {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`roundMoney options must be an object, received ${describeValue(options)}`);
   if (options.roundingMode === void 0) throw outOfRange("roundingMode is required for roundMoney");
   const digits = scale2(options);
   return render(toMinorUnits(amount, options), digits);
 }
 function formatMoney(amount, options) {
-  if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+  if (!options || typeof options !== "object") throw new TypeError(`formatMoney options must be an object, received ${describeValue(options)}`);
   const digits = scale2(options);
   const fixed = render(toMinorUnits(amount, options), digits);
   const code = options.currency.toUpperCase();
@@ -5312,7 +5312,7 @@ function normalizeArray(input, normalizer, options = {}) {
     onError = options.onError;
     if (onError !== void 0 && onError !== "collect" && onError !== "fail-fast") throw new TypeError();
   } catch {
-    throw new TypeError("Invalid normalization error policy");
+    throw new TypeError(`Invalid normalization error policy: onError must be "collect" or "fail-fast", received ${describeValue(onError)}`);
   }
   try {
     if (!Array.isArray(input) || typeof normalizer !== "function") throw new TypeError();
@@ -5407,7 +5407,7 @@ function getSafeRedirectTarget(value, options) {
     if (!isSafeRedirectUrl(fallback, options)) throw new TypeError();
     return typeof value === "string" && isSafeRedirectUrl(value, options) ? value : fallback;
   } catch {
-    throw new TypeError("Invalid redirect fallback");
+    throw new TypeError("Invalid redirect fallback: fallback must itself be a safe redirect target under the given options");
   }
 }
 function redactSensitiveFields(value, options) {
@@ -5455,7 +5455,7 @@ function redactSensitiveFields(value, options) {
     };
     return clone(value);
   } catch {
-    throw new TypeError("Unsupported value for redaction");
+    throw new TypeError("Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives");
   }
 }
 function sanitizeUrlForLogging(value, options = {}) {
@@ -5497,6 +5497,10 @@ function constantTimeEqual(a, b) {
 }
 
 // src/modules/function/concurrent.ts
+function assertItemsAndCallback(items, callback, name) {
+  if (!Array.isArray(items)) throw new TypeError(`items must be an array, received ${describeValue(items)}`);
+  if (typeof callback !== "function") throw new TypeError(`${name} must be a function, received ${describeValue(callback)}`);
+}
 function positiveInteger(value, name) {
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new RangeError(`${name} must be a positive safe integer`);
@@ -5575,15 +5579,15 @@ function schedule(length, task, options, settled) {
   });
 }
 function mapConcurrent(items, mapper, options) {
-  if (!Array.isArray(items) || typeof mapper !== "function") throw new TypeError("Expected an array and mapper");
+  assertItemsAndCallback(items, mapper, "mapper");
   return schedule(items.length, (i) => mapper(items[i], i), options, false);
 }
 function mapSettledConcurrent(items, mapper, options) {
-  if (!Array.isArray(items) || typeof mapper !== "function") throw new TypeError("Expected an array and mapper");
+  assertItemsAndCallback(items, mapper, "mapper");
   return schedule(items.length, (i) => mapper(items[i], i), options, true);
 }
 function batchAsync(items, processor, options) {
-  if (!Array.isArray(items) || typeof processor !== "function") throw new TypeError("Expected an array and processor");
+  assertItemsAndCallback(items, processor, "processor");
   const { batchSize } = options;
   positiveInteger(batchSize, "batchSize");
   return schedule(Math.ceil(items.length / batchSize), (i) => {
@@ -5603,7 +5607,7 @@ function createConcurrencyLimiter(concurrency) {
   };
   const limiter = ((fn, options = {}) => {
     if (typeof fn !== "function") throw new TypeError("fn must be a function");
-    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    if (!options || typeof options !== "object") throw new TypeError(`options must be an object, received ${describeValue(options)}`);
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);
     return new Promise((resolve, reject) => {

@@ -24,9 +24,9 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.1](#new-in-071) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.7.2](#new-in-072) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
-[Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
+[Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
 ## Install
 
@@ -76,7 +76,12 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.7.1
+## New in 0.7.2
+
+- **Clearer errors:** validation messages now name the offending argument and the value received, for example `items must be an array, received "x"` and `mapper must be a function, received 1`. Redirect, redaction and `normalizeArray` errors say what to fix. Messages keep their previous prefix, so `toThrow("Invalid redirect fallback")`-style checks still match.
+- **Documented error codes:** see [Error handling](#error-handling). The API reference now lists `NumericTypeError`, `NumericRangeError`, `heapify` and `countingSortByDigit`, and every public function has JSDoc.
+
+### Earlier: 0.7.1
 
 - **Hardened caches & hot paths:** Case-insensitive bounded LRU cache for IANA timezone formatters (`src/utils/zone.ts`), shared O(1) `isSupportedCurrency` lookup in both `money` and `locale`, and bounded `Intl.DisplayNames` cache for `getCurrencyName`.
 - **Correctness & DX:** `deepEqual(new Date(NaN), new Date(NaN))` now returns `true` (matching `NaN` equality); soft `@deprecated` JSDoc guidance on `sleep` (`wait`) and `retry` (`withRetry`); copyable subpath import badges on the docs site; expanded `test:bun` to 24 test suites; added `npm run bench`.
@@ -278,6 +283,34 @@ see the [measured data](docs/bundle-data.json) and the
 [bundle comparison](https://phanhoangquoctu.github.io/precisekit/#size) in the docs.
 A larger full-root bundle reflects added functions; selected imports are measured
 independently.
+
+## Error handling
+
+Numeric, money, parsing and time-zone helpers throw errors with a stable `code`. Check it with `hasErrorCode`, which also works across realms.
+
+| Code | Class | Meaning |
+| --- | --- | --- |
+| `ERR_INVALID_NUMBER` | `TypeError` | Not a finite number, bigint or numeric string |
+| `ERR_NOT_INTEGER` | `TypeError` | An integer is required |
+| `ERR_INVALID_FORMAT` | `TypeError` | Text does not follow the expected format |
+| `ERR_DIVISION_BY_ZERO` | `RangeError` | Divisor or modulus is 0 |
+| `ERR_OVERFLOW` / `ERR_UNDERFLOW` | `RangeError` | Result too large, or non-zero but too small for a `number` |
+| `ERR_OUT_OF_RANGE` | `RangeError` | Argument outside its supported range |
+| `ERR_PRECISION_LOSS` | `RangeError` | The runtime cannot represent the value exactly |
+| `ERR_AMBIGUOUS_TIME` / `ERR_NONEXISTENT_TIME` | `RangeError` | Wall-clock time falls in a DST fold or gap |
+
+```ts
+import { divide, hasErrorCode } from "@fatdevcon/precisekit";
+
+try {
+  divide(1, 0);
+} catch (error) {
+  if (hasErrorCode(error, "ERR_DIVISION_BY_ZERO")) console.error("Divisor must not be zero");
+  else throw error;
+}
+```
+
+Other argument checks, such as `chunk` or `mapConcurrent`, throw a plain `TypeError` or `RangeError` without a `code`. Match them with `instanceof`.
 
 ## Security
 

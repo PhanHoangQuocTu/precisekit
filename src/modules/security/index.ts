@@ -57,7 +57,7 @@ export function getSafeRedirectTarget(value: unknown, options: SafeRedirectOptio
     const fallback = options.fallback;
     if (!isSafeRedirectUrl(fallback, options)) throw new TypeError();
     return typeof value === "string" && isSafeRedirectUrl(value, options) ? value : fallback;
-  } catch { throw new TypeError("Invalid redirect fallback"); }
+  } catch { throw new TypeError("Invalid redirect fallback: fallback must itself be a safe redirect target under the given options"); }
 }
 
 /**
@@ -127,7 +127,7 @@ export function redactSensitiveFields<T>(value: T, options: RedactionOptions): R
   };
   return clone(value) as Redacted<T>;
   }
-  catch { throw new TypeError("Unsupported value for redaction"); }
+  catch { throw new TypeError("Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives"); }
 }
 
 /**

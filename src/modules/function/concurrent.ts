@@ -1,3 +1,5 @@
+import { describeValue } from "../../utils/validate";
+
 /** Options for ordered, bounded asynchronous mapping. */
 export interface ConcurrentOptions {
   concurrency: number;
@@ -10,6 +12,11 @@ export interface BatchAsyncOptions {
   /** Defaults to one batch at a time. */
   concurrency?: number;
   signal?: AbortSignal;
+}
+
+function assertItemsAndCallback(items: unknown, callback: unknown, name: string): void {
+  if (!Array.isArray(items)) throw new TypeError(`items must be an array, received ${describeValue(items)}`);
+  if (typeof callback !== "function") throw new TypeError(`${name} must be a function, received ${describeValue(callback)}`);
 }
 
 function positiveInteger(value: number, name: string): void {
@@ -100,7 +107,7 @@ export function mapConcurrent<T, R>(
   items: readonly T[], mapper: (item: T, index: number) => R | PromiseLike<R>,
   options: ConcurrentOptions,
 ): Promise<R[]> {
-  if (!Array.isArray(items) || typeof mapper !== "function") throw new TypeError("Expected an array and mapper");
+  assertItemsAndCallback(items, mapper, "mapper");
   // settled=false stores only R, as enforced by the scheduler branch.
   return schedule(items.length, (i) => mapper(items[i], i), options, false) as Promise<R[]>;
 }
@@ -121,7 +128,7 @@ export function mapSettledConcurrent<T, R>(
   items: readonly T[], mapper: (item: T, index: number) => R | PromiseLike<R>,
   options: ConcurrentOptions,
 ): Promise<PromiseSettledResult<R>[]> {
-  if (!Array.isArray(items) || typeof mapper !== "function") throw new TypeError("Expected an array and mapper");
+  assertItemsAndCallback(items, mapper, "mapper");
   // settled=true stores only PromiseSettledResult<R>.
   return schedule(items.length, (i) => mapper(items[i], i), options, true) as Promise<PromiseSettledResult<R>[]>;
 }
@@ -142,7 +149,7 @@ export function batchAsync<T, R>(
   items: readonly T[], processor: (batch: readonly T[]) => R | PromiseLike<R>,
   options: BatchAsyncOptions,
 ): Promise<R[]> {
-  if (!Array.isArray(items) || typeof processor !== "function") throw new TypeError("Expected an array and processor");
+  assertItemsAndCallback(items, processor, "processor");
   const { batchSize } = options;
   positiveInteger(batchSize, "batchSize");
   return schedule(Math.ceil(items.length / batchSize), (i) => {
@@ -188,7 +195,7 @@ export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimite
     options: ConcurrencyLimitOptions = {},
   ): Promise<T> => {
     if (typeof fn !== "function") throw new TypeError("fn must be a function");
-    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    if (!options || typeof options !== "object") throw new TypeError(`options must be an object, received ${describeValue(options)}`);
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);
 
