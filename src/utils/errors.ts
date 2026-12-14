@@ -43,37 +43,62 @@ export type PreciseKitErrorCode =
   | "ERR_UNSAFE_KEY"
   | "ERR_TIMEOUT";
 
+const ARGUMENT_PREFIX = /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*) (?:must|requires|needs)\b/;
+
+/**
+ * Name of the argument a validation message is about, taken from its leading "<name> must ..." phrase
+ * (`"size must be a positive integer"` gives `"size"`). `undefined` when the message does not name one.
+ */
+function argumentName(message: string): string | undefined {
+  return ARGUMENT_PREFIX.exec(message)?.[1];
+}
+
 /** Thrown for a value of the wrong kind. Extends `TypeError`, so `instanceof TypeError` still works. */
 export class NumericTypeError extends TypeError {
   readonly code: NumericErrorCode;
+  /** Name of the offending argument when the message names one, for example `"value"` or `"options.weekStartsOn"`. */
+  readonly argument?: string;
   constructor(code: NumericErrorCode, message: string) {
     super(message);
     this.name = "NumericTypeError";
     this.code = code;
+    const argument = argumentName(message);
+    if (argument !== undefined) this.argument = argument;
   }
 }
 
 /** Thrown for a value outside the supported range. Extends `RangeError`, so `instanceof RangeError` still works. */
 export class NumericRangeError extends RangeError {
   readonly code: NumericErrorCode;
+  /** Name of the offending argument when the message names one, for example `"min"` or `"decimals"`. */
+  readonly argument?: string;
   constructor(code: NumericErrorCode, message: string) {
     super(message);
     this.name = "NumericRangeError";
     this.code = code;
+    const argument = argumentName(message);
+    if (argument !== undefined) this.argument = argument;
   }
 }
 
-/** Plain `TypeError` (name and class unchanged) with a machine-readable `code`. */
-export function codedTypeError(code: PreciseKitErrorCode, message: string): TypeError & { code: PreciseKitErrorCode } {
-  const error = new TypeError(message) as TypeError & { code: PreciseKitErrorCode };
+/** A validation error with a `code` and, when the message names one, the offending `argument`. */
+export type CodedError<E extends Error> = E & { code: PreciseKitErrorCode; argument?: string };
+
+/** Plain `TypeError` (name and class unchanged) with a machine-readable `code` and optional `argument`. */
+export function codedTypeError(code: PreciseKitErrorCode, message: string): CodedError<TypeError> {
+  const error = new TypeError(message) as CodedError<TypeError>;
   error.code = code;
+  const argument = argumentName(message);
+  if (argument !== undefined) error.argument = argument;
   return error;
 }
 
-/** Plain `RangeError` (name and class unchanged) with a machine-readable `code`. */
-export function codedRangeError(code: PreciseKitErrorCode, message: string): RangeError & { code: PreciseKitErrorCode } {
-  const error = new RangeError(message) as RangeError & { code: PreciseKitErrorCode };
+/** Plain `RangeError` (name and class unchanged) with a machine-readable `code` and optional `argument`. */
+export function codedRangeError(code: PreciseKitErrorCode, message: string): CodedError<RangeError> {
+  const error = new RangeError(message) as CodedError<RangeError>;
   error.code = code;
+  const argument = argumentName(message);
+  if (argument !== undefined) error.argument = argument;
   return error;
 }
 
@@ -94,4 +119,20 @@ export function hasErrorCode(error: unknown, code?: string): boolean {
   }
   if (typeof actual !== "string" || actual.length === 0) return false;
   return code === undefined ? true : actual === code;
+}
+
+/**
+ * Name of the argument a PreciseKit validation error is about, or `undefined`.
+ * Works across realms, never throws, and returns `undefined` for errors that do not name an argument
+ * (`Intl` errors, your own errors, abort reasons).
+ * @example getErrorArgument(caughtError) // "size" for chunk([1], 0)
+ */
+export function getErrorArgument(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  try {
+    const argument = (error as { argument?: unknown }).argument;
+    return typeof argument === "string" && argument.length > 0 ? argument : undefined;
+  } catch {
+    return undefined;
+  }
 }

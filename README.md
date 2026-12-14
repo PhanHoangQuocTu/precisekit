@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.3](#new-in-083) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.4](#new-in-084) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,27 +76,12 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.8.3
+## New in 0.8.4
 
-- **Verification only, no API change:** CI now loads the built ESM bundle in a real Chrome (`npm run test:browser`, 20 checks including `Intl.Segmenter`, time zones and money formatting) and compiles type-level contracts against the published declarations for ESM and CommonJS consumers (`npm run test:types`).
+- **`error.argument` and `getErrorArgument(error)`:** validation errors now name the offending argument (`"size"` for `chunk([1], 0)`), so you can map an error to a form field without parsing the message. Classes, names, codes and messages are unchanged.
+- **Property tests:** 9 seeded property tests (exact arithmetic against an independent bigint oracle, money round trips, allocation conservation, collection invariants) run on every `npm test`.
 
-### Earlier: 0.8.2
-
-- **Custom currencies in money helpers:** pass `fractionDigits` (and `fromFractionDigits` / `toFractionDigits` to `convertMoney`) to use a three-letter code that is not in the bundled list. See [Custom currencies](#custom-currencies). Existing calls behave exactly as before.
-
-### Earlier: 0.8.1
-
-- **`ERR_TIMEOUT`:** the `TimeoutError` from `withTimeout` now has `code: "ERR_TIMEOUT"`. Its name and message are unchanged.
-- **More specific messages:** about 25 validation messages now end with `, received <value>`, and `formatMoney` reports the unsupported currency or rounding mode.
-
-### Earlier: 0.8.0
-
-- **Error codes everywhere:** every validation error thrown by PreciseKit now has a `code` (`ERR_INVALID_ARG_TYPE`, `ERR_INVALID_ARG_VALUE`, `ERR_OUT_OF_RANGE`, `ERR_UNSAFE_KEY`, ...). Classes, names and messages are unchanged. See [Error handling](#error-handling).
-
-### Earlier: 0.7.3
-
-- **Currency codes:** `formatCurrency`, `getCurrencySymbol` and `getCurrencyName` accept any three-letter code, so custom codes such as `XYZ` work. Invalid codes now report the received value.
-- **Shorter README:** release history lives only in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -290,7 +275,7 @@ Errors thrown by PreciseKit's own validation carry a stable `code`. They are sti
 | `ERR_AMBIGUOUS_TIME` / `ERR_NONEXISTENT_TIME` | `RangeError` | Wall-clock time falls in a DST fold or gap |
 
 ```ts
-import { divide, hasErrorCode } from "@fatdevcon/precisekit";
+import { chunk, divide, getErrorArgument, hasErrorCode } from "@fatdevcon/precisekit";
 
 try {
   divide(1, 0);
@@ -298,7 +283,15 @@ try {
   if (hasErrorCode(error, "ERR_DIVISION_BY_ZERO")) console.error("Divisor must not be zero");
   else throw error;
 }
+
+try {
+  chunk([1], 0);
+} catch (error) {
+  getErrorArgument(error); // "size"
+}
 ```
+
+When a message starts with the argument it is about, the error also carries that name as `error.argument` (read it with `getErrorArgument`). Errors such as division by zero name no argument.
 
 Errors that PreciseKit does not create pass through without a code: `Intl` errors (for example an unsupported unit in `formatUnit`), errors thrown by your callbacks, and abort reasons (`AbortError`).
 

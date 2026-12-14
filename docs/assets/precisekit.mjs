@@ -1,9 +1,15 @@
 // src/utils/errors.ts
+var ARGUMENT_PREFIX = /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*) (?:must|requires|needs)\b/;
+function argumentName(message) {
+  return ARGUMENT_PREFIX.exec(message)?.[1];
+}
 var NumericTypeError = class extends TypeError {
   constructor(code, message) {
     super(message);
     this.name = "NumericTypeError";
     this.code = code;
+    const argument = argumentName(message);
+    if (argument !== void 0) this.argument = argument;
   }
 };
 var NumericRangeError = class extends RangeError {
@@ -11,16 +17,22 @@ var NumericRangeError = class extends RangeError {
     super(message);
     this.name = "NumericRangeError";
     this.code = code;
+    const argument = argumentName(message);
+    if (argument !== void 0) this.argument = argument;
   }
 };
 function codedTypeError(code, message) {
   const error2 = new TypeError(message);
   error2.code = code;
+  const argument = argumentName(message);
+  if (argument !== void 0) error2.argument = argument;
   return error2;
 }
 function codedRangeError(code, message) {
   const error2 = new RangeError(message);
   error2.code = code;
+  const argument = argumentName(message);
+  if (argument !== void 0) error2.argument = argument;
   return error2;
 }
 function hasErrorCode(error2, code) {
@@ -33,6 +45,15 @@ function hasErrorCode(error2, code) {
   }
   if (typeof actual !== "string" || actual.length === 0) return false;
   return code === void 0 ? true : actual === code;
+}
+function getErrorArgument(error2) {
+  if (typeof error2 !== "object" || error2 === null) return void 0;
+  try {
+    const argument = error2.argument;
+    return typeof argument === "string" && argument.length > 0 ? argument : void 0;
+  } catch {
+    return void 0;
+  }
 }
 
 // src/utils/validate.ts
@@ -5690,4 +5711,4 @@ function createConcurrencyLimiter(concurrency) {
   return limiter;
 }
 
-export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addCalendarDays, addCalendarMonths, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createRecordNormalizer, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBig, minBy, modulo, multiply, multiplyMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, previousBusinessDay, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sign, sleep, slugify, snakeCase, sort, sortBy, sqrt, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };
+export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addCalendarDays, addCalendarMonths, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createRecordNormalizer, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBig, minBy, modulo, multiply, multiplyMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, previousBusinessDay, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sign, sleep, slugify, snakeCase, sort, sortBy, sqrt, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };

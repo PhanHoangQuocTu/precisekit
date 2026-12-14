@@ -2,6 +2,21 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.8.4
+
+### Added
+
+- `getErrorArgument(error)` and an optional `argument` property on validation errors created by PreciseKit, including `NumericTypeError` and `NumericRangeError`. The value is the leading argument name of the message (`"size must be a positive integer"` gives `"size"`, `"options.weekStartsOn must be ..."` gives `"options.weekStartsOn"`). It is absent when the message names no argument, for example `Division by zero`.
+- Nine seeded property tests (`src/__tests__/properties.test.ts`) with no new dependency: addition, subtraction, multiplication and rounding against an independent bigint oracle, money minor-unit round trips, `allocateMoney` conservation, `compareMoney`, `chunk`/`flatten` and `unique`.
+
+### Changed
+
+- README: keep only the latest release notes and link to this changelog for history.
+
+### Compatibility
+
+- Purely additive. Error classes, names, codes and messages are unchanged. The `argument` property is derived from the message, so a message that does not start with `<name> must ...` simply has no `argument`.
+
 ## 0.8.3
 
 ### Verification
