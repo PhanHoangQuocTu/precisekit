@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.6.0](#new-in-060) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.6.1](#new-in-061) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,12 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.6.0
+## New in 0.6.1
+
+- **Hardening & parity:** Pure-JS UTF-8 fallback now encodes unpaired UTF-16 surrogates as `U+FFFD` to match `TextEncoder` byte-for-byte in bare VM realms; decoupled `safeJsonParse` so `@fatdevcon/precisekit/security` stays completely free of numeric/date chunks; `createConcurrencyLimiter` validates non-object `options` with explicit `TypeError`.
+- **Verification & metrics:** Added `v061-hardening.test.ts` regression coverage and measured all 12 subpath bundle sizes in [docs/bundle-data.json](docs/bundle-data.json).
+
+### Earlier: 0.6.0
 
 - **Subpath exports:** Import domain modules directly (`@fatdevcon/precisekit/money`, `/math`, `/locale`, `/date`, `/timezone`, `/normalization`, `/security`, `/async`, `/object`, `/array`, `/formatter`, `/validator`) in ESM, CommonJS and TypeScript, while keeping root imports and standalone `dist/index.*` unchanged.
 - **Money v2:** `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney` and `convertMoney`.

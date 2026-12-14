@@ -3168,12 +3168,20 @@ function encodeUtf8(value) {
   const bytes = [];
   for (let i = 0; i < value.length; i++) {
     let code = value.charCodeAt(i);
-    if (code >= 55296 && code <= 56319 && i + 1 < value.length) {
-      const next = value.charCodeAt(i + 1);
-      if (next >= 56320 && next <= 57343) {
-        code = 65536 + (code - 55296 << 10) + (next - 56320);
-        i++;
+    if (code >= 55296 && code <= 56319) {
+      if (i + 1 < value.length) {
+        const next = value.charCodeAt(i + 1);
+        if (next >= 56320 && next <= 57343) {
+          code = 65536 + (code - 55296 << 10) + (next - 56320);
+          i++;
+        } else {
+          code = 65533;
+        }
+      } else {
+        code = 65533;
       }
+    } else if (code >= 56320 && code <= 57343) {
+      code = 65533;
     }
     if (code < 128) {
       bytes.push(code);
@@ -3196,7 +3204,7 @@ function utf8ByteLength(value) {
   return encodeUtf8(value).byteLength;
 }
 
-// src/modules/helper/conversion.ts
+// src/modules/helper/json.ts
 var UNSAFE_JSON_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function inspectAndSanitizeJson(root, maxDepth, protoPolicy) {
   if (root === null || typeof root !== "object") {
@@ -3292,6 +3300,8 @@ function safeJsonStringify(value) {
     return { ok: false, error: error2 };
   }
 }
+
+// src/modules/helper/conversion.ts
 var isPlainObject = (value) => {
   if (typeof value !== "object" || value === null) return false;
   const prototype = Object.getPrototypeOf(value);
@@ -5326,6 +5336,7 @@ function createConcurrencyLimiter(concurrency) {
   };
   const limiter = ((fn, options = {}) => {
     if (typeof fn !== "function") throw new TypeError("fn must be a function");
+    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);
     return new Promise((resolve, reject) => {

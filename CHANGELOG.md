@@ -2,6 +2,23 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.6.1
+
+### Fixed
+
+- Encode unpaired UTF-16 surrogates as `U+FFFD` (`0xEF 0xBF 0xBD`) in the pure-JS UTF-8 fallback (`src/utils/utf8.ts`) so `constantTimeEqual` and `safeJsonParse({ maxBytes })` match `TextEncoder` byte-for-byte in bare VM realms without `TextEncoder`.
+- Decouple `safeJsonParse` into `src/modules/helper/json.ts` so `@fatdevcon/precisekit/security` no longer links transitively to the numeric/date chunks.
+- Validate non-object `options` explicitly with `TypeError` in `createConcurrencyLimiter`.
+
+### Tests & Maintenance
+
+- Add `src/__tests__/v061-hardening.test.ts` (and include it in `test:bun`) covering UTF-8 fallback parity, deep iterative `safeJsonParse` nesting, nested-array `__proto__` stripping/rejection, limiter option validation, normalization descriptor guards and mixed-kind money operations.
+- Measure per-subpath minified, gzip and Brotli sizes in `docs/bundle-data.json`.
+
+### Compatibility
+
+- No breaking changes, no new runtime dependencies; all 0.6.0 root and subpath contracts are preserved.
+
 ## 0.6.0
 
 ### Added

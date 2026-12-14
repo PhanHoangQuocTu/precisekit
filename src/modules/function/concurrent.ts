@@ -188,6 +188,7 @@ export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimite
     options: ConcurrencyLimitOptions = {},
   ): Promise<T> => {
     if (typeof fn !== "function") throw new TypeError("fn must be a function");
+    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
     const { signal } = options;
     if (signal?.aborted) return Promise.reject(signal.reason);
 

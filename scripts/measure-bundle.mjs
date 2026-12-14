@@ -42,9 +42,19 @@ const sizes = bytes => ({ raw: bytes.length, gzip: gzipSync(bytes, { level: 9 })
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const report = { name: manifest.name, version: manifest.version, node: process.version, esbuild: esbuildVersion,
   schemaVersion: 1, entry: "dist/index.mjs", esmSha256: createHash("sha256").update(await readFile(entry)).digest("hex"), exportCount: Object.keys(api).length,
-  artifacts: {}, consumers: {} };
+  artifacts: {}, subpaths: {}, consumers: {} };
 for (const name of ["index.mjs", "index.js", "index.d.ts", "index.d.mts"]) {
   report.artifacts[name] = sizes(await readFile(new URL(name, pathToFileURL(entry))));
+}
+for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "validator"]) {
+  const subEntry = resolve("dist/subpaths", `${subpath}.mjs`);
+  try {
+    const subBundle = await build({
+      entryPoints: [subEntry], bundle: true, write: false,
+      platform: "browser", format: "esm", target: "es2020", minify: true, treeShaking: true,
+    });
+    report.subpaths[subpath] = sizes(subBundle.outputFiles[0].contents);
+  } catch { /* older baseline artifacts without subpaths */ }
 }
 for (const [name, names] of Object.entries(fixtures)) {
   if (names?.some(key => !(key in api))) continue;
