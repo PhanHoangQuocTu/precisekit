@@ -1,3 +1,4 @@
+import { getNumberFormat } from "../../utils/intl-cache";
 import { countryCurrencies } from "./country-currencies";
 import { normalizeCurrency } from "./number";
 
@@ -15,7 +16,7 @@ export function getCurrencySymbol(
   display: "symbol" | "narrowSymbol" = "symbol"
 ): string {
   const code = normalizeCurrency(currency);
-  return new Intl.NumberFormat(locale, {
+  return getNumberFormat(locale, {
     style: "currency", currency: code, currencyDisplay: display,
   }).formatToParts(0).find(part => part.type === "currency")?.value ?? code;
 }

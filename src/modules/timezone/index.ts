@@ -1,5 +1,6 @@
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
+import { getDateTimeFormat } from "../../utils/intl-cache";
 import { getOffsetFormatter, getOffsetSeconds } from "../../utils/zone";
 
 export type TimeZoneNameStyle =
@@ -24,7 +25,7 @@ export interface TimeZoneOffsetOptions {
 export function isTimeZone(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
-    new Intl.DateTimeFormat(undefined, { timeZone: value });
+    getOffsetFormatter(value);
     return true;
   } catch {
     return false;
@@ -63,7 +64,7 @@ export function getTimeZoneName(
   style: TimeZoneNameStyle = "short",
 ): string {
   getOffsetFormatter(timeZone);
-  const parts = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
+  const parts = getDateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
   return parts.find(({ type }) => type === "timeZoneName")?.value ?? "";
 }
 
@@ -75,5 +76,5 @@ export function formatInTimeZone(
   options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "medium" },
 ): string {
   getOffsetFormatter(timeZone);
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
+  return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
 }

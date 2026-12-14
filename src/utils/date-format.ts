@@ -6,6 +6,8 @@
  * date-fns locale object may be passed and is used as-is.
  */
 
+import { getDateTimeFormat } from "./intl-cache";
+
 // ---------------------------------------------------------------- calendar math (pure, DST-free)
 
 const DAY_MS = 86_400_000;
@@ -234,7 +236,7 @@ const englishNames: Names = {
 };
 
 const intlName = (locale: string | Intl.Locale, options: Intl.DateTimeFormatOptions, date: Date, type: Intl.DateTimeFormatPartTypes): string => {
-  const part = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).formatToParts(date).find((p) => p.type === type);
+  const part = getDateTimeFormat(locale, { ...options, timeZone: "UTC" }).formatToParts(date).find((p) => p.type === type);
   return part ? part.value : "";
 };
 

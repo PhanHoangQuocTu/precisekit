@@ -2,6 +2,33 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.5.5
+
+### Added
+
+- `omitBy` copies an object without the own enumerable string and symbol properties accepted by a predicate. It is the complement of `pickBy` with the same key order, getter behavior and prototype safety: the result holds plain data properties, an own `__proto__` key is copied as data and no prototype changes. A type-guard predicate narrows each property to `Exclude<T[K], S>`.
+
+### Performance
+
+- Reuse bounded caches of `Intl.DateTimeFormat` instances for `formatInTimeZone`, `getTimeZoneName`, `isTimeZone` and localized date-token names, of `Intl.NumberFormat` for `getCurrencySymbol`, and of currency fraction digits for the money helpers. Results, thrown errors and error types are unchanged. `Intl.Locale` objects and option sets that cannot be serialized are never cached.
+- Put the formatter cache in a small internal module that does not import the numeric engine, so date and time zone imports gain no numeric code.
+
+### Tests
+
+- Add tests for formatter reuse (cache hits, separation by locale and options, bounded size, failed construction not cached), time zone and currency parity, `date-fns` English output parity and linear-time `isEmail`, `isUrl` and `isUuid` on hostile input.
+
+### Maintenance
+
+- Add `omitBy` to the documentation API reference, the bundle-size consumer fixtures, the package, tarball and type consumer checks and the Bun test list, which also gets the new test files.
+
+### Compatibility
+
+- No existing function, signature, runtime result, error code or export path changed. The package still has zero runtime dependencies.
+
+### Notes
+
+- `groupBy`, `chunk`, `partition`, `mapValues` and `unique(arr, keySelector)` already exist, so no aliases such as `uniqBy` are added.
+
 ## 0.5.4
 
 ### Maintenance

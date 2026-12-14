@@ -11,12 +11,18 @@ export type DiscountOptions = { type: "fixed" | "percentage"; value: NumericInpu
 export interface DiscountResult { original: string; discount: string; final: string }
 
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
+const scaleCache = new Map<string, number>();
 function scale(options: MoneyOptions): number {
   if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
   const code = options.currency.toUpperCase();
   if (!Object.values(countryCurrencies).some(codes => codes.includes(code))) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+  let digits = scaleCache.get(code);
+  if (digits === undefined) {
+    digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+    scaleCache.set(code, digits); // bounded: only codes from the bundled currency list reach here
+  }
+  return digits;
 }
 function ratio(value: NumericInput, name: string): [bigint, bigint] {
   const d = toDecimal(value, name);

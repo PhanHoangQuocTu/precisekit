@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.5.3](#new-in-053) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.5.5](#new-in-055) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -70,13 +70,26 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 | Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `withTimeout` |
 | Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay` |
 | Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
-| Collections and objects | `compactNullish`, `pickBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deepMerge` |
+| Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deepMerge` |
 | Existing utilities | Exact arithmetic, date/timezone formatting, Unicode text, immutable collections, retry, debounce and validators |
 
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.5.3
+## New in 0.5.5
+
+`omitBy` is the complement of `pickBy`: it copies an object without the properties a predicate accepts.
+
+```ts
+import { omitBy } from "@fatdevcon/precisekit";
+
+omitBy({ id: 7, note: null, flag: false }, (value) => value === null);
+// { id: 7, flag: false }
+```
+
+Time zone, localized date and currency helpers also reuse `Intl` formatters across repeated calls. Results and errors are unchanged.
+
+### Earlier: 0.5.3
 
 Locale parsers reuse digit, grouping and sign rules across rows with the same locale and formatting options.
 Release checks install the packed package with npm, Yarn, pnpm and Bun.

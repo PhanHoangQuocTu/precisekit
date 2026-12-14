@@ -1,39 +1,39 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "node": "v26.15.0",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
   "entry": "dist/index.mjs",
-  "esmSha256": "64ed50e06b000d8ef2802b31283f7ef9ed05b8e239797d533c192ad111a773f8",
-  "exportCount": 224,
+  "esmSha256": "76c2f4a69d617a1c69234f178eb66e260fd3ad081c3b83e69dc51dcb0a518a2d",
+  "exportCount": 225,
   "artifacts": {
     "index.mjs": {
-      "raw": 167615,
-      "gzip": 41911,
-      "brotli": 34858
+      "raw": 168119,
+      "gzip": 42020,
+      "brotli": 35007
     },
     "index.js": {
-      "raw": 172356,
-      "gzip": 42592,
-      "brotli": 35521
+      "raw": 172877,
+      "gzip": 42701,
+      "brotli": 35658
     },
     "index.d.ts": {
-      "raw": 71137,
-      "gzip": 20085,
-      "brotli": 17203
+      "raw": 71751,
+      "gzip": 20175,
+      "brotli": 17318
     },
     "index.d.mts": {
-      "raw": 71137,
-      "gzip": 20085,
-      "brotli": 17203
+      "raw": 71751,
+      "gzip": 20175,
+      "brotli": 17318
     }
   },
   "consumers": {
     "full": {
-      "raw": 88242,
-      "gzip": 30403,
-      "brotli": 26692
+      "raw": 88330,
+      "gzip": 30458,
+      "brotli": 26756
     },
     "toNumber": {
       "raw": 1746,
@@ -106,9 +106,9 @@
       "brotli": 1194
     },
     "money": {
-      "raw": 14383,
-      "gzip": 6137,
-      "brotli": 5259
+      "raw": 14440,
+      "gzip": 6157,
+      "brotli": 5270
     },
     "locale": {
       "raw": 14674,
@@ -118,7 +118,7 @@
     "normalization": {
       "raw": 4551,
       "gzip": 1765,
-      "brotli": 1596
+      "brotli": 1597
     },
     "concurrency": {
       "raw": 2351,
@@ -133,7 +133,7 @@
     "security": {
       "raw": 3997,
       "gzip": 1728,
-      "brotli": 1545
+      "brotli": 1546
     },
     "compactNullish": {
       "raw": 1377,
@@ -149,6 +149,11 @@
       "raw": 1738,
       "gzip": 965,
       "brotli": 848
+    },
+    "omitBy": {
+      "raw": 1813,
+      "gzip": 983,
+      "brotli": 867
     }
   }
 }

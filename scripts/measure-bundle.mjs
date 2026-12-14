@@ -36,6 +36,7 @@ const fixtures = {
   compactNullish: ["compactNullish"],
   hasByPath: ["hasByPath"],
   pickBy: ["pickBy"],
+  omitBy: ["omitBy"],
 };
 const sizes = bytes => ({ raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, brotli: brotliCompressSync(bytes).length });
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));

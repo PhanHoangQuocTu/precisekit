@@ -81,6 +81,28 @@ function pickBy<T extends object>(
   return result;
 }
 
+/**
+ * Copy of `obj` without the own enumerable string and symbol properties for which `predicate(value, key, obj)` is
+ * truthy: the complement of `pickBy`, with the same key order, getter and prototype behavior. A type-guard predicate
+ * narrows each property to `Exclude<T[K], S>`.
+ */
+function omitBy<T extends object, S extends T[keyof T]>(
+  obj: T,
+  predicate: (value: T[keyof T], key: PickByKey, obj: T) => value is S
+): { [K in keyof T]?: Exclude<T[K], S> };
+function omitBy<T extends object>(
+  obj: T,
+  predicate: (value: T[keyof T], key: PickByKey, obj: T) => unknown
+): Partial<T>;
+function omitBy<T extends object>(
+  obj: T,
+  predicate: (value: T[keyof T], key: PickByKey, obj: T) => unknown
+): Partial<T> {
+  assertObject(obj, "obj");
+  assertFunction(predicate, "predicate");
+  return pickBy(obj, (value, key, source) => !predicate(value, key, source));
+}
+
 /** Copy of `obj` without the listed keys. */
 const omit = <T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
   assertObject(obj, "obj");
@@ -248,6 +270,7 @@ export {
   isEmpty,
   pick,
   pickBy,
+  omitBy,
   omit,
   mapValues,
   getByPath,

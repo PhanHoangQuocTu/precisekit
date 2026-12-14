@@ -80,7 +80,7 @@ const bundleMethod = (row) => `<div><dt>${escapeHtml(row.version)}, ${row.kind =
 const CONSUMER_LABELS = [
   ["money", "Money"], ["locale", "Locale parsing"], ["security", "Security"], ["businessCalendar", "Business calendar"],
   ["normalization", "Normalization"], ["concurrency", "Concurrency"],
-  ["compactNullish", "<code>compactNullish</code>"], ["hasByPath", "<code>hasByPath</code>"], ["pickBy", "<code>pickBy</code>"],
+  ["compactNullish", "<code>compactNullish</code>"], ["hasByPath", "<code>hasByPath</code>"], ["pickBy", "<code>pickBy</code>"], ["omitBy", "<code>omitBy</code>"],
 ];
 const consumerRows = CONSUMER_LABELS.filter(([key]) => measurement.consumers[key]).map(([key, label]) => {
   const sizes = measurement.consumers[key];

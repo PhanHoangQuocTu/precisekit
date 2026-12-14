@@ -868,6 +868,13 @@ deepEqual([1, 2], { 0: 1, 1: 2 });                     // false` },
         ex: `pickBy({ a: 1, b: 2, c: 3 }, (value) => value > 1);          // { b: 2, c: 3 }
 pickBy({ id: 7, note: null, flag: false }, (value) => value !== null); // { id: 7, flag: false }
 pickBy({ id: 7, name: "An" }, (_value, key) => key === "name");  // { name: "An" }` },
+      { name: "omitBy", sig: "omitBy<T extends object>(obj: T, predicate: (value: T[keyof T], key: string | symbol, obj: T) => unknown): Partial<T>",
+        desc: "Copy of obj without the own enumerable string and symbol properties for which the predicate is truthy. It is the complement of pickBy and shares its key order, getter and prototype behavior. A type-guard predicate narrows each property to Exclude<T[K], S>.",
+        params: [p("obj", "T extends object", "Source object. It is never mutated."), p("predicate", "(value, key, obj) => unknown", "Return a truthy value to drop the property. The key is a string or a symbol.")], returns: "A new Partial<T> with a plain prototype.",
+        throws: [e("TypeError", "", "obj is not an object or predicate is not a function")],
+        ex: `omitBy({ a: 1, b: 2, c: 3 }, (value) => value > 1);          // { a: 1 }
+omitBy({ id: 7, note: null, flag: false }, (value) => value === null); // { id: 7, flag: false }
+omitBy({ id: 7, name: "An" }, (_value, key) => key === "name");  // { id: 7 }` },
       { name: "omit", sig: "omit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K>",
         desc: "Copy of obj without the listed keys.",
         params: [p("obj", "T", "Source object."), p("keys", "K[]", "Keys to drop.")], returns: "Omit<T, K>.", throws: [e("TypeError", "", "obj is not an object or keys is not an array")],

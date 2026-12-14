@@ -222,20 +222,24 @@ batchAsync([1], batch => batch.push(2), {batchSize:1});
 void [parts,tax,discounted,localized,userProof,mapped,settled,batches,business,daysOut,countOut,safe,target,sanitized,originalSecret];
 `;
 const v051Fixture = `
-import { compactNullish, hasByPath, pickBy, getByPath } from ${packageSpecifier};
+import { compactNullish, hasByPath, pickBy, omitBy, getByPath } from ${packageSpecifier};
 const compacted: number[] = compactNullish([1, null, undefined, 0] as readonly (number | null | undefined)[]);
 const keptFalsy: (0 | "" | false)[] = compactNullish([0, "", false, null] as const);
 const present: boolean = hasByPath({ a: { b: undefined } }, ["a", "b"] as const);
 const readonlyPath: boolean = hasByPath({}, "a.b[0]") && getByPath({}, ["a"] as readonly string[]) === undefined;
 const picked: Partial<{ a: number; b: string }> = pickBy({ a: 1, b: "x" }, (value, key) => typeof value === "number" && key === "a");
 const narrowedPick: Partial<Record<"a" | "b", string>> = pickBy({ a: 1, b: "x" }, (value): value is string => typeof value === "string");
+const omitted: Partial<{ a: number; b: string }> = omitBy({ a: 1, b: "x" }, (value) => typeof value === "number");
+const narrowedOmit: { a?: number; b?: string } = omitBy({ a: 1, b: "x" as string | null } as { a: number; b: string | null }, (value): value is null => value === null);
+// @ts-expect-error omitBy needs a function predicate
+omitBy({ a: 1 }, "a");
 // @ts-expect-error null is removed from the element type
 const stillNullable: null[] = compactNullish([1, null] as (number | null)[]);
 // @ts-expect-error the predicate must be a function
 pickBy({ a: 1 }, "a");
 // @ts-expect-error the path must be a string or an array
 hasByPath({}, 5);
-void [compacted, keptFalsy, present, readonlyPath, picked, narrowedPick, stillNullable];
+void [compacted, keptFalsy, present, readonlyPath, picked, narrowedPick, omitted, narrowedOmit, stillNullable];
 `;
 for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture);
 console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),

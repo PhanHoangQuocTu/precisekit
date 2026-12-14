@@ -931,9 +931,8 @@ var findMax = (arr, compareFn = defaultCompare) => {
   );
 };
 
-// src/utils/intl.ts
+// src/utils/intl-cache.ts
 var CACHE_LIMIT = 64;
-var formatCache = /* @__PURE__ */ new Map();
 var cacheKey = (locale, options) => {
   const plainLocale = locale === void 0 || typeof locale === "string" || Array.isArray(locale) && locale.every((item) => typeof item === "string");
   if (!plainLocale) return void 0;
@@ -943,20 +942,25 @@ var cacheKey = (locale, options) => {
     return void 0;
   }
 };
-var getNumberFormat = (locale, options) => {
-  const key = cacheKey(locale, options);
-  if (key === void 0) return new Intl.NumberFormat(locale, options);
-  const cached = formatCache.get(key);
-  if (cached) {
-    formatCache.delete(key);
-    formatCache.set(key, cached);
-    return cached;
+var cached = (cache, key, create) => {
+  if (key === void 0) return create();
+  const hit = cache.get(key);
+  if (hit) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
   }
-  const created = new Intl.NumberFormat(locale, options);
-  formatCache.set(key, created);
-  if (formatCache.size > CACHE_LIMIT) formatCache.delete(formatCache.keys().next().value);
+  const created = create();
+  cache.set(key, created);
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
   return created;
 };
+var numberCache = /* @__PURE__ */ new Map();
+var dateCache = /* @__PURE__ */ new Map();
+var getNumberFormat = (locale, options) => cached(numberCache, cacheKey(locale, options), () => new Intl.NumberFormat(locale, options));
+var getDateTimeFormat = (locale, options) => cached(dateCache, cacheKey(locale, options), () => new Intl.DateTimeFormat(locale, options));
+
+// src/utils/intl.ts
 var exactStrings;
 var supportsExactStrings = () => exactStrings ?? (exactStrings = (() => {
   try {
@@ -1983,7 +1987,7 @@ function getCountryCurrencies(countryCode) {
 }
 function getCurrencySymbol(currency, locale = "en-US", display = "symbol") {
   const code = normalizeCurrency(currency);
-  return new Intl.NumberFormat(locale, {
+  return getNumberFormat(locale, {
     style: "currency",
     currency: code,
     currencyDisplay: display
@@ -2144,7 +2148,7 @@ var englishNames = {
   firstWeekContainsDate: 1
 };
 var intlName = (locale, options, date, type) => {
-  const part = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).formatToParts(date).find((p) => p.type === type);
+  const part = getDateTimeFormat(locale, { ...options, timeZone: "UTC" }).formatToParts(date).find((p) => p.type === type);
   return part ? part.value : "";
 };
 var intlNames = (locale) => {
@@ -2446,8 +2450,8 @@ var toValidDate = (date) => {
 var offsetFormatters = /* @__PURE__ */ new Map();
 var getOffsetFormatter = (timeZone) => {
   if (typeof timeZone !== "string") throw new TypeError("timeZone must be a string");
-  const cached = offsetFormatters.get(timeZone);
-  if (cached) return cached;
+  const cached2 = offsetFormatters.get(timeZone);
+  if (cached2) return cached2;
   try {
     const formatter = new Intl.DateTimeFormat("en-US-u-ca-iso8601-nu-latn", {
       timeZone,
@@ -3431,6 +3435,11 @@ function pickBy(obj, predicate) {
   }
   return result;
 }
+function omitBy(obj, predicate) {
+  assertObject(obj, "obj");
+  assertFunction(predicate, "predicate");
+  return pickBy(obj, (value, key, source) => !predicate(value, key, source));
+}
 var omit = (obj, keys) => {
   assertObject(obj, "obj");
   assertArray(keys, "keys");
@@ -4014,7 +4023,7 @@ function isUuid(value, version) {
 function isTimeZone(value) {
   if (typeof value !== "string") return false;
   try {
-    new Intl.DateTimeFormat(void 0, { timeZone: value });
+    getOffsetFormatter(value);
     return true;
   } catch {
     return false;
@@ -4036,12 +4045,12 @@ function getTimeZoneOffset(date = /* @__PURE__ */ new Date(), timeZone = Intl.Da
 }
 function getTimeZoneName(date, timeZone, locale = "en-US", style = "short") {
   getOffsetFormatter(timeZone);
-  const parts = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
+  const parts = getDateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
   return parts.find(({ type }) => type === "timeZoneName")?.value ?? "";
 }
 function formatInTimeZone(date, timeZone, locale = "en-US", options = { dateStyle: "medium", timeStyle: "medium" }) {
   getOffsetFormatter(timeZone);
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
+  return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
 }
 
 // src/modules/date/index.ts
@@ -4277,12 +4286,18 @@ function isServer() {
 
 // src/modules/money/index.ts
 var modes = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
+var scaleCache = /* @__PURE__ */ new Map();
 function scale2(options) {
   if (!options || typeof options.currency !== "string") throw new TypeError("currency must be a string");
   const code = options.currency.toUpperCase();
   if (!Object.values(countryCurrencies).some((codes) => codes.includes(code))) throw outOfRange("Unsupported currency");
   if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) throw outOfRange("Invalid roundingMode");
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+  let digits = scaleCache.get(code);
+  if (digits === void 0) {
+    digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+    scaleCache.set(code, digits);
+  }
+  return digits;
 }
 function ratio(value, name) {
   const d = toDecimal(value, name);
@@ -4373,11 +4388,11 @@ var LOCALE_PROFILE_LIMIT = 64;
 var localeProfiles = /* @__PURE__ */ new Map();
 function getLocaleProfile(locale, format) {
   const key = JSON.stringify([locale, format]);
-  const cached = localeProfiles.get(key);
-  if (cached) {
+  const cached2 = localeProfiles.get(key);
+  if (cached2) {
     localeProfiles.delete(key);
-    localeProfiles.set(key, cached);
-    return cached;
+    localeProfiles.set(key, cached2);
+    return cached2;
   }
   const formatter = new Intl.NumberFormat(locale, { ...format, maximumFractionDigits: 20 });
   const decimalSeparator = formatter.formatToParts(1.1234567).find((p) => p.type === "decimal")?.value;
@@ -4668,8 +4683,8 @@ function redactSensitiveFields(value, options) {
     const clone = (node) => {
       if (typeof node === "function" || typeof node === "symbol") throw new TypeError();
       if (node === null || typeof node !== "object") return node;
-      const cached = seen.get(node);
-      if (cached) return cached;
+      const cached2 = seen.get(node);
+      if (cached2) return cached2;
       const prototype = Object.getPrototypeOf(node);
       if (prototype === Date.prototype) {
         if (Reflect.ownKeys(node).length) throw new TypeError();
@@ -4878,4 +4893,4 @@ function nextBusinessDay(date, options = {}) {
   return addBusinessDays(date, 1, options);
 }
 
-export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addDays, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareNumbers, countBy, countWords, countingSort, countingSortByDigit, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBy, modulo, multiply, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sleep, slugify, snakeCase, sort, sortBy, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, sumBig, sumBy, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, wait, withRetry, withTimeout, zip };
+export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addDays, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareNumbers, countBy, countWords, countingSort, countingSortByDigit, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBy, modulo, multiply, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sleep, slugify, snakeCase, sort, sortBy, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, sumBig, sumBy, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, wait, withRetry, withTimeout, zip };

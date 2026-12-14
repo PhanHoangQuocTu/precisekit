@@ -1,41 +1,7 @@
+import { getNumberFormat } from "./intl-cache";
 import { NumericRangeError } from "./errors";
 import { ExactDecimal, invalidNumber, toDecimal } from "./numeric";
 import type { NumericInput } from "./numeric";
-
-const CACHE_LIMIT = 64;
-const formatCache = new Map<string, Intl.NumberFormat>();
-
-const cacheKey = (locale: Intl.LocalesArgument, options: Intl.NumberFormatOptions): string | undefined => {
-  const plainLocale =
-    locale === undefined ||
-    typeof locale === "string" ||
-    (Array.isArray(locale) && locale.every((item) => typeof item === "string"));
-  if (!plainLocale) return undefined; // Intl.Locale objects do not serialize
-  try {
-    return JSON.stringify([locale ?? null, options]);
-  } catch {
-    return undefined;
-  }
-};
-
-/** `new Intl.NumberFormat` costs far more than `format`, so reuse instances for repeated option sets. */
-export const getNumberFormat = (
-  locale: Intl.LocalesArgument,
-  options: Intl.NumberFormatOptions
-): Intl.NumberFormat => {
-  const key = cacheKey(locale, options);
-  if (key === undefined) return new Intl.NumberFormat(locale, options);
-  const cached = formatCache.get(key);
-  if (cached) {
-    formatCache.delete(key); // refresh recency
-    formatCache.set(key, cached);
-    return cached;
-  }
-  const created = new Intl.NumberFormat(locale, options);
-  formatCache.set(key, created);
-  if (formatCache.size > CACHE_LIMIT) formatCache.delete(formatCache.keys().next().value as string);
-  return created;
-};
 
 let exactStrings: boolean | undefined;
 /** Intl.NumberFormat v3 (Node 20+, current browsers) formats decimal strings without going through a double. */
@@ -78,3 +44,5 @@ export const toIntlNumber = (value: unknown, name: string): IntlNumber => {
 };
 
 export type { NumericInput };
+
+export { getNumberFormat };
