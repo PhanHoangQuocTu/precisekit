@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.2](#new-in-092) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.3](#new-in-093) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,13 +76,13 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.9.2
+## New in 0.9.3
 
-- **Hot-path performance optimizations:** dedicated 64-entry LRU `Intl.NumberFormat` cache + `toCanonicalIntlNumber` in `formatMoney`, plain short-decimal `BigInt` fast path + precomputed `10^scale` table in `toMinorUnits`, allocation-free safe-range `checkBigInt` with cached negative limit, zero-churn `lastKey` hits across `Intl` LRU caches, printable-ASCII fast paths + shared `Intl.Segmenter` reuse in `reverseText`/`graphemes`/`capitalize`, O(1) amortized cursor queues with immediate closure release in `createRateLimiter`, and O(1) reference short-circuiting in `diffObjects`.
-- **Clearer validation errors:** validation messages across text formatters, `parseLocalizedCurrency`, `wait`/`debounce`/`throttle`, `memoize`, and `withTimeout` now include received-value diagnostics and explicit `options.*` argument prefixes while preserving all error classes and `code` contracts.
-- **Upgraded documentation site & Playground:** higher-contrast light/dark themes, `⌘K`/`Ctrl+K` API search with domain quick-filter pills and clear/reset controls, copyable subpath import badges, `"Try live"` buttons on API examples, Playground `Reset` + live execution timing, and expanded tree-shaken bundle & benchmark coverage.
+- **Performance wave 2 (Math, Normalization & Timezone):** exact IEEE 754 `10^0..10^22` `Decimal#toNumber()` fast path, zero-copy `Decimal` operand reuse, allocation-free `summary`/`subtract`/`multiply` ops, pre-compiled schemas inside `createRecordNormalizer` (>2x hot-call throughput), and shared allocation-free `extractZonedParts` with `lastZoneKey` LRU skip.
+- **Complete validation polish & branch hardening:** consistent `received ...` diagnostics and `options.*` prefixes across `timezone`, `date`, `business`, and `array` helpers, plus `src/__tests__/v093-perf-and-hardening.test.ts` covering `Decimal`, `debounce`/`throttle`, `withTimeout`, compiled normalizers, and historical time zones.
+- **Documentation DX & benchmark comparison:** expanded `"Try live"` Playground allowlist across 209 verified pure synchronous utilities (166 live card examples), `↑`/`↓` keyboard result navigation and shareable `?q=&cat=` URL query sync in API search, plus `--json` and `--compare <baseline>` support in `scripts/benchmark.mjs`.
 
-Earlier releases (including `0.9.1` and the 31 utilities added in `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including `0.9.2` and the 31 utilities added in `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 

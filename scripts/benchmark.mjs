@@ -1,5 +1,9 @@
 // Lightweight reproducible benchmark against built dist/index.mjs and dev-only decimal.js.
-// Usage: npm run bench
+// Usage:
+//   npm run bench
+//   node scripts/benchmark.mjs --json > bench-baseline.json
+//   node scripts/benchmark.mjs --compare bench-baseline.json
+import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import Decimal from "decimal.js";
 import {
@@ -66,5 +70,35 @@ const rows = [
   bench("truncateText + reverseText (ASCII fast)", 50_000, () => reverseText(truncateText("PreciseKit exact TypeScript utilities", 20))),
 ];
 
-console.log(`PreciseKit benchmark (Node ${process.version})`);
-console.table(rows);
+const args = process.argv.slice(2);
+const asJson = args.includes("--json");
+const compareIndex = args.indexOf("--compare");
+const comparePath = compareIndex >= 0 ? args[compareIndex + 1] : undefined;
+if (compareIndex >= 0 && (!comparePath || comparePath.startsWith("--"))) {
+  console.error("ERROR: --compare requires a baseline JSON file path.");
+  process.exit(1);
+}
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+
+let outputRows = rows;
+let baselineVersion;
+if (comparePath) {
+  const baseline = JSON.parse(readFileSync(comparePath, "utf8"));
+  baselineVersion = baseline.version ?? "baseline";
+  const byName = new Map((baseline.rows ?? []).map((entry) => [entry.name, entry]));
+  outputRows = rows.map((row) => {
+    const prev = byName.get(row.name);
+    if (!prev || !prev.opsPerSec) return { ...row, baselineOps: "n/a", delta: "n/a" };
+    const pct = ((row.opsPerSec - prev.opsPerSec) / prev.opsPerSec) * 100;
+    const sign = pct >= 0 ? "+" : "";
+    return { ...row, baselineOps: prev.opsPerSec, delta: `${sign}${pct.toFixed(1)}%` };
+  });
+}
+
+if (asJson) {
+  console.log(JSON.stringify({ name: pkg.name, version: pkg.version, node: process.version, baselineVersion, rows: outputRows }, null, 2));
+} else {
+  const suffix = baselineVersion ? ` vs ${baselineVersion}` : "";
+  console.log(`PreciseKit ${pkg.version} benchmark (Node ${process.version}${suffix})`);
+  console.table(outputRows);
+}

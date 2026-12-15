@@ -547,11 +547,27 @@ const syncQuickFilterPills = (groupValue) => {
   quickFilterButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.qf === groupValue)));
 };
 
-const filter = () => {
+const syncFilterUrl = (queryText, groupValue) => {
+  try {
+    const url = new URL(location.href);
+    const trimmed = queryText.trim();
+    if (trimmed) url.searchParams.set("q", trimmed);
+    else url.searchParams.delete("q");
+    if (groupValue) url.searchParams.set("cat", groupValue);
+    else url.searchParams.delete("cat");
+    const next = url.pathname + (url.search ? url.search : "") + url.hash;
+    if (next !== location.pathname + location.search + location.hash) {
+      history.replaceState(null, "", next);
+    }
+  } catch { /* ignore on restricted origins */ }
+};
+
+const filter = (syncUrl = true) => {
   const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const group = category.value;
   if (searchClear) searchClear.hidden = search.value.length === 0;
   syncQuickFilterPills(group);
+  if (syncUrl !== false) syncFilterUrl(search.value, group);
   const perGroup = new Map();
   let shown = 0;
   for (const item of items) {
@@ -623,6 +639,25 @@ addEventListener("keydown", (event) => {
   } else if (event.key === "Enter" && document.activeElement === search) {
     const first = items.find((item) => !item.el.hidden);
     if (first) { first.el.open = true; first.el.scrollIntoView(); first.el.querySelector("summary").focus({ preventScroll: true }); }
+  } else if (event.key === "ArrowDown" && document.activeElement === search) {
+    const first = items.find((item) => !item.el.hidden);
+    if (first) {
+      event.preventDefault();
+      first.el.querySelector("summary")?.focus();
+    }
+  } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && document.activeElement?.matches?.(".fn > summary")) {
+    const visible = items.filter((item) => !item.el.hidden);
+    const currentCard = document.activeElement.closest(".fn");
+    const idx = visible.findIndex((item) => item.el === currentCard);
+    if (idx >= 0) {
+      event.preventDefault();
+      if (event.key === "ArrowDown" && idx + 1 < visible.length) {
+        visible[idx + 1].el.querySelector("summary")?.focus();
+      } else if (event.key === "ArrowUp") {
+        if (idx > 0) visible[idx - 1].el.querySelector("summary")?.focus();
+        else search?.focus();
+      }
+    }
   }
 });
 
@@ -718,7 +753,18 @@ const revealHash = (event) => {
   requestSpy();
 };
 addEventListener("hashchange", revealHash);
-filter();
+let hasInitialFilter = false;
+if (search && category) {
+  try {
+    const params = new URLSearchParams(location.search);
+    const initialQ = params.get("q");
+    const initialCat = params.get("cat");
+    if (initialQ) { search.value = initialQ; hasInitialFilter = true; }
+    if (initialCat && [...category.options].some((o) => o.value === initialCat)) { category.value = initialCat; hasInitialFilter = true; }
+  } catch { /* ignore */ }
+}
+filter(false);
 if (location.hash) revealHash();
+else if (hasInitialFilter) $("#api")?.scrollIntoView({ behavior: "instant" });
 requestSpy();
 requestAnimationFrame(() => root.classList.add("is-ready"));

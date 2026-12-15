@@ -2,6 +2,23 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.9.3
+
+### Performance
+
+- **Exact decimal engine & arithmetic (`@fatdevcon/precisekit/math`):** add an exact IEEE 754 `10^0..10^22` fast path in `Decimal#toNumber()`, zero-copy reuse when operands are already `Decimal` instances across `add`/`sub`/`mul`/`div`/`mod`/`cmp`, direct `sub` and inlined exponent alignment without tuple allocations, short plain-decimal & safe-integer fast paths in `Decimal` construction, and module-level `ADD_OPS`/`SUB_OPS`/`MUL_OPS` in `summary`/`subtract`/`multiply`.
+- **Pre-compiled record normalizers (`@fatdevcon/precisekit/normalization`):** pre-compile valid schemas once inside `createRecordNormalizer` into reusable field plans while preserving full proxy/accessor safety, nested path propagation, and non-throwing fallback behavior for invalid schemas.
+- **Allocation-free timezone extraction (`@fatdevcon/precisekit/timezone`):** share a single `extractZonedParts` loop with `Date.UTC` fast path (keeping historical `<100` year accuracy), `lastZoneKey` LRU recency skip in `getOffsetFormatter`, and single-pass `parseWallTime` validation.
+
+### Changed
+
+- **Consistent validation diagnostics:** enrich validation errors in `timezone`, `date`, `business`, and `array` helpers with `received ...` value descriptions and explicit `options.*` prefixes while preserving existing error classes, `code`, and `argument` contracts.
+- **Documentation DX & benchmark tooling (`docs/`, `scripts/`):** expand allowlisted `PLAYGROUND_FUNCTIONS` for broader `"Try live"` coverage on API cards, add `ArrowDown`/`ArrowUp` keyboard navigation and shareable `?q=&cat=` URL query sync to API search, add `--json` and `--compare <baseline>` modes to `scripts/benchmark.mjs`, and add `src/__tests__/v093-perf-and-hardening.test.ts` (included in `npm run test:bun`).
+
+### Compatibility
+
+- 100% backward compatible with `0.9.2`: unchanged public exports, signatures, return kinds and error codes, with zero runtime dependencies.
+
 ## 0.9.2
 
 ### Performance

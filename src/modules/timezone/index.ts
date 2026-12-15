@@ -4,7 +4,7 @@ import { describeValue } from "../../utils/validate";
 import type { DateInput } from "../../utils/date";
 import type { PreciseKitErrorCode } from "../../utils/errors";
 import { getDateTimeFormat } from "../../utils/intl-cache";
-import { getOffsetFormatter, getOffsetSeconds } from "../../utils/zone";
+import { extractZonedParts, getOffsetFormatter, getOffsetSeconds, utcMsFromParts } from "../../utils/zone";
 
 export { hasErrorCode };
 export type { PreciseKitErrorCode };
@@ -47,10 +47,10 @@ const timeZoneRangeError = (code: "ERR_AMBIGUOUS_TIME" | "ERR_NONEXISTENT_TIME",
 
 function assertBoundedInt(value: unknown, name: string, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isInteger(value)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an integer`);
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an integer, received ${describeValue(value)}`);
   }
   if (value < min || value > max) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be between ${min} and ${max}`);
+    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be between ${min} and ${max}, received ${describeValue(value)}`);
   }
   return value;
 }
@@ -78,13 +78,13 @@ function parseWallTime(input: ZonedWallTimeInput): {
     if (!match) {
       throw codedRangeError("ERR_INVALID_ARG_VALUE", "Expected offset-free ISO wall-clock date/time (YYYY-MM-DD[THH:mm[:ss[.sss]]])");
     }
-    year = Number(match[1]);
-    month = Number(match[2]);
-    day = Number(match[3]);
-    hour = match[4] !== undefined ? Number(match[4]) : 0;
-    minute = match[5] !== undefined ? Number(match[5]) : 0;
-    second = match[6] !== undefined ? Number(match[6]) : 0;
-    millisecond = match[7] !== undefined ? Number(match[7].padEnd(3, "0")) : 0;
+    year = assertBoundedInt(Number(match[1]), "year", 0, 9999);
+    month = assertBoundedInt(Number(match[2]), "month", 1, 12);
+    day = assertBoundedInt(Number(match[3]), "day", 1, 31);
+    hour = match[4] !== undefined ? assertBoundedInt(Number(match[4]), "hour", 0, 23) : 0;
+    minute = match[5] !== undefined ? assertBoundedInt(Number(match[5]), "minute", 0, 59) : 0;
+    second = match[6] !== undefined ? assertBoundedInt(Number(match[6]), "second", 0, 59) : 0;
+    millisecond = match[7] !== undefined ? assertBoundedInt(Number(match[7].padEnd(3, "0")), "millisecond", 0, 999) : 0;
   } else if (input !== null && typeof input === "object" && !Array.isArray(input) && !(input instanceof Date)) {
     year = assertBoundedInt(input.year, "year", 0, 9999);
     month = assertBoundedInt(input.month, "month", 1, 12);
@@ -94,28 +94,19 @@ function parseWallTime(input: ZonedWallTimeInput): {
     second = input.second === undefined ? 0 : assertBoundedInt(input.second, "second", 0, 59);
     millisecond = input.millisecond === undefined ? 0 : assertBoundedInt(input.millisecond, "millisecond", 0, 999);
   } else {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", "input must be a wall-clock parts object or offset-free ISO wall-time string");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a wall-clock parts object or offset-free ISO wall-time string, received ${describeValue(input)}`);
   }
 
-  assertBoundedInt(year, "year", 0, 9999);
-  assertBoundedInt(month, "month", 1, 12);
-  assertBoundedInt(day, "day", 1, 31);
-  assertBoundedInt(hour, "hour", 0, 23);
-  assertBoundedInt(minute, "minute", 0, 59);
-  assertBoundedInt(second, "second", 0, 59);
-  assertBoundedInt(millisecond, "millisecond", 0, 999);
-
-  const probe = new Date(0);
-  probe.setUTCFullYear(year, month - 1, day);
-  probe.setUTCHours(hour, minute, second, millisecond);
+  const wallMs = utcMsFromParts(year, month, day, hour, minute, second, millisecond);
+  const probe = new Date(wallMs);
   if (
     probe.getUTCFullYear() !== year ||
     probe.getUTCMonth() !== month - 1 ||
     probe.getUTCDate() !== day
   ) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid Gregorian calendar date");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid Gregorian calendar date: ${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
   }
-  return { year, month, day, hour, minute, second, millisecond, wallMs: probe.getTime() };
+  return { year, month, day, hour, minute, second, millisecond, wallMs };
 }
 
 /**
@@ -124,28 +115,8 @@ function parseWallTime(input: ZonedWallTimeInput): {
  * @example utcToZonedParts("2026-01-15T17:30:00.250Z", "Asia/Ho_Chi_Minh")
  */
 export function utcToZonedParts(date: DateInput, timeZone: string): ZonedDateTimeParts {
-  const instant = toValidDate(date);
-  const parts = getOffsetFormatter(timeZone).formatToParts(instant);
-  const values: Record<string, number> = {};
-  for (const part of parts) {
-    if (part.type !== "literal") values[part.type] = Number(part.value);
-  }
-  const year = values.year;
-  const month = values.month;
-  const day = values.day;
-  const hour = values.hour === 24 ? 0 : values.hour;
-  const minute = values.minute;
-  const second = values.second;
-  const millisecond = instant.getUTCMilliseconds();
-
-  const localAsUtcDate = new Date(0);
-  localAsUtcDate.setUTCFullYear(year, month - 1, day);
-  localAsUtcDate.setUTCHours(hour, minute, second, 0);
-  const instantAtSecond = Math.floor(instant.getTime() / 1000) * 1000;
-  const rawOffset = (localAsUtcDate.getTime() - instantAtSecond) / 1000;
-  const offsetSeconds = rawOffset === 0 ? 0 : rawOffset;
-
-  return { year, month, day, hour, minute, second, millisecond, offsetSeconds, timeZone };
+  const parts = extractZonedParts(date, timeZone);
+  return { ...parts, timeZone };
 }
 
 /**
@@ -159,7 +130,7 @@ export function zonedTimeToUtc(
   options: ZonedTimeToUtcOptions = {},
 ): Date {
   getOffsetFormatter(timeZone);
-  if (!options || typeof options !== "object") {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
   const disambiguation = options.disambiguation ?? "compatible";
@@ -169,7 +140,7 @@ export function zonedTimeToUtc(
     disambiguation !== "later" &&
     disambiguation !== "reject"
   ) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Unsupported disambiguation mode: ${String(disambiguation)}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.disambiguation must be "compatible", "earlier", "later", or "reject", received ${describeValue(disambiguation)}`);
   }
 
   const wall = parseWallTime(input);
@@ -259,12 +230,15 @@ export function getTimeZoneOffset(
   timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
   options: TimeZoneOffsetOptions = {},
 ): number {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
   const { unit = "minutes", direction = "utc" } = options;
   if (unit !== "seconds" && unit !== "minutes" && unit !== "hours") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Unsupported time zone offset unit: ${String(unit)}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.unit must be "seconds", "minutes", or "hours", received ${describeValue(unit)}`);
   }
   if (direction !== "utc" && direction !== "native") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Unsupported time zone offset direction: ${String(direction)}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.direction must be "utc" or "native", received ${describeValue(direction)}`);
   }
   const seconds = getOffsetSeconds(date, timeZone);
   const signedSeconds = direction === "native" ? -seconds : seconds;

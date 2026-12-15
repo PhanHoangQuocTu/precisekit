@@ -113,7 +113,7 @@ const weekStartsOnOf = (options: WeekOptions): number => {
   const weekStartsOn = options.weekStartsOn ?? 0;
   assertInteger(weekStartsOn, "options.weekStartsOn");
   if (weekStartsOn < 0 || weekStartsOn > 6) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.weekStartsOn must be an integer from 0 through 6");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.weekStartsOn must be an integer from 0 through 6, received ${describeValue(weekStartsOn)}`);
   }
   return weekStartsOn;
 };

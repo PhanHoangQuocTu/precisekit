@@ -1,6 +1,6 @@
 import { codedRangeError } from "../../utils/errors";
 import { Comparator, KeySelector } from "@/types";
-import { assertArray, assertFunction, assertInteger } from "../../utils/validate";
+import { assertArray, assertFunction, assertInteger, describeValue } from "../../utils/validate";
 
 // O(n) - Get unique values in array
 const unique = <T>(arr: T[], keySelector?: KeySelector<T>): T[] => {
@@ -38,7 +38,7 @@ const sortBy = <T>(
   assertArray(arr, "arr");
   assertFunction(keySelector, "keySelector");
   if (order !== "asc" && order !== "desc") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", 'order must be "asc" or "desc"');
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `order must be "asc" or "desc", received ${describeValue(order)}`);
   }
   const compareFn: Comparator<T> = (a, b) => {
     const valA = keySelector(a);

@@ -51,6 +51,67 @@ const arrayLength = (value: unknown): number => {
   return descriptor.value;
 };
 
+interface CompiledField {
+  readonly key: string;
+  readonly fn: (...args: unknown[]) => unknown;
+  readonly isNested: boolean;
+  readonly fallback: PropertyDescriptor | undefined;
+  readonly isOptional: boolean;
+  readonly isNullable: boolean;
+}
+
+interface CompiledRecordPlan {
+  readonly fields: CompiledField[];
+  readonly knownKeys: Set<string>;
+  readonly rejectUnknown: boolean;
+}
+
+function applyCompiledField(
+  input: Record<string, unknown>,
+  f: CompiledField,
+  data: Record<string, unknown>,
+  errors: NormalizeError[],
+): void {
+  const ownInput = Object.getOwnPropertyDescriptor(input, f.key);
+  const source = ownInput ?? f.fallback;
+  if (!source) {
+    if (!f.isOptional) errors.push(error([f.key], "MISSING_FIELD"));
+    return;
+  }
+  if (!("value" in source)) {
+    errors.push(error([f.key], "ACCESSOR"));
+    return;
+  }
+  if (source.value === undefined && f.isOptional) {
+    Object.defineProperty(data, f.key, { value: undefined, enumerable: true, writable: true, configurable: true });
+    return;
+  }
+  if (source.value === null && f.isNullable) {
+    Object.defineProperty(data, f.key, { value: null, enumerable: true, writable: true, configurable: true });
+    return;
+  }
+  try {
+    if (f.isNested) {
+      const nested = Reflect.apply(f.fn, undefined, [source.value]) as NormalizeResult<unknown>;
+      if (nested && nested.success) {
+        Object.defineProperty(data, f.key, { value: nested.data, enumerable: true, writable: true, configurable: true });
+      } else if (nested && Array.isArray(nested.errors) && nested.errors.length > 0) {
+        for (const nestedError of nested.errors) {
+          errors.push(error([f.key, ...nestedError.path], nestedError.code));
+        }
+      } else {
+        errors.push(error([f.key], "INVALID_FIELD"));
+      }
+    } else {
+      const value: unknown = Reflect.apply(f.fn, undefined, [source.value]);
+      if (value === null || value === undefined) errors.push(error([f.key], "INVALID_FIELD"));
+      else Object.defineProperty(data, f.key, { value, enumerable: true, writable: true, configurable: true });
+    }
+  } catch {
+    errors.push(error([f.key], "INVALID_FIELD"));
+  }
+}
+
 /**
  * Normalize own data fields without reading getters. Missing fields fail unless a
  * schema descriptor has a default (which is passed through the normalizer).
@@ -98,40 +159,19 @@ export function normalizeRecord<S extends NormalizationSchema>(input: unknown, s
         }
       }
       if (typeof fn !== "function") { errors.push(error([key], "INVALID_SCHEMA")); continue; }
-      const ownInput = Object.getOwnPropertyDescriptor(input, key);
-      const source = ownInput ?? fallback;
-      if (!source) {
-        if (isOptional) continue;
-        errors.push(error([key], "MISSING_FIELD"));
-        continue;
-      }
-      if (!("value" in source)) { errors.push(error([key], "ACCESSOR")); continue; }
-      if (source.value === undefined && isOptional) {
-        Object.defineProperty(data, key, { value: undefined, enumerable: true, writable: true, configurable: true });
-        continue;
-      }
-      if (source.value === null && isNullable) {
-        Object.defineProperty(data, key, { value: null, enumerable: true, writable: true, configurable: true });
-        continue;
-      }
-      try {
-        if (Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER)) {
-          const nested = Reflect.apply(fn, undefined, [source.value]) as NormalizeResult<unknown>;
-          if (nested && nested.success) {
-            Object.defineProperty(data, key, { value: nested.data, enumerable: true, writable: true, configurable: true });
-          } else if (nested && Array.isArray(nested.errors) && nested.errors.length > 0) {
-            for (const nestedError of nested.errors) {
-              errors.push(error([key, ...nestedError.path], nestedError.code));
-            }
-          } else {
-            errors.push(error([key], "INVALID_FIELD"));
-          }
-        } else {
-          const value: unknown = Reflect.apply(fn, undefined, [source.value]);
-          if (value === null || value === undefined) errors.push(error([key], "INVALID_FIELD"));
-          else Object.defineProperty(data, key, { value, enumerable: true, writable: true, configurable: true });
-        }
-      } catch { errors.push(error([key], "INVALID_FIELD")); }
+      applyCompiledField(
+        input,
+        {
+          key,
+          fn: fn as (...args: unknown[]) => unknown,
+          isNested: Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER),
+          fallback,
+          isOptional,
+          isNullable,
+        },
+        data,
+        errors,
+      );
     }
     for (const key of Reflect.ownKeys(input)) {
       const own = Object.getOwnPropertyDescriptor(input, key);
@@ -209,8 +249,62 @@ export function normalizeArray<T>(input: unknown, normalizer: Normalizer<T>, opt
   return errors.length ? { success: false, entries, errors } : { success: true, data: entries.map(entry => entry.data) };
 }
 
+function tryCompileRecordSchema(
+  schema: unknown,
+  options: NormalizeOptions,
+): CompiledRecordPlan | null {
+  try {
+    if (!plain(schema)) return null;
+    if (options.unknownKeys !== undefined && options.unknownKeys !== "strip" && options.unknownKeys !== "reject") return null;
+    const rejectUnknown = options.unknownKeys === "reject";
+    const descriptors = Object.getOwnPropertyDescriptors(schema);
+    const compiled: CompiledField[] = [];
+    const knownKeys = new Set<string>();
+    for (const key of Reflect.ownKeys(descriptors)) {
+      if (typeof key !== "string" || unsafe.has(key)) return null;
+      const descriptor = descriptors[key];
+      if (!("value" in descriptor)) return null;
+      const field: unknown = descriptor.value;
+      let fn: unknown = field;
+      let fallback: PropertyDescriptor | undefined;
+      let isOptional = false;
+      let isNullable = false;
+      if (typeof field !== "function") {
+        if (!plain(field)) return null;
+        const fd = Object.getOwnPropertyDescriptor(field, "normalize");
+        fn = fd && "value" in fd ? fd.value : undefined;
+        fallback = Object.getOwnPropertyDescriptor(field, "default");
+        const optDesc = Object.getOwnPropertyDescriptor(field, "optional");
+        if (optDesc) {
+          if (!("value" in optDesc) || (optDesc.value !== undefined && typeof optDesc.value !== "boolean")) return null;
+          isOptional = optDesc.value === true;
+        }
+        const nullDesc = Object.getOwnPropertyDescriptor(field, "nullable");
+        if (nullDesc) {
+          if (!("value" in nullDesc) || (nullDesc.value !== undefined && typeof nullDesc.value !== "boolean")) return null;
+          isNullable = nullDesc.value === true;
+        }
+      }
+      if (typeof fn !== "function") return null;
+      knownKeys.add(key);
+      compiled.push({
+        key,
+        fn: fn as (...args: unknown[]) => unknown,
+        isNested: Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER),
+        fallback,
+        isOptional,
+        isNullable,
+      });
+    }
+    return { fields: compiled, knownKeys, rejectUnknown };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Create a reusable, composable record normalizer that works standalone or nested inside `normalizeRecord`.
+ * Pre-compiles valid schemas once at creation time for high-throughput hot calls.
  * @param schema Field normalizers or descriptors.
  * @param options Unknown-key policy (default: strip).
  * @returns A branded `ComposableNormalizer` preserving nested error paths.
@@ -220,7 +314,25 @@ export function createRecordNormalizer<S extends NormalizationSchema>(
   schema: S,
   options: NormalizeOptions = {},
 ): ComposableNormalizer<InferNormalized<S>> {
-  const normalizer = ((input: unknown) => normalizeRecord(input, schema, options)) as ComposableNormalizer<InferNormalized<S>>;
+  const compiled = tryCompileRecordSchema(schema, options);
+  const normalizer = ((input: unknown): NormalizeResult<InferNormalized<S>> => {
+    if (!compiled) return normalizeRecord(input, schema, options);
+    const errors: NormalizeError[] = [];
+    const data: Record<string, unknown> = {};
+    try {
+      if (!plain(input)) return { success: false, errors: [error([], "INVALID_RECORD")] };
+      const { fields, knownKeys, rejectUnknown } = compiled;
+      for (let i = 0; i < fields.length; i++) {
+        applyCompiledField(input, fields[i], data, errors);
+      }
+      for (const key of Reflect.ownKeys(input)) {
+        const own = Object.getOwnPropertyDescriptor(input, key);
+        if (own && !("value" in own)) errors.push(error([String(key)], "ACCESSOR"));
+        else if (rejectUnknown && (typeof key !== "string" || !knownKeys.has(key))) errors.push(error([String(key)], "UNKNOWN_FIELD"));
+      }
+    } catch { errors.push(error([], "INVALID_RECORD")); }
+    return errors.length ? { success: false, errors } : { success: true, data: data as InferNormalized<S> };
+  }) as ComposableNormalizer<InferNormalized<S>>;
   Object.defineProperty(normalizer, NESTED_NORMALIZER, { value: true, enumerable: false, writable: false, configurable: false });
   return normalizer;
 }

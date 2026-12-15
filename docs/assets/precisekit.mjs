@@ -151,6 +151,7 @@ var parseDigits = (digits) => {
   return parseDigits(digits.slice(0, split)) * chunkPower(level) + parseDigits(digits.slice(split));
 };
 var MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+var POW10_NUM = Array.from({ length: 23 }, (_, i) => 10 ** i);
 var digitCount = (n) => n <= MAX_SAFE ? String(Number(n)).length : digitsOf(n).length;
 var divRound = (n, d, negative, mode) => {
   const q = n / d;
@@ -209,21 +210,82 @@ var Decimal = class _Decimal {
         this.neg = Object.is(value, -0);
         return;
       }
+      if (Number.isSafeInteger(value)) {
+        this.neg = value < 0;
+        this.c = BigInt(this.neg ? -value : value);
+        return;
+      }
       value = String(value);
+    }
+    if (typeof value === "string" && value.length > 0 && value.length <= 24) {
+      const len = value.length;
+      let i = 0;
+      const first2 = value.charCodeAt(0);
+      let neg = false;
+      if (first2 === 45) {
+        neg = true;
+        i = 1;
+      } else if (first2 === 43) {
+        i = 1;
+      }
+      let dot = -1;
+      let valid = i < len;
+      let hasDigit = false;
+      for (let j = i; j < len; j++) {
+        const ch = value.charCodeAt(j);
+        if (ch >= 48 && ch <= 57) {
+          hasDigit = true;
+        } else if (ch === 46 && dot === -1) {
+          dot = j;
+        } else {
+          valid = false;
+          break;
+        }
+      }
+      if (valid && hasDigit) {
+        this.neg = neg;
+        let digits2 = dot === -1 ? value.slice(i) : value.slice(i, dot) + value.slice(dot + 1);
+        let exp2 = dot === -1 ? 0 : -(len - dot - 1);
+        let end2 = digits2.length;
+        while (end2 > 1 && digits2.charCodeAt(end2 - 1) === 48) end2--;
+        exp2 += digits2.length - end2;
+        if (end2 < digits2.length) digits2 = digits2.slice(0, end2);
+        this.c = BigInt(digits2);
+        this.x = this.c === 0n ? 0 : exp2;
+        return;
+      }
     }
     const match = NUMBER_PATTERN.exec(value);
     if (!match || match[2] === "" && !match[3]) throw new SyntaxError(`Invalid decimal: ${String(value).slice(0, 40)}`);
     const [, sign3, whole, fraction = "", exponent] = match;
     this.neg = sign3 === "-";
-    let digits = whole + fraction;
+    const digits = whole + fraction;
     let exp = (exponent === void 0 ? 0 : Number(exponent)) - fraction.length;
     let end = digits.length;
-    while (end > 1 && digits.charCodeAt(end - 1) === 48) end--;
+    while (end > 0 && digits.charCodeAt(end - 1) === 48) end--;
+    let start = 0;
+    while (start < end && digits.charCodeAt(start) === 48) start++;
+    if (start === end) {
+      this.c = 0n;
+      this.x = 0;
+      return;
+    }
     exp += digits.length - end;
-    digits = digits.slice(0, end);
-    this.c = parseDigits(digits);
+    const leadExp = end - start - 1 + exp;
+    if (leadExp > MAX_EXPONENT) {
+      this.fin = false;
+      this.c = 0n;
+      this.x = 0;
+      return;
+    }
+    if (leadExp < -MAX_EXPONENT) {
+      this.c = 0n;
+      this.x = 0;
+      return;
+    }
+    this.c = parseDigits(start === 0 && end === digits.length ? digits : digits.slice(start, end));
     this.x = exp;
-    this.settle();
+    this.exponentCache = leadExp;
   }
   /** Apply the overflow/underflow limits and normalize zero. */
   settle() {
@@ -231,6 +293,7 @@ var Decimal = class _Decimal {
       this.x = 0;
       return;
     }
+    if (this.c <= MAX_SAFE && this.x >= -299980 && this.x <= 299980) return;
     const e = this.e;
     if (e > MAX_EXPONENT) {
       this.fin = false;
@@ -311,30 +374,50 @@ var Decimal = class _Decimal {
   negated() {
     return this.fin ? _Decimal.from(!this.neg, this.c, this.x) : _Decimal.nonFinite(!this.neg);
   }
-  /** Magnitudes aligned to the smaller exponent. */
-  static align(a, b) {
-    if (a.x === b.x) return [a.c, b.c, a.x];
-    if (a.x > b.x) return [a.c * pow10(a.x - b.x), b.c, b.x];
-    return [a.c, b.c * pow10(b.x - a.x), a.x];
-  }
   add(other) {
-    const o = new _Decimal(other);
+    const o = other instanceof _Decimal ? other : new _Decimal(other);
     if (!this.fin || !o.fin) return _Decimal.nonFinite(this.neg);
     if (o.c === 0n) {
       if (this.c !== 0n) return this;
       return this.neg && o.neg ? this : new _Decimal(0);
     }
     if (this.c === 0n) return o;
-    const [a, b, x] = _Decimal.align(this, o);
+    let a = this.c;
+    let b = o.c;
+    let x = this.x;
+    if (this.x > o.x) {
+      a *= pow10(this.x - o.x);
+      x = o.x;
+    } else if (o.x > this.x) {
+      b *= pow10(o.x - this.x);
+    }
     const sum = (this.neg ? -a : a) + (o.neg ? -b : b);
     if (sum === 0n) return new _Decimal(0);
     return _Decimal.from(sum < 0n, sum < 0n ? -sum : sum, x);
   }
   sub(other) {
-    return this.add(new _Decimal(other).negated());
+    const o = other instanceof _Decimal ? other : new _Decimal(other);
+    if (!this.fin || !o.fin) return _Decimal.nonFinite(this.neg);
+    if (o.c === 0n) {
+      if (this.c !== 0n) return this;
+      return this.neg && !o.neg ? this : new _Decimal(0);
+    }
+    if (this.c === 0n) return _Decimal.from(!o.neg, o.c, o.x);
+    let a = this.c;
+    let b = o.c;
+    let x = this.x;
+    if (this.x > o.x) {
+      a *= pow10(this.x - o.x);
+      x = o.x;
+    } else if (o.x > this.x) {
+      b *= pow10(o.x - this.x);
+    }
+    const diff = (this.neg ? -a : a) - (o.neg ? -b : b);
+    if (diff === 0n) return new _Decimal(0);
+    return _Decimal.from(diff < 0n, diff < 0n ? -diff : diff, x);
   }
   mul(other) {
-    const o = new _Decimal(other);
+    const o = other instanceof _Decimal ? other : new _Decimal(other);
     if (!this.fin || !o.fin) return _Decimal.nonFinite(this.neg !== o.neg);
     return _Decimal.from(this.neg !== o.neg, this.c * o.c, this.x + o.x);
   }
@@ -343,7 +426,7 @@ var Decimal = class _Decimal {
    * Dividing by zero yields a non-finite value.
    */
   div(other, precision, mode = ROUND_HALF_UP) {
-    const o = new _Decimal(other);
+    const o = other instanceof _Decimal ? other : new _Decimal(other);
     const negative = this.neg !== o.neg;
     if (!this.fin || !o.fin || o.c === 0n) return _Decimal.nonFinite(negative);
     if (this.c === 0n) return _Decimal.from(negative, 0n, 0);
@@ -365,10 +448,18 @@ var Decimal = class _Decimal {
   }
   /** Remainder with the sign of the dividend (truncated division), exact. Zero divisor yields a non-finite value. */
   mod(other) {
-    const o = new _Decimal(other);
+    const o = other instanceof _Decimal ? other : new _Decimal(other);
     if (!this.fin || !o.fin || o.c === 0n) return _Decimal.nonFinite(this.neg);
     if (this.c === 0n) return this;
-    const [a, b, x] = _Decimal.align(this, o);
+    let a = this.c;
+    let b = o.c;
+    let x = this.x;
+    if (this.x > o.x) {
+      a *= pow10(this.x - o.x);
+      x = o.x;
+    } else if (o.x > this.x) {
+      b *= pow10(o.x - this.x);
+    }
     const remainder = a % b;
     return _Decimal.from(this.neg, remainder, x);
   }
@@ -389,7 +480,7 @@ var Decimal = class _Decimal {
     return powRounded(base, times, exponent < 0, negative, precision);
   }
   cmp(other) {
-    const o = new _Decimal(other);
+    const o = other instanceof _Decimal ? other : new _Decimal(other);
     if (!this.fin || !o.fin) {
       if (this.fin) return o.neg ? 1 : -1;
       if (o.fin) return this.neg ? -1 : 1;
@@ -405,7 +496,10 @@ var Decimal = class _Decimal {
     const ea = this.e;
     const eb = o.e;
     if (ea !== eb) return ea > eb ? flip : -flip;
-    const [a, b] = _Decimal.align(this, o);
+    let a = this.c;
+    let b = o.c;
+    if (this.x > o.x) a *= pow10(this.x - o.x);
+    else if (o.x > this.x) b *= pow10(o.x - this.x);
     return a === b ? 0 : a > b ? flip : -flip;
   }
   eq(other) {
@@ -491,6 +585,11 @@ var Decimal = class _Decimal {
   toNumber() {
     if (!this.fin) return this.neg ? -Infinity : Infinity;
     if (this.c === 0n) return this.neg ? -0 : 0;
+    if (this.c <= MAX_SAFE && this.x >= -22 && this.x <= 22) {
+      const num = Number(this.c);
+      const scaled = this.x === 0 ? num : this.x > 0 ? num * POW10_NUM[this.x] : num / POW10_NUM[-this.x];
+      return this.neg ? -scaled : scaled;
+    }
     const { c, x } = this.trimmed();
     return Number(`${this.neg ? "-" : ""}${c}e${x}`);
   }
@@ -792,30 +891,33 @@ var binary = (a, b, ops) => {
   }
   return decimalToString(ops.decimal(toDecimal(a, "a"), toDecimal(b, "b")));
 };
+var ADD_OPS = {
+  fast: (x, y) => safe(x) && safe(y) && safe(x + y) ? x + y : void 0,
+  bigint: (x, y) => x + y,
+  decimal: (x, y) => x.add(y)
+};
+var SUB_OPS = {
+  fast: (x, y) => safe(x) && safe(y) && safe(x - y) ? x - y : void 0,
+  bigint: (x, y) => x - y,
+  decimal: (x, y) => x.sub(y)
+};
+var MUL_OPS = {
+  fast: (x, y) => safe(x) && safe(y) && safe(x * y) ? x * y : void 0,
+  bigint: (x, y) => x * y,
+  decimal: (x, y) => {
+    const product2 = x.mul(y);
+    if (product2.isZero() && !x.isZero() && !y.isZero()) throw underflowError("Result");
+    return product2;
+  }
+};
 function summary(a, b) {
-  return binary(a, b, {
-    fast: (x, y) => safe(x) && safe(y) && safe(x + y) ? x + y : void 0,
-    bigint: (x, y) => x + y,
-    decimal: (x, y) => x.add(y)
-  });
+  return binary(a, b, ADD_OPS);
 }
 function subtract(a, b) {
-  return binary(a, b, {
-    fast: (x, y) => safe(x) && safe(y) && safe(x - y) ? x - y : void 0,
-    bigint: (x, y) => x - y,
-    decimal: (x, y) => x.sub(y)
-  });
+  return binary(a, b, SUB_OPS);
 }
 function multiply(a, b) {
-  return binary(a, b, {
-    fast: (x, y) => safe(x) && safe(y) && safe(x * y) ? x * y : void 0,
-    bigint: (x, y) => x * y,
-    decimal: (x, y) => {
-      const product2 = x.mul(y);
-      if (product2.isZero() && !x.isZero() && !y.isZero()) throw underflowError("Result");
-      return product2;
-    }
-  });
+  return binary(a, b, MUL_OPS);
 }
 function divide(a, b, options = {}) {
   const precision = resolvePrecision(options.precision);
@@ -954,11 +1056,11 @@ function sign(value) {
 
 // src/modules/array/python.ts
 function assertReadonlyArray(value, name) {
-  if (!Array.isArray(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an array`);
+  if (!Array.isArray(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an array, received ${describeValue(value)}`);
 }
 var assertCount = (count, name) => {
   assertInteger(count, name);
-  if (count < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be a non-negative integer`);
+  if (count < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be a non-negative integer, received ${describeValue(count)}`);
 };
 function sort(array, compareFn = defaultCompare) {
   assertReadonlyArray(array, "array");
@@ -2608,13 +2710,17 @@ var toValidDate = (date) => {
 // src/utils/zone.ts
 var ZONE_CACHE_LIMIT = 64;
 var offsetFormatters = /* @__PURE__ */ new Map();
+var lastZoneKey;
 var getOffsetFormatter = (timeZone) => {
   if (typeof timeZone !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
   const key = timeZone.toLowerCase();
   const cached2 = offsetFormatters.get(key);
-  if (cached2) {
-    offsetFormatters.delete(key);
-    offsetFormatters.set(key, cached2);
+  if (cached2 !== void 0) {
+    if (lastZoneKey !== key) {
+      offsetFormatters.delete(key);
+      offsetFormatters.set(key, cached2);
+      lastZoneKey = key;
+    }
     return cached2;
   }
   try {
@@ -2629,6 +2735,7 @@ var getOffsetFormatter = (timeZone) => {
       hourCycle: "h23"
     });
     offsetFormatters.set(key, formatter);
+    lastZoneKey = key;
     if (offsetFormatters.size > ZONE_CACHE_LIMIT) {
       offsetFormatters.delete(offsetFormatters.keys().next().value);
     }
@@ -2637,20 +2744,54 @@ var getOffsetFormatter = (timeZone) => {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid time zone: ${timeZone}`);
   }
 };
-var getOffsetSeconds = (date, timeZone) => {
+var utcMsFromParts = (year, month, day, hour, minute, second, millisecond = 0) => {
+  if (year >= 100) return Date.UTC(year, month - 1, day, hour, minute, second, millisecond);
+  const d = /* @__PURE__ */ new Date(0);
+  d.setUTCFullYear(year, month - 1, day);
+  d.setUTCHours(hour, minute, second, millisecond);
+  return d.getTime();
+};
+var extractZonedParts = (date, timeZone) => {
   const instant = toValidDate(date);
   const parts = getOffsetFormatter(timeZone).formatToParts(instant);
-  const values = Object.fromEntries(
-    parts.filter(({ type }) => type !== "literal").map(({ type, value }) => [type, Number(value)])
-  );
-  const localAsUtcDate = /* @__PURE__ */ new Date(0);
-  localAsUtcDate.setUTCFullYear(values.year, values.month - 1, values.day);
-  localAsUtcDate.setUTCHours(values.hour, values.minute, values.second, 0);
-  const localAsUtc = localAsUtcDate.getTime();
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    switch (part.type) {
+      case "year":
+        year = Number(part.value);
+        break;
+      case "month":
+        month = Number(part.value);
+        break;
+      case "day":
+        day = Number(part.value);
+        break;
+      case "hour":
+        hour = Number(part.value);
+        break;
+      case "minute":
+        minute = Number(part.value);
+        break;
+      case "second":
+        second = Number(part.value);
+        break;
+    }
+  }
+  if (hour === 24) hour = 0;
+  const millisecond = instant.getUTCMilliseconds();
+  const localAsUtc = utcMsFromParts(year, month, day, hour, minute, second, 0);
   const instantAtSecond = Math.floor(instant.getTime() / 1e3) * 1e3;
-  const offset = (localAsUtc - instantAtSecond) / 1e3;
-  return offset === 0 ? 0 : offset;
+  const rawOffset = (localAsUtc - instantAtSecond) / 1e3;
+  const offsetSeconds = rawOffset === 0 ? 0 : rawOffset;
+  return { year, month, day, hour, minute, second, millisecond, offsetSeconds };
 };
+var getOffsetSeconds = (date, timeZone) => extractZonedParts(date, timeZone).offsetSeconds;
 
 // src/modules/formatter/date.ts
 function isValidDate(value) {
@@ -3361,7 +3502,7 @@ function parseDate(value) {
   const date = /* @__PURE__ */ new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid Gregorian calendar date");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid Gregorian calendar date: ${describeValue(value)}`);
   }
   return date.getTime() / DAY;
 }
@@ -3389,10 +3530,14 @@ function calendar(options) {
     return DEFAULT_CALENDAR;
   }
   const weekend = options.weekend ?? [0, 6];
-  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid weekend");
+  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.weekend must be an array of integers from 0 through 6, received ${describeValue(weekend)}`);
+  }
   const excluded = new Set(weekend);
   if (excluded.size === 7) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Calendar must contain a working weekday");
-  if (options.holidays !== void 0 && !Array.isArray(options.holidays)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "holidays must be an array");
+  if (options.holidays !== void 0 && !Array.isArray(options.holidays)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.holidays must be an array, received ${describeValue(options.holidays)}`);
+  }
   const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))].filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
   const lower = (day) => {
     let lo = 0, hi = holidays.length;
@@ -4426,7 +4571,7 @@ var sortBy = (arr, keySelector, order = "asc") => {
   assertArray(arr, "arr");
   assertFunction(keySelector, "keySelector");
   if (order !== "asc" && order !== "desc") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", 'order must be "asc" or "desc"');
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `order must be "asc" or "desc", received ${describeValue(order)}`);
   }
   const compareFn = (a, b) => {
     const valA = keySelector(a);
@@ -4950,10 +5095,10 @@ var WALL_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:
 var timeZoneRangeError = (code, message) => codedRangeError(code, message);
 function assertBoundedInt(value, name, min, max) {
   if (typeof value !== "number" || !Number.isInteger(value)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an integer`);
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an integer, received ${describeValue(value)}`);
   }
   if (value < min || value > max) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be between ${min} and ${max}`);
+    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be between ${min} and ${max}, received ${describeValue(value)}`);
   }
   return value;
 }
@@ -4970,13 +5115,13 @@ function parseWallTime(input) {
     if (!match) {
       throw codedRangeError("ERR_INVALID_ARG_VALUE", "Expected offset-free ISO wall-clock date/time (YYYY-MM-DD[THH:mm[:ss[.sss]]])");
     }
-    year = Number(match[1]);
-    month = Number(match[2]);
-    day = Number(match[3]);
-    hour = match[4] !== void 0 ? Number(match[4]) : 0;
-    minute = match[5] !== void 0 ? Number(match[5]) : 0;
-    second = match[6] !== void 0 ? Number(match[6]) : 0;
-    millisecond = match[7] !== void 0 ? Number(match[7].padEnd(3, "0")) : 0;
+    year = assertBoundedInt(Number(match[1]), "year", 0, 9999);
+    month = assertBoundedInt(Number(match[2]), "month", 1, 12);
+    day = assertBoundedInt(Number(match[3]), "day", 1, 31);
+    hour = match[4] !== void 0 ? assertBoundedInt(Number(match[4]), "hour", 0, 23) : 0;
+    minute = match[5] !== void 0 ? assertBoundedInt(Number(match[5]), "minute", 0, 59) : 0;
+    second = match[6] !== void 0 ? assertBoundedInt(Number(match[6]), "second", 0, 59) : 0;
+    millisecond = match[7] !== void 0 ? assertBoundedInt(Number(match[7].padEnd(3, "0")), "millisecond", 0, 999) : 0;
   } else if (input !== null && typeof input === "object" && !Array.isArray(input) && !(input instanceof Date)) {
     year = assertBoundedInt(input.year, "year", 0, 9999);
     month = assertBoundedInt(input.month, "month", 1, 12);
@@ -4986,53 +5131,27 @@ function parseWallTime(input) {
     second = input.second === void 0 ? 0 : assertBoundedInt(input.second, "second", 0, 59);
     millisecond = input.millisecond === void 0 ? 0 : assertBoundedInt(input.millisecond, "millisecond", 0, 999);
   } else {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", "input must be a wall-clock parts object or offset-free ISO wall-time string");
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a wall-clock parts object or offset-free ISO wall-time string, received ${describeValue(input)}`);
   }
-  assertBoundedInt(year, "year", 0, 9999);
-  assertBoundedInt(month, "month", 1, 12);
-  assertBoundedInt(day, "day", 1, 31);
-  assertBoundedInt(hour, "hour", 0, 23);
-  assertBoundedInt(minute, "minute", 0, 59);
-  assertBoundedInt(second, "second", 0, 59);
-  assertBoundedInt(millisecond, "millisecond", 0, 999);
-  const probe = /* @__PURE__ */ new Date(0);
-  probe.setUTCFullYear(year, month - 1, day);
-  probe.setUTCHours(hour, minute, second, millisecond);
+  const wallMs = utcMsFromParts(year, month, day, hour, minute, second, millisecond);
+  const probe = new Date(wallMs);
   if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid Gregorian calendar date");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid Gregorian calendar date: ${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
   }
-  return { year, month, day, hour, minute, second, millisecond, wallMs: probe.getTime() };
+  return { year, month, day, hour, minute, second, millisecond, wallMs };
 }
 function utcToZonedParts(date, timeZone) {
-  const instant = toValidDate(date);
-  const parts = getOffsetFormatter(timeZone).formatToParts(instant);
-  const values = {};
-  for (const part of parts) {
-    if (part.type !== "literal") values[part.type] = Number(part.value);
-  }
-  const year = values.year;
-  const month = values.month;
-  const day = values.day;
-  const hour = values.hour === 24 ? 0 : values.hour;
-  const minute = values.minute;
-  const second = values.second;
-  const millisecond = instant.getUTCMilliseconds();
-  const localAsUtcDate = /* @__PURE__ */ new Date(0);
-  localAsUtcDate.setUTCFullYear(year, month - 1, day);
-  localAsUtcDate.setUTCHours(hour, minute, second, 0);
-  const instantAtSecond = Math.floor(instant.getTime() / 1e3) * 1e3;
-  const rawOffset = (localAsUtcDate.getTime() - instantAtSecond) / 1e3;
-  const offsetSeconds = rawOffset === 0 ? 0 : rawOffset;
-  return { year, month, day, hour, minute, second, millisecond, offsetSeconds, timeZone };
+  const parts = extractZonedParts(date, timeZone);
+  return { ...parts, timeZone };
 }
 function zonedTimeToUtc(input, timeZone, options = {}) {
   getOffsetFormatter(timeZone);
-  if (!options || typeof options !== "object") {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
   const disambiguation = options.disambiguation ?? "compatible";
   if (disambiguation !== "compatible" && disambiguation !== "earlier" && disambiguation !== "later" && disambiguation !== "reject") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Unsupported disambiguation mode: ${String(disambiguation)}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.disambiguation must be "compatible", "earlier", "later", or "reject", received ${describeValue(disambiguation)}`);
   }
   const wall = parseWallTime(input);
   const { year, month, day, hour, minute, second, millisecond, wallMs } = wall;
@@ -5080,12 +5199,15 @@ function isTimeZone(value) {
   }
 }
 function getTimeZoneOffset(date = /* @__PURE__ */ new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone, options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
   const { unit: unit2 = "minutes", direction = "utc" } = options;
   if (unit2 !== "seconds" && unit2 !== "minutes" && unit2 !== "hours") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Unsupported time zone offset unit: ${String(unit2)}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.unit must be "seconds", "minutes", or "hours", received ${describeValue(unit2)}`);
   }
   if (direction !== "utc" && direction !== "native") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Unsupported time zone offset direction: ${String(direction)}`);
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.direction must be "utc" or "native", received ${describeValue(direction)}`);
   }
   const seconds = getOffsetSeconds(date, timeZone);
   const signedSeconds = direction === "native" ? -seconds : seconds;
@@ -5194,7 +5316,7 @@ var weekStartsOnOf = (options) => {
   const weekStartsOn = options.weekStartsOn ?? 0;
   assertInteger(weekStartsOn, "options.weekStartsOn");
   if (weekStartsOn < 0 || weekStartsOn > 6) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.weekStartsOn must be an integer from 0 through 6");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.weekStartsOn must be an integer from 0 through 6, received ${describeValue(weekStartsOn)}`);
   }
   return weekStartsOn;
 };
@@ -5905,6 +6027,46 @@ var arrayLength = (value) => {
   if (!descriptor || !("value" in descriptor) || !Number.isSafeInteger(descriptor.value) || descriptor.value < 0) throw new TypeError();
   return descriptor.value;
 };
+function applyCompiledField(input, f, data, errors) {
+  const ownInput = Object.getOwnPropertyDescriptor(input, f.key);
+  const source = ownInput ?? f.fallback;
+  if (!source) {
+    if (!f.isOptional) errors.push(error([f.key], "MISSING_FIELD"));
+    return;
+  }
+  if (!("value" in source)) {
+    errors.push(error([f.key], "ACCESSOR"));
+    return;
+  }
+  if (source.value === void 0 && f.isOptional) {
+    Object.defineProperty(data, f.key, { value: void 0, enumerable: true, writable: true, configurable: true });
+    return;
+  }
+  if (source.value === null && f.isNullable) {
+    Object.defineProperty(data, f.key, { value: null, enumerable: true, writable: true, configurable: true });
+    return;
+  }
+  try {
+    if (f.isNested) {
+      const nested = Reflect.apply(f.fn, void 0, [source.value]);
+      if (nested && nested.success) {
+        Object.defineProperty(data, f.key, { value: nested.data, enumerable: true, writable: true, configurable: true });
+      } else if (nested && Array.isArray(nested.errors) && nested.errors.length > 0) {
+        for (const nestedError of nested.errors) {
+          errors.push(error([f.key, ...nestedError.path], nestedError.code));
+        }
+      } else {
+        errors.push(error([f.key], "INVALID_FIELD"));
+      }
+    } else {
+      const value = Reflect.apply(f.fn, void 0, [source.value]);
+      if (value === null || value === void 0) errors.push(error([f.key], "INVALID_FIELD"));
+      else Object.defineProperty(data, f.key, { value, enumerable: true, writable: true, configurable: true });
+    }
+  } catch {
+    errors.push(error([f.key], "INVALID_FIELD"));
+  }
+}
 function normalizeRecord(input, schema, options = {}) {
   const errors = [];
   const data = {};
@@ -5964,45 +6126,19 @@ function normalizeRecord(input, schema, options = {}) {
         errors.push(error([key], "INVALID_SCHEMA"));
         continue;
       }
-      const ownInput = Object.getOwnPropertyDescriptor(input, key);
-      const source = ownInput ?? fallback;
-      if (!source) {
-        if (isOptional) continue;
-        errors.push(error([key], "MISSING_FIELD"));
-        continue;
-      }
-      if (!("value" in source)) {
-        errors.push(error([key], "ACCESSOR"));
-        continue;
-      }
-      if (source.value === void 0 && isOptional) {
-        Object.defineProperty(data, key, { value: void 0, enumerable: true, writable: true, configurable: true });
-        continue;
-      }
-      if (source.value === null && isNullable) {
-        Object.defineProperty(data, key, { value: null, enumerable: true, writable: true, configurable: true });
-        continue;
-      }
-      try {
-        if (Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER)) {
-          const nested = Reflect.apply(fn, void 0, [source.value]);
-          if (nested && nested.success) {
-            Object.defineProperty(data, key, { value: nested.data, enumerable: true, writable: true, configurable: true });
-          } else if (nested && Array.isArray(nested.errors) && nested.errors.length > 0) {
-            for (const nestedError of nested.errors) {
-              errors.push(error([key, ...nestedError.path], nestedError.code));
-            }
-          } else {
-            errors.push(error([key], "INVALID_FIELD"));
-          }
-        } else {
-          const value = Reflect.apply(fn, void 0, [source.value]);
-          if (value === null || value === void 0) errors.push(error([key], "INVALID_FIELD"));
-          else Object.defineProperty(data, key, { value, enumerable: true, writable: true, configurable: true });
-        }
-      } catch {
-        errors.push(error([key], "INVALID_FIELD"));
-      }
+      applyCompiledField(
+        input,
+        {
+          key,
+          fn,
+          isNested: Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER),
+          fallback,
+          isOptional,
+          isNullable
+        },
+        data,
+        errors
+      );
     }
     for (const key of Reflect.ownKeys(input)) {
       const own = Object.getOwnPropertyDescriptor(input, key);
@@ -6075,8 +6211,77 @@ function normalizeArray(input, normalizer, options = {}) {
   }
   return errors.length ? { success: false, entries, errors } : { success: true, data: entries.map((entry) => entry.data) };
 }
+function tryCompileRecordSchema(schema, options) {
+  try {
+    if (!plain(schema)) return null;
+    if (options.unknownKeys !== void 0 && options.unknownKeys !== "strip" && options.unknownKeys !== "reject") return null;
+    const rejectUnknown = options.unknownKeys === "reject";
+    const descriptors = Object.getOwnPropertyDescriptors(schema);
+    const compiled = [];
+    const knownKeys = /* @__PURE__ */ new Set();
+    for (const key of Reflect.ownKeys(descriptors)) {
+      if (typeof key !== "string" || unsafe.has(key)) return null;
+      const descriptor = descriptors[key];
+      if (!("value" in descriptor)) return null;
+      const field = descriptor.value;
+      let fn = field;
+      let fallback;
+      let isOptional = false;
+      let isNullable = false;
+      if (typeof field !== "function") {
+        if (!plain(field)) return null;
+        const fd = Object.getOwnPropertyDescriptor(field, "normalize");
+        fn = fd && "value" in fd ? fd.value : void 0;
+        fallback = Object.getOwnPropertyDescriptor(field, "default");
+        const optDesc = Object.getOwnPropertyDescriptor(field, "optional");
+        if (optDesc) {
+          if (!("value" in optDesc) || optDesc.value !== void 0 && typeof optDesc.value !== "boolean") return null;
+          isOptional = optDesc.value === true;
+        }
+        const nullDesc = Object.getOwnPropertyDescriptor(field, "nullable");
+        if (nullDesc) {
+          if (!("value" in nullDesc) || nullDesc.value !== void 0 && typeof nullDesc.value !== "boolean") return null;
+          isNullable = nullDesc.value === true;
+        }
+      }
+      if (typeof fn !== "function") return null;
+      knownKeys.add(key);
+      compiled.push({
+        key,
+        fn,
+        isNested: Object.prototype.hasOwnProperty.call(fn, NESTED_NORMALIZER),
+        fallback,
+        isOptional,
+        isNullable
+      });
+    }
+    return { fields: compiled, knownKeys, rejectUnknown };
+  } catch {
+    return null;
+  }
+}
 function createRecordNormalizer(schema, options = {}) {
-  const normalizer = ((input) => normalizeRecord(input, schema, options));
+  const compiled = tryCompileRecordSchema(schema, options);
+  const normalizer = ((input) => {
+    if (!compiled) return normalizeRecord(input, schema, options);
+    const errors = [];
+    const data = {};
+    try {
+      if (!plain(input)) return { success: false, errors: [error([], "INVALID_RECORD")] };
+      const { fields, knownKeys, rejectUnknown } = compiled;
+      for (let i = 0; i < fields.length; i++) {
+        applyCompiledField(input, fields[i], data, errors);
+      }
+      for (const key of Reflect.ownKeys(input)) {
+        const own = Object.getOwnPropertyDescriptor(input, key);
+        if (own && !("value" in own)) errors.push(error([String(key)], "ACCESSOR"));
+        else if (rejectUnknown && (typeof key !== "string" || !knownKeys.has(key))) errors.push(error([String(key)], "UNKNOWN_FIELD"));
+      }
+    } catch {
+      errors.push(error([], "INVALID_RECORD"));
+    }
+    return errors.length ? { success: false, errors } : { success: true, data };
+  });
   Object.defineProperty(normalizer, NESTED_NORMALIZER, { value: true, enumerable: false, writable: false, configurable: false });
   return normalizer;
 }

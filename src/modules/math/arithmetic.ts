@@ -85,16 +85,34 @@ const binary = (a: unknown, b: unknown, ops: BinaryOps): NumericInput => {
   return decimalToString(ops.decimal(toDecimal(a, "a"), toDecimal(b, "b")));
 };
 
+const ADD_OPS: BinaryOps = {
+  fast: (x, y) => (safe(x) && safe(y) && safe(x + y) ? x + y : undefined),
+  bigint: (x, y) => x + y,
+  decimal: (x, y) => x.add(y),
+};
+
+const SUB_OPS: BinaryOps = {
+  fast: (x, y) => (safe(x) && safe(y) && safe(x - y) ? x - y : undefined),
+  bigint: (x, y) => x - y,
+  decimal: (x, y) => x.sub(y),
+};
+
+const MUL_OPS: BinaryOps = {
+  fast: (x, y) => (safe(x) && safe(y) && safe(x * y) ? x * y : undefined),
+  bigint: (x, y) => x * y,
+  decimal: (x, y) => {
+    const product = x.mul(y);
+    if (product.isZero() && !x.isZero() && !y.isZero()) throw underflowError("Result");
+    return product;
+  },
+};
+
 /** `a + b`. Exact: `summary(0.1, 0.2)` is `0.3`. */
 export function summary(a: number, b: number): number;
 export function summary(a: bigint, b: bigint): bigint;
 export function summary(a: NumericInput, b: NumericInput): string;
 export function summary(a: NumericInput, b: NumericInput): NumericInput {
-  return binary(a, b, {
-    fast: (x, y) => (safe(x) && safe(y) && safe(x + y) ? x + y : undefined),
-    bigint: (x, y) => x + y,
-    decimal: (x, y) => x.add(y),
-  });
+  return binary(a, b, ADD_OPS);
 }
 
 /** `a - b`. Exact: `subtract(0.3, 0.1)` is `0.2`. */
@@ -102,11 +120,7 @@ export function subtract(a: number, b: number): number;
 export function subtract(a: bigint, b: bigint): bigint;
 export function subtract(a: NumericInput, b: NumericInput): string;
 export function subtract(a: NumericInput, b: NumericInput): NumericInput {
-  return binary(a, b, {
-    fast: (x, y) => (safe(x) && safe(y) && safe(x - y) ? x - y : undefined),
-    bigint: (x, y) => x - y,
-    decimal: (x, y) => x.sub(y),
-  });
+  return binary(a, b, SUB_OPS);
 }
 
 /** `a * b`. Exact: `multiply(0.1, 3)` is `0.3`. */
@@ -114,15 +128,7 @@ export function multiply(a: number, b: number): number;
 export function multiply(a: bigint, b: bigint): bigint;
 export function multiply(a: NumericInput, b: NumericInput): string;
 export function multiply(a: NumericInput, b: NumericInput): NumericInput {
-  return binary(a, b, {
-    fast: (x, y) => (safe(x) && safe(y) && safe(x * y) ? x * y : undefined),
-    bigint: (x, y) => x * y,
-    decimal: (x, y) => {
-      const product = x.mul(y);
-      if (product.isZero() && !x.isZero() && !y.isZero()) throw underflowError("Result");
-      return product;
-    },
-  });
+  return binary(a, b, MUL_OPS);
 }
 
 /**

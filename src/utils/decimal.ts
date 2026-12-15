@@ -68,6 +68,8 @@ const parseDigits = (digits: string): bigint => {
 };
 
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+/** Powers of 10 from 10^0 to 10^22 — every entry is an exact IEEE 754 binary64 double. */
+const POW10_NUM: readonly number[] = Array.from({ length: 23 }, (_, i) => 10 ** i);
 /** Number of decimal digits in a non-negative bigint (1 for zero). */
 const digitCount = (n: bigint): number => (n <= MAX_SAFE ? String(Number(n)).length : digitsOf(n).length);
 
@@ -135,21 +137,83 @@ export class Decimal {
         this.neg = Object.is(value, -0);
         return;
       }
+      if (Number.isSafeInteger(value)) {
+        this.neg = value < 0;
+        this.c = BigInt(this.neg ? -value : value);
+        return;
+      }
       value = String(value);
+    }
+    // Fast path for short plain decimals without exponent (e.g. "0.1", "-12345.6789")
+    if (typeof value === "string" && value.length > 0 && value.length <= 24) {
+      const len = value.length;
+      let i = 0;
+      const first = value.charCodeAt(0);
+      let neg = false;
+      if (first === 45) {
+        neg = true;
+        i = 1;
+      } else if (first === 43) {
+        i = 1;
+      }
+      let dot = -1;
+      let valid = i < len;
+      let hasDigit = false;
+      for (let j = i; j < len; j++) {
+        const ch = value.charCodeAt(j);
+        if (ch >= 48 && ch <= 57) {
+          hasDigit = true;
+        } else if (ch === 46 && dot === -1) {
+          dot = j;
+        } else {
+          valid = false;
+          break;
+        }
+      }
+      if (valid && hasDigit) {
+        this.neg = neg;
+        let digits = dot === -1 ? value.slice(i) : value.slice(i, dot) + value.slice(dot + 1);
+        let exp = dot === -1 ? 0 : -(len - dot - 1);
+        let end = digits.length;
+        while (end > 1 && digits.charCodeAt(end - 1) === 48) end--;
+        exp += digits.length - end;
+        if (end < digits.length) digits = digits.slice(0, end);
+        this.c = BigInt(digits);
+        this.x = this.c === 0n ? 0 : exp;
+        return;
+      }
     }
     const match = NUMBER_PATTERN.exec(value);
     if (!match || (match[2] === "" && !match[3])) throw new SyntaxError(`Invalid decimal: ${String(value).slice(0, 40)}`);
     const [, sign, whole, fraction = "", exponent] = match;
     this.neg = sign === "-";
-    let digits = whole + fraction;
+    const digits = whole + fraction;
     let exp = (exponent === undefined ? 0 : Number(exponent)) - fraction.length;
     let end = digits.length;
-    while (end > 1 && digits.charCodeAt(end - 1) === 48) end--;
+    while (end > 0 && digits.charCodeAt(end - 1) === 48) end--;
+    let start = 0;
+    while (start < end && digits.charCodeAt(start) === 48) start++;
+    if (start === end) {
+      this.c = 0n;
+      this.x = 0;
+      return;
+    }
     exp += digits.length - end;
-    digits = digits.slice(0, end);
-    this.c = parseDigits(digits);
+    const leadExp = (end - start - 1) + exp;
+    if (leadExp > MAX_EXPONENT) {
+      this.fin = false;
+      this.c = 0n;
+      this.x = 0;
+      return;
+    }
+    if (leadExp < -MAX_EXPONENT) {
+      this.c = 0n;
+      this.x = 0;
+      return;
+    }
+    this.c = parseDigits(start === 0 && end === digits.length ? digits : digits.slice(start, end));
     this.x = exp;
-    this.settle();
+    this.exponentCache = leadExp;
   }
 
   /** Apply the overflow/underflow limits and normalize zero. */
@@ -158,6 +222,7 @@ export class Decimal {
       this.x = 0;
       return;
     }
+    if (this.c <= MAX_SAFE && this.x >= -299_980 && this.x <= 299_980) return;
     const e = this.e;
     if (e > MAX_EXPONENT) {
       this.fin = false;
@@ -251,33 +316,52 @@ export class Decimal {
     return this.fin ? Decimal.from(!this.neg, this.c, this.x) : Decimal.nonFinite(!this.neg);
   }
 
-  /** Magnitudes aligned to the smaller exponent. */
-  private static align(a: Decimal, b: Decimal): [bigint, bigint, number] {
-    if (a.x === b.x) return [a.c, b.c, a.x];
-    if (a.x > b.x) return [a.c * pow10(a.x - b.x), b.c, b.x];
-    return [a.c, b.c * pow10(b.x - a.x), a.x];
-  }
-
   add(other: DecimalValue): Decimal {
-    const o = new Decimal(other);
+    const o = other instanceof Decimal ? other : new Decimal(other);
     if (!this.fin || !o.fin) return Decimal.nonFinite(this.neg);
     if (o.c === 0n) {
       if (this.c !== 0n) return this;
       return this.neg && o.neg ? this : new Decimal(0);
     }
     if (this.c === 0n) return o;
-    const [a, b, x] = Decimal.align(this, o);
+    let a = this.c;
+    let b = o.c;
+    let x = this.x;
+    if (this.x > o.x) {
+      a *= pow10(this.x - o.x);
+      x = o.x;
+    } else if (o.x > this.x) {
+      b *= pow10(o.x - this.x);
+    }
     const sum = (this.neg ? -a : a) + (o.neg ? -b : b);
     if (sum === 0n) return new Decimal(0);
     return Decimal.from(sum < 0n, sum < 0n ? -sum : sum, x);
   }
 
   sub(other: DecimalValue): Decimal {
-    return this.add(new Decimal(other).negated());
+    const o = other instanceof Decimal ? other : new Decimal(other);
+    if (!this.fin || !o.fin) return Decimal.nonFinite(this.neg);
+    if (o.c === 0n) {
+      if (this.c !== 0n) return this;
+      return this.neg && !o.neg ? this : new Decimal(0);
+    }
+    if (this.c === 0n) return Decimal.from(!o.neg, o.c, o.x);
+    let a = this.c;
+    let b = o.c;
+    let x = this.x;
+    if (this.x > o.x) {
+      a *= pow10(this.x - o.x);
+      x = o.x;
+    } else if (o.x > this.x) {
+      b *= pow10(o.x - this.x);
+    }
+    const diff = (this.neg ? -a : a) - (o.neg ? -b : b);
+    if (diff === 0n) return new Decimal(0);
+    return Decimal.from(diff < 0n, diff < 0n ? -diff : diff, x);
   }
 
   mul(other: DecimalValue): Decimal {
-    const o = new Decimal(other);
+    const o = other instanceof Decimal ? other : new Decimal(other);
     if (!this.fin || !o.fin) return Decimal.nonFinite(this.neg !== o.neg);
     return Decimal.from(this.neg !== o.neg, this.c * o.c, this.x + o.x);
   }
@@ -287,7 +371,7 @@ export class Decimal {
    * Dividing by zero yields a non-finite value.
    */
   div(other: DecimalValue, precision: number, mode: Rounding = ROUND_HALF_UP): Decimal {
-    const o = new Decimal(other);
+    const o = other instanceof Decimal ? other : new Decimal(other);
     const negative = this.neg !== o.neg;
     if (!this.fin || !o.fin || o.c === 0n) return Decimal.nonFinite(negative);
     if (this.c === 0n) return Decimal.from(negative, 0n, 0);
@@ -317,10 +401,18 @@ export class Decimal {
 
   /** Remainder with the sign of the dividend (truncated division), exact. Zero divisor yields a non-finite value. */
   mod(other: DecimalValue): Decimal {
-    const o = new Decimal(other);
+    const o = other instanceof Decimal ? other : new Decimal(other);
     if (!this.fin || !o.fin || o.c === 0n) return Decimal.nonFinite(this.neg);
     if (this.c === 0n) return this;
-    const [a, b, x] = Decimal.align(this, o);
+    let a = this.c;
+    let b = o.c;
+    let x = this.x;
+    if (this.x > o.x) {
+      a *= pow10(this.x - o.x);
+      x = o.x;
+    } else if (o.x > this.x) {
+      b *= pow10(o.x - this.x);
+    }
     const remainder = a % b;
     return Decimal.from(this.neg, remainder, x);
   }
@@ -343,7 +435,7 @@ export class Decimal {
   }
 
   cmp(other: DecimalValue): -1 | 0 | 1 {
-    const o = new Decimal(other);
+    const o = other instanceof Decimal ? other : new Decimal(other);
     if (!this.fin || !o.fin) {
       if (this.fin) return o.neg ? 1 : -1;
       if (o.fin) return this.neg ? -1 : 1;
@@ -359,7 +451,10 @@ export class Decimal {
     const ea = this.e;
     const eb = o.e;
     if (ea !== eb) return (ea > eb ? flip : -flip) as -1 | 1;
-    const [a, b] = Decimal.align(this, o);
+    let a = this.c;
+    let b = o.c;
+    if (this.x > o.x) a *= pow10(this.x - o.x);
+    else if (o.x > this.x) b *= pow10(o.x - this.x);
     return a === b ? 0 : ((a > b ? flip : -flip) as -1 | 1);
   }
 
@@ -454,6 +549,11 @@ export class Decimal {
   toNumber(): number {
     if (!this.fin) return this.neg ? -Infinity : Infinity;
     if (this.c === 0n) return this.neg ? -0 : 0;
+    if (this.c <= MAX_SAFE && this.x >= -22 && this.x <= 22) {
+      const num = Number(this.c);
+      const scaled = this.x === 0 ? num : this.x > 0 ? num * POW10_NUM[this.x] : num / POW10_NUM[-this.x];
+      return this.neg ? -scaled : scaled;
+    }
     const { c, x } = this.trimmed();
     return Number(`${this.neg ? "-" : ""}${c}e${x}`);
   }

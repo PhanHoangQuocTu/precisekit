@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { GROUPS } from "../docs/api-data.js";
-import { runPlayground } from "../docs/assets/playground-parser.js";
+import { PLAYGROUND_FUNCTIONS, runPlayground } from "../docs/assets/playground-parser.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const metadata = JSON.parse(await read("../package.json"));
@@ -215,6 +215,8 @@ assert.ok(/class="skip" href="#content"/.test(site) && /<main id="content"/.test
 assert.doesNotMatch(`${script}\n${parser}`, /\b(?:eval|new\s+Function)\b/, "documentation must not dynamically execute editable source text");
 
 const playgroundApi = await import("../dist/index.mjs");
+const missingPlaygroundFns = [...PLAYGROUND_FUNCTIONS].filter((fnName) => typeof playgroundApi[fnName] !== "function");
+assert.deepEqual(missingPlaygroundFns, [], `PLAYGROUND_FUNCTIONS contains non-existent exports: ${missingPlaygroundFns.join(", ")}`);
 assert.deepEqual(runPlayground('summary(0.1, 0.2)', playgroundApi), [{ kind: "ok", value: 0.3 }]);
 assert.match(runPlayground('summary(0.1, 0.2) + 1', playgroundApi)[0].text, /Unexpected input/);
 assert.match(runPlayground('constructor()', playgroundApi)[0].text, /not available/);

@@ -22,7 +22,7 @@ function parseDate(value: CalendarDateInput): number {
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid Gregorian calendar date");
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid Gregorian calendar date: ${describeValue(value)}`);
   }
   return date.getTime() / DAY;
 }
@@ -56,10 +56,14 @@ function calendar(options: BusinessCalendarOptions) {
     return DEFAULT_CALENDAR;
   }
   const weekend = options.weekend ?? [0, 6];
-  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Invalid weekend");
+  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.weekend must be an array of integers from 0 through 6, received ${describeValue(weekend)}`);
+  }
   const excluded = new Set<number>(weekend);
   if (excluded.size === 7) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Calendar must contain a working weekday");
-  if (options.holidays !== undefined && !Array.isArray(options.holidays)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "holidays must be an array");
+  if (options.holidays !== undefined && !Array.isArray(options.holidays)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.holidays must be an array, received ${describeValue(options.holidays)}`);
+  }
   // Array.from visits sparse slots as undefined so parseDate rejects them.
   const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))]
     .filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
