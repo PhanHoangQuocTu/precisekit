@@ -14,7 +14,7 @@
 <!-- package-metadata:description -->Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.<!-- /package-metadata:description -->
 
 - **Exact by default**: decimal and BigInt arithmetic, minor-unit money, strict locale parsing.
-- **Safe at the boundary**: normalize untrusted records, redact logs, validate redirects, copy objects without prototype pollution.
+- **Safe at the boundary**: normalize untrusted records, redact logs, validate redirects, sanitize filenames, neutralize CSV formula injection, serialize errors safely, and update objects without prototype pollution.
 - **Small and auditable**: no runtime dependencies, named exports, `sideEffects: false`, readable unminified ESM/CommonJS and bundled `.d.ts`/`.d.mts`.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.5](#new-in-085) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.0](#new-in-090) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -64,22 +64,24 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 
 | Need | APIs |
 | --- | --- |
-| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney` |
-| External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters |
+| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `createMoneyHelper` |
+| External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `serializeError` |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createBackoffDelay`, `withTimeout` |
-| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `addCalendarMonths` |
-| Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse` |
-| Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deepMerge` |
+| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withTimeout` |
+| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths` |
+| Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow` |
+| Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `flattenObject`, `unflattenObject`, `diffObjects`, `deepMerge` |
 | Existing utilities | Exact arithmetic, date/timezone formatting, Unicode text, immutable collections, retry, debounce and validators |
 
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.8.5
+## New in 0.9.0
 
-- **100% export documentation parity:** documented `merge` in the API reference and removed the legacy internal exemption list from `scripts/verify-docs.mjs`, so every runtime export (254/254) is verified against the docs.
-- **Test & coverage hardening:** added `src/__tests__/v085-hardening.test.ts` covering subpath entry barrels and edge branches across `date`, `function`, `concurrent`, `locale`, `validator` and `formatter`, silenced noisy sort timing logs in unit tests, and ignored `.release/` in Jest to prevent haste-map collisions.
+- **Async resilience:** `dedupeAsync` (in-flight single-flight), `createRateLimiter` (sliding window + `maxQueue` + `AbortSignal`), `memoizeAsync` (LRU, TTL, auto-evicts rejections), and `pollUntil` (backoff, timeout `ERR_TIMEOUT`, `maxAttempts`).
+- **Money & billing:** `splitMoney`, `prorateMoney`, `absMoney`, `negateMoney`, `minMoney`, `maxMoney`, `isZeroMoney`, `percentageOfMoney`, and per-instance `createMoneyHelper`.
+- **Timezone & calendar:** `startOfDayInTimeZone`, `endOfDayInTimeZone` (DST-safe UTC day boundaries), `areIntervalsOverlapping`, `clampDate`, `eachDayOfInterval`, `subCalendarDays`, and `differenceInCalendarDateDays`.
+- **Security, errors & objects:** `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow`, `trySync`, `tryAsync`, `serializeError`, `deleteByPath`, `flattenObject`, `unflattenObject`, and `diffObjects`.
 
 Earlier releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -89,15 +91,15 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 
 | Subpath | Example import |
 | --- | --- |
-| `@fatdevcon/precisekit/money` | `addMoney`, `convertMoney`, `allocateMoney`, `calculateTax` |
-| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `factorial` |
+| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `createMoneyHelper`, `convertMoney`, `calculateTax` |
+| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `factorial` |
 | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| `@fatdevcon/precisekit/date` | `formatDate`, `addBusinessDays`, `addCalendarMonths`, `listBusinessDays` |
-| `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `getTimeZoneOffset`, `isTimeZone` |
+| `@fatdevcon/precisekit/date` | `formatDate`, `addBusinessDays`, `areIntervalsOverlapping`, `differenceInCalendarDateDays` |
+| `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone` |
 | `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer` |
-| `@fatdevcon/precisekit/security` | `constantTimeEqual`, `safeJsonParse`, `redactSensitiveFields`, `isSafeRedirectUrl` |
-| `@fatdevcon/precisekit/async` | `mapConcurrent`, `createConcurrencyLimiter`, `createBackoffDelay`, `withTimeout` |
-| `@fatdevcon/precisekit/object` | `pickBy`, `omitBy`, `hasByPath`, `deepMerge` |
+| `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `serializeError`, `constantTimeEqual`, `safeJsonParse` |
+| `@fatdevcon/precisekit/async` | `dedupeAsync`, `createRateLimiter`, `memoizeAsync`, `pollUntil`, `mapConcurrent`, `withTimeout` |
+| `@fatdevcon/precisekit/object` | `deleteByPath`, `diffObjects`, `flattenObject`, `unflattenObject`, `pickBy`, `omitBy`, `deepMerge` |
 | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
 | `@fatdevcon/precisekit/formatter` | `formatCurrency`, `formatBytes`, `truncateText`, `slugify` |
 | `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined` |
@@ -120,6 +122,13 @@ pickBy({ id: 7, note: null, flag: false }, (value) => value !== null);
 
 omitBy({ id: 7, note: null, flag: false }, (value) => value === null);
 // { id: 7, flag: false }
+
+import { deleteByPath, diffObjects, flattenObject, unflattenObject } from "@fatdevcon/precisekit/object";
+
+deleteByPath({ user: { name: "An", age: 30 } }, "user.age"); // { user: { name: "An" } }
+diffObjects({ a: 1, b: 2 }, { a: 1, b: 3, c: 4 });
+// [{ path: "b", kind: "changed", before: 2, after: 3 }, { path: "c", kind: "added", after: 4 }]
+unflattenObject(flattenObject({ user: { name: "An" } })); // { user: { name: "An" } }
 ```
 
 - `compactNullish` removes only `null` and `undefined`; `0`, `false`, `""`, `NaN` and `0n` stay.
@@ -130,12 +139,17 @@ omitBy({ id: 7, note: null, flag: false }, (value) => value === null);
 ## Money without hidden rounding
 
 ```ts
-import { toMinorUnits, calculateTax } from "@fatdevcon/precisekit";
+import { toMinorUnits, calculateTax, createMoneyHelper } from "@fatdevcon/precisekit";
 
 toMinorUnits("123.45", { currency: "USD" }); // 12345n
 toMinorUnits("1.005", { currency: "USD", roundingMode: "half-even" }); // 100n
 calculateTax("100.00", "0.08", { currency: "USD", mode: "exclusive" });
 // { subtotal: "100.00", tax: "8.00", total: "108.00" }
+
+const usd = createMoneyHelper({ currency: "USD", locale: "en-US" });
+usd.split("10.00", 3);        // ["3.34", "3.33", "3.33"]
+usd.prorate("30.00", 10, 30); // "10.00"
+usd.format("1234.50");        // "$1,234.50"
 ```
 
 Excess input precision rejects unless `roundingMode` is explicit. Generated tax
@@ -198,26 +212,43 @@ grouping, exponent and compact notation reject.
 ## Bound asynchronous work
 
 ```ts
-import { mapConcurrent, batchAsync } from "@fatdevcon/precisekit";
+import {
+  mapConcurrent, batchAsync, dedupeAsync, createRateLimiter, memoizeAsync, pollUntil,
+} from "@fatdevcon/precisekit/async";
 
 const values = await mapConcurrent([1, 2, 3], async n => n * 2, { concurrency: 2 });
 const sizes = await batchAsync(values, async batch => batch.length, { batchSize: 2 });
+
+const fetchUser = dedupeAsync(async (id: string) => ({ id }));
+const limiter = createRateLimiter({ limit: 10, windowMs: 1000, maxQueue: 50 });
+const cachedLoad = memoizeAsync(async (id: string) => id, { maxSize: 100, ttlMs: 30_000 });
+const job = await pollUntil(() => ({ ready: true }), { validate: r => r.ready, timeoutMs: 5000 });
 ```
 
 Results retain input order. Fail-fast and abort stop new scheduling while
 in-flight tasks continue with rejection handlers attached. Abort rejects with
 the signal reason. `mapSettledConcurrent` collects task failures; abort still
-rejects the whole operation.
+rejects the whole operation. `dedupeAsync` shares in-flight promises per key,
+`memoizeAsync` uses LRU + TTL and automatically evicts rejected promises, and
+`createRateLimiter` enforces a sliding time window with timer cleanup.
 
 ## Civil dates and safe logs
 
 ```ts
-import { addBusinessDays, getSafeRedirectTarget, sanitizeUrlForLogging } from "@fatdevcon/precisekit";
+import {
+  addBusinessDays, startOfDayInTimeZone, getSafeRedirectTarget,
+  sanitizeUrlForLogging, sanitizeFilename, formatCsvRow, serializeError,
+} from "@fatdevcon/precisekit";
 
 addBusinessDays("2026-12-24", 1, { holidays: ["2026-12-25"] }); // "2026-12-28"
+startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString();
+// "2026-01-15T17:00:00.000Z"
 getSafeRedirectTarget("https://evil.example", { fallback: "/" }); // "/"
 sanitizeUrlForLogging("https://example.com/?token=secret&page=1");
 // "https://example.com/?token=%5BREDACTED%5D&page=1"
+sanitizeFilename("../invoice\u202E.pdf"); // "_invoice.pdf"
+formatCsvRow(["Alice", -42.5, "=SUM(A1)"]); // "Alice,-42.5,'=SUM(A1)"
+serializeError(new TypeError("bad input")); // { name: "TypeError", message: "bad input" }
 ```
 
 Business calendars accept strict Gregorian `YYYY-MM-DD` strings, years
@@ -271,7 +302,7 @@ Errors thrown by PreciseKit's own validation carry a stable `code`. They are sti
 | `ERR_INVALID_ARG_TYPE` | `TypeError` | An argument has the wrong type or shape, for example `items` is not an array |
 | `ERR_INVALID_ARG_VALUE` | `RangeError` | Right type, unsupported value, for example an unknown time zone or a four-letter currency |
 | `ERR_UNSAFE_KEY` | `TypeError` | A key such as `__proto__` is refused |
-| `ERR_TIMEOUT` | `Error` named `TimeoutError` | `withTimeout` deadline passed |
+| `ERR_TIMEOUT` | `Error` named `TimeoutError` | `withTimeout` or `pollUntil` deadline passed |
 | `ERR_AMBIGUOUS_TIME` / `ERR_NONEXISTENT_TIME` | `RangeError` | Wall-clock time falls in a DST fold or gap |
 
 ```ts
@@ -298,7 +329,9 @@ Errors that PreciseKit does not create pass through without a code: `Intl` error
 ## Security
 
 - Zero runtime dependencies and no install-time scripts.
-- `setByPath` and `deepMerge` refuse `__proto__`, `constructor` and `prototype` keys. `pick`, `omit`, `pickBy` and `hasByPath` treat an own `__proto__` key as plain data and never change a prototype. `hasByPath` never runs getters; `getByPath` and `pickBy` read values, so own getters run.
+- `setByPath`, `deleteByPath`, `unflattenObject` and `deepMerge` refuse `__proto__`, `constructor` and `prototype` keys. `pick`, `omit`, `pickBy` and `hasByPath` treat an own `__proto__` key as plain data and never change a prototype. `hasByPath` never runs getters; `getByPath` and `pickBy` read values, so own getters run.
+- `sanitizeFilename` strips ASCII control and Unicode bidi spoofing characters, traversal separators and Windows reserved names; `isSafeRelativePath` rejects traversal, absolute paths and backslashes; `escapeCsvCell` / `formatCsvRow` neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) by default.
+- `serializeError` omits stack traces by default (`includeStack: false`), handles circular references, BigInts and hostile getters safely, and skips unsafe keys.
 - `isSafeRedirectUrl` is not SSRF protection; redaction rejects unsupported structures instead of guessing.
 - Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
 

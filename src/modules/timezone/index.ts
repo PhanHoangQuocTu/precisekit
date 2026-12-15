@@ -295,3 +295,42 @@ export function formatInTimeZone(
   getOffsetFormatter(timeZone);
   return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
 }
+
+/**
+ * UTC instant for 00:00:00.000 of `date`'s civil calendar day in `timeZone`.
+ * Handles midnight DST spring-forward gaps via `"compatible"` disambiguation.
+ * @example startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString() // "2026-01-15T17:00:00.000Z"
+ */
+export function startOfDayInTimeZone(date: DateInput, timeZone: string): Date {
+  const parts = utcToZonedParts(date, timeZone);
+  return zonedTimeToUtc(
+    { year: parts.year, month: parts.month, day: parts.day, hour: 0, minute: 0, second: 0, millisecond: 0 },
+    timeZone,
+    { disambiguation: "compatible" },
+  );
+}
+
+/**
+ * UTC instant for the final millisecond of `date`'s civil calendar day in `timeZone`
+ * (1 ms before the start of the following civil day in `timeZone`), guaranteeing contiguous
+ * non-overlapping day partitions across DST transitions.
+ * @example endOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString() // "2026-01-16T16:59:59.999Z"
+ */
+export function endOfDayInTimeZone(date: DateInput, timeZone: string): Date {
+  const parts = utcToZonedParts(date, timeZone);
+  const nextUtc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
+  const nextStart = zonedTimeToUtc(
+    {
+      year: nextUtc.getUTCFullYear(),
+      month: nextUtc.getUTCMonth() + 1,
+      day: nextUtc.getUTCDate(),
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+    },
+    timeZone,
+    { disambiguation: "compatible" },
+  );
+  return new Date(nextStart.getTime() - 1);
+}

@@ -167,7 +167,7 @@ const changelog = await read("../CHANGELOG.md");
 const release = changelog.split(/^## /m).find(entry => entry.split("\n")[0].trim() === version);
 assert.ok(release, "current changelog section required");
 const releaseItems = release.split("\n").filter(line => line.startsWith("- ")).map(line => {
-  const escaped = line.slice(2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const escaped = line.slice(2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
   return `<li>${escaped}</li>`;
 });
 assert.equal(marker("release-summary"), `<ul>${releaseItems.join("")}</ul>`, "release summary must exactly match the current changelog entry");

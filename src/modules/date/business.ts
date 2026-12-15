@@ -249,3 +249,27 @@ export function addCalendarMonths(date: CalendarDateInput, amount: number): Cale
   const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
   return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
 }
+
+/** Subtracts signed calendar days from a YYYY-MM-DD date independently of local timezone and DST.
+ * @param date Starting Gregorian YYYY-MM-DD date.
+ * @param amount Signed safe integer day offset to subtract.
+ * @returns Resulting YYYY-MM-DD date.
+ * @example subCalendarDays("2026-03-01", 1) // "2026-02-28"
+ */
+export function subCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult {
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  return addCalendarDays(date, -amount);
+}
+
+/** Exact signed calendar day difference between two YYYY-MM-DD dates (`later - earlier`), independent of local timezone and DST.
+ * @param later End Gregorian YYYY-MM-DD date.
+ * @param earlier Start Gregorian YYYY-MM-DD date.
+ * @returns Signed integer number of calendar days.
+ * @example differenceInCalendarDateDays("2026-03-01", "2026-02-28") // 1
+ */
+export function differenceInCalendarDateDays(later: CalendarDateInput, earlier: CalendarDateInput): number {
+  const diff = parseDate(later) - parseDate(earlier);
+  return diff === 0 ? 0 : diff;
+}

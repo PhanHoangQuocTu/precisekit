@@ -3,16 +3,24 @@
 // User-provided text is parsed as data and is never dynamically executed.
 
 export const PLAYGROUND_FUNCTIONS = new Set([
-  "summary", "multiply", "divide", "round", "percentage", "formatCurrency", "formatBytes",
+  "summary", "multiply", "divide", "round", "percentage", "sqrt", "sign", "formatCurrency", "formatBytes",
   "factorial", "power", "isPrime", "fibonacci", "gcd",
   "formatDate", "addMonths", "differenceInCalendarDays", "getTimeZoneOffset", "parseDuration", "formatDuration",
+  "utcToZonedParts", "zonedTimeToUtc", "startOfDayInTimeZone", "endOfDayInTimeZone",
+  "areIntervalsOverlapping", "clampDate", "eachDayOfInterval",
   "strip", "lstrip", "rstrip", "title", "firstChar", "lastChar", "normalizeWhitespace",
-  "safeToNumber", "safeToInteger", "safeToBigInt", "safeToBoolean", "safeToString",
-  "slugify", "truncateText", "maskString", "camelCase", "escapeRegExp", "setByPath", "hasByPath", "compactNullish", "parseBytes",
-  "toMinorUnits", "fromMinorUnits", "allocateMoney", "calculateTax", "applyDiscount",
+  "safeToNumber", "safeToInteger", "safeToBigInt", "safeToBoolean", "safeToString", "safeToDecimalString", "safeToCalendarDate",
+  "slugify", "truncateText", "maskString", "camelCase", "escapeRegExp",
+  "getByPath", "setByPath", "hasByPath", "deleteByPath", "flattenObject", "unflattenObject", "diffObjects",
+  "compactNullish", "parseBytes",
+  "toMinorUnits", "fromMinorUnits", "allocateMoney", "splitMoney", "prorateMoney", "percentageOfMoney",
+  "calculateTax", "applyDiscount", "addMoney", "subtractMoney", "sumMoney", "compareMoney", "multiplyMoney",
+  "convertMoney", "roundMoney", "formatMoney", "absMoney", "negateMoney", "minMoney", "maxMoney", "isZeroMoney",
   "parseLocalizedNumber", "parseLocalizedCurrency", "parseLocalizedPercent",
-  "isBusinessDay", "addBusinessDays", "differenceInBusinessDays", "nextBusinessDay",
+  "isBusinessDay", "addBusinessDays", "differenceInBusinessDays", "nextBusinessDay", "previousBusinessDay", "listBusinessDays",
+  "isValidCalendarDate", "compareCalendarDates", "addCalendarDays", "subCalendarDays", "addCalendarMonths", "differenceInCalendarDateDays",
   "isSafeRedirectUrl", "getSafeRedirectTarget", "redactSensitiveFields", "sanitizeUrlForLogging",
+  "constantTimeEqual", "sanitizeFilename", "isSafeRelativePath", "escapeCsvCell", "formatCsvRow", "serializeError",
 ]);
 
 const MAX_SOURCE_LENGTH = 10_000;

@@ -24,7 +24,7 @@ const escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const changelog = await read("../CHANGELOG.md");
 const release = changelog.split(/^## /m).find((entry) => entry.split("\n")[0].trim() === version);
 assert.ok(release, `CHANGELOG.md must describe ${version}`);
-const releaseSummary = release.split("\n").filter((line) => line.startsWith("- ")).map((line) => `<li>${escapeHtml(line.slice(2)).replace(/`([^`]+)`/g, "<code>$1</code>")}</li>`).join("");
+const releaseSummary = release.split("\n").filter((line) => line.startsWith("- ")).map((line) => `<li>${escapeHtml(line.slice(2)).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>")}</li>`).join("");
 const esm = await read("../dist/index.mjs");
 const esmSha256 = createHash("sha256").update(esm).digest("hex");
 let measurement;

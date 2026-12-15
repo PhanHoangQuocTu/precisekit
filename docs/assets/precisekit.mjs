@@ -3452,6 +3452,16 @@ function addCalendarMonths(date, amount) {
   const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
   return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
 }
+function subCalendarDays(date, amount) {
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  return addCalendarDays(date, -amount);
+}
+function differenceInCalendarDateDays(later, earlier) {
+  const diff = parseDate(later) - parseDate(earlier);
+  return diff === 0 ? 0 : diff;
+}
 
 // src/modules/helper/conversion.ts
 var isPlainObject = (value) => {
@@ -3612,6 +3622,174 @@ function parseQueryString(query) {
     else result[key] = Array.isArray(previous) ? [...previous, value] : [previous, value];
   }
   return result;
+}
+
+// src/modules/helper/result.ts
+function trySync(fn) {
+  assertFunction(fn, "fn");
+  try {
+    return { ok: true, value: fn() };
+  } catch (error2) {
+    return { ok: false, error: error2 };
+  }
+}
+async function tryAsync(fnOrPromise) {
+  const isFn = typeof fnOrPromise === "function";
+  const isPromiseLike2 = !isFn && typeof fnOrPromise === "object" && fnOrPromise !== null && typeof fnOrPromise.then === "function";
+  if (!isFn && !isPromiseLike2) {
+    throw codedTypeError(
+      "ERR_INVALID_ARG_TYPE",
+      `fnOrPromise must be a function or PromiseLike, received ${describeValue(fnOrPromise)}`
+    );
+  }
+  try {
+    const value = isFn ? await fnOrPromise() : await fnOrPromise;
+    return { ok: true, value };
+  } catch (error2) {
+    return { ok: false, error: error2 };
+  }
+}
+var UNSAFE_KEYS2 = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+var setOwn = (target, key, value) => {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+};
+var isErrorLike = (value) => {
+  if (value instanceof Error) return true;
+  if (typeof value !== "object" || value === null) return false;
+  try {
+    const record = value;
+    return typeof record.name === "string" && typeof record.message === "string";
+  } catch {
+    return false;
+  }
+};
+function serializeError(error2, options = {}) {
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { includeStack = false, maxDepth = 5, includeCustomProperties = true } = options;
+  if (typeof includeStack !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeStack must be a boolean, received ${describeValue(includeStack)}`);
+  }
+  if (typeof includeCustomProperties !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeCustomProperties must be a boolean, received ${describeValue(includeCustomProperties)}`);
+  }
+  assertInteger(maxDepth, "options.maxDepth");
+  if (maxDepth < 0 || maxDepth > 20) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxDepth must be an integer from 0 through 20, received ${describeValue(maxDepth)}`);
+  }
+  const seen = /* @__PURE__ */ new WeakSet();
+  const toJsonSafe = (value, depth) => {
+    if (value === null || value === void 0) return value;
+    if (typeof value === "string" || typeof value === "boolean") return value;
+    if (typeof value === "number") return Number.isFinite(value) ? value : String(value);
+    if (typeof value === "bigint") return `${value}n`;
+    if (typeof value === "symbol" || typeof value === "function") return String(value);
+    if (typeof value !== "object") return String(value);
+    if (seen.has(value)) return "[Circular]";
+    if (depth >= maxDepth) return "[MaxDepth]";
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+    }
+    if (value instanceof RegExp) return String(value);
+    if (isErrorLike(value)) {
+      return serializeNode(value, depth + 1);
+    }
+    seen.add(value);
+    try {
+      if (Array.isArray(value)) {
+        return value.map((item) => toJsonSafe(item, depth + 1));
+      }
+      const out = {};
+      for (const key of Object.keys(value)) {
+        if (UNSAFE_KEYS2.has(key)) continue;
+        try {
+          setOwn(out, key, toJsonSafe(value[key], depth + 1));
+        } catch {
+          setOwn(out, key, "[Unreadable]");
+        }
+      }
+      return out;
+    } finally {
+      seen.delete(value);
+    }
+  };
+  const serializeNode = (value, depth) => {
+    if (!isErrorLike(value)) {
+      let message;
+      try {
+        if (typeof value === "string") message = value;
+        else if (typeof value === "bigint") message = `${value}n`;
+        else if (typeof value === "object" && value !== null) {
+          const safe2 = toJsonSafe(value, depth);
+          message = JSON.stringify(safe2);
+        } else {
+          message = String(value);
+        }
+      } catch {
+        message = `Non-error value of type ${typeof value}`;
+      }
+      return { name: "NonError", message };
+    }
+    seen.add(value);
+    try {
+      const out = {
+        name: String(value.name || "Error"),
+        message: String(value.message ?? "")
+      };
+      if (hasErrorCode(value)) {
+        out.code = value.code;
+      }
+      const argument = getErrorArgument(value);
+      if (argument !== void 0) {
+        out.argument = argument;
+      }
+      if (includeStack && typeof value.stack === "string") {
+        out.stack = value.stack;
+      }
+      if (depth < maxDepth) {
+        try {
+          const cause = value.cause;
+          if (cause !== void 0) {
+            out.cause = isErrorLike(cause) ? seen.has(cause) ? "[Circular]" : serializeNode(cause, depth + 1) : toJsonSafe(cause, depth + 1);
+          }
+        } catch {
+          out.cause = "[Unreadable]";
+        }
+        try {
+          const errors = value.errors;
+          if (Array.isArray(errors)) {
+            out.errors = errors.map(
+              (item) => isErrorLike(item) ? seen.has(item) ? "[Circular]" : serializeNode(item, depth + 1) : toJsonSafe(item, depth + 1)
+            );
+          }
+        } catch {
+          out.errors = ["[Unreadable]"];
+        }
+        if (includeCustomProperties) {
+          for (const key of Object.keys(value)) {
+            if (UNSAFE_KEYS2.has(key) || key === "name" || key === "message" || key === "stack" || key === "cause" || key === "code" || key === "argument" || key === "errors") {
+              continue;
+            }
+            try {
+              setOwn(out, key, toJsonSafe(value[key], depth + 1));
+            } catch {
+              setOwn(out, key, "[Unreadable]");
+            }
+          }
+        }
+      }
+      return out;
+    } finally {
+      seen.delete(value);
+    }
+  };
+  return serializeNode(error2, 0);
 }
 
 // src/modules/algorithms/search.ts
@@ -3827,9 +4005,9 @@ var mergeObjects = (target, source) => {
   assertObject(source, "source");
   return { ...target, ...source };
 };
-var UNSAFE_KEYS2 = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+var UNSAFE_KEYS3 = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 var hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
-var setOwn = (obj, key, value) => {
+var setOwn2 = (obj, key, value) => {
   Object.defineProperty(obj, key, {
     configurable: true,
     enumerable: true,
@@ -3847,7 +4025,7 @@ var pick = (obj, keys) => {
   assertArray(keys, "keys");
   const result = {};
   for (const key of keys) {
-    if (hasOwn(obj, key)) setOwn(result, key, obj[key]);
+    if (hasOwn(obj, key)) setOwn2(result, key, obj[key]);
   }
   return result;
 };
@@ -3858,7 +4036,7 @@ function pickBy(obj, predicate) {
   for (const key of Reflect.ownKeys(obj)) {
     if (!Object.prototype.propertyIsEnumerable.call(obj, key)) continue;
     const value = obj[key];
-    if (predicate(value, key, obj)) setOwn(result, key, value);
+    if (predicate(value, key, obj)) setOwn2(result, key, value);
   }
   return result;
 }
@@ -3873,7 +4051,7 @@ var omit = (obj, keys) => {
   const excluded = new Set(keys);
   const result = {};
   for (const key of Object.keys(obj)) {
-    if (!excluded.has(key)) setOwn(result, key, obj[key]);
+    if (!excluded.has(key)) setOwn2(result, key, obj[key]);
   }
   return result;
 };
@@ -3882,7 +4060,7 @@ var mapValues = (obj, fn) => {
   assertFunction(fn, "fn");
   const result = {};
   for (const key of Object.keys(obj)) {
-    if (!UNSAFE_KEYS2.has(key)) result[key] = fn(obj[key], key);
+    if (!UNSAFE_KEYS3.has(key)) result[key] = fn(obj[key], key);
   }
   return result;
 };
@@ -3892,7 +4070,7 @@ var deepMerge = (target, source) => {
   const result = {};
   const assign = (from) => {
     for (const key of Object.keys(from)) {
-      if (UNSAFE_KEYS2.has(key)) continue;
+      if (UNSAFE_KEYS3.has(key)) continue;
       const value = from[key];
       const existing = result[key];
       result[key] = isPlainObject3(value) ? deepMerge(isPlainObject3(existing) ? existing : {}, value) : isPlainObject3(value) ? {} : value;
@@ -3935,7 +4113,7 @@ var setByPath = (obj, path, value) => {
   if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
   const keys = parsePath(path);
   if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
-  const unsafe2 = keys.find((key) => UNSAFE_KEYS2.has(key));
+  const unsafe2 = keys.find((key) => UNSAFE_KEYS3.has(key));
   if (unsafe2 !== void 0) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe2}"`);
   const write = (node, depth) => {
     const key = keys[depth];
@@ -3984,6 +4162,197 @@ var isEmpty = (value) => {
   if (value instanceof Map || value instanceof Set) return value.size === 0;
   if (isPlainObject3(value)) return Object.keys(value).length === 0;
   return false;
+};
+var deleteByPath = (obj, path) => {
+  if (typeof obj !== "object" || obj === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
+  }
+  const keys = parsePath(path);
+  if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
+  const unsafe2 = keys.find((key) => UNSAFE_KEYS3.has(key));
+  if (unsafe2 !== void 0) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe2}"`);
+  const remove = (node, depth) => {
+    const key = keys[depth];
+    let copy;
+    if (Array.isArray(node)) copy = [...node];
+    else if (isPlainObject3(node)) copy = { ...node };
+    else throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
+    if (!hasOwn(copy, key)) return copy;
+    if (depth === keys.length - 1) {
+      if (Array.isArray(copy) && /^(?:0|[1-9]\d*)$/.test(key)) {
+        const index = Number(key);
+        if (index < copy.length) copy.splice(index, 1);
+      } else {
+        delete copy[key];
+      }
+      return copy;
+    }
+    const next = copy[key];
+    if (next === null || typeof next !== "object") return copy;
+    copy[key] = remove(next, depth + 1);
+    return copy;
+  };
+  return remove(obj, 0);
+};
+var flattenObject = (obj, options = {}) => {
+  if (!isPlainObject3(obj)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be a plain object, received ${describeValue(obj)}`);
+  }
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { delimiter = ".", maxDepth = 32, flattenArrays = false } = options;
+  if (typeof delimiter !== "string" || delimiter.length === 0) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a non-empty string, received ${describeValue(delimiter)}`);
+  }
+  if (typeof maxDepth !== "number" || !Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 100) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxDepth must be an integer from 1 through 100, received ${describeValue(maxDepth)}`);
+  }
+  if (typeof flattenArrays !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.flattenArrays must be a boolean, received ${describeValue(flattenArrays)}`);
+  }
+  const result = {};
+  const seen = /* @__PURE__ */ new WeakSet();
+  const visit = (node, prefix, depth) => {
+    if (seen.has(node)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "obj must not contain circular references");
+    }
+    seen.add(node);
+    try {
+      if (Array.isArray(node)) {
+        if (node.length === 0 || depth >= maxDepth) {
+          setOwn2(result, prefix, node);
+          return;
+        }
+        for (let i = 0; i < node.length; i++) {
+          const nextKey = prefix ? `${prefix}${delimiter}${i}` : String(i);
+          const value = node[i];
+          if (depth < maxDepth && (isPlainObject3(value) || flattenArrays && Array.isArray(value))) {
+            visit(value, nextKey, depth + 1);
+          } else {
+            setOwn2(result, nextKey, value);
+          }
+        }
+        return;
+      }
+      const keys = Object.keys(node);
+      if (keys.length === 0 && prefix !== "") {
+        setOwn2(result, prefix, {});
+        return;
+      }
+      for (const key of keys) {
+        if (UNSAFE_KEYS3.has(key)) continue;
+        const nextKey = prefix ? `${prefix}${delimiter}${key}` : key;
+        const value = node[key];
+        if (depth < maxDepth && (isPlainObject3(value) || flattenArrays && Array.isArray(value))) {
+          visit(value, nextKey, depth + 1);
+        } else {
+          setOwn2(result, nextKey, value);
+        }
+      }
+    } finally {
+      seen.delete(node);
+    }
+  };
+  visit(obj, "", 0);
+  return result;
+};
+var unflattenObject = (obj, options = {}) => {
+  if (!isPlainObject3(obj)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be a plain object, received ${describeValue(obj)}`);
+  }
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { delimiter = ".", maxDepth = 32 } = options;
+  if (typeof delimiter !== "string" || delimiter.length === 0) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a non-empty string, received ${describeValue(delimiter)}`);
+  }
+  if (typeof maxDepth !== "number" || !Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 100) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxDepth must be an integer from 1 through 100, received ${describeValue(maxDepth)}`);
+  }
+  const root = {};
+  for (const fullKey of Object.keys(obj)) {
+    const parts = fullKey.split(delimiter);
+    if (parts.length > maxDepth + 1) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `key "${fullKey}" exceeds maxDepth ${maxDepth}`);
+    }
+    const unsafe2 = parts.find((part) => UNSAFE_KEYS3.has(part));
+    if (unsafe2 !== void 0) {
+      throw codedTypeError("ERR_UNSAFE_KEY", `key "${fullKey}" must not contain the unsafe segment "${unsafe2}"`);
+    }
+    let cursor = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const segment = parts[i];
+      if (!hasOwn(cursor, segment)) {
+        const next = {};
+        setOwn2(cursor, segment, next);
+        cursor = next;
+      } else {
+        const existing = cursor[segment];
+        if (!isPlainObject3(existing)) {
+          throw codedRangeError("ERR_INVALID_ARG_VALUE", `conflicting path at "${parts.slice(0, i + 1).join(delimiter)}"`);
+        }
+        cursor = existing;
+      }
+    }
+    const leaf = parts[parts.length - 1];
+    if (hasOwn(cursor, leaf) && isPlainObject3(cursor[leaf])) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", `conflicting path at "${fullKey}"`);
+    }
+    setOwn2(cursor, leaf, obj[fullKey]);
+  }
+  return root;
+};
+var diffObjects = (before, after, options = {}) => {
+  if (!isPlainObject3(before)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `before must be a plain object, received ${describeValue(before)}`);
+  }
+  if (!isPlainObject3(after)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `after must be a plain object, received ${describeValue(after)}`);
+  }
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { delimiter = ".", maxDepth = 32 } = options;
+  if (typeof delimiter !== "string" || delimiter.length === 0) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a non-empty string, received ${describeValue(delimiter)}`);
+  }
+  if (typeof maxDepth !== "number" || !Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 100) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxDepth must be an integer from 1 through 100, received ${describeValue(maxDepth)}`);
+  }
+  const diffs = [];
+  const seen = /* @__PURE__ */ new WeakMap();
+  const walk = (left, right, prefix, depth) => {
+    let seenRight = seen.get(left);
+    if (seenRight?.has(right)) return;
+    if (!seenRight) {
+      seenRight = /* @__PURE__ */ new WeakSet();
+      seen.set(left, seenRight);
+    }
+    seenRight.add(right);
+    const allKeys = Array.from(/* @__PURE__ */ new Set([...Object.keys(left), ...Object.keys(right)])).filter((k) => !UNSAFE_KEYS3.has(k)).sort();
+    for (const key of allKeys) {
+      const path = prefix ? `${prefix}${delimiter}${key}` : key;
+      const inLeft = hasOwn(left, key);
+      const inRight = hasOwn(right, key);
+      if (!inLeft && inRight) {
+        diffs.push({ path, kind: "added", after: right[key] });
+      } else if (inLeft && !inRight) {
+        diffs.push({ path, kind: "removed", before: left[key] });
+      } else {
+        const lVal = left[key];
+        const rVal = right[key];
+        if (depth < maxDepth && isPlainObject3(lVal) && isPlainObject3(rVal)) {
+          walk(lVal, rVal, path, depth + 1);
+        } else if (!deepEqual(lVal, rVal)) {
+          diffs.push({ path, kind: "changed", before: lVal, after: rVal });
+        }
+      }
+    }
+  };
+  walk(before, after, "", 0);
+  return diffs;
 };
 
 // src/modules/array/manipulation.ts
@@ -4683,6 +5052,32 @@ function formatInTimeZone(date, timeZone, locale = "en-US", options = { dateStyl
   getOffsetFormatter(timeZone);
   return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
 }
+function startOfDayInTimeZone(date, timeZone) {
+  const parts = utcToZonedParts(date, timeZone);
+  return zonedTimeToUtc(
+    { year: parts.year, month: parts.month, day: parts.day, hour: 0, minute: 0, second: 0, millisecond: 0 },
+    timeZone,
+    { disambiguation: "compatible" }
+  );
+}
+function endOfDayInTimeZone(date, timeZone) {
+  const parts = utcToZonedParts(date, timeZone);
+  const nextUtc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
+  const nextStart = zonedTimeToUtc(
+    {
+      year: nextUtc.getUTCFullYear(),
+      month: nextUtc.getUTCMonth() + 1,
+      day: nextUtc.getUTCDate(),
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0
+    },
+    timeZone,
+    { disambiguation: "compatible" }
+  );
+  return new Date(nextStart.getTime() - 1);
+}
 
 // src/modules/date/index.ts
 var checked = (date, what) => {
@@ -4886,6 +5281,58 @@ function getDayOfYear(date) {
 function isLeapYear2(date) {
   const year = toValidDate(date).getFullYear();
   return year % 400 === 0 || year % 4 === 0 && year % 100 !== 0;
+}
+var parseInterval = (interval, name) => {
+  if (typeof interval !== "object" || interval === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an object with start and end dates, received ${describeValue(interval)}`);
+  }
+  const start = toValidDate(interval.start).getTime();
+  const end = toValidDate(interval.end).getTime();
+  if (start > end) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `${name}.start must be before or equal to ${name}.end`);
+  }
+  return [start, end];
+};
+function areIntervalsOverlapping(left, right, options = {}) {
+  if (typeof options !== "object" || options === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { inclusive = false } = options;
+  if (typeof inclusive !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.inclusive must be a boolean, received ${describeValue(inclusive)}`);
+  }
+  const [lStart, lEnd] = parseInterval(left, "left");
+  const [rStart, rEnd] = parseInterval(right, "right");
+  return inclusive ? lStart <= rEnd && rStart <= lEnd : lStart < rEnd && rStart < lEnd;
+}
+function clampDate(date, interval) {
+  const value = toValidDate(date).getTime();
+  const [start, end] = parseInterval(interval, "interval");
+  return new Date(Math.min(Math.max(value, start), end));
+}
+var MAX_INTERVAL_DAYS = 1e6;
+function eachDayOfInterval(interval, options = {}) {
+  if (typeof options !== "object" || options === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { step = 1 } = options;
+  assertInteger(step, "options.step");
+  if (step < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.step must be a positive integer, received ${describeValue(step)}`);
+  }
+  parseInterval(interval, "interval");
+  const start = startOfDay(interval.start);
+  const end = startOfDay(interval.end);
+  const totalDays = differenceInCalendarDays(end, start);
+  const count = Math.floor(totalDays / step) + 1;
+  if (count > MAX_INTERVAL_DAYS) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `interval spans ${count} steps, exceeding maximum of ${MAX_INTERVAL_DAYS}`);
+  }
+  const result = new Array(count);
+  for (let i = 0; i < count; i++) {
+    result[i] = addDays(start, i * step);
+  }
+  return result;
 }
 
 // src/modules/runtime/index.ts
@@ -5098,6 +5545,126 @@ function formatMoney(amount, options) {
   if (options.currencySign !== void 0) formatOptions.currencySign = options.currencySign;
   if (options.useGrouping !== void 0) formatOptions.useGrouping = options.useGrouping;
   return getNumberFormat(options.locale ?? "en-US", formatOptions).format(toIntlNumber(fixed, "amount"));
+}
+function splitMoney(amount, parts, options) {
+  const digits = scale2(options);
+  if (typeof parts !== "number" || !Number.isInteger(parts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `parts must be an integer, received ${describeValue(parts)}`);
+  }
+  if (parts < 1 || parts > 1e6) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `parts must be an integer from 1 through 1000000, received ${describeValue(parts)}`);
+  }
+  const total = toMinorUnits(amount, options);
+  const count = BigInt(parts);
+  const base = total / count;
+  const rem = total % count;
+  const step = rem >= 0n ? 1n : -1n;
+  const extra = Number(rem < 0n ? -rem : rem);
+  const out = new Array(parts);
+  for (let i = 0; i < parts; i++) {
+    out[i] = render(i < extra ? base + step : base, digits);
+  }
+  return out;
+}
+function prorateMoney(amount, used, total, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  const [un, ud] = ratio(used, "used");
+  const [tn, td] = ratio(total, "total");
+  if (un < 0n) throw codedRangeError("ERR_OUT_OF_RANGE", `used must be non-negative, received ${describeValue(used)}`);
+  if (tn <= 0n) throw codedRangeError("ERR_OUT_OF_RANGE", `total must be positive, received ${describeValue(total)}`);
+  return guardBigInt(
+    () => render(rounded(units * un * td, ud * tn, options.roundingMode ?? "half-even"), digits)
+  );
+}
+function absMoney(amount, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  return render(units < 0n ? -units : units, digits);
+}
+function negateMoney(amount, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  return render(units === 0n ? 0n : -units, digits);
+}
+function minMoney(amounts, options) {
+  const digits = scale2(options);
+  if (!Array.isArray(amounts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
+  }
+  if (amounts.length === 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
+  }
+  let best = toMinorUnits(amounts[0], options);
+  for (let i = 1; i < amounts.length; i++) {
+    const current = toMinorUnits(amounts[i], options);
+    if (current < best) best = current;
+  }
+  return render(best, digits);
+}
+function maxMoney(amounts, options) {
+  const digits = scale2(options);
+  if (!Array.isArray(amounts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
+  }
+  if (amounts.length === 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
+  }
+  let best = toMinorUnits(amounts[0], options);
+  for (let i = 1; i < amounts.length; i++) {
+    const current = toMinorUnits(amounts[i], options);
+    if (current > best) best = current;
+  }
+  return render(best, digits);
+}
+function isZeroMoney(amount, options) {
+  return toMinorUnits(amount, options) === 0n;
+}
+function percentageOfMoney(amount, percent, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  const [n, d] = ratio(percent, "percent");
+  return guardBigInt(() => render(rounded(units * n, d * 100n, options.roundingMode ?? "half-even"), digits));
+}
+function createMoneyHelper(defaults) {
+  if (!defaults || typeof defaults !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `defaults must be an object, received ${describeValue(defaults)}`);
+  }
+  const digits = scale2(defaults);
+  const currency = defaults.currency.toUpperCase();
+  const base = {
+    currency,
+    fractionDigits: defaults.fractionDigits,
+    roundingMode: defaults.roundingMode
+  };
+  const mergeOpts = (overrides) => overrides ? { ...base, ...overrides } : base;
+  return Object.freeze({
+    currency,
+    fractionDigits: digits,
+    toMinorUnits: (amount, overrides) => toMinorUnits(amount, mergeOpts(overrides)),
+    fromMinorUnits: (amount, overrides) => fromMinorUnits(amount, mergeOpts(overrides)),
+    add: (a, b, overrides) => addMoney(a, b, mergeOpts(overrides)),
+    subtract: (a, b, overrides) => subtractMoney(a, b, mergeOpts(overrides)),
+    sum: (amounts, overrides) => sumMoney(amounts, mergeOpts(overrides)),
+    compare: (a, b, overrides) => compareMoney(a, b, mergeOpts(overrides)),
+    multiply: (amount, factor, overrides) => multiplyMoney(amount, factor, mergeOpts(overrides)),
+    allocate: (amount, ratios, overrides) => allocateMoney(amount, ratios, mergeOpts(overrides)),
+    split: (amount, parts, overrides) => splitMoney(amount, parts, mergeOpts(overrides)),
+    prorate: (amount, used, total, overrides) => prorateMoney(amount, used, total, mergeOpts(overrides)),
+    percentageOf: (amount, percent, overrides) => percentageOfMoney(amount, percent, mergeOpts(overrides)),
+    calculateTax: (amount, rate, mode, overrides) => calculateTax(amount, rate, { ...mergeOpts(overrides), mode }),
+    applyDiscount: (amount, discount, overrides) => applyDiscount(amount, discount, mergeOpts(overrides)),
+    abs: (amount, overrides) => absMoney(amount, mergeOpts(overrides)),
+    negate: (amount, overrides) => negateMoney(amount, mergeOpts(overrides)),
+    min: (amounts, overrides) => minMoney(amounts, mergeOpts(overrides)),
+    max: (amounts, overrides) => maxMoney(amounts, mergeOpts(overrides)),
+    isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
+    round: (amount, roundingMode) => {
+      const mode = roundingMode ?? defaults.roundingMode;
+      return roundMoney(amount, { ...base, roundingMode: mode });
+    },
+    format: (amount, overrides) => formatMoney(amount, overrides ? { ...defaults, ...overrides } : defaults)
+  });
 }
 
 // src/modules/locale/index.ts
@@ -5539,6 +6106,100 @@ function constantTimeEqual(a, b) {
   }
   return diff === 0;
 }
+var CONTROL_AND_BIDI = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+var CONTROL_AND_BIDI_CHECK = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
+var FORBIDDEN_FILENAME_CHARS = /[<>:"/\\|?*]/g;
+var FORBIDDEN_FILENAME_CHECK = /[<>:"/\\|?*]/;
+var WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
+var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
+function sanitizeFilename(filename, options = {}) {
+  if (typeof filename !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `filename must be a string, received ${describeValue(filename)}`);
+  }
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { replacement = "_", fallback = "file", maxLength = 255 } = options;
+  if (typeof replacement !== "string" || CONTROL_AND_BIDI_CHECK.test(replacement) || FORBIDDEN_FILENAME_CHECK.test(replacement)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.replacement must be a safe string, received ${describeValue(replacement)}`);
+  }
+  if (typeof fallback !== "string" || fallback.trim().length === 0 || CONTROL_AND_BIDI_CHECK.test(fallback) || FORBIDDEN_FILENAME_CHECK.test(fallback)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.fallback must be a non-empty safe filename, received ${describeValue(fallback)}`);
+  }
+  assertInteger(maxLength, "options.maxLength");
+  if (maxLength < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxLength must be a positive integer, received ${describeValue(maxLength)}`);
+  }
+  let cleaned = filename.replace(CONTROL_AND_BIDI, "").replace(FORBIDDEN_FILENAME_CHARS, replacement).replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "");
+  if (cleaned.length === 0) cleaned = fallback;
+  if (WINDOWS_RESERVED_NAME.test(cleaned)) {
+    cleaned = `${replacement || "_"}${cleaned}`;
+  }
+  const chars = Array.from(cleaned);
+  if (chars.length <= maxLength) return cleaned;
+  const lastDot = cleaned.lastIndexOf(".");
+  if (lastDot > 0 && lastDot < cleaned.length - 1) {
+    const extChars = Array.from(cleaned.slice(lastDot));
+    if (extChars.length < maxLength) {
+      const stem = Array.from(cleaned.slice(0, lastDot)).slice(0, maxLength - extChars.length).join("").replace(/[\s.]+$/g, "");
+      if (stem.length > 0) return `${stem}${extChars.join("")}`;
+    }
+  }
+  return chars.slice(0, maxLength).join("").replace(/[\s.]+$/g, "") || Array.from(fallback).slice(0, maxLength).join("");
+}
+function isSafeRelativePath(path) {
+  if (typeof path !== "string" || path.length === 0) return false;
+  if (CONTROL_AND_BIDI_CHECK.test(path)) return false;
+  if (path.includes("\\") || path.startsWith("/") || path.endsWith("/")) return false;
+  if (/^[A-Za-z]:/.test(path)) return false;
+  const segments = path.split("/");
+  for (const segment of segments) {
+    if (segment.length === 0 || segment === "." || segment === "..") return false;
+  }
+  return true;
+}
+var resolveCsvOptions = (options) => {
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { delimiter = ",", protectFormulas = true } = options;
+  if (typeof delimiter !== "string" || delimiter.length !== 1 || delimiter === '"' || delimiter === "\r" || delimiter === "\n") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single character other than quote or newline, received ${describeValue(delimiter)}`);
+  }
+  if (typeof protectFormulas !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.protectFormulas must be a boolean, received ${describeValue(protectFormulas)}`);
+  }
+  return { delimiter, protectFormulas };
+};
+function escapeCsvCell(value, options = {}) {
+  const { delimiter, protectFormulas } = resolveCsvOptions(options);
+  if (value === null || value === void 0) return "";
+  let text;
+  let isStringLike = false;
+  if (typeof value === "string") {
+    text = value;
+    isStringLike = true;
+  } else if (typeof value === "number" || typeof value === "bigint" || typeof value === "boolean") {
+    text = String(value);
+  } else if (value instanceof Date) {
+    text = Number.isNaN(value.getTime()) ? "" : value.toISOString();
+  } else {
+    text = String(value);
+    isStringLike = true;
+  }
+  if (protectFormulas && isStringLike && FORMULA_TRIGGER.test(text)) {
+    text = `'${text}`;
+  }
+  if (text.includes(delimiter) || text.includes('"') || text.includes("\n") || text.includes("\r")) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
+}
+function formatCsvRow(values, options = {}) {
+  assertArray(values, "values");
+  const resolved = resolveCsvOptions(options);
+  return values.map((cell) => escapeCsvCell(cell, resolved)).join(resolved.delimiter);
+}
 
 // src/modules/function/concurrent.ts
 function assertItemsAndCallback(items, callback, name) {
@@ -5711,4 +6372,311 @@ function createConcurrencyLimiter(concurrency) {
   return limiter;
 }
 
-export { NumericRangeError, NumericTypeError, abs, addBusinessDays, addCalendarDays, addCalendarMonths, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createRecordNormalizer, debounce, deepClone, deepEqual, deepMerge, difference, differenceInBusinessDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, endOfDay, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, formatBytes, formatCompactNumber, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, median, medianBig, memoize, merge, mergeObjects, mergeSort, minBig, minBy, modulo, multiply, multiplyMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, pick, pickBy, power, previousBusinessDay, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeUrlForLogging, selectionSort, setByPath, shortenString, shuffle, sign, sleep, slugify, snakeCase, sort, sortBy, sqrt, startOfDay, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, unescapeHtml, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };
+// src/modules/function/resilience.ts
+var NO_ARG_KEY = /* @__PURE__ */ Symbol("precisekit.noArgKey");
+function dedupeAsync(fn, options = {}) {
+  assertFunction(fn, "fn");
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { key: keyFn } = options;
+  if (keyFn !== void 0) assertFunction(keyFn, "options.key");
+  const inFlight = /* @__PURE__ */ new Map();
+  const wrapped = function(...args) {
+    const key = keyFn ? keyFn(...args) : args.length > 0 ? args[0] : NO_ARG_KEY;
+    const existing = inFlight.get(key);
+    if (existing !== void 0) return existing;
+    const promise = Promise.resolve().then(() => fn.apply(this, args));
+    inFlight.set(key, promise);
+    const cleanup = () => {
+      if (inFlight.get(key) === promise) inFlight.delete(key);
+    };
+    promise.then(cleanup, cleanup);
+    return promise;
+  };
+  Object.defineProperty(wrapped, "inFlightCount", {
+    get: () => inFlight.size,
+    enumerable: true
+  });
+  wrapped.clear = () => inFlight.clear();
+  return wrapped;
+}
+function createRateLimiter(options) {
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { limit, windowMs, maxQueue } = options;
+  assertInteger(limit, "options.limit");
+  if (limit < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.limit must be a positive integer, received ${describeValue(limit)}`);
+  }
+  assertFiniteNumber(windowMs, "options.windowMs");
+  if (windowMs <= 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.windowMs must be greater than 0, received ${describeValue(windowMs)}`);
+  }
+  if (maxQueue !== void 0) {
+    assertInteger(maxQueue, "options.maxQueue");
+    if (maxQueue < 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxQueue must be a non-negative integer, received ${describeValue(maxQueue)}`);
+    }
+  }
+  const timestamps = [];
+  const queue = [];
+  let timer;
+  const prune = (now) => {
+    const cutoff = now - windowMs;
+    while (timestamps.length > 0 && timestamps[0] <= cutoff) {
+      timestamps.shift();
+    }
+  };
+  const clearTimer = () => {
+    if (timer !== void 0) {
+      clearTimeout(timer);
+      timer = void 0;
+    }
+  };
+  const schedule2 = () => {
+    if (queue.length === 0) {
+      clearTimer();
+      return;
+    }
+    const now = Date.now();
+    prune(now);
+    while (queue.length > 0 && timestamps.length < limit) {
+      const nextTask = queue.shift();
+      nextTask();
+    }
+    if (queue.length === 0) {
+      clearTimer();
+      return;
+    }
+    if (timer === void 0) {
+      const waitMs = Math.max(0, timestamps[0] + windowMs - Date.now());
+      timer = setTimeout(() => {
+        timer = void 0;
+        schedule2();
+      }, waitMs);
+    }
+  };
+  const limiter = ((fn, callOptions = {}) => {
+    assertFunction(fn, "fn");
+    if (!callOptions || typeof callOptions !== "object") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
+    }
+    const { signal } = callOptions;
+    if (signal?.aborted) return Promise.reject(getAbortError(signal));
+    const now = Date.now();
+    prune(now);
+    if (queue.length === 0 && timestamps.length < limit) {
+      timestamps.push(now);
+      return Promise.resolve().then(fn);
+    }
+    if (maxQueue !== void 0 && queue.length >= maxQueue) {
+      return Promise.reject(
+        codedRangeError("ERR_OUT_OF_RANGE", `maxQueue limit (${maxQueue}) exceeded`)
+      );
+    }
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        const idx = queue.indexOf(run);
+        if (idx >= 0) queue.splice(idx, 1);
+        cleanup();
+        if (queue.length === 0) clearTimer();
+        reject(getAbortError(signal));
+      };
+      const run = () => {
+        if (settled) return;
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        settled = true;
+        cleanup();
+        timestamps.push(Date.now());
+        Promise.resolve().then(fn).then(resolve, reject);
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      queue.push(run);
+      schedule2();
+    });
+  });
+  Object.defineProperties(limiter, {
+    pendingCount: { get: () => queue.length, enumerable: true },
+    remainingCount: {
+      get: () => {
+        prune(Date.now());
+        return Math.max(0, limit - timestamps.length);
+      },
+      enumerable: true
+    }
+  });
+  return limiter;
+}
+function memoizeAsync(fn, options = {}) {
+  assertFunction(fn, "fn");
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { resolver, maxSize = Infinity, ttlMs = Infinity } = options;
+  if (resolver !== void 0) assertFunction(resolver, "options.resolver");
+  if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxSize must be a positive integer, received ${describeValue(maxSize)}`);
+  }
+  if (ttlMs !== Infinity) {
+    assertFiniteNumber(ttlMs, "options.ttlMs");
+    if (ttlMs <= 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.ttlMs must be greater than 0, received ${describeValue(ttlMs)}`);
+    }
+  }
+  const cache = /* @__PURE__ */ new Map();
+  const wrapped = function(...args) {
+    const key = resolver ? resolver(...args) : args.length > 0 ? args[0] : NO_ARG_KEY;
+    const now = Date.now();
+    const existing = cache.get(key);
+    if (existing !== void 0) {
+      if (now < existing.expiresAt) {
+        cache.delete(key);
+        cache.set(key, existing);
+        return existing.promise;
+      }
+      cache.delete(key);
+    }
+    const promise = Promise.resolve().then(() => fn.apply(this, args));
+    const expiresAt = ttlMs === Infinity ? Infinity : now + ttlMs;
+    const entry = { promise, expiresAt };
+    cache.set(key, entry);
+    if (cache.size > maxSize) {
+      const oldestKey = cache.keys().next().value;
+      cache.delete(oldestKey);
+    }
+    promise.then(void 0, () => {
+      if (cache.get(key) === entry) cache.delete(key);
+    });
+    return promise;
+  };
+  Object.defineProperty(wrapped, "size", {
+    get: () => cache.size,
+    enumerable: true
+  });
+  wrapped.delete = (key) => cache.delete(key);
+  wrapped.clear = () => cache.clear();
+  return wrapped;
+}
+var createTimeoutError = (message) => {
+  const error2 = new Error(message);
+  error2.name = "TimeoutError";
+  error2.code = "ERR_TIMEOUT";
+  return error2;
+};
+async function pollUntil(fn, options = {}) {
+  assertFunction(fn, "fn");
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const {
+    validate = (value) => Boolean(value),
+    intervalMs = 100,
+    timeoutMs,
+    maxAttempts,
+    signal
+  } = options;
+  assertFunction(validate, "options.validate");
+  if (typeof intervalMs !== "function") {
+    assertFiniteNumber(intervalMs, "options.intervalMs");
+    if (intervalMs < 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.intervalMs must be non-negative, received ${describeValue(intervalMs)}`);
+    }
+  }
+  if (timeoutMs !== void 0) {
+    assertFiniteNumber(timeoutMs, "options.timeoutMs");
+    if (timeoutMs <= 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.timeoutMs must be greater than 0, received ${describeValue(timeoutMs)}`);
+    }
+  }
+  if (maxAttempts !== void 0) {
+    assertInteger(maxAttempts, "options.maxAttempts");
+    if (maxAttempts < 1) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxAttempts must be a positive integer, received ${describeValue(maxAttempts)}`);
+    }
+  }
+  const deadline = timeoutMs !== void 0 ? Date.now() + timeoutMs : Infinity;
+  const raceTimeout = async (promise) => {
+    if (deadline === Infinity) return promise;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      promise.then(() => {
+      }, () => {
+      });
+      throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
+    }
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+      };
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(getAbortError(signal));
+      };
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(createTimeoutError(`Polling timed out after ${timeoutMs}ms`));
+      }, remaining);
+      signal?.addEventListener("abort", onAbort, { once: true });
+      promise.then(
+        (value) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(value);
+        },
+        (error2) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(error2);
+        }
+      );
+    });
+  };
+  for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) throw getAbortError(signal);
+    if (deadline !== Infinity && Date.now() >= deadline) {
+      throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
+    }
+    const result = await raceTimeout(Promise.resolve().then(() => fn({ attempt, signal })));
+    if (validate(result)) return result;
+    if (maxAttempts !== void 0 && attempt + 1 >= maxAttempts) {
+      throw codedRangeError(
+        "ERR_OUT_OF_RANGE",
+        `options.maxAttempts (${maxAttempts}) exceeded before condition was met`
+      );
+    }
+    const rawDelay = typeof intervalMs === "function" ? intervalMs({ attempt }) : intervalMs;
+    assertFiniteNumber(rawDelay, "intervalMs");
+    if (rawDelay < 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `intervalMs must be non-negative, received ${describeValue(rawDelay)}`);
+    }
+    if (deadline !== Infinity) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0 || rawDelay >= remaining) {
+        if (remaining > 0) await wait(remaining, { signal });
+        throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
+      }
+    }
+    if (rawDelay > 0) {
+      await wait(rawDelay, { signal });
+    }
+  }
+}
+
+export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, debounce, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, merge, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, shortenString, shuffle, sign, sleep, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };

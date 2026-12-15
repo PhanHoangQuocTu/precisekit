@@ -1,9 +1,9 @@
 // Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
 // the same files a consumer receives, under NodeNext as an ES module.
 import {
-  addMoney, clamp, divide, formatMoney, hasErrorCode, mapConcurrent, roundMoney, round, summary, toMinorUnits,
+  addMoney, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, formatMoney, hasErrorCode, mapConcurrent, roundMoney, round, serializeError, splitMoney, summary, toMinorUnits, trySync,
 } from "../../dist/index.mjs";
-import type { MoneyOptions, PreciseKitErrorCode } from "../../dist/index.mjs";
+import type { MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult } from "../../dist/index.mjs";
 import { toMinorUnits as toMinorUnitsFromSubpath } from "../../dist/subpaths/money.mjs";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -50,6 +50,21 @@ if (hasErrorCode(caught, "ERR_TIMEOUT")) expectType<Equal<typeof caught.code, "E
 if (hasErrorCode(caught)) expectType<Equal<typeof caught.code, string>>();
 const code: PreciseKitErrorCode = "ERR_INVALID_ARG_TYPE";
 void code;
+
+// v0.9.0 type contracts.
+const usdHelper: MoneyHelper = createMoneyHelper({ currency: "USD" });
+const splitRes = splitMoney("10.00", 3, { currency: "USD" });
+expectType<Equal<typeof splitRes, string[]>>();
+const synced: TryResult<number> = trySync(() => 42);
+if (synced.ok) expectType<Equal<typeof synced.value, number>>();
+const serialized: SerializedError = serializeError(caught);
+const diffs: ObjectDiffEntry[] = diffObjects({ a: 1 }, { a: 2 });
+const deduped = dedupeAsync(async (id: string) => id.length);
+const dedupedCall = deduped("abc");
+expectType<Equal<typeof dedupedCall, Promise<number>>>();
+void usdHelper;
+void serialized;
+void diffs;
 
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput

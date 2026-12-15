@@ -2,6 +2,21 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.9.0
+
+### Added
+
+- **Async resilience (`@fatdevcon/precisekit/async`):** `dedupeAsync` (in-flight single-flight deduplication by key), `createRateLimiter` (sliding-window rate limiter with `maxQueue` and `AbortSignal`), `memoizeAsync` (LRU + TTL + automatic rejection eviction), and `pollUntil` (condition polling with interval/backoff, `timeoutMs`/`ERR_TIMEOUT`, `maxAttempts` and `AbortSignal`).
+- **Money & billing ergonomics (`@fatdevcon/precisekit/money`):** `splitMoney`, `prorateMoney`, `absMoney`, `negateMoney`, `minMoney`, `maxMoney`, `isZeroMoney`, `percentageOfMoney`, and per-instance `createMoneyHelper` (zero global state, supports custom `fractionDigits`).
+- **Timezone & calendar utilities (`@fatdevcon/precisekit/timezone`, `@fatdevcon/precisekit/date`):** `startOfDayInTimeZone`, `endOfDayInTimeZone` (DST-safe contiguous UTC day partitions), `areIntervalsOverlapping`, `clampDate`, `eachDayOfInterval`, `subCalendarDays`, and `differenceInCalendarDateDays`.
+- **Application security (`@fatdevcon/precisekit/security`):** `sanitizeFilename` (strips ASCII control & Unicode bidi spoofing characters, traversal separators and Windows reserved names), `isSafeRelativePath`, `escapeCsvCell` and `formatCsvRow` (RFC 4180 quoting + spreadsheet formula-injection protection).
+- **Structured errors & result helpers (`@fatdevcon/precisekit`, `@fatdevcon/precisekit/security`):** `trySync`, `tryAsync` (`{ ok: true, value } | { ok: false, error }`), and `serializeError` (JSON-safe serialization with circular/BigInt/hostile-getter protection and stack traces omitted by default).
+- **Object path & diff helpers (`@fatdevcon/precisekit/object`):** `deleteByPath` (immutable deep delete with `ERR_UNSAFE_KEY` protection), `flattenObject`, `unflattenObject`, and `diffObjects`.
+
+### Compatibility
+
+- 100% backward compatible with `0.8.5`: purely additive across all 12 subpaths, zero runtime dependencies, `sideEffects: false`, and every new validation error carries machine-readable `code` and `argument`.
+
 ## 0.8.5
 
 ### Documentation & Verification

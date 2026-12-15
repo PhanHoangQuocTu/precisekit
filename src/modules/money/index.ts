@@ -333,3 +333,202 @@ export function formatMoney(amount: NumericInput, options: FormatMoneyOptions): 
   if (options.useGrouping !== undefined) formatOptions.useGrouping = options.useGrouping;
   return getNumberFormat(options.locale ?? "en-US", formatOptions).format(toIntlNumber(fixed, "amount") as number);
 }
+
+/** Split an exact monetary amount equally into `parts` shares whose sum equals the original amount.
+ * Remainders are distributed one minor unit at a time from the first share, preserving sign.
+ * @param amount Exact monetary amount.
+ * @param parts Positive integer number of shares (1 through 1,000,000).
+ * @param options Active currency code and optional rounding mode for excess input precision.
+ * @returns Array of `parts` fixed-scale decimal strings summing to `amount`.
+ * @example splitMoney("10.00", 3, { currency: "USD" }) // ["3.34", "3.33", "3.33"]
+ */
+export function splitMoney(amount: NumericInput, parts: number, options: MoneyOptions): string[] {
+  const digits = scale(options);
+  if (typeof parts !== "number" || !Number.isInteger(parts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `parts must be an integer, received ${describeValue(parts)}`);
+  }
+  if (parts < 1 || parts > 1_000_000) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `parts must be an integer from 1 through 1000000, received ${describeValue(parts)}`);
+  }
+  const total = toMinorUnits(amount, options);
+  const count = BigInt(parts);
+  const base = total / count;
+  const rem = total % count;
+  const step = rem >= 0n ? 1n : -1n;
+  const extra = Number(rem < 0n ? -rem : rem);
+  const out = new Array<string>(parts);
+  for (let i = 0; i < parts; i++) {
+    out[i] = render(i < extra ? base + step : base, digits);
+  }
+  return out;
+}
+
+/** Compute an exact prorated monetary amount: `amount * (used / total)`, rounded to minor units (default: half-even).
+ * Useful for SaaS subscription upgrades/downgrades and partial billing periods.
+ * @param amount Full-period monetary amount.
+ * @param used Non-negative elapsed or used units (for example days used).
+ * @param total Strictly positive total units in the period (for example days in billing cycle).
+ * @param options Currency and optional rounding mode (defaults to half-even for the prorated result).
+ * @returns Fixed-scale decimal string in currency minor units.
+ * @example prorateMoney("30.00", 10, 30, { currency: "USD" }) // "10.00"
+ */
+export function prorateMoney(
+  amount: NumericInput,
+  used: NumericInput,
+  total: NumericInput,
+  options: MoneyOptions,
+): string {
+  const digits = scale(options);
+  const units = toMinorUnits(amount, options);
+  const [un, ud] = ratio(used, "used");
+  const [tn, td] = ratio(total, "total");
+  if (un < 0n) throw codedRangeError("ERR_OUT_OF_RANGE", `used must be non-negative, received ${describeValue(used)}`);
+  if (tn <= 0n) throw codedRangeError("ERR_OUT_OF_RANGE", `total must be positive, received ${describeValue(total)}`);
+  return guardBigInt(() =>
+    render(rounded(units * un * td, ud * tn, options.roundingMode ?? "half-even"), digits),
+  );
+}
+
+/** Return the absolute value of an exact monetary amount formatted at the currency's scale.
+ * @example absMoney("-12.50", { currency: "USD" }) // "12.50"
+ */
+export function absMoney(amount: NumericInput, options: MoneyOptions): string {
+  const digits = scale(options);
+  const units = toMinorUnits(amount, options);
+  return render(units < 0n ? -units : units, digits);
+}
+
+/** Negate an exact monetary amount, normalizing zero to positive `"0.00"` (never `"-0.00"`).
+ * @example negateMoney("12.50", { currency: "USD" }) // "-12.50"
+ */
+export function negateMoney(amount: NumericInput, options: MoneyOptions): string {
+  const digits = scale(options);
+  const units = toMinorUnits(amount, options);
+  return render(units === 0n ? 0n : -units, digits);
+}
+
+/** Return the smallest amount in a non-empty list of exact monetary amounts.
+ * @example minMoney(["10.00", "2.50", "7.25"], { currency: "USD" }) // "2.50"
+ */
+export function minMoney(amounts: readonly NumericInput[], options: MoneyOptions): string {
+  const digits = scale(options);
+  if (!Array.isArray(amounts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
+  }
+  if (amounts.length === 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
+  }
+  let best = toMinorUnits(amounts[0], options);
+  for (let i = 1; i < amounts.length; i++) {
+    const current = toMinorUnits(amounts[i], options);
+    if (current < best) best = current;
+  }
+  return render(best, digits);
+}
+
+/** Return the largest amount in a non-empty list of exact monetary amounts.
+ * @example maxMoney(["10.00", "2.50", "7.25"], { currency: "USD" }) // "10.00"
+ */
+export function maxMoney(amounts: readonly NumericInput[], options: MoneyOptions): string {
+  const digits = scale(options);
+  if (!Array.isArray(amounts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
+  }
+  if (amounts.length === 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
+  }
+  let best = toMinorUnits(amounts[0], options);
+  for (let i = 1; i < amounts.length; i++) {
+    const current = toMinorUnits(amounts[i], options);
+    if (current > best) best = current;
+  }
+  return render(best, digits);
+}
+
+/** True when the exact monetary amount equals zero minor units.
+ * @example isZeroMoney("0.00", { currency: "USD" }) // true
+ */
+export function isZeroMoney(amount: NumericInput, options: MoneyOptions): boolean {
+  return toMinorUnits(amount, options) === 0n;
+}
+
+/** Compute an exact percentage of a monetary amount (`percent` `"15"` means 15%), rounded to minor units (default: half-even).
+ * @example percentageOfMoney("200.00", "15", { currency: "USD" }) // "30.00"
+ */
+export function percentageOfMoney(amount: NumericInput, percent: NumericInput, options: MoneyOptions): string {
+  const digits = scale(options);
+  const units = toMinorUnits(amount, options);
+  const [n, d] = ratio(percent, "percent");
+  return guardBigInt(() => render(rounded(units * n, d * 100n, options.roundingMode ?? "half-even"), digits));
+}
+
+export interface MoneyHelper {
+  readonly currency: string;
+  readonly fractionDigits: number;
+  toMinorUnits(amount: NumericInput, overrides?: Partial<MoneyOptions>): bigint;
+  fromMinorUnits(amount: bigint | string, overrides?: Partial<MoneyOptions>): string;
+  add(a: NumericInput, b: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  subtract(a: NumericInput, b: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  sum(amounts: readonly NumericInput[], overrides?: Partial<MoneyOptions>): string;
+  compare(a: NumericInput, b: NumericInput, overrides?: Partial<MoneyOptions>): -1 | 0 | 1;
+  multiply(amount: NumericInput, factor: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  allocate(amount: NumericInput, ratios: readonly NumericInput[], overrides?: Partial<MoneyOptions>): string[];
+  split(amount: NumericInput, parts: number, overrides?: Partial<MoneyOptions>): string[];
+  prorate(amount: NumericInput, used: NumericInput, total: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  percentageOf(amount: NumericInput, percent: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  calculateTax(amount: NumericInput, rate: NumericInput, mode: "inclusive" | "exclusive", overrides?: Partial<MoneyOptions>): TaxResult;
+  applyDiscount(amount: NumericInput, discount: DiscountOptions, overrides?: Partial<MoneyOptions>): DiscountResult;
+  abs(amount: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  negate(amount: NumericInput, overrides?: Partial<MoneyOptions>): string;
+  min(amounts: readonly NumericInput[], overrides?: Partial<MoneyOptions>): string;
+  max(amounts: readonly NumericInput[], overrides?: Partial<MoneyOptions>): string;
+  isZero(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
+  round(amount: NumericInput, roundingMode?: RoundingMode): string;
+  format(amount: NumericInput, overrides?: Partial<FormatMoneyOptions>): string;
+}
+
+/** Create a per-instance scoped money helper with pre-bound currency, scale, locale and rounding defaults (zero global state).
+ * @example const usd = createMoneyHelper({ currency: "USD", locale: "en-US" }); usd.add("0.10", "0.20") // "0.30"
+ */
+export function createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper {
+  if (!defaults || typeof defaults !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `defaults must be an object, received ${describeValue(defaults)}`);
+  }
+  const digits = scale(defaults);
+  const currency = defaults.currency.toUpperCase();
+  const base: MoneyOptions = {
+    currency,
+    fractionDigits: defaults.fractionDigits,
+    roundingMode: defaults.roundingMode,
+  };
+  const mergeOpts = (overrides?: Partial<MoneyOptions>): MoneyOptions =>
+    overrides ? { ...base, ...overrides } : base;
+
+  return Object.freeze<MoneyHelper>({
+    currency,
+    fractionDigits: digits,
+    toMinorUnits: (amount, overrides) => toMinorUnits(amount, mergeOpts(overrides)),
+    fromMinorUnits: (amount, overrides) => fromMinorUnits(amount, mergeOpts(overrides)),
+    add: (a, b, overrides) => addMoney(a, b, mergeOpts(overrides)),
+    subtract: (a, b, overrides) => subtractMoney(a, b, mergeOpts(overrides)),
+    sum: (amounts, overrides) => sumMoney(amounts, mergeOpts(overrides)),
+    compare: (a, b, overrides) => compareMoney(a, b, mergeOpts(overrides)),
+    multiply: (amount, factor, overrides) => multiplyMoney(amount, factor, mergeOpts(overrides)),
+    allocate: (amount, ratios, overrides) => allocateMoney(amount, ratios, mergeOpts(overrides)),
+    split: (amount, parts, overrides) => splitMoney(amount, parts, mergeOpts(overrides)),
+    prorate: (amount, used, total, overrides) => prorateMoney(amount, used, total, mergeOpts(overrides)),
+    percentageOf: (amount, percent, overrides) => percentageOfMoney(amount, percent, mergeOpts(overrides)),
+    calculateTax: (amount, rate, mode, overrides) => calculateTax(amount, rate, { ...mergeOpts(overrides), mode }),
+    applyDiscount: (amount, discount, overrides) => applyDiscount(amount, discount, mergeOpts(overrides)),
+    abs: (amount, overrides) => absMoney(amount, mergeOpts(overrides)),
+    negate: (amount, overrides) => negateMoney(amount, mergeOpts(overrides)),
+    min: (amounts, overrides) => minMoney(amounts, mergeOpts(overrides)),
+    max: (amounts, overrides) => maxMoney(amounts, mergeOpts(overrides)),
+    isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
+    round: (amount, roundingMode) => {
+      const mode = roundingMode ?? defaults.roundingMode;
+      return roundMoney(amount, { ...base, roundingMode: mode as RoundingMode });
+    },
+    format: (amount, overrides) => formatMoney(amount, overrides ? { ...defaults, ...overrides } : defaults),
+  });
+}

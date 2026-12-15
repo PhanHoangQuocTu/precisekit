@@ -20,4 +20,5 @@ export * from "./modules/locale";
 export * from "./modules/normalization";
 export * from "./modules/security";
 export * from "./modules/function/concurrent";
+export * from "./modules/function/resilience";
 export * from "./modules/date/business";

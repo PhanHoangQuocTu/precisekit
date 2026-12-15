@@ -64,6 +64,14 @@ try {
   check("mapConcurrent", () => mapped.join() === "2,4,6");
   const timeout = await k.withTimeout(new Promise(() => {}), 5).catch((e) => e);
   check("withTimeout code", () => timeout.name === "TimeoutError" && k.hasErrorCode(timeout, "ERR_TIMEOUT"));
+  check("money billing helper", () => k.splitMoney("10.00", 3, { currency: "USD" }).join() === "3.34,3.33,3.33" && k.createMoneyHelper({ currency: "USD" }).prorate("30.00", 10, 30) === "10.00");
+  check("timezone day boundaries", () => k.startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString() === "2026-01-15T17:00:00.000Z");
+  check("security filename and csv", () => k.sanitizeFilename("../a\\u202E.pdf") === "_a.pdf" && k.escapeCsvCell("=SUM(A1)") === "'=SUM(A1)");
+  check("object diff and deleteByPath", () => k.diffObjects({ a: 1 }, { a: 2 }).length === 1 && k.deleteByPath({ a: { b: 1, c: 2 } }, "a.b").a.b === undefined);
+  check("serializeError JSON-safe", () => JSON.parse(JSON.stringify(k.serializeError(new TypeError("bad")))).name === "TypeError");
+  const deduped = k.dedupeAsync(async (n) => n * 2);
+  const [d1, d2] = await Promise.all([deduped(21), deduped(21)]);
+  check("dedupeAsync in browser", () => d1 === 42 && d2 === 42);
 } catch (error) {
   out.checks.push({ name: "import dist/index.mjs", ok: false, value: String(error && error.message || error) });
 }

@@ -308,3 +308,80 @@ export function isLeapYear(date: DateInput): boolean {
   const year = toValidDate(date).getFullYear();
   return year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0);
 }
+
+const parseInterval = (interval: DateInterval, name: string): [number, number] => {
+  if (typeof interval !== "object" || interval === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an object with start and end dates, received ${describeValue(interval)}`);
+  }
+  const start = toValidDate(interval.start).getTime();
+  const end = toValidDate(interval.end).getTime();
+  if (start > end) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `${name}.start must be before or equal to ${name}.end`);
+  }
+  return [start, end];
+};
+
+export interface IntervalOverlapOptions {
+  /** When true, intervals that touch at a single boundary instant count as overlapping. Default: false. */
+  inclusive?: boolean;
+}
+
+/** True when two validated intervals overlap. By default touching endpoints do not overlap unless `options.inclusive` is true. */
+export function areIntervalsOverlapping(
+  left: DateInterval,
+  right: DateInterval,
+  options: IntervalOverlapOptions = {},
+): boolean {
+  if (typeof options !== "object" || options === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { inclusive = false } = options;
+  if (typeof inclusive !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.inclusive must be a boolean, received ${describeValue(inclusive)}`);
+  }
+  const [lStart, lEnd] = parseInterval(left, "left");
+  const [rStart, rEnd] = parseInterval(right, "right");
+  return inclusive ? lStart <= rEnd && rStart <= lEnd : lStart < rEnd && rStart < lEnd;
+}
+
+/** Clamps `date` to the inclusive bounds of `interval`, always returning a fresh Date instance. */
+export function clampDate(date: DateInput, interval: DateInterval): Date {
+  const value = toValidDate(date).getTime();
+  const [start, end] = parseInterval(interval, "interval");
+  return new Date(Math.min(Math.max(value, start), end));
+}
+
+export interface EachDayOptions {
+  /** Positive integer day step between returned dates. Default: 1. */
+  step?: number;
+}
+
+const MAX_INTERVAL_DAYS = 1_000_000;
+
+/**
+ * Returns local `startOfDay` Dates for every calendar day within `interval` (inclusive),
+ * stepping by `options.step` calendar days (DST-safe). Caps output at 1,000,000 dates.
+ */
+export function eachDayOfInterval(interval: DateInterval, options: EachDayOptions = {}): Date[] {
+  if (typeof options !== "object" || options === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { step = 1 } = options;
+  assertInteger(step, "options.step");
+  if (step < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.step must be a positive integer, received ${describeValue(step)}`);
+  }
+  parseInterval(interval, "interval");
+  const start = startOfDay(interval.start);
+  const end = startOfDay(interval.end);
+  const totalDays = differenceInCalendarDays(end, start);
+  const count = Math.floor(totalDays / step) + 1;
+  if (count > MAX_INTERVAL_DAYS) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `interval spans ${count} steps, exceeding maximum of ${MAX_INTERVAL_DAYS}`);
+  }
+  const result = new Array<Date>(count);
+  for (let i = 0; i < count; i++) {
+    result[i] = addDays(start, i * step);
+  }
+  return result;
+}

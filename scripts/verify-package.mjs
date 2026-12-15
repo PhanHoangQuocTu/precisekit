@@ -141,6 +141,23 @@ for (const api of [esm, cjs]) {
   assert.equal(api.minBig([10, "9.5", 10n]), "9.5");
   assert.equal(api.maxBig([10, "10.5", 10n]), "10.5");
   assert.equal(api.hasErrorCode(new api.NumericRangeError("ERR_OVERFLOW", "overflow"), "ERR_OVERFLOW"), true);
+  // v0.9.0 APIs
+  assert.deepEqual(api.splitMoney("10.00", 3, { currency: "USD" }), ["3.34", "3.33", "3.33"]);
+  assert.equal(api.prorateMoney("30.00", 10, 30, { currency: "USD" }), "10.00");
+  assert.equal(api.createMoneyHelper({ currency: "USD" }).add("0.10", "0.20"), "0.30");
+  assert.equal(api.startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString(), "2026-01-15T17:00:00.000Z");
+  assert.equal(api.endOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString(), "2026-01-16T16:59:59.999Z");
+  assert.equal(api.areIntervalsOverlapping({ start: 1, end: 5 }, { start: 5, end: 10 }, { inclusive: true }), true);
+  assert.equal(api.differenceInCalendarDateDays("2026-03-01", "2026-02-28"), 1);
+  assert.equal(api.sanitizeFilename("../invoice\u202E.pdf"), "_invoice.pdf");
+  assert.equal(api.isSafeRelativePath("uploads/2026/report.pdf"), true);
+  assert.equal(api.escapeCsvCell("=SUM(A1)"), "'=SUM(A1)");
+  assert.deepEqual(api.trySync(() => 42), { ok: true, value: 42 });
+  assert.equal(api.serializeError(new TypeError("bad")).name, "TypeError");
+  assert.deepEqual(api.deleteByPath({ a: { b: 1, c: 2 } }, "a.b"), { a: { c: 2 } });
+  assert.deepEqual(api.unflattenObject(api.flattenObject({ a: { b: 1 } })), { a: { b: 1 } });
+  assert.equal(api.diffObjects({ a: 1 }, { a: 2 }).length, 1);
+  assert.equal(await api.pollUntil(() => "ready", { intervalMs: 1 }), "ready");
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [

@@ -259,6 +259,9 @@ safeToBoolean(" FALSE ")
 safeToString({ name: "An" })`,
   Money: `// Supported function calls and data literals only.
 toMinorUnits("123.45", { currency: "USD" })
+splitMoney("10.00", 3, { currency: "USD" })
+prorateMoney("30.00", 10, 30, { currency: "USD" })
+percentageOfMoney("200.00", "15", { currency: "USD" })
 allocateMoney("10.00", [1, 1, 1], { currency: "USD" })
 calculateTax("100.00", "0.08", { currency: "USD", mode: "exclusive" })
 applyDiscount("100.00", { type: "percentage", value: "15" }, { currency: "USD" })
@@ -266,9 +269,7 @@ summary(0.1, 0.2)
 multiply("19.99", 3)
 divide("1", "3", { precision: 12 })
 round(2.675, 2)
-formatCurrency("12345678901234567890.129", "USD")
-formatCurrency(1234.5, "VND", "vi-VN")
-percentage(25, 200)`,
+formatCurrency("12345678901234567890.129", "USD")`,
   "Big numbers": `factorial(30n)
 summary("100000000000000000000000000000", 1)
 power(2n, 100n)
@@ -278,12 +279,13 @@ gcd("0.5", "0.25")
 formatBytes("1500000000000000000000000000000")`,
   Dates: `formatDate("2026-01-31T09:30:00", "EEEE, do MMMM yyyy HH:mm")
 addBusinessDays("2026-12-24", 1, { holidays: ["2026-12-25"] })
+differenceInCalendarDateDays("2026-03-01", "2026-02-28")
+startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh")
+endOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh")
+areIntervalsOverlapping({ start: 1, end: 5 }, { start: 5, end: 10 }, { inclusive: true })
 formatDate(addMonths("2026-01-31T09:30:00", 1), "yyyy-MM-dd")
-differenceInCalendarDays("2026-12-25", "2026-01-31")
-formatDate("2026-01-15T17:30:00Z", "HH:mm xxx", { timeZone: "Asia/Ho_Chi_Minh" })
 getTimeZoneOffset("2026-01-15T12:00:00Z", "America/New_York", { unit: "hours" })
-parseDuration("1h 2m 3s")
-formatDuration(90061000, { maxUnits: 2 })`,
+parseDuration("1h 2m 3s")`,
   Text: `slugify("Đặng Thị Tú, Hà Nội 2026")
 truncateText("👨‍👩‍👧‍👦🇻🇳 emoji stay whole", 8)
 maskString("4111111111111111")
@@ -291,22 +293,25 @@ camelCase("hello big world")
 escapeRegExp("1+1=2 (really?)")
 setByPath({ a: 1 }, "b.c[0]", true)
 parseBytes("1.5 GiB")`,
-  Collections: `// compactNullish drops only null and undefined.
+  Collections: `// Immutable path CRUD, flatten/unflatten, diff and compactNullish.
 compactNullish([0, null, "", false, null, 1])
-compactNullish(["a", null, "b"])
-// hasByPath checks own properties and never runs getters.
 hasByPath({ a: { list: [{ id: 1 }] } }, "a.list[0].id")
-hasByPath({ a: { b: null } }, "a.b")
-hasByPath({ a: { b: null } }, "a.missing")
-hasByPath({}, "toString")
-setByPath({ a: 1 }, "b.c[0]", true)`,
+setByPath({ a: 1 }, "b.c[0]", true)
+deleteByPath({ user: { name: "An", age: 30 } }, "user.age")
+flattenObject({ user: { name: "An", role: "dev" } })
+unflattenObject({ "user.name": "An" })
+diffObjects({ a: 1, b: 2 }, { a: 1, b: 3, c: 4 })`,
   Locale: `parseLocalizedNumber("1.234,56", { locale: "de-DE" })
 parseLocalizedCurrency("$1,234.56", { locale: "en-US", currency: "USD" })
 parseLocalizedPercent("12.5%", { locale: "en-US" })`,
   Security: `isSafeRedirectUrl("/dashboard", { allowedOrigins: ["https://example.com"] })
 getSafeRedirectTarget("https://evil.example", { fallback: "/", allowedOrigins: ["https://example.com"] })
 redactSensitiveFields({ password: "secret", user: "minh" }, { keys: ["password"] })
-sanitizeUrlForLogging("https://example.com/?token=secret&page=1")`,
+sanitizeUrlForLogging("https://example.com/?token=secret&page=1")
+sanitizeFilename("../invoice.pdf")
+isSafeRelativePath("uploads/2026/report.pdf")
+escapeCsvCell("=SUM(A1)")
+formatCsvRow(["Alice", -42.5, "=SUM(A1)"])`,
 };
 
 const formatResult = (value) => {
