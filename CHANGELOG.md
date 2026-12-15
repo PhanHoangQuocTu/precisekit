@@ -2,6 +2,21 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.9.1
+
+### Fixed
+
+- **Custom currency `roundingMode` validation (`@fatdevcon/precisekit/money`):** validate `options.roundingMode` before returning early for custom three-letter currencies with `fractionDigits`, so invalid rounding modes consistently throw `ERR_OUT_OF_RANGE` for both supported and custom currencies even when no rounding is required.
+
+### Verification
+
+- Add `src/__tests__/v091-hardening.test.ts` (included in `npm run test:bun`) covering custom currency `roundingMode` validation and defensive edge branches across `money`, `resilience`, `serializeError`, `object`, `security`, and `date`.
+- Expand CommonJS (`scripts/types/consumer.cts`) and ESM (`scripts/types/consumer.mts`) type-level consumer contracts with positive and `@ts-expect-error` negative checks for all `v0.9.0` APIs.
+
+### Compatibility
+
+- 100% backward compatible with `0.9.0` for all valid inputs; invalid `roundingMode` values on custom currencies now reject consistently with standard currencies. Zero runtime dependencies and unchanged public API surface.
+
 ## 0.9.0
 
 ### Added

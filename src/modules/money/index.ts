@@ -56,6 +56,9 @@ function scale(options: MoneyOptions): number {
       throw codedRangeError("ERR_OUT_OF_RANGE", `fractionDigits must be an integer from 0 through 18, received ${describeValue(custom)}`);
     }
   }
+  if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) {
+    throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
+  }
   if (!isSupportedCurrency(code)) {
     if (custom === undefined) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
     if (!/^[A-Z]{3}$/.test(code)) {
@@ -63,7 +66,6 @@ function scale(options: MoneyOptions): number {
     }
     return custom;
   }
-  if (options.roundingMode !== undefined && !modes.includes(options.roundingMode)) throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
   let digits = scaleCache.get(code);
   if (digits === undefined) {
     digits = new Intl.NumberFormat("en-US", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;

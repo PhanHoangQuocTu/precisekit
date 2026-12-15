@@ -1,22 +1,22 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "node": "v26.15.0",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
   "entry": "dist/index.mjs",
-  "esmSha256": "8d6654089d4cf4599c8ec1edc9c3f068e81582b76e9cdbe0674fef16976df46b",
+  "esmSha256": "99b512c592d6852329f985a9e3a6e90df596a73d73146951d21f7e9f00001e4b",
   "exportCount": 285,
   "artifacts": {
     "index.mjs": {
-      "raw": 244256,
-      "gzip": 55983,
-      "brotli": 46257
+      "raw": 244266,
+      "gzip": 55987,
+      "brotli": 46218
     },
     "index.js": {
-      "raw": 250503,
-      "gzip": 56773,
-      "brotli": 46982
+      "raw": 250513,
+      "gzip": 56777,
+      "brotli": 46965
     },
     "index.d.ts": {
       "raw": 115527,
@@ -32,8 +32,8 @@
   "subpaths": {
     "money": {
       "raw": 21005,
-      "gzip": 7873,
-      "brotli": 6784
+      "gzip": 7872,
+      "brotli": 6780
     },
     "math": {
       "raw": 20560,
@@ -94,8 +94,8 @@
   "consumers": {
     "full": {
       "raw": 126673,
-      "gzip": 40796,
-      "brotli": 35308
+      "gzip": 40794,
+      "brotli": 35381
     },
     "toNumber": {
       "raw": 2392,
@@ -170,7 +170,7 @@
     "money": {
       "raw": 17406,
       "gzip": 7077,
-      "brotli": 6074
+      "brotli": 6080
     },
     "locale": {
       "raw": 15883,

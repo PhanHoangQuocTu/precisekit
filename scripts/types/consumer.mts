@@ -86,3 +86,9 @@ toMinorUnits("1", { currency: "XYZ", fractionDigits: "3" });
 // @ts-expect-error not a known error code
 const bad: PreciseKitErrorCode = "ERR_NOPE";
 void bad;
+// @ts-expect-error parts must be a number
+splitMoney("10.00", "3", { currency: "USD" });
+// @ts-expect-error before must be a plain object record
+diffObjects(123, {});
+// @ts-expect-error fn must be callable
+trySync(42);

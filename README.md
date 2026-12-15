@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.0](#new-in-090) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.1](#new-in-091) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,14 +76,12 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.9.0
+## New in 0.9.1
 
-- **Async resilience:** `dedupeAsync` (in-flight single-flight), `createRateLimiter` (sliding window + `maxQueue` + `AbortSignal`), `memoizeAsync` (LRU, TTL, auto-evicts rejections), and `pollUntil` (backoff, timeout `ERR_TIMEOUT`, `maxAttempts`).
-- **Money & billing:** `splitMoney`, `prorateMoney`, `absMoney`, `negateMoney`, `minMoney`, `maxMoney`, `isZeroMoney`, `percentageOfMoney`, and per-instance `createMoneyHelper`.
-- **Timezone & calendar:** `startOfDayInTimeZone`, `endOfDayInTimeZone` (DST-safe UTC day boundaries), `areIntervalsOverlapping`, `clampDate`, `eachDayOfInterval`, `subCalendarDays`, and `differenceInCalendarDateDays`.
-- **Security, errors & objects:** `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow`, `trySync`, `tryAsync`, `serializeError`, `deleteByPath`, `flattenObject`, `unflattenObject`, and `diffObjects`.
+- **Custom currency validation fix:** `options.roundingMode` is now validated consistently for custom three-letter currencies with `fractionDigits` (matching standard ISO currencies), throwing `ERR_OUT_OF_RANGE` on invalid rounding modes even when no rounding occurs.
+- **Hardening & CJS/ESM type parity:** added `src/__tests__/v091-hardening.test.ts` covering edge branches across `money`, `async`, `security`, `object`, `date`, and `serializeError`, and expanded `scripts/types/consumer.cts` + `consumer.mts` with full `0.9.x` type contracts.
 
-Earlier releases are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including the 31 utilities added in `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
