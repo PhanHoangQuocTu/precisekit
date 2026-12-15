@@ -1,6 +1,6 @@
 import { describeValue } from "../../utils/validate";
 import { codedTypeError } from "../../utils/errors";
-import { getWordSegmenter } from "../../utils/segmenter";
+import { getGraphemeSegmenter, getWordSegmenter } from "../../utils/segmenter";
 
 function assertText(value: unknown): asserts value is string {
   if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(value)}`);
@@ -77,12 +77,17 @@ export function countWords(text: string): number {
   return count;
 }
 
+const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
+
 /** Reverses by user-perceived character, so emoji and accents stay intact. */
 export function reverseText(text: string): string {
   assertText(text);
-  const graphemes = Array.from(
-    new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text),
-    item => item.segment
-  );
+  if (text.length <= 1) return text;
+  if (PRINTABLE_ASCII.test(text)) {
+    let out = "";
+    for (let i = text.length - 1; i >= 0; i--) out += text[i];
+    return out;
+  }
+  const graphemes = Array.from(getGraphemeSegmenter().segment(text), item => item.segment);
   return graphemes.reverse().join("");
 }

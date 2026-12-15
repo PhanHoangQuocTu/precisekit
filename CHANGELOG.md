@@ -2,6 +2,23 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.9.2
+
+### Performance
+
+- **Money & decimal hot paths (`@fatdevcon/precisekit/money`):** add a precomputed `10^scale` table and plain short-decimal `BigInt` fast path in `toMinorUnits`, a dedicated 64-entry LRU `Intl.NumberFormat` cache in `formatMoney`, and `toCanonicalIntlNumber` to skip redundant `toDecimal` re-parsing on `Intl.NumberFormat` v3 runtimes.
+- **BigInt limit & `Intl` LRU caches:** add a `Number.MAX_SAFE_INTEGER` fast path and cached negative bit-length limit in `checkBigInt` (avoiding repeated ~124 KB `BigInt` negation allocations), and skip `Map.delete`/`Map.set` churn in `LruBucket` when hitting the most recently used key.
+- **Text, object & rate-limiter throughput:** reuse the shared `Intl.Segmenter` in `reverseText` with printable-ASCII fast paths across `graphemes`, `capitalize`, and `reverseText`, upgrade `createRateLimiter` sliding-window timestamp/waiter queues to O(1) amortized cursor compaction, and short-circuit `diffObjects(a, a)` in O(1) on identical references.
+
+### Changed
+
+- **Clearer validation diagnostics:** enrich error messages across `truncateText`, `shortenString`, `maskString`, `parseLocalizedCurrency`, `wait`/`debounce`/`throttle`, `memoize`, and `withTimeout` with received-value descriptions and explicit `options.*` argument names (preserving existing error classes and `error.code` values).
+- **Documentation site UI/UX & benchmarks (`docs/`):** improve light/dark WCAG contrast, themed browser surfaces and active navigation states; add `⌘K`/`Ctrl+K` search shortcut, clear button, domain quick-filter pills, actionable empty state, copyable group import badges, Playground `Reset` + live timing, and `"Try live"` buttons on API examples; expand consumer bundle tracking and `npm run bench` suites.
+
+### Compatibility
+
+- 100% backward compatible with `0.9.1`: unchanged public exports, signatures, return kinds and error codes, with zero runtime dependencies.
+
 ## 0.9.1
 
 ### Fixed

@@ -3,7 +3,7 @@
 // The demos run the real, unminified package from ./precisekit.mjs (a copy of dist/index.mjs).
 
 import { GROUPS } from "../api-data.js";
-import { runPlayground } from "./playground-parser.js";
+import { PLAYGROUND_FUNCTIONS, runPlayground } from "./playground-parser.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -54,6 +54,15 @@ const announce = (message) => {
   copyStatus.textContent = "";
   requestAnimationFrame(() => (copyStatus.textContent = message));
 };
+const toastEl = $("#toast");
+let toastTimer = 0;
+const showToast = (message) => {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1900);
+};
 const flash = (button, text, ok) => {
   const original = button.dataset.label ?? (button.dataset.label = button.textContent);
   button.textContent = text;
@@ -69,6 +78,8 @@ document.addEventListener("click", async (event) => {
   try {
     await navigator.clipboard.writeText(text);
     flash(button, "Copied", true);
+    const short = text.length > 42 ? "Copied snippet to clipboard" : `Copied ${text}`;
+    showToast(short);
     announce("Copied to clipboard");
   } catch {
     flash(button, "Select and copy", false);
@@ -131,8 +142,10 @@ const highlight = (code) => {
 };
 const copyButton = (text, label) =>
   `<button class="copy" type="button" aria-label="${esc(label)}" data-copy-text="${esc(text)}">Copy</button>`;
-const codeBlock = (code, label, extraClass = "") =>
-  `<div class="code ${extraClass}">${copyButton(code, label)}<pre><code>${highlight(code)}</code></pre></div>`;
+const codeBlock = (code, label, extraClass = "", trySnippet = "") =>
+  trySnippet
+    ? `<div class="code ${extraClass}"><div class="code-tools"><button class="try-btn" type="button" data-try-code="${esc(trySnippet)}" aria-label="Try live in playground">Try live</button>${copyButton(code, label)}</div><pre><code>${highlight(code)}</code></pre></div>`
+    : `<div class="code ${extraClass}">${copyButton(code, label)}<pre><code>${highlight(code)}</code></pre></div>`;
 
 // ---------------------------------------------------------------- load the package
 let lib = null;
@@ -338,10 +351,18 @@ const formatResult = (value) => {
 
 const area = $("#play-input");
 const output = $("#play-output");
+const playHint = $("#play-hint");
+let loadIntoPlayground = null;
 if (area && output && lib) {
+  let activeSampleName = "Money";
   const update = () => {
+    const start = performance.now();
+    const results = runPlayground(area.value, lib);
+    const elapsed = performance.now() - start;
     const fragment = document.createDocumentFragment();
-    for (const result of runPlayground(area.value, lib)) {
+    let evaluated = 0;
+    for (const result of results) {
+      if (result.kind !== "skip") evaluated++;
       const line = document.createElement("div");
       line.className = result.kind;
       line.textContent = result.kind === "ok" ? formatResult(result.value) : result.text || " ";
@@ -349,14 +370,34 @@ if (area && output && lib) {
     }
     output.replaceChildren(fragment);
     output.scrollTop = area.scrollTop;
+    if (playHint) {
+      playHint.textContent = evaluated
+        ? `${evaluated} ${evaluated === 1 ? "result" : "results"} · ${elapsed < 0.1 ? "<0.1" : elapsed.toFixed(1)} ms`
+        : "Runs locally in your browser";
+    }
   };
   const sampleTabs = $$("[data-sample]");
   const panel = $("#play-panel");
   const chooseSample = (button) => {
-    area.value = SAMPLES[button.dataset.sample];
+    activeSampleName = button.dataset.sample;
+    area.value = SAMPLES[activeSampleName];
     selectTab(sampleTabs, button);
     panel?.setAttribute("aria-labelledby", button.id);
     update();
+  };
+  $("#play-reset")?.addEventListener("click", (event) => {
+    area.value = SAMPLES[activeSampleName] ?? SAMPLES.Money;
+    update();
+    flash(event.currentTarget, "Reset", true);
+    announce("Playground sample reset");
+  });
+  loadIntoPlayground = (snippet, fnName) => {
+    area.value = snippet;
+    update();
+    $("#playground")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    area.focus({ preventScroll: true });
+    showToast(`Loaded ${fnName} into Playground`);
+    announce(`Loaded ${fnName} example into playground`);
   };
   sampleTabs.forEach((button) => button.addEventListener("click", () => chooseSample(button)));
   enableTabKeys(sampleTabs, chooseSample);
@@ -364,6 +405,31 @@ if (area && output && lib) {
   area.addEventListener("input", update);
   area.addEventListener("scroll", () => (output.scrollTop = area.scrollTop));
 }
+
+const stripLineComment = (line) => {
+  let quote = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "/" && line[i + 1] === "/") return line.slice(0, i);
+  }
+  return line;
+};
+
+const extractPlaygroundSnippet = (f) => {
+  if (!lib || f.run === false || !PLAYGROUND_FUNCTIONS.has(f.name) || !f.ex) return "";
+  const validLines = [];
+  for (const rawLine of f.ex.split("\n")) {
+    const cleaned = stripLineComment(rawLine).trim().replace(/;\s*$/, "");
+    if (!cleaned || !cleaned.startsWith(`${f.name}(`)) continue;
+    const outcome = runPlayground(cleaned, lib);
+    if (outcome.length === 1 && outcome[0].kind === "ok") validLines.push(cleaned);
+  }
+  return validLines.join("\n");
+};
 
 // ---------------------------------------------------------------- API reference
 const firstSentence = (text) => /^[\s\S]*?[.!?](?=\s+[A-Z"`(]|$)/.exec(text)?.[0] ?? text;
@@ -389,6 +455,7 @@ const card = (f, g, at) => {
   const related = neighbours(g.fns, at).map((other) => `<a href="#${other.name}">${other.name}</a>`).join("");
   const searchText = `${f.name} ${g.title} ${f.desc} ${(f.tags ?? []).join(" ")}`.toLowerCase();
   const illustrative = f.run === false ? '<span class="run-note">illustrative, not executed</span>' : "";
+  const trySnippet = extractPlaygroundSnippet(f);
   return `<details class="fn" id="${f.name}" data-name="${f.name.toLowerCase()}" data-group="${esc(g.id)}" data-search="${esc(searchText)}">`
     + `<summary><h4 class="fn-name"><code>${f.name}</code></h4><span class="fn-desc">${esc(firstSentence(f.desc))}</span><span class="fn-tags">${tags}</span><a class="permalink" href="#${f.name}" aria-label="Permalink to ${f.name}">#</a></summary>`
     + `<div class="fn-body">${codeBlock(f.sig, `Copy signature of ${f.name}`, "sig")}<p class="fn-full">${esc(f.desc)}</p>`
@@ -396,7 +463,7 @@ const card = (f, g, at) => {
     + (f.table ? spec("Reference", extraTable(f.table)) : "")
     + (f.returns ? spec("Returns", `<p>${esc(f.returns)}</p>`) : "")
     + (f.throws?.length ? spec("Throws", throwsList(f.throws)) : "")
-    + spec("Example", codeBlock(f.ex, `Copy example for ${f.name}`), illustrative)
+    + spec("Example", codeBlock(f.ex, `Copy example for ${f.name}`, "", trySnippet), illustrative)
     + (related ? spec("Related", `<p class="related">${related}</p>`) : "")
     + `</div></details>`;
 };
@@ -438,9 +505,8 @@ if (reference) {
   reference.innerHTML = GROUPS.map(
     (g) => {
       const sub = GROUP_SUBPATHS[g.id];
-      const badge = sub
-        ? `<button type="button" class="subpath-badge" data-copy-text="@fatdevcon/precisekit/${sub}" title="Click to copy subpath import">@fatdevcon/precisekit/${sub}</button>`
-        : "";
+      const specPath = sub ? `@fatdevcon/precisekit/${sub}` : "@fatdevcon/precisekit";
+      const badge = `<button type="button" class="subpath-badge" data-copy-text="${specPath}" title="Click to copy import path">${specPath}</button>`;
       return `<section id="${g.id}" class="group" aria-labelledby="${g.id}-title"><div class="group-head"><h3 class="group-title" id="${g.id}-title">${esc(g.title)}</h3><span class="group-count">${g.fns.length}</span>${badge}</div>${g.note ? `<p class="group-note">${esc(g.note)}</p>` : ""}<div class="fns">${g.fns.map((f, at) => card(f, g, at)).join("")}</div></section>`;
     }
   ).join("");
@@ -475,9 +541,17 @@ const markText = (text, terms) => {
   return out + (open ? "</mark>" : "");
 };
 
+const searchClear = $("#search-clear");
+const quickFilterButtons = $$("[data-qf]");
+const syncQuickFilterPills = (groupValue) => {
+  quickFilterButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.qf === groupValue)));
+};
+
 const filter = () => {
   const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const group = category.value;
+  if (searchClear) searchClear.hidden = search.value.length === 0;
+  syncQuickFilterPills(group);
   const perGroup = new Map();
   let shown = 0;
   for (const item of items) {
@@ -503,13 +577,47 @@ const filter = () => {
 };
 search?.addEventListener("input", filter);
 category?.addEventListener("change", filter);
+searchClear?.addEventListener("click", () => {
+  search.value = "";
+  filter();
+  search.focus();
+});
+quickFilterButtons.forEach((btn) =>
+  btn.addEventListener("click", () => {
+    category.value = btn.dataset.qf;
+    filter();
+  })
+);
+$("#reset-filters")?.addEventListener("click", () => {
+  search.value = "";
+  category.value = "";
+  filter();
+  search.focus();
+});
+document.addEventListener("click", (event) => {
+  const suggest = event.target.closest?.("[data-suggest]");
+  if (suggest) {
+    search.value = suggest.dataset.suggest;
+    category.value = "";
+    filter();
+    search.focus();
+    return;
+  }
+  const tryBtn = event.target.closest?.("[data-try-code]");
+  if (tryBtn && loadIntoPlayground) {
+    const fnName = tryBtn.closest(".fn")?.id ?? "example";
+    loadIntoPlayground(tryBtn.dataset.tryCode, fnName);
+  }
+});
 
 addEventListener("keydown", (event) => {
   const typing = /^(input|textarea|select)$/i.test(event.target.tagName) || event.target.isContentEditable;
-  if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+  const cmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+  if (cmdK || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey)) {
     event.preventDefault();
     $("#api").scrollIntoView();
     search.focus({ preventScroll: true });
+    search.select();
   } else if (event.key === "Escape" && document.activeElement === search) {
     if (search.value) { search.value = ""; filter(); } else search.blur();
   } else if (event.key === "Enter" && document.activeElement === search) {
@@ -548,8 +656,17 @@ const keepVisible = (link) => {
   if (rect.top < box.top + 8) sideBox.scrollTop -= box.top + 8 - rect.top;
   else if (rect.bottom > box.bottom - 8) sideBox.scrollTop += rect.bottom - box.bottom + 8;
 };
+const progressBar = $("#read-progress-bar");
+const backTopBtn = $("#back-to-top");
+backTopBtn?.addEventListener("click", () => {
+  scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+});
 const spy = () => {
   spyFrame = 0;
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const ratio = Math.min(1, Math.max(0, scrollY / maxScroll));
+  if (progressBar) progressBar.style.transform = `scaleX(${ratio})`;
+  if (backTopBtn) backTopBtn.hidden = scrollY < 480;
   let current = null;
   for (const section of sections) if (section.getBoundingClientRect().top <= READING_LINE) current = section;
   // The last section can be too short to reach the reading line, so the end of the page selects it.

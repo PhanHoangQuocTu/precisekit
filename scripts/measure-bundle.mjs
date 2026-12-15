@@ -37,6 +37,13 @@ const fixtures = {
   hasByPath: ["hasByPath"],
   pickBy: ["pickBy"],
   omitBy: ["omitBy"],
+  deleteByPath: ["deleteByPath"],
+  diffObjects: ["diffObjects"],
+  dedupeAsync: ["dedupeAsync"],
+  createRateLimiter: ["createRateLimiter"],
+  sanitizeFilename: ["sanitizeFilename"],
+  escapeCsvCell: ["escapeCsvCell"],
+  serializeError: ["serializeError"],
 };
 const sizes = bytes => ({ raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, brotli: brotliCompressSync(bytes).length });
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));

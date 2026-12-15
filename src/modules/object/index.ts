@@ -506,6 +506,7 @@ const diffObjects = (
   const seen = new WeakMap<object, WeakSet<object>>();
 
   const walk = (left: Record<string, unknown>, right: Record<string, unknown>, prefix: string, depth: number): void => {
+    if (left === right) return;
     let seenRight = seen.get(left);
     if (seenRight?.has(right)) return;
     if (!seenRight) {
@@ -514,14 +515,20 @@ const diffObjects = (
     }
     seenRight.add(right);
 
-    const allKeys = Array.from(new Set([...Object.keys(left), ...Object.keys(right)]))
-      .filter((k) => !UNSAFE_KEYS.has(k))
-      .sort();
+    const isEnumOwn = (obj: object, key: string): boolean => Object.prototype.propertyIsEnumerable.call(obj, key);
+    const allKeys: string[] = [];
+    for (const key of Object.keys(left)) {
+      if (!UNSAFE_KEYS.has(key)) allKeys.push(key);
+    }
+    for (const key of Object.keys(right)) {
+      if (!UNSAFE_KEYS.has(key) && !isEnumOwn(left, key)) allKeys.push(key);
+    }
+    allKeys.sort();
 
     for (const key of allKeys) {
       const path = prefix ? `${prefix}${delimiter}${key}` : key;
-      const inLeft = hasOwn(left, key);
-      const inRight = hasOwn(right, key);
+      const inLeft = isEnumOwn(left, key);
+      const inRight = isEnumOwn(right, key);
       if (!inLeft && inRight) {
         diffs.push({ path, kind: "added", after: right[key] });
       } else if (inLeft && !inRight) {

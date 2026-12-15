@@ -105,13 +105,35 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
   }
 
   const timestamps: number[] = [];
-  const queue: Array<() => void> = [];
+  let tsHead = 0;
+  const queue: Array<(() => void) | undefined> = [];
+  let qHead = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const activeInWindow = (): number => timestamps.length - tsHead;
+  const pendingInQueue = (): number => queue.length - qHead;
 
   const prune = (now: number): void => {
     const cutoff = now - windowMs;
-    while (timestamps.length > 0 && timestamps[0] <= cutoff) {
-      timestamps.shift();
+    while (tsHead < timestamps.length && timestamps[tsHead] <= cutoff) {
+      tsHead++;
+    }
+    if (tsHead === timestamps.length && tsHead > 0) {
+      timestamps.length = 0;
+      tsHead = 0;
+    } else if (tsHead >= 64 && tsHead * 2 >= timestamps.length) {
+      timestamps.splice(0, tsHead);
+      tsHead = 0;
+    }
+  };
+
+  const compactQueue = (): void => {
+    if (qHead >= 64 && qHead * 2 >= queue.length) {
+      queue.splice(0, qHead);
+      qHead = 0;
+    } else if (qHead === queue.length && qHead > 0) {
+      queue.length = 0;
+      qHead = 0;
     }
   };
 
@@ -123,22 +145,26 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
   };
 
   const schedule = (): void => {
-    if (queue.length === 0) {
+    if (pendingInQueue() === 0) {
+      compactQueue();
       clearTimer();
       return;
     }
     const now = Date.now();
     prune(now);
-    while (queue.length > 0 && timestamps.length < limit) {
-      const nextTask = queue.shift()!;
+    while (pendingInQueue() > 0 && activeInWindow() < limit) {
+      const nextTask = queue[qHead]!;
+      queue[qHead] = undefined;
+      qHead++;
       nextTask();
     }
-    if (queue.length === 0) {
+    compactQueue();
+    if (pendingInQueue() === 0) {
       clearTimer();
       return;
     }
     if (timer === undefined) {
-      const waitMs = Math.max(0, timestamps[0] + windowMs - Date.now());
+      const waitMs = Math.max(0, timestamps[tsHead] + windowMs - Date.now());
       timer = setTimeout(() => {
         timer = undefined;
         schedule();
@@ -159,12 +185,12 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
 
     const now = Date.now();
     prune(now);
-    if (queue.length === 0 && timestamps.length < limit) {
+    if (pendingInQueue() === 0 && activeInWindow() < limit) {
       timestamps.push(now);
       return Promise.resolve().then(fn);
     }
 
-    if (maxQueue !== undefined && queue.length >= maxQueue) {
+    if (maxQueue !== undefined && pendingInQueue() >= maxQueue) {
       return Promise.reject(
         codedRangeError("ERR_OUT_OF_RANGE", `maxQueue limit (${maxQueue}) exceeded`),
       );
@@ -176,10 +202,11 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
       const onAbort = () => {
         if (settled) return;
         settled = true;
-        const idx = queue.indexOf(run);
-        if (idx >= 0) queue.splice(idx, 1);
+        const idx = queue.indexOf(run, qHead);
+        if (idx >= qHead) queue.splice(idx, 1);
+        compactQueue();
         cleanup();
-        if (queue.length === 0) clearTimer();
+        if (pendingInQueue() === 0) clearTimer();
         reject(getAbortError(signal));
       };
       const run = () => {
@@ -201,11 +228,11 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
   }) as RateLimiter;
 
   Object.defineProperties(limiter, {
-    pendingCount: { get: () => queue.length, enumerable: true },
+    pendingCount: { get: () => pendingInQueue(), enumerable: true },
     remainingCount: {
       get: () => {
         prune(Date.now());
-        return Math.max(0, limit - timestamps.length);
+        return Math.max(0, limit - activeInWindow());
       },
       enumerable: true,
     },

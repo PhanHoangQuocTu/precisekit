@@ -1,16 +1,26 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { getGraphemeSegmenter } from "../../utils/segmenter";
+import { describeValue } from "../../utils/validate";
+
+const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
 
 function assertText(value: unknown, name = "text"): asserts value is string {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", name + " must be a string");
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
 }
-function graphemes(text: string): string[] {
-  assertText(text);
+function graphemes(text: string, name = "text"): string[] {
+  assertText(text, name);
+  if (text.length === 0) return [];
+  if (PRINTABLE_ASCII.test(text)) return text.split("");
   return Array.from(getGraphemeSegmenter().segment(text), item => item.segment);
 }
 function assertLength(value: number, name: string): void {
-  if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", name + " must be a safe integer");
-  if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", name + " must be non-negative");
+  if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a safe integer, received ${describeValue(value)}`);
+  if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative, received ${describeValue(value)}`);
+}
+function assertOptions(options: unknown): void {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
 }
 
 export interface TruncateTextOptions {
@@ -23,8 +33,9 @@ export interface TruncateTextOptions {
 export function truncateText(text: string, maxLength: number, options: TruncateTextOptions = {}): string {
   const chars = graphemes(text);
   assertLength(maxLength, "maxLength");
+  assertOptions(options);
   const { ellipsis = "...", preserveWords = false } = options;
-  const marker = graphemes(ellipsis);
+  const marker = graphemes(ellipsis, "options.ellipsis");
   if (chars.length <= maxLength) return text;
   if (marker.length >= maxLength) return marker.slice(0, maxLength).join("");
   const length = maxLength - marker.length;
@@ -45,10 +56,11 @@ export interface ShortenStringOptions {
 /** Keep both ends of an identifier. Does not expand an already short string. */
 export function shortenString(text: string, options: ShortenStringOptions = {}): string {
   const chars = graphemes(text);
+  assertOptions(options);
   const { startLength = 4, endLength = 4, separator = "..." } = options;
   assertLength(startLength, "startLength");
   assertLength(endLength, "endLength");
-  const marker = graphemes(separator);
+  const marker = graphemes(separator, "options.separator");
   if (chars.length <= startLength + endLength + marker.length) return text;
   return chars.slice(0, startLength).join("") + separator
     + (endLength === 0 ? "" : chars.slice(-endLength).join(""));
@@ -94,6 +106,12 @@ export function slugify(text: string): string {
 export function capitalize(text: string, locale?: Intl.LocalesArgument): string {
   assertText(text);
   if (!text) return "";
+  if (locale === undefined) {
+    const c0 = text.charCodeAt(0);
+    if (c0 >= 0x20 && c0 <= 0x7e && c0 !== 105 && (text.length === 1 || (text.charCodeAt(1) >= 0x20 && text.charCodeAt(1) <= 0x7e))) {
+      return c0 >= 97 && c0 <= 122 ? text[0].toUpperCase() + text.slice(1) : text;
+    }
+  }
   const first = getGraphemeSegmenter().segment(text).containing(0)!.segment;
   return first.toLocaleUpperCase(locale) + text.slice(first.length);
 }
@@ -107,10 +125,13 @@ export interface MaskStringOptions {
 /** Presentation helper, not encryption or secure redaction. */
 export function maskString(text: string, options: MaskStringOptions = {}): string {
   const chars = graphemes(text);
+  assertOptions(options);
   const { visibleStart = 0, visibleEnd = 4, mask = "*" } = options;
   assertLength(visibleStart, "visibleStart");
   assertLength(visibleEnd, "visibleEnd");
-  if (graphemes(mask).length !== 1) throw codedRangeError("ERR_INVALID_ARG_VALUE", "mask must contain exactly one grapheme");
+  if (graphemes(mask, "options.mask").length !== 1) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.mask must contain exactly one grapheme, received ${describeValue(mask)}`);
+  }
   return chars.map((char, index) =>
     index < visibleStart || index >= chars.length - visibleEnd ? char : mask
   ).join("");

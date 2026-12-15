@@ -125,7 +125,7 @@ export function withRetry<Data>(
 
 const assertWait = (value: number, name: string): void => {
   assertFiniteNumber(value, name);
-  if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative`);
+  if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative, received ${describeValue(value)}`);
 };
 
 export interface DebounceOptions {
@@ -263,10 +263,13 @@ export type Memoized<F extends AnyFunction> = F & { cache: Map<unknown, ReturnTy
 /** Caches results by key. Without a `resolver` only the first argument is used as the key. */
 export function memoize<F extends AnyFunction>(fn: F, options: MemoizeOptions<F> = {}): Memoized<F> {
   assertFunction(fn, "fn");
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
   const { resolver, maxSize = Infinity } = options;
   if (resolver !== undefined) assertFunction(resolver, "resolver");
   if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "maxSize must be a positive integer");
+    throw codedRangeError("ERR_OUT_OF_RANGE", `maxSize must be a positive integer, received ${describeValue(maxSize)}`);
   }
   const cache = new Map<unknown, ReturnType<F>>();
   const memoized = function (this: unknown, ...args: Parameters<F>) {
@@ -421,11 +424,11 @@ export function withTimeout<T>(
   if (typeof optionsOrMessage === "string") {
     message = optionsOrMessage;
   } else if (optionsOrMessage !== undefined) {
-    if (typeof optionsOrMessage !== "object" || optionsOrMessage === null) {
-      throw codedTypeError("ERR_INVALID_ARG_TYPE", "options must be a string or object");
+    if (typeof optionsOrMessage !== "object" || optionsOrMessage === null || Array.isArray(optionsOrMessage)) {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be a string or object, received ${describeValue(optionsOrMessage)}`);
     }
     if (optionsOrMessage.message !== undefined && typeof optionsOrMessage.message !== "string") {
-      throw codedTypeError("ERR_INVALID_ARG_TYPE", "message must be a string");
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.message must be a string, received ${describeValue(optionsOrMessage.message)}`);
     }
     message = optionsOrMessage.message;
     signal = optionsOrMessage.signal;

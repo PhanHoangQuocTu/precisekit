@@ -6,15 +6,22 @@ import {
   addBusinessDays,
   constantTimeEqual,
   createRecordNormalizer,
+  diffObjects,
+  escapeCsvCell,
   formatMoney,
   getCurrencyName,
   isBusinessDay,
   multiply,
+  reverseText,
   safeJsonParse,
   safeToInteger,
+  sanitizeFilename,
+  splitMoney,
   sqrt,
   strip,
   summary,
+  toMinorUnits,
+  truncateText,
   utcToZonedParts,
 } from "../dist/index.mjs";
 
@@ -32,6 +39,9 @@ function bench(name, iterations, fn) {
 const recordNorm = createRecordNormalizer({ name: strip, age: safeToInteger });
 const jsonSample = '{"user":{"name":"Minh","role":"admin"},"items":[1,2,3]}';
 const instant = new Date("2026-01-15T17:30:00.250Z");
+const sharedBranch = { permissions: ["read", "write"], profile: { city: "Hanoi", country: "VN" } };
+const stateBefore = { user: { id: 1, age: 25 }, shared: sharedBranch };
+const stateAfter = { user: { id: 1, age: 26 }, shared: sharedBranch };
 
 const rows = [
   bench("precisekit summary(0.1, 0.2)", 50_000, () => summary(0.1, 0.2)),
@@ -48,6 +58,12 @@ const rows = [
   bench("createRecordNormalizer (hot call)", 50_000, () => recordNorm({ name: "  Minh  ", age: "21" })),
   bench("safeJsonParse (protoPolicy: strip)", 20_000, () => safeJsonParse(jsonSample, { protoPolicy: "strip", maxDepth: 10 })),
   bench("constantTimeEqual (32-char token)", 50_000, () => constantTimeEqual("tok_1234567890abcdef1234567890ab", "tok_1234567890abcdef1234567890ab")),
+  bench("toMinorUnits('1234.50', USD)", 50_000, () => toMinorUnits("1234.50", { currency: "USD" })),
+  bench("splitMoney('100.00', 3, USD)", 20_000, () => splitMoney("100.00", 3, { currency: "USD" })),
+  bench("diffObjects (shared immutable branch)", 20_000, () => diffObjects(stateBefore, stateAfter)),
+  bench("sanitizeFilename (untrusted upload)", 20_000, () => sanitizeFilename("../invoice:2026*.pdf")),
+  bench("escapeCsvCell (formula guard)", 50_000, () => escapeCsvCell("=SUM(A1:A10)")),
+  bench("truncateText + reverseText (ASCII fast)", 50_000, () => reverseText(truncateText("PreciseKit exact TypeScript utilities", 20))),
 ];
 
 console.log(`PreciseKit benchmark (Node ${process.version})`);

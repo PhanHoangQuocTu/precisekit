@@ -28,8 +28,11 @@ const NUMERIC_STRING = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const MAX_STRING_LENGTH = 2 * MAX_EXPONENT + 100;
 
 let maxBigInt: bigint | undefined;
+let minBigInt: bigint | undefined;
+const FAST_SAFE_BIGINT = 9_007_199_254_740_991n;
 /** Smallest bigint magnitude that is out of range: 2^996578 is about 1e300000. */
 const bigIntLimit = (): bigint => (maxBigInt ??= 1n << 996_578n);
+const negBigIntLimit = (): bigint => (minBigInt ??= -bigIntLimit());
 
 export const invalidNumber = (name: string, value: unknown): NumericTypeError =>
   new NumericTypeError(
@@ -71,8 +74,8 @@ export const guardBigInt = <T>(operation: () => T, what = "Result"): T => {
 
 /** Validate a bigint input or result against the supported magnitude. */
 export const checkBigInt = (value: bigint, what: string): bigint => {
-  const limit = bigIntLimit();
-  if (value >= limit || value <= -limit) throw overflowError(what);
+  if (value <= FAST_SAFE_BIGINT && value >= -FAST_SAFE_BIGINT) return value;
+  if (value >= bigIntLimit() || value <= negBigIntLimit()) throw overflowError(what);
   return value;
 };
 

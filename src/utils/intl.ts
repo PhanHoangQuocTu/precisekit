@@ -43,6 +43,15 @@ export const toIntlNumber = (value: unknown, name: string): IntlNumber => {
   return asNumber;
 };
 
+/**
+ * Fast path for already-validated canonical decimal strings (e.g. `money` minor-unit renders):
+ * skips redundant `toDecimal` re-parsing on runtimes supporting `Intl.NumberFormat` v3.
+ */
+export const toCanonicalIntlNumber = (canonicalDecimal: string, name: string): IntlNumber => {
+  if (supportsExactStrings()) return canonicalDecimal;
+  return toIntlNumber(canonicalDecimal, name);
+};
+
 export type { NumericInput };
 
 export { getNumberFormat };

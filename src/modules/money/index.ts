@@ -3,7 +3,7 @@ import { isSupportedCurrency } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
 import type { PreciseKitErrorCode } from "../../utils/errors";
-import { getNumberFormat, toIntlNumber } from "../../utils/intl";
+import { getNumberFormat, toCanonicalIntlNumber } from "../../utils/intl";
 import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 
@@ -45,7 +45,11 @@ export type DiscountOptions = { type: "fixed" | "percentage"; value: NumericInpu
 export interface DiscountResult { original: string; discount: string; final: string }
 
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
+const POW10_SCALE: readonly bigint[] = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
 const scaleCache = new Map<string, number>();
+const MONEY_FORMAT_CACHE_LIMIT = 64;
+const moneyFormatCache = new Map<string, Intl.NumberFormat>();
+let lastMoneyFormatKey: string | undefined;
 function scale(options: MoneyOptions): number {
   if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
   const code = options.currency.toUpperCase();
@@ -108,10 +112,25 @@ function render(value: bigint, digits: number): string {
  * @throws TypeError for invalid numeric inputs; RangeError for unsupported currency, excess precision or unsupported magnitude.
  * @example toMinorUnits("12.34", { currency: "USD" }) // 1234n
  */
+const PLAIN_SHORT_MONEY = /^[+-]?\d{1,30}(?:\.\d{1,18})?$/;
+
 export function toMinorUnits(amount: NumericInput, options: MoneyOptions): bigint {
   const digits = scale(options);
+  if (typeof amount === "string" && amount.length <= 36 && PLAIN_SHORT_MONEY.test(amount)) {
+    const dot = amount.indexOf(".");
+    const fracLen = dot === -1 ? 0 : amount.length - dot - 1;
+    if (fracLen <= digits) {
+      const sign = amount.charCodeAt(0) === 45 ? -1n : 1n;
+      const start = amount.charCodeAt(0) === 45 || amount.charCodeAt(0) === 43 ? 1 : 0;
+      const intPart = dot === -1 ? amount.slice(start) : amount.slice(start, dot);
+      const fracPart = dot === -1 ? "" : amount.slice(dot + 1);
+      const padded = intPart + fracPart + (digits > fracLen ? "0".repeat(digits - fracLen) : "");
+      const units = BigInt(padded);
+      return units === 0n ? 0n : sign * units;
+    }
+  }
   const [n, d] = ratio(amount, "amount");
-  return guardBigInt(() => rounded(n * 10n ** BigInt(digits), d, options.roundingMode));
+  return guardBigInt(() => rounded(n * POW10_SCALE[digits], d, options.roundingMode));
 }
 /** Convert bigint or integer-string minor units to fixed-scale decimal text. Rejects nonintegers and unknown currencies.
  * @param amount Signed bigint or integer-string minor units.
@@ -291,8 +310,8 @@ export function convertMoney(amount: NumericInput, rate: NumericInput, options: 
   const [n, d] = ratio(rate, "rate");
   if (n <= 0n) throw outOfRange("Exchange rate must be positive");
   return guardBigInt(() => {
-    const numerator = fromUnits * n * 10n ** BigInt(toDigits);
-    const denominator = d * 10n ** BigInt(fromDigits);
+    const numerator = fromUnits * n * POW10_SCALE[toDigits];
+    const denominator = d * POW10_SCALE[fromDigits];
     return render(rounded(numerator, denominator, options.roundingMode ?? "half-even"), toDigits);
   });
 }
@@ -324,6 +343,34 @@ export function formatMoney(amount: NumericInput, options: FormatMoneyOptions): 
   const digits = scale(options);
   const fixed = render(toMinorUnits(amount, options), digits);
   const code = options.currency.toUpperCase();
+  const locale = options.locale ?? "en-US";
+  const intlValue = toCanonicalIntlNumber(fixed, "amount") as number;
+
+  if (typeof locale === "string" && options.currencyDisplay === undefined && options.currencySign === undefined && options.useGrouping === undefined) {
+    const fastKey = `${locale}\0${code}\0${digits}`;
+    let formatter = moneyFormatCache.get(fastKey);
+    if (formatter !== undefined) {
+      if (lastMoneyFormatKey !== fastKey) {
+        moneyFormatCache.delete(fastKey);
+        moneyFormatCache.set(fastKey, formatter);
+        lastMoneyFormatKey = fastKey;
+      }
+      return formatter.format(intlValue);
+    }
+    formatter = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    moneyFormatCache.set(fastKey, formatter);
+    lastMoneyFormatKey = fastKey;
+    if (moneyFormatCache.size > MONEY_FORMAT_CACHE_LIMIT) {
+      moneyFormatCache.delete(moneyFormatCache.keys().next().value as string);
+    }
+    return formatter.format(intlValue);
+  }
+
   const formatOptions: Intl.NumberFormatOptions = {
     style: "currency",
     currency: code,
@@ -333,7 +380,7 @@ export function formatMoney(amount: NumericInput, options: FormatMoneyOptions): 
   if (options.currencyDisplay !== undefined) formatOptions.currencyDisplay = options.currencyDisplay;
   if (options.currencySign !== undefined) formatOptions.currencySign = options.currencySign;
   if (options.useGrouping !== undefined) formatOptions.useGrouping = options.useGrouping;
-  return getNumberFormat(options.locale ?? "en-US", formatOptions).format(toIntlNumber(fixed, "amount") as number);
+  return getNumberFormat(locale, formatOptions).format(intlValue);
 }
 
 /** Split an exact monetary amount equally into `parts` shares whose sum equals the original amount.

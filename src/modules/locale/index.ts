@@ -82,12 +82,16 @@ function parse(value: string, options: LocalizedNumberOptions, style: LocalizedS
     const requestedCurrency = currencyOptions?.currency;
     if (!currencyOptions || typeof requestedCurrency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(requestedCurrency)}`);
     const code = requestedCurrency.toUpperCase();
-    if (!isSupportedCurrency(code)) throw outOfRange("Unsupported currency");
+    if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(requestedCurrency)}`);
     currency = code;
     currencyDisplay = currencyOptions.currencyDisplay;
-    if (currencyDisplay !== undefined && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) throw outOfRange("Invalid currencyDisplay");
+    if (currencyDisplay !== undefined && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) {
+      throw outOfRange(`options.currencyDisplay must be "symbol", "code", or "narrowSymbol", received ${describeValue(currencyDisplay)}`);
+    }
     currencySign = currencyOptions.currencySign;
-    if (currencySign !== undefined && !["standard", "accounting"].includes(currencySign)) throw outOfRange("Invalid currencySign");
+    if (currencySign !== undefined && !["standard", "accounting"].includes(currencySign)) {
+      throw outOfRange(`options.currencySign must be "standard" or "accounting", received ${describeValue(currencySign)}`);
+    }
   }
   const { formatter, decimalSeparator, groupSeparator, digits, primary, secondary, affixes, groupingByExponent } =
     getLocaleProfile(locale, { style, currency, currencyDisplay, currencySign });

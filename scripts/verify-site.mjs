@@ -145,7 +145,14 @@ expectedRows.forEach((expected, index) => {
 });
 assert.ok(renderedRows.some(row => row.width === 1000), "the largest bar must span the full scale");
 assert.ok(site.includes("Historical fixture") && site.includes("Current measurement"), "size chart legend must separate historical fixtures from the current measurement");
-const consumerKeys = { Money: "money", "Locale parsing": "locale", Security: "security", "Business calendar": "businessCalendar", Normalization: "normalization", Concurrency: "concurrency", compactNullish: "compactNullish", hasByPath: "hasByPath", pickBy: "pickBy", "omitBy": "omitBy" };
+const consumerKeys = {
+  Money: "money", "Locale parsing": "locale", Security: "security", "Business calendar": "businessCalendar",
+  Normalization: "normalization", Concurrency: "concurrency",
+  compactNullish: "compactNullish", hasByPath: "hasByPath", pickBy: "pickBy", omitBy: "omitBy",
+  deleteByPath: "deleteByPath", diffObjects: "diffObjects",
+  dedupeAsync: "dedupeAsync", createRateLimiter: "createRateLimiter",
+  sanitizeFilename: "sanitizeFilename", escapeCsvCell: "escapeCsvCell", serializeError: "serializeError",
+};
 const subpathKeys = ["validator", "object", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
 const consumerRows = [...marker("bundle-consumers").matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
 assert.ok(consumerRows.length > 0, "named-import sizes must be rendered");

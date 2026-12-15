@@ -81,6 +81,9 @@ const CONSUMER_LABELS = [
   ["money", "Money"], ["locale", "Locale parsing"], ["security", "Security"], ["businessCalendar", "Business calendar"],
   ["normalization", "Normalization"], ["concurrency", "Concurrency"],
   ["compactNullish", "<code>compactNullish</code>"], ["hasByPath", "<code>hasByPath</code>"], ["pickBy", "<code>pickBy</code>"], ["omitBy", "<code>omitBy</code>"],
+  ["deleteByPath", "<code>deleteByPath</code>"], ["diffObjects", "<code>diffObjects</code>"],
+  ["dedupeAsync", "<code>dedupeAsync</code>"], ["createRateLimiter", "<code>createRateLimiter</code>"],
+  ["sanitizeFilename", "<code>sanitizeFilename</code>"], ["escapeCsvCell", "<code>escapeCsvCell</code>"], ["serializeError", "<code>serializeError</code>"],
 ];
 const SUBPATH_LABELS = [
   "validator", "object", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",

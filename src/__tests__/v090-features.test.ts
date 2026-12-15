@@ -110,7 +110,7 @@ describe("v0.9.0 developer workflow features", () => {
     });
 
     test("createRateLimiter enforces sliding window, maxQueue and AbortSignal cancellation", async () => {
-      const rate = createRateLimiter({ limit: 2, windowMs: 50, maxQueue: 2 });
+      const rate = createRateLimiter({ limit: 2, windowMs: 120, maxQueue: 2 });
       expect(rate.remainingCount).toBe(2);
       expect(rate.pendingCount).toBe(0);
 
@@ -145,7 +145,7 @@ describe("v0.9.0 developer workflow features", () => {
       const [r1, r2, r4] = await Promise.all([p1, p2, p4]);
       expect([r1, r2, r4]).toEqual([1, 2, 4]);
       expect(rate.pendingCount).toBe(0);
-      expect(started[2] - t0).toBeGreaterThanOrEqual(40);
+      expect(started[2] - t0).toBeGreaterThanOrEqual(95);
 
       // Pre-aborted signal rejects immediately
       const pre = new AbortController();

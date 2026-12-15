@@ -13,24 +13,38 @@ const cacheKey = (locale: Intl.LocalesArgument, options: object): string | undef
   }
 };
 
-/** Bounded LRU lookup. A throwing factory leaves the cache untouched. */
-const cached = <T>(cache: Map<string, T>, key: string | undefined, create: () => T): T => {
+interface LruBucket<T> {
+  readonly map: Map<string, T>;
+  lastKey: string | undefined;
+}
+
+const makeBucket = <T>(): LruBucket<T> => ({ map: new Map<string, T>(), lastKey: undefined });
+
+/** Bounded LRU lookup. Skips Map delete+set churn when hitting the already-newest entry. */
+const cached = <T>(bucket: LruBucket<T>, key: string | undefined, create: () => T): T => {
   if (key === undefined) return create();
-  const hit = cache.get(key);
-  if (hit) {
-    cache.delete(key); // refresh recency
-    cache.set(key, hit);
+  const { map } = bucket;
+  const hit = map.get(key);
+  if (hit !== undefined) {
+    if (bucket.lastKey !== key) {
+      map.delete(key); // refresh recency
+      map.set(key, hit);
+      bucket.lastKey = key;
+    }
     return hit;
   }
   const created = create();
-  cache.set(key, created);
-  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+  map.set(key, created);
+  bucket.lastKey = key;
+  if (map.size > CACHE_LIMIT) {
+    map.delete(map.keys().next().value as string);
+  }
   return created;
 };
 
-const numberCache = new Map<string, Intl.NumberFormat>();
-const dateCache = new Map<string, Intl.DateTimeFormat>();
-const displayNamesCache = new Map<string, Intl.DisplayNames>();
+const numberCache = makeBucket<Intl.NumberFormat>();
+const dateCache = makeBucket<Intl.DateTimeFormat>();
+const displayNamesCache = makeBucket<Intl.DisplayNames>();
 
 /** `new Intl.NumberFormat` costs far more than `format`, so reuse instances for repeated option sets. */
 export const getNumberFormat = (locale: Intl.LocalesArgument, options: Intl.NumberFormatOptions): Intl.NumberFormat =>
