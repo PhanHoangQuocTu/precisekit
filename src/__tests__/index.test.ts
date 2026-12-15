@@ -635,27 +635,13 @@ describe("Additional Search and Sort Algorithms", () => {
       expect(bubbleSort([...smallRandomArray])).toEqual(sorted);
     });
 
-    test("performance comparison on large array", () => {
-      // This test is just for demonstration and will be skipped in CI
-      if (process.env.CI) return;
+    test("sorts large random arrays accurately across O(n log n) algorithms", () => {
+      const expected = [...largeRandomArray].sort((a, b) => a - b);
+      const sorters = [quickSort, mergeSort, heapSort];
 
-      const sorters = [
-        { name: "quickSort", fn: quickSort },
-        { name: "mergeSort", fn: mergeSort },
-        { name: "heapSort", fn: heapSort },
-        {
-          name: "nativeSort",
-          fn: (arr: number[]) => [...arr].sort((a, b) => a - b),
-        },
-      ];
-
-      sorters.forEach(({ name, fn }) => {
-        const start = performance.now();
-        const result = fn([...largeRandomArray]);
-        const time = performance.now() - start;
-        console.log(`${name} took ${time.toFixed(2)}ms`);
-        expect(result);
-      });
+      for (const fn of sorters) {
+        expect(fn([...largeRandomArray])).toEqual(expected);
+      }
     });
   });
 });

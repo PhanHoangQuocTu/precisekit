@@ -25,6 +25,7 @@ module.exports = {
       },
     ],
   },
-  testPathIgnorePatterns: ["/node_modules/", "/dist/"],
+  modulePathIgnorePatterns: ["<rootDir>/.release/"],
+  testPathIgnorePatterns: ["/node_modules/", "/dist/", "/.release/"],
   verbose: true,
 };

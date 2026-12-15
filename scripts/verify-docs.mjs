@@ -151,9 +151,8 @@ for (const group of GROUPS) {
   }
 }
 
-const internal = new Set(["countingSortByDigit", "heapify", "merge", "NumericTypeError", "NumericRangeError"]);
 for (const name of names) {
-  if (!documented.has(name) && !internal.has(name)) failures.push(`${name}: exported but not documented`);
+  if (!documented.has(name)) failures.push(`${name}: exported but not documented`);
 }
 
 if (failures.length) {

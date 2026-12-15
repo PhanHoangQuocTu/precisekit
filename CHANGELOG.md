@@ -2,6 +2,19 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.8.5
+
+### Documentation & Verification
+
+- Document the `merge` sorting helper in `docs/api-data.js` and remove the stale `internal` exemption list from `scripts/verify-docs.mjs`, enforcing 100% documentation coverage across all 254 runtime exports.
+- Add `src/__tests__/v085-hardening.test.ts` (and include it in `npm run test:bun`) covering subpath entry barrels and previously untested edge branches in `date`, `function`, `concurrent`, `locale`, `validator`, and `formatter`.
+- Exclude `<rootDir>/.release/` from Jest module discovery (`modulePathIgnorePatterns` and `testPathIgnorePatterns`) to eliminate `jest-haste-map` collisions from temporary release verification directories.
+- Replace the noisy `console.log` timing block in `src/__tests__/index.test.ts` with deterministic sorting correctness assertions across `quickSort`, `mergeSort`, and `heapSort` (benchmarks remain in `scripts/benchmark.mjs`).
+
+### Compatibility
+
+- No runtime code or declaration changes; the published runtime API and `.d.ts`/`.d.mts` surface are identical to `0.8.4`.
+
 ## 0.8.4
 
 ### Added

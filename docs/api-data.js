@@ -863,6 +863,11 @@ countingSort([0, 100000000]);      // throws ERR_OUT_OF_RANGE` },
         throws: [E.invalid, E.range("a number is not a safe integer")],
         ex: `radixSort([170, -45, 75, -2]);                 // [-45, -2, 75, 170]
 radixSort([10n ** 30n, -5n, 3n, 0n]);          // [-5n, 0n, 3n, 1000000000000000000000000000000n]` },
+      { name: "merge", sig: "merge<T>(left: T[], right: T[], compareFn: Comparator<T>): T[]",
+        desc: "Merges two arrays that are each already sorted by compareFn into a new sorted array. Stable on ties (items from left come first). Low-level helper behind mergeSort; inputs are not mutated and are not validated.",
+        params: [p("left", "T[]", "First sorted array."), p("right", "T[]", "Second sorted array."), p("compareFn", "Comparator<T>", "Ordering function matching both inputs.")],
+        returns: "T[].", tags: ["O(n)", "stable"],
+        ex: `merge([1, 4], [2, 3], (a, b) => a - b); // [1, 2, 3, 4]` },
     ],
   },
   {

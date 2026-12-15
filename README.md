@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.4](#new-in-084) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.8.5](#new-in-085) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,10 +76,10 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.8.4
+## New in 0.8.5
 
-- **`error.argument` and `getErrorArgument(error)`:** validation errors now name the offending argument (`"size"` for `chunk([1], 0)`), so you can map an error to a form field without parsing the message. Classes, names, codes and messages are unchanged.
-- **Property tests:** 9 seeded property tests (exact arithmetic against an independent bigint oracle, money round trips, allocation conservation, collection invariants) run on every `npm test`.
+- **100% export documentation parity:** documented `merge` in the API reference and removed the legacy internal exemption list from `scripts/verify-docs.mjs`, so every runtime export (254/254) is verified against the docs.
+- **Test & coverage hardening:** added `src/__tests__/v085-hardening.test.ts` covering subpath entry barrels and edge branches across `date`, `function`, `concurrent`, `locale`, `validator` and `formatter`, silenced noisy sort timing logs in unit tests, and ignored `.release/` in Jest to prevent haste-map collisions.
 
 Earlier releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
