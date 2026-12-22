@@ -197,7 +197,12 @@ assert.equal(software.author?.["@id"], `${metadata.author?.url}#person`, "Softwa
 assert.equal(software.creator?.["@id"], `${metadata.author?.url}#person`, "SoftwareSourceCode creator must carry a stable @id");
 assert.equal(software.author?.name, metadata.author?.name, "SoftwareSourceCode author name must match package.json");
 assert.equal(software.author?.email, `mailto:${metadata.author?.email}`, "SoftwareSourceCode author email must match package.json");
-assert.ok(Array.isArray(software.author?.sameAs) && software.author.sameAs.includes("https://www.linkedin.com/in/phanhoangquoctu/") && software.author.sameAs.includes("https://www.facebook.com/phanhoangquoctu"), "SoftwareSourceCode author sameAs must include LinkedIn and Facebook");
+const expectedOwnerProfiles = [
+  metadata.author?.url,
+  "https://www.linkedin.com/in/phanhoangquoctu/",
+  "https://www.facebook.com/phanhoangquoctu",
+];
+assert.deepEqual(software.author?.sameAs, expectedOwnerProfiles, "SoftwareSourceCode author sameAs must match official profiles");
 
 const faqSection = site.match(/<section class="block" id="faq">[\s\S]*?<\/section>/)?.[0] ?? "";
 const visibleFaq = [...faqSection.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map(([, question, answer]) => ({
@@ -300,8 +305,13 @@ const [rootLlms, docsLlms, docsLlmsFull, context7Raw] = await Promise.all([
   read("../context7.json"),
 ]);
 assert.equal(rootLlms, docsLlms, "root llms.txt must stay identical to docs/llms.txt (run npm run docs:sync)");
+const llmsLines = new Set(docsLlms.split("\n"));
 assert.ok(docsLlms.includes(`(${name} v${version})`), "llms.txt must carry the current package version");
-assert.ok(docsLlms.includes(metadata.author.name) && docsLlms.includes(metadata.author.email) && docsLlms.includes("linkedin.com/in/phanhoangquoctu") && docsLlms.includes("facebook.com/phanhoangquoctu"), "llms.txt must include full owner attribution");
+assert.ok(llmsLines.has(`- **Owner / Author:** ${metadata.author.name} (\`PhanHoangQuocTu\`)`), "llms.txt must declare owner name");
+assert.ok(llmsLines.has(`- **Email:** ${metadata.author.email}`), "llms.txt must declare owner email");
+assert.ok(llmsLines.has(`- **GitHub:** ${expectedOwnerProfiles[0]}`), "llms.txt must declare GitHub profile");
+assert.ok(llmsLines.has(`- **LinkedIn:** ${expectedOwnerProfiles[1]}`), "llms.txt must declare LinkedIn profile");
+assert.ok(llmsLines.has(`- **Facebook:** ${expectedOwnerProfiles[2]}`), "llms.txt must declare Facebook profile");
 for (const sub of subpathKeys) {
   assert.ok(docsLlms.includes(`\`${name}/${sub}\``), `llms.txt must list subpath ${name}/${sub}`);
 }

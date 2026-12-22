@@ -6620,6 +6620,19 @@ var FORBIDDEN_FILENAME_CHARS = /[<>:"/\\|?*]/g;
 var FORBIDDEN_FILENAME_CHECK = /[<>:"/\\|?*]/;
 var WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
 var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
+var isEdgeDotOrSpace = (ch) => ch === "." || ch.trim().length === 0;
+var trimEdgeDotsAndSpaces = (value) => {
+  let start = 0;
+  let end = value.length;
+  while (start < end && isEdgeDotOrSpace(value[start])) start++;
+  while (end > start && isEdgeDotOrSpace(value[end - 1])) end--;
+  return start === 0 && end === value.length ? value : value.slice(start, end);
+};
+var trimTrailingDotsAndSpaces = (value) => {
+  let end = value.length;
+  while (end > 0 && isEdgeDotOrSpace(value[end - 1])) end--;
+  return end === value.length ? value : value.slice(0, end);
+};
 function sanitizeFilename(filename, options = {}) {
   if (typeof filename !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `filename must be a string, received ${describeValue(filename)}`);
@@ -6638,7 +6651,9 @@ function sanitizeFilename(filename, options = {}) {
   if (maxLength < 1) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxLength must be a positive integer, received ${describeValue(maxLength)}`);
   }
-  let cleaned = filename.replace(CONTROL_AND_BIDI, "").replace(FORBIDDEN_FILENAME_CHARS, replacement).replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "");
+  let cleaned = trimEdgeDotsAndSpaces(
+    filename.replace(CONTROL_AND_BIDI, "").replace(FORBIDDEN_FILENAME_CHARS, replacement).replace(/\s+/g, " ")
+  );
   if (cleaned.length === 0) cleaned = fallback;
   if (WINDOWS_RESERVED_NAME.test(cleaned)) {
     cleaned = `${replacement || "_"}${cleaned}`;
@@ -6649,11 +6664,13 @@ function sanitizeFilename(filename, options = {}) {
   if (lastDot > 0 && lastDot < cleaned.length - 1) {
     const extChars = Array.from(cleaned.slice(lastDot));
     if (extChars.length < maxLength) {
-      const stem = Array.from(cleaned.slice(0, lastDot)).slice(0, maxLength - extChars.length).join("").replace(/[\s.]+$/g, "");
+      const stem = trimTrailingDotsAndSpaces(
+        Array.from(cleaned.slice(0, lastDot)).slice(0, maxLength - extChars.length).join("")
+      );
       if (stem.length > 0) return `${stem}${extChars.join("")}`;
     }
   }
-  return chars.slice(0, maxLength).join("").replace(/[\s.]+$/g, "") || Array.from(fallback).slice(0, maxLength).join("");
+  return trimTrailingDotsAndSpaces(chars.slice(0, maxLength).join("")) || Array.from(fallback).slice(0, maxLength).join("");
 }
 function isSafeRelativePath(path) {
   if (typeof path !== "string" || path.length === 0) return false;

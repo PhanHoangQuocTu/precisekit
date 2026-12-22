@@ -2,6 +2,13 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.2.1
+
+### Security
+
+- **Linear-time `sanitizeFilename` trimming (ReDoS hardening, CWE-1333):** replaced unanchored trailing `[\s.]+$` regular expressions in `src/modules/security/index.ts` with single-pass `O(n)` edge/trailing trim loops (`trimEdgeDotsAndSpaces`, `trimTrailingDotsAndSpaces`), eliminating CodeQL alert `#6` (`js/polynomial-redos`) while preserving identical Unicode whitespace and dot-trimming semantics.
+- **Strict verification checks in `scripts/verify-site.mjs`:** replaced array `.includes(...)` URL checks with exact `assert.deepEqual` on `SoftwareSourceCode.author.sameAs` and exact line-set matching on `llms.txt`, eliminating CodeQL alerts `#7` and `#8` (`js/incomplete-url-substring-sanitization`).
+
 ## 1.2.0
 
 ### Added

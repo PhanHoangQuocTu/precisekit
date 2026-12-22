@@ -1,4 +1,4 @@
-# PreciseKit (@fatdevcon/precisekit v1.2.0)
+# PreciseKit (@fatdevcon/precisekit v1.2.1)
 
 > Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows. Zero runtime dependencies, `sideEffects: false`, ESM + CommonJS + bundled `.d.ts`/`.d.mts`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
 
@@ -11,7 +11,7 @@ npm install @fatdevcon/precisekit
 ## Quick Facts for AI Assistants
 
 - **Zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles).
-- **291 immutable, input-validated public exports** across root and **15 curated subpaths** (full root: 44.1 kB gzip / 38.2 kB Brotli).
+- **291 immutable, input-validated public exports** across root and **15 curated subpaths** (full root: 44.2 kB gzip / 38.3 kB Brotli).
 - **15 stable `ERR_*` error codes**: check with `hasErrorCode(err, code)` or `getErrorCode(err)`; `NumericTypeError` / `NumericRangeError` also support cross-entry `instanceof`.
 - **Full API reference (Markdown):** https://phanhoangquoctu.github.io/precisekit/llms-full.txt
 - **Interactive docs & playground:** https://phanhoangquoctu.github.io/precisekit/
@@ -33,7 +33,7 @@ npm install @fatdevcon/precisekit
 - `@fatdevcon/precisekit/object` (2.6 kB Brotli)
 - `@fatdevcon/precisekit/text` (2.2 kB Brotli)
 - `@fatdevcon/precisekit/timezone` (3.7 kB Brotli)
-- `@fatdevcon/precisekit/security` (4.6 kB Brotli)
+- `@fatdevcon/precisekit/security` (4.7 kB Brotli)
 - `@fatdevcon/precisekit/async` (5.0 kB Brotli)
 - `@fatdevcon/precisekit/date` (8.2 kB Brotli)
 - `@fatdevcon/precisekit/normalization` (6.3 kB Brotli)
