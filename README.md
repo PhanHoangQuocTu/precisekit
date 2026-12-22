@@ -7,7 +7,7 @@
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
-  <img alt="Node.js 18 or newer" src="https://img.shields.io/badge/node-%E2%89%A518-5fa04e">
+  <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
 
@@ -24,18 +24,19 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.10.0](#new-in-0100) ·
-[Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
-[Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 1.0.0-rc.1](#new-in-100-rc1) ·
+[Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
+[Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
 ## Install
 
 ```sh
 npm install @fatdevcon/precisekit
+# Pre-release (1.0 RC): npm install @fatdevcon/precisekit@next
 # pnpm add @fatdevcon/precisekit · yarn add @fatdevcon/precisekit · bun add @fatdevcon/precisekit
 ```
 
-Requires Node.js 18+, Bun, or a modern browser through a bundler. Locale behavior
+Requires Node.js 20+, Bun, Deno, a modern browser through a bundler, or a WinterCG/Edge runtime. Locale behavior
 follows the runtime's ICU/Intl data.
 
 ## Quick start
@@ -76,13 +77,13 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.10.0
+## New in 1.0.0-rc.1
 
-- **Complete 15-subpath architecture (`./text`, `./errors`, `./runtime` + synced domains):** added lightweight `@fatdevcon/precisekit/text` (~2.2 kB Brotli for Unicode string/case/cleaning without pulling numeric/date/currency tables), `@fatdevcon/precisekit/errors` (error classes, `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, `serializeError`), and `@fatdevcon/precisekit/runtime` (~0.4 kB Brotli); exposed `formatDate`, `isValidDate`, and `formatRelativeTime` from `@fatdevcon/precisekit/date` (without pulling `decimal.ts`), `safeJsonStringify` + query helpers from `./security`, and `tryAsync` from `./async`.
-- **Civil date ↔ timezone bridges & money/locale parity:** added `toCalendarDateInTimeZone`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `isPositiveMoney`, `isNegativeMoney` (plus `MoneyHelper#isPositive`/`isNegative`), and opt-in `allowCustomCurrency` on `parseLocalizedCurrency`.
-- **Async graceful shutdown & error/JSON ergonomics:** added `.clear(reason?)` to `createConcurrencyLimiter` and `createRateLimiter` (cancelling pending queues and clearing timers while preserving active tasks and rate-limit windows), `getErrorCode(error)`, and `space`/`maxBytes` options on `safeJsonStringify`.
+- **Clean 1.0 API freeze:** removed `@deprecated` `sleep`/`retry` (use `wait`/`withRetry`), removed the 3 unvalidated internal sort helpers (`merge`, `countingSortByDigit`, `heapify`) so 100% of public APIs are immutable and input-validated, narrowed `KeySelector<T>` from `any` to `unknown` (with `sortBy` using `defaultCompare`), and raised minimum runtime to **Node.js 20 LTS** (`engines.node: ">=20.0.0"`).
+- **Post-1.0 SemVer armor & Edge verification:** added automated `api-surface.json` snapshot verification (`npm run test:api-surface`), a WinterCG/Edge runtime smoke gate (`npm run test:edge`, zero Node/DOM globals), `scripts/benchmark-baseline.json`, and safe prerelease publishing (`--tag next`) in `.github/workflows/publish.yml`.
+- **1.0 documentation:** added the `0.10.x → 1.0` [migration guide](docs/migration-v1.md), `1.x` stability & SemVer policy, and end-to-end production Cookbooks below.
 
-Earlier releases (including `0.9.4`, `0.9.3`, and `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including `0.10.0`, `0.9.4`, and `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -258,6 +259,52 @@ Business calendars accept strict Gregorian `YYYY-MM-DD` strings, years
 Redirect validation is not SSRF protection. Redaction supports plain objects,
 arrays, cycles and cloned Dates; unsupported structures/accessors reject.
 
+## Cookbooks
+
+### 1. SaaS billing & proration pipeline
+
+```ts
+import { createMoneyHelper } from "@fatdevcon/precisekit/money";
+import { parseLocalizedCurrency } from "@fatdevcon/precisekit/locale";
+import { differenceInCalendarDateDays } from "@fatdevcon/precisekit/date";
+
+const usd = createMoneyHelper({ currency: "USD", locale: "en-US" });
+const monthlyPrice = parseLocalizedCurrency("$99.00", { locale: "en-US", currency: "USD" });
+const usedDays = differenceInCalendarDateDays("2026-03-11", "2026-03-01"); // 10
+const charge = usd.prorate(monthlyPrice, usedDays, 31); // "31.94"
+const invoice = usd.calculateTax(charge, "0.08", "exclusive");
+// { subtotal: "31.94", tax: "2.56", total: "34.50" }
+```
+
+### 2. Untrusted API payload boundary pipeline
+
+```ts
+import { safeJsonParse, redactSensitiveFields } from "@fatdevcon/precisekit/security";
+import { createRecordNormalizer, safeToInteger } from "@fatdevcon/precisekit/normalization";
+import { strip } from "@fatdevcon/precisekit/text";
+import { getErrorCode, serializeError } from "@fatdevcon/precisekit/errors";
+
+const normalizeUser = createRecordNormalizer({ name: strip, age: safeToInteger }, { unknownKeys: "reject" });
+const parsed = safeJsonParse(rawBody, { maxBytes: 16_384, maxDepth: 8, protoPolicy: "reject" });
+if (!parsed.ok) {
+  logger.warn({ code: getErrorCode(parsed.error), err: serializeError(parsed.error) });
+} else {
+  const safeLog = redactSensitiveFields(parsed.value, { keys: ["password", "token"] });
+  const user = normalizeUser(parsed.value);
+}
+```
+
+### 3. DST-safe business scheduling
+
+```ts
+import { toCalendarDateInTimeZone, startOfDayInTimeZone } from "@fatdevcon/precisekit/timezone";
+import { addBusinessDays } from "@fatdevcon/precisekit/date";
+
+const todayVN = toCalendarDateInTimeZone(new Date("2026-12-24T17:30:00Z"), "Asia/Ho_Chi_Minh"); // "2026-12-25"
+const dueDate = addBusinessDays(todayVN, 2, { holidays: ["2026-12-25"] }); // "2026-12-29"
+const dueStartUtc = startOfDayInTimeZone(`${dueDate}T00:00:00Z`, "UTC");
+```
+
 ## CommonJS
 
 ```js
@@ -268,7 +315,7 @@ const { summary } = require("@fatdevcon/precisekit");
 
 | Area | Support |
 | --- | --- |
-| Runtimes | Node.js 18+, Bun, modern browsers through a bundler, SSR-safe at import time |
+| Runtimes | Node.js 20+, Bun, Deno, modern browsers through a bundler, WinterCG/Edge & SSR-safe at import time |
 | Module formats | ESM (`import`) and CommonJS (`require`), each with matching TypeScript declarations |
 | TypeScript | Bundled `.d.ts` / `.d.mts`, checked with strict NodeNext `.mts` and `.cts` consumers |
 | Dependencies | None at runtime. `decimal.js` and `date-fns` are dev-only test oracles |
@@ -328,6 +375,14 @@ When a message starts with the argument it is about, the error also carries that
 
 Errors that PreciseKit does not create pass through without a code: `Intl` errors (for example an unsupported unit in `formatUnit`), errors thrown by your callbacks, and abort reasons (`AbortError`).
 
+## Stability and SemVer
+
+Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](https://semver.org/):
+
+- **Frozen contract:** all 287 public runtime exports, 15 curated subpaths, TypeScript signatures, and `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
+- **Deprecations:** any future deprecation is marked with `@deprecated` JSDoc and announced in `CHANGELOG.md` for at least one minor release; nothing is removed before `2.0.0`.
+- **Prereleases:** release candidates (`1.0.0-rc.x`) publish under the npm `next` dist-tag without changing `latest`.
+
 ## Security
 
 - Zero runtime dependencies and no install-time scripts.
@@ -339,17 +394,8 @@ Errors that PreciseKit does not create pass through without a code: `Intl` error
 
 ## Migration
 
-For `@fatdevcon/utilities@0.4.2 → @fatdevcon/precisekit@0.5.0`, replace the
-installation and import name. Existing function contracts remain supported.
-
-```sh
-npm uninstall @fatdevcon/utilities
-npm install @fatdevcon/precisekit
-```
-
-See the [migration guide](docs/migration-from-utilities.md). Old changelog entries
-retain their historical identity. Publication/deprecation are manual maintainer
-actions and are not performed by local verification.
+- **Upgrading `0.10.x → 1.0.0`:** see the [v1.0 migration guide](docs/migration-v1.md) (`sleep → wait`, `retry → withRetry`, internal sort helpers removed, Node.js 20+, `KeySelector<T>` returns `unknown`).
+- **Historical `@fatdevcon/utilities@0.4.2 → @fatdevcon/precisekit@0.5.0`:** replace the installation and import name; see [docs/migration-from-utilities.md](docs/migration-from-utilities.md).
 
 ## Contributing and license
 

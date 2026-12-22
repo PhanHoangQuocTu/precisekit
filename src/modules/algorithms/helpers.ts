@@ -24,38 +24,8 @@ const merge = <T>(left: readonly T[], right: readonly T[], compareFn: Comparator
 };
 
 /**
- * One radix-sort pass: stable counting sort of non-negative integers by the decimal digit at `exp`
- * (1, 10, 100...). Returns a new array; inputs are not validated.
- * @example countingSortByDigit([21, 12, 31], 1) // [21, 31, 12]
- */
-const countingSortByDigit = (arr: readonly number[], exp: number): number[] => {
-  const count = new Array(10).fill(0);
-  const result = new Array(arr.length);
-
-  // Count occurrences of each digit
-  for (const num of arr) {
-    const digit = ((num - (num % exp)) / exp) % 10; // exact: no float division rounding
-    count[digit]++;
-  }
-
-  // Calculate cumulative count
-  for (let i = 1; i < 10; i++) {
-    count[i] += count[i - 1];
-  }
-
-  // Build the result array
-  for (let i = arr.length - 1; i >= 0; i--) {
-    const digit = ((arr[i] - (arr[i] % exp)) / exp) % 10;
-    result[count[digit] - 1] = arr[i];
-    count[digit]--;
-  }
-
-  return result;
-};
-
-/**
  * Sifts the item at index `i` down within the first `n` items so the subtree is a max-heap by `compareFn`.
- * Mutates `arr` in place; inputs are not validated.
+ * Internal helper behind `heapSort`; mutates `arr` in place.
  */
 const heapify = <T>(
   arr: T[],
@@ -81,4 +51,4 @@ const heapify = <T>(
   }
 };
 
-export { merge, countingSortByDigit, heapify };
+export { merge, heapify };

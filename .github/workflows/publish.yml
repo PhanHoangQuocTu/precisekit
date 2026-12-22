@@ -74,6 +74,7 @@ jobs:
           node --version
 
       - name: Release tag must match package.json and the default branch
+        id: release-meta
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           IS_PRERELEASE: ${{ github.event.release.prerelease }}
@@ -86,8 +87,17 @@ jobs:
             exit 1
           fi
           if [ "$IS_PRERELEASE" = "true" ]; then
-            echo "Refusing to publish a GitHub pre-release to the default npm dist-tag." >&2
-            exit 1
+            if [[ "$version" != *-* ]]; then
+              echo "GitHub pre-release must use a SemVer pre-release version (e.g. 1.0.0-rc.1), got '$version'." >&2
+              exit 1
+            fi
+            dist_tag="next"
+          else
+            if [[ "$version" == *-* ]]; then
+              echo "Refusing to publish pre-release version '$version' to npm 'latest'; mark the GitHub release as a pre-release." >&2
+              exit 1
+            fi
+            dist_tag="latest"
           fi
           git fetch --no-tags origin master
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
@@ -95,7 +105,8 @@ jobs:
             exit 1
           fi
           node scripts/verify-release-registry.mjs
-          echo "Publishing $name@$version from $GITHUB_SHA"
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
+          echo "Publishing $name@$version to npm dist-tag '$dist_tag' from $GITHUB_SHA"
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -109,6 +120,8 @@ jobs:
       - name: Generated documentation must already be synchronized
         run: git diff --exit-code -- docs README.md .github/repository-metadata.json
       - run: npm run test:package
+      - run: npm run test:edge
+      - run: npm run test:api-surface
       - run: npm run test:docs
       - run: npm run test:site
       - run: npm run test:bun
@@ -121,4 +134,6 @@ jobs:
       - name: Recheck registry immediately before publishing
         run: node scripts/verify-release-registry.mjs
       - name: Publish with provenance
-        run: npm publish --provenance --access public --ignore-scripts
+        env:
+          DIST_TAG: ${{ steps.release-meta.outputs.dist_tag }}
+        run: npm publish --tag "$DIST_TAG" --provenance --access public --ignore-scripts

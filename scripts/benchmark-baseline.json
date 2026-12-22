@@ -1,0 +1,147 @@
+{
+  "name": "@fatdevcon/precisekit",
+  "version": "1.0.0-rc.1",
+  "node": "v26.15.0",
+  "rows": [
+    {
+      "name": "precisekit summary(0.1, 0.2)",
+      "iterations": 50000,
+      "elapsedMs": 26.25,
+      "opsPerSec": 1904938,
+      "usPerOp": 0.525
+    },
+    {
+      "name": "decimal.js add(0.1, 0.2)",
+      "iterations": 50000,
+      "elapsedMs": 35.66,
+      "opsPerSec": 1402183,
+      "usPerOp": 0.713
+    },
+    {
+      "name": "precisekit multiply('12345.6789', '9876.54321')",
+      "iterations": 20000,
+      "elapsedMs": 11.41,
+      "opsPerSec": 1752346,
+      "usPerOp": 0.571
+    },
+    {
+      "name": "decimal.js mul('12345.6789', '9876.54321')",
+      "iterations": 20000,
+      "elapsedMs": 19.73,
+      "opsPerSec": 1013444,
+      "usPerOp": 0.987
+    },
+    {
+      "name": "precisekit sqrt('2', { precision: 40 })",
+      "iterations": 5000,
+      "elapsedMs": 15.19,
+      "opsPerSec": 329100,
+      "usPerOp": 3.039
+    },
+    {
+      "name": "decimal.js sqrt('2') (40 digits)",
+      "iterations": 5000,
+      "elapsedMs": 27.19,
+      "opsPerSec": 183886,
+      "usPerOp": 5.438
+    },
+    {
+      "name": "isBusinessDay (default fast path)",
+      "iterations": 50000,
+      "elapsedMs": 17.13,
+      "opsPerSec": 2919462,
+      "usPerOp": 0.343
+    },
+    {
+      "name": "addBusinessDays (default fast path)",
+      "iterations": 20000,
+      "elapsedMs": 31.72,
+      "opsPerSec": 630429,
+      "usPerOp": 1.586
+    },
+    {
+      "name": "formatMoney (cached Intl)",
+      "iterations": 20000,
+      "elapsedMs": 19.71,
+      "opsPerSec": 1014938,
+      "usPerOp": 0.985
+    },
+    {
+      "name": "getCurrencyName (cached DisplayNames)",
+      "iterations": 20000,
+      "elapsedMs": 27.72,
+      "opsPerSec": 721587,
+      "usPerOp": 1.386
+    },
+    {
+      "name": "utcToZonedParts (cached zone LRU)",
+      "iterations": 20000,
+      "elapsedMs": 70.52,
+      "opsPerSec": 283600,
+      "usPerOp": 3.526
+    },
+    {
+      "name": "createRecordNormalizer (hot call)",
+      "iterations": 50000,
+      "elapsedMs": 34.25,
+      "opsPerSec": 1459850,
+      "usPerOp": 0.685
+    },
+    {
+      "name": "safeJsonParse (protoPolicy: strip)",
+      "iterations": 20000,
+      "elapsedMs": 15.75,
+      "opsPerSec": 1269937,
+      "usPerOp": 0.787
+    },
+    {
+      "name": "constantTimeEqual (32-char token)",
+      "iterations": 50000,
+      "elapsedMs": 11.19,
+      "opsPerSec": 4466963,
+      "usPerOp": 0.224
+    },
+    {
+      "name": "toMinorUnits('1234.50', USD)",
+      "iterations": 50000,
+      "elapsedMs": 7.29,
+      "opsPerSec": 6862071,
+      "usPerOp": 0.146
+    },
+    {
+      "name": "splitMoney('100.00', 3, USD)",
+      "iterations": 20000,
+      "elapsedMs": 8.57,
+      "opsPerSec": 2332551,
+      "usPerOp": 0.429
+    },
+    {
+      "name": "diffObjects (shared immutable branch)",
+      "iterations": 20000,
+      "elapsedMs": 20.96,
+      "opsPerSec": 954291,
+      "usPerOp": 1.048
+    },
+    {
+      "name": "sanitizeFilename (untrusted upload)",
+      "iterations": 20000,
+      "elapsedMs": 10.07,
+      "opsPerSec": 1986453,
+      "usPerOp": 0.503
+    },
+    {
+      "name": "escapeCsvCell (formula guard)",
+      "iterations": 50000,
+      "elapsedMs": 4.21,
+      "opsPerSec": 11882782,
+      "usPerOp": 0.084
+    },
+    {
+      "name": "truncateText + reverseText (ASCII fast)",
+      "iterations": 50000,
+      "elapsedMs": 28.24,
+      "opsPerSec": 1770675,
+      "usPerOp": 0.565
+    }
+  ]
+}

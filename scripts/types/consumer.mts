@@ -1,9 +1,9 @@
 // Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
 // the same files a consumer receives, under NodeNext as an ES module.
 import {
-  addMoney, binarySearch, chunk, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, heapify, mapConcurrent, median, omit, pick, quickSort, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique,
+  addMoney, binarySearch, chunk, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, mapConcurrent, median, omit, pick, quickSort, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique,
 } from "../../dist/index.mjs";
-import type { MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult } from "../../dist/index.mjs";
+import type { KeySelector, MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult } from "../../dist/index.mjs";
 import { toMinorUnits as toMinorUnitsFromSubpath, isPositiveMoney, isNegativeMoney } from "../../dist/subpaths/money.mjs";
 import { slugify as textSlugify, strip as textStrip } from "../../dist/subpaths/text.mjs";
 import { getErrorCode as errGetCode, trySync as errTrySync } from "../../dist/subpaths/errors.mjs";
@@ -122,6 +122,9 @@ const rateLim = createRateLimiter({ limit: 5, windowMs: 1000 });
 const rateCleared: number = rateLim.clear(new Error("stop"));
 void [slugText, errCode, errSync, isRt, fmtDate, validDateObj, calDates, moneySign, customCurr, jsonOut, qsOut, concCleared, rateCleared];
 
+// v1.0.0-rc.1 KeySelector uses `unknown`, never `any`.
+expectType<Equal<ReturnType<KeySelector<{ id: number }>>, unknown>>();
+
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);
@@ -148,8 +151,6 @@ splitMoney("10.00", "3", { currency: "USD" });
 diffObjects(123, {});
 // @ts-expect-error fn must be callable
 trySync(42);
-// @ts-expect-error heapify mutates in place and must reject readonly arrays
-heapify(roNums, 3, 0, (a, b) => a - b);
 // @ts-expect-error allowCustomCurrency must be a boolean
 parseLocalizedCurrency("$1", { locale: "en-US", currency: "USD", allowCustomCurrency: "yes" });
 // @ts-expect-error maxBytes must be a number

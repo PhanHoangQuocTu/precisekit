@@ -8,7 +8,7 @@ import {
   countWords, reverseText, slugify, removeDiacritics,
   formatDate, formatBytes, formatRelativeTime, formatDuration, isValidDate,
   isTimeZone, getTimeZoneOffset, getTimeZoneName, formatInTimeZone,
-  debounce, throttle, memoize, once, sleep, retry, withTimeout,
+  debounce, throttle, memoize, once, withTimeout,
   getAbortError, isAbortError, wait, withRetry,
   isEmail, isUrl, isUuid,
 } from "../index";
@@ -381,17 +381,6 @@ describe("function utilities", () => {
     expect(o()).toBe(42); expect(o()).toBe(42);
     expect(fn).toHaveBeenCalledTimes(1);
   });
-  test("sleep", async () => {
-    const done = jest.fn();
-    const p = sleep(50).then(done);
-    jest.advanceTimersByTime(49);
-    await Promise.resolve();
-    expect(done).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(1);
-    await p;
-    expect(done).toHaveBeenCalled();
-    expect(() => sleep(-1)).toThrow(RangeError);
-  });
   test("abort helpers identify and preserve abort errors", () => {
     const controller = new AbortController();
     const reason = new Error("stopped");
@@ -420,27 +409,6 @@ describe("function utilities", () => {
     await expect(wait(1, { signal: alreadyAborted.signal })).rejects.toMatchObject({ name: "AbortError" });
     await expect(wait(-1)).rejects.toThrow(RangeError);
     await expect(wait(NaN)).rejects.toThrow(TypeError);
-  });
-  test("retry succeeds after failures, with backoff", async () => {
-    const fn = jest.fn()
-      .mockRejectedValueOnce(new Error("1"))
-      .mockRejectedValueOnce(new Error("2"))
-      .mockResolvedValue("ok");
-    const p = retry(fn, { retries: 3, delayMs: 100, factor: 2 });
-    await jest.advanceTimersByTimeAsync(100);
-    await jest.advanceTimersByTimeAsync(200);
-    await expect(p).resolves.toBe("ok");
-    expect(fn).toHaveBeenCalledTimes(3);
-  });
-  test("retry rethrows the last error and honors shouldRetry", async () => {
-    const fail = jest.fn().mockRejectedValue(new Error("boom"));
-    await expect(retry(fail, { retries: 2 })).rejects.toThrow("boom");
-    expect(fail).toHaveBeenCalledTimes(3);
-
-    const stop = jest.fn().mockRejectedValue(new Error("fatal"));
-    await expect(retry(stop, { retries: 5, shouldRetry: () => false })).rejects.toThrow("fatal");
-    expect(stop).toHaveBeenCalledTimes(1);
-    await expect(retry(() => 1, { retries: -1 })).rejects.toThrow(RangeError);
   });
   test("withRetry retries async work with its configured delay", async () => {
     const fn = jest.fn()

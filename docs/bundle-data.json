@@ -1,32 +1,32 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "0.10.0",
+  "version": "1.0.0-rc.1",
   "node": "v26.15.0",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
   "entry": "dist/index.mjs",
-  "esmSha256": "9a861ffc72c96b79669cc2513ca3e97640682c13f9cad496b94e8d8f1abb8755",
-  "exportCount": 292,
+  "esmSha256": "f744d2b96c3403722b284d3f033800f21e40bb87580b785327820ff9fe0ebc10",
+  "exportCount": 287,
   "artifacts": {
     "index.mjs": {
-      "raw": 264649,
-      "gzip": 59227,
-      "brotli": 48681
+      "raw": 263158,
+      "gzip": 58888,
+      "brotli": 48597
     },
     "index.js": {
-      "raw": 271088,
-      "gzip": 60071,
-      "brotli": 49632
+      "raw": 269501,
+      "gzip": 59719,
+      "brotli": 49348
     },
     "index.d.ts": {
-      "raw": 119107,
-      "gzip": 31670,
-      "brotli": 26650
+      "raw": 117175,
+      "gzip": 31034,
+      "brotli": 26162
     },
     "index.d.mts": {
-      "raw": 119107,
-      "gzip": 31670,
-      "brotli": 26650
+      "raw": 117175,
+      "gzip": 31034,
+      "brotli": 26162
     }
   },
   "subpaths": {
@@ -66,9 +66,9 @@
       "brotli": 4500
     },
     "async": {
-      "raw": 15036,
-      "gzip": 4898,
-      "brotli": 4363
+      "raw": 14546,
+      "gzip": 4751,
+      "brotli": 4234
     },
     "object": {
       "raw": 8952,
@@ -76,9 +76,9 @@
       "brotli": 2640
     },
     "array": {
-      "raw": 18118,
-      "gzip": 6487,
-      "brotli": 5894
+      "raw": 18094,
+      "gzip": 6478,
+      "brotli": 5890
     },
     "formatter": {
       "raw": 38549,
@@ -108,9 +108,9 @@
   },
   "consumers": {
     "full": {
-      "raw": 136820,
-      "gzip": 43141,
-      "brotli": 37284
+      "raw": 136019,
+      "gzip": 42859,
+      "brotli": 37019
     },
     "toNumber": {
       "raw": 2546,

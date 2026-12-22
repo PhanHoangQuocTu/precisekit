@@ -1,0 +1,90 @@
+// WinterCG / Edge-like runtime smoke test (no Node globals, no DOM, no Bun/Deno globals).
+// Bundles dist/index.mjs with esbuild (already installed via tsup) and executes it inside a clean VM realm
+// exposing only standard Web/ECMAScript globals found in Cloudflare Workers / Vercel Edge runtimes.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
+import { build } from "esbuild";
+
+const entry = resolve("dist/index.mjs");
+const bundle = await build({
+  stdin: {
+    contents: `import * as api from ${JSON.stringify(entry)}; globalThis.__precisekit = api;`,
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  write: false,
+  platform: "neutral",
+  mainFields: ["module", "main"],
+  format: "iife",
+  target: "es2020",
+  treeShaking: true,
+  metafile: true,
+});
+
+assert.deepEqual(bundle.warnings, [], "edge bundle must produce zero esbuild warnings");
+assert.deepEqual(bundle.metafile.outputs["stdin.js"].imports, [], "edge bundle must be 100% self-contained");
+
+const edgeContext = {
+  Intl,
+  URL,
+  URLSearchParams,
+  TextEncoder,
+  TextDecoder,
+  AbortController,
+  AbortSignal,
+  DOMException,
+  setTimeout,
+  clearTimeout,
+  structuredClone,
+  crypto: globalThis.crypto,
+  console,
+};
+edgeContext.globalThis = edgeContext;
+
+runInNewContext(Buffer.from(bundle.outputFiles[0].contents).toString("utf8"), edgeContext, { timeout: 5000 });
+const k = edgeContext.__precisekit;
+assert.ok(k && typeof k === "object", "edge bundle must expose library exports");
+
+// Runtime classification in an Edge / WinterCG realm (neither Node/Bun nor Browser/Worker)
+assert.equal(k.isNode(), false);
+assert.equal(k.isBrowser(), false);
+assert.equal(k.isWebWorker(), false);
+assert.equal(k.hasDOM(), false);
+assert.equal(k.isServer(), false);
+assert.equal(k.isClient(), false);
+
+// Core domain smoke checks in Edge realm
+assert.equal(k.summary(0.1, 0.2), 0.3);
+assert.equal(k.round(1.005, 2), 1.01);
+assert.equal(k.toMinorUnits("12.34", { currency: "USD" }), 1234n);
+assert.equal(k.isPositiveMoney("0.01", { currency: "USD" }), true);
+assert.equal(k.formatMoney("1234.50", { currency: "USD", locale: "en-US" }), "$1,234.50");
+assert.equal(k.parseLocalizedCurrency("PTS\u00a01,234.56", { locale: "en-US", currency: "PTS", allowCustomCurrency: true }), "1234.56");
+assert.equal(k.toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh"), "2026-01-16");
+assert.equal(k.addBusinessDays("2026-12-24", 1, { holidays: ["2026-12-25"] }), "2026-12-28");
+assert.equal(k.formatDate("2026-01-15", "yyyy-MM-dd"), "2026-01-15");
+assert.equal(k.slugify("Đặng Văn Lâm"), "dang-van-lam");
+assert.equal(k.truncateText("👨‍👩‍👧‍👦🇻🇳abcd", 3, { ellipsis: "…" }), "👨‍👩‍👧‍👦🇻🇳…");
+assert.equal(k.constantTimeEqual("tok_abc", "tok_abc"), true);
+assert.equal(k.sanitizeFilename("../invoice\u202E.pdf"), "_invoice.pdf");
+assert.equal(k.escapeCsvCell("=SUM(A1)"), "'=SUM(A1)");
+const parsed = k.safeJsonParse('{"__proto__":{"a":1},"ok":true}', { protoPolicy: "strip" });
+assert.equal(parsed.ok, true);
+assert.equal(parsed.value.ok, true);
+assert.equal(Object.prototype.hasOwnProperty.call(parsed.value, "__proto__"), false);
+assert.deepEqual(structuredClone(parsed), { ok: true, value: { ok: true } });
+assert.equal(k.safeJsonStringify({ a: 1 }, { maxBytes: 10 }).ok, true);
+assert.equal(k.getErrorCode(new k.NumericRangeError("ERR_OVERFLOW", "overflow")), "ERR_OVERFLOW");
+assert.equal(k.serializeError(new TypeError("edge")).name, "TypeError");
+
+// Async helpers inside Edge realm
+const mapped = await k.mapConcurrent([1, 2, 3], async (n) => n * 2, { concurrency: 2 });
+assert.deepEqual(Array.from(mapped), [2, 4, 6]);
+const limiter = k.createRateLimiter({ limit: 1, windowMs: 10_000 });
+assert.equal(await limiter(() => "ok"), "ok");
+const pending = limiter(() => "later").catch((e) => e);
+assert.equal(limiter.clear(), 1);
+assert.equal(k.isAbortError(await pending), true);
+
+console.log("Edge / WinterCG smoke verified: 26 checks passed with zero Node/DOM globals.");

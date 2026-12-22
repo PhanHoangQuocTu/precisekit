@@ -38,6 +38,8 @@ jobs:
       - name: Generated documentation must already be synchronized
         run: git diff --exit-code -- docs README.md .github/repository-metadata.json
       - run: npm run test:package
+      - run: npm run test:edge
+      - run: npm run test:api-surface
       - run: npm run test:docs
       - run: npm run test:site
       - run: npm audit --audit-level=low --omit=dev
@@ -70,7 +72,7 @@ jobs:
       - run: npm run test:tarball
 
   # Loads the already-built dist on every supported Node.js line. These jobs deliberately
-  # do NOT run `npm ci` or build: the toolchain does not run on Node 18/20, and the point is
+  # do NOT run `npm ci` or build: the toolchain does not run on Node 20, and the point is
   # to prove the published output does.
   compatibility:
     needs: verify
@@ -79,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [18, 20, 22, 24, 26]
+        node: [20, 22, 24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -2,7 +2,13 @@
 
 ## Supported versions
 
-Security fixes are released for the latest minor version of `@fatdevcon/precisekit`. Please upgrade before reporting an issue you found on an older release.
+Security fixes are released for the latest minor version of `@fatdevcon/precisekit` (and the active `1.x` major line). Please upgrade before reporting an issue you found on an older release.
+
+## Stability & data snapshot policy
+
+- **SemVer 2.0.0:** Starting with `1.0.0`, public runtime exports, 15 curated subpaths, TypeScript contracts, and `ERR_*` error codes follow strict semantic versioning and are locked by an automated CI API-surface snapshot (`api-surface.json`).
+- **Deprecations:** Any future deprecation is announced via `@deprecated` JSDoc and `CHANGELOG.md` for at least one minor release and is never removed before the next major version (`2.0.0`).
+- **CLDR currency snapshot:** Active legal-tender currency lists are regenerated deterministically via `scripts/update-currencies.mjs` when Unicode CLDR updates; custom three-letter codes are supported explicitly without waiting for snapshot updates.
 
 ## Reporting a vulnerability
 

@@ -10,7 +10,7 @@ const metadataUrl = process.argv[2]
   : new URL("../package.json", import.meta.url);
 const metadata = JSON.parse(await readFile(metadataUrl, "utf8"));
 assert.equal(metadata.name, "@fatdevcon/precisekit", "package identity must match the PreciseKit release");
-assert.match(metadata.version, /^0\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "package version must be a valid pre-1.0 SemVer release");
+assert.match(metadata.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "package version must be a valid SemVer release");
 assert.equal(metadata.dependencies, undefined, "the package must have no runtime dependencies");
 assert.equal(metadata.peerDependencies, undefined);
 const esm = await import(metadata.name);

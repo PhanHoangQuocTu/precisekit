@@ -57,6 +57,8 @@ npm run check
 npm run docs:sync
 git diff --quiet -- docs README.md .github/repository-metadata.json || fail "generated docs are stale: commit the docs:sync output first"
 npm run test:package
+npm run test:edge
+npm run test:api-surface
 npm run test:browser
 npm run test:docs
 npm run test:site
@@ -69,6 +71,11 @@ else
 fi
 [ -z "$(git status --porcelain)" ] || fail "gates changed the working tree: review 'git status' and commit or discard the changes"
 
+PRERELEASE_FLAG=""
+if [[ "$VERSION" == *-* ]]; then
+  PRERELEASE_FLAG=" --prerelease"
+fi
+
 cat <<MSG
 
 All pre-flight checks passed for $NAME@$VERSION. Nothing was pushed, tagged or published.
@@ -78,10 +85,10 @@ Run these yourself, in order:
   git push origin master
   git tag -a $TAG -m "$NAME $VERSION"
   git push origin $TAG
-  gh release create $TAG --verify-tag --title "$TAG" --notes-from-tag
+  gh release create $TAG${PRERELEASE_FLAG} --verify-tag --title "$TAG" --notes-from-tag
 
 Creating the release triggers .github/workflows/publish.yml, which re-runs the gates and
-publishes with npm provenance. Prerequisites (one time): npm trusted publisher registration
+publishes with npm provenance (pre-releases publish to npm dist-tag 'next'; stable releases to 'latest'). Prerequisites (one time): npm trusted publisher registration
 for publish.yml / environment 'npm', and a GitHub environment named 'npm'. See the header of
 .github/workflows/publish.yml.
 MSG

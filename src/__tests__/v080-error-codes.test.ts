@@ -3,8 +3,8 @@ import { join } from "node:path";
 import * as kit from "../index";
 
 const {
-  batchAsync, chunk, hasErrorCode, mapConcurrent, parseQueryString, retry, safeJsonParse,
-  setByPath, toNumber, zonedTimeToUtc,
+  batchAsync, chunk, hasErrorCode, mapConcurrent, parseQueryString, safeJsonParse,
+  setByPath, toNumber, withRetry, zonedTimeToUtc,
 } = kit;
 
 type Case = [string, () => unknown, ErrorConstructor, string];
@@ -43,7 +43,7 @@ describe("v0.8.0 error codes on validation errors", () => {
 
   it("does not add a code to errors it does not own", async () => {
     const original = new Error("boom");
-    await expect(retry(() => Promise.reject(original), { retries: 0 })).rejects.toBe(original);
+    await expect(withRetry(() => Promise.reject(original), { retryCount: 0 })).rejects.toBe(original);
     expect(hasErrorCode(original)).toBe(false);
     expect(() => kit.formatUnit(1, "not-a-unit")).toThrow(RangeError);
     try { kit.formatUnit(1, "not-a-unit"); } catch (error) { expect(hasErrorCode(error)).toBe(false); }

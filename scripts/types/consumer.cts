@@ -7,7 +7,6 @@ import {
   diffObjects,
   escapeCsvCell,
   filterBy,
-  heapify,
   memoizeAsync,
   pick,
   pollUntil,
@@ -107,5 +106,3 @@ createRateLimiter({});
 sanitizeFilename(123);
 // @ts-expect-error before must be a plain object record
 diffObjects("bad", {});
-// @ts-expect-error heapify mutates in place and rejects readonly arrays
-heapify(ro, 3, 0, (a, b) => a - b);

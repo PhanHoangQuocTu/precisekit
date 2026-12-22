@@ -1,7 +1,6 @@
 import Decimal from "decimal.js";
 import {
   buildQueryString,
-  countingSortByDigit,
   compareNumbers,
   deepEqual,
   difference,
@@ -9,15 +8,15 @@ import {
   formatBytes,
   getByPath,
   groupBy,
+  heapSort,
   medianBig,
-  merge,
+  mergeSort,
   omit,
   parseBytes,
   pick,
   range,
   setByPath,
   shuffle,
-  heapify,
   sort,
   sumBig,
   summary,
@@ -83,14 +82,10 @@ describe("pre-release object and query security regressions", () => {
 });
 
 describe("pre-release exported-helper and conversion boundaries", () => {
-  it("directly verifies stable merge, digit counting and heap repair helpers", () => {
-    const left = [{ key: 1, id: "left" }, { key: 3, id: "last" }];
-    const right = [{ key: 1, id: "right" }, { key: 2, id: "middle" }];
-    expect(merge(left, right, (a, b) => a.key - b.key).map((item) => item.id)).toEqual(["left", "right", "middle", "last"]);
-    expect(countingSortByDigit([170, 45, 75, 90, 802, 24, 2, 66], 1)).toEqual([170, 90, 802, 2, 24, 45, 75, 66]);
-    const heap = [1, 3, 2];
-    heapify(heap, heap.length, 0, (a, b) => a - b);
-    expect(heap).toEqual([3, 1, 2]);
+  it("verifies stable mergeSort and heapSort remain intact after internalizing low-level helpers", () => {
+    const items = [{ key: 1, id: "left" }, { key: 3, id: "last" }, { key: 1, id: "right" }, { key: 2, id: "middle" }];
+    expect(mergeSort(items, (a, b) => a.key - b.key).map((item) => item.id)).toEqual(["left", "right", "middle", "last"]);
+    expect(heapSort([1, 3, 2], (a, b) => a - b)).toEqual([1, 2, 3]);
   });
 
   it("rejects unsupported conversions and preserves JSON failures as data", () => {

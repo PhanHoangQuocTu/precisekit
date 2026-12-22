@@ -306,52 +306,6 @@ export function once<F extends AnyFunction>(fn: F): (...args: Parameters<F>) => 
   };
 }
 
-/**
- * Resolves after `ms` milliseconds.
- * @deprecated Prefer `wait(ms, { signal })` which supports `AbortSignal` cancellation.
- */
-export function sleep(ms: number): Promise<void> {
-  assertWait(ms, "ms");
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export interface RetryOptions {
-  /** Retries after the first attempt. Default: 3. */
-  retries?: number;
-  /** Delay before the first retry in ms. Default: 0. */
-  delayMs?: number;
-  /** Multiplies the delay after every retry (2 = exponential backoff). Default: 1. */
-  factor?: number;
-  /** Return false to stop retrying and rethrow immediately. */
-  shouldRetry?: (error: unknown, attempt: number) => boolean;
-}
-
-/**
- * Calls `fn` until it resolves, retrying on rejection; rethrows the last error.
- * @deprecated Prefer `withRetry(fn, { retryCount, delay, shouldRetry, signal })` for `AbortSignal` and `createBackoffDelay` support.
- */
-export async function retry<T>(fn: () => T | Promise<T>, options: RetryOptions = {}): Promise<T> {
-  assertFunction(fn, "fn");
-  assertObject(options, "options");
-  const { retries = 3, delayMs = 0, factor = 1, shouldRetry } = options;
-  if (!Number.isInteger(retries) || retries < 0) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "retries must be a non-negative integer");
-  }
-  assertWait(delayMs, "delayMs");
-  assertFiniteNumber(factor, "factor");
-  if (factor < 1) throw codedRangeError("ERR_OUT_OF_RANGE", "factor must be at least 1");
-  let delay = delayMs;
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await fn();
-    } catch (error) {
-      if (attempt >= retries || (shouldRetry && !shouldRetry(error, attempt + 1))) throw error;
-      if (delay > 0) await sleep(delay);
-      delay *= factor;
-    }
-  }
-}
-
 export interface BackoffDelayOptions {
   /** Base delay in ms for attempt 0. Default: 100. */
   baseMs?: number;

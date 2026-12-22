@@ -2,6 +2,26 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.0.0-rc.1
+
+### Breaking Changes
+
+- **Remove deprecated async helpers (`@fatdevcon/precisekit`, `@fatdevcon/precisekit/async`):** remove `sleep`, `retry`, and `RetryOptions` (deprecated since `v0.7.1`). Migrate to `wait(ms, { signal })` and `withRetry(fn, { retryCount, delay: createBackoffDelay(...), shouldRetry, signal })`.
+- **Internalize low-level sort helpers (`@fatdevcon/precisekit`):** stop exporting `merge`, `countingSortByDigit`, and `heapify` from root (`merge` and `heapify` remain internal to `mergeSort`/`heapSort`; unused `countingSortByDigit` is removed). Every public API is now immutable and input-validated.
+- **Raise minimum Node.js version to Node.js 20 LTS (`engines.node: ">=20.0.0"`):** Node.js 18 reached end-of-life in April 2025; CI compatibility matrix now verifies Node 20, 22, 24, and 26 alongside Bun, browser, and Edge realms.
+- **Remove `any` from `KeySelector<T>`:** `KeySelector<T>` now returns `unknown` instead of `any`, and `sortBy` orders extracted keys via `defaultCompare` (rejecting `NaN` keys with `ERR_INVALID_NUMBER`, consistent with `sort` and `quickSort`).
+
+### Added
+
+- **Post-1.0 SemVer protection (`api-surface.json`, `scripts/verify-api-surface.mjs`):** automated snapshot gate locking all 287 root exports, all 15 subpaths, all `PreciseKitErrorCode` values, and all exported TypeScript types/interfaces in CI and release gates.
+- **WinterCG / Edge runtime smoke gate (`scripts/verify-edge.mjs`):** verifies self-contained ESM execution in an isolated realm with zero Node, DOM, Bun, or Deno globals.
+- **Performance baseline (`scripts/benchmark-baseline.json`):** reproducible `v1.0.0-rc.1` benchmark snapshot for `--compare` regression tracking across `1.x`.
+- **1.0 documentation:** added [docs/migration-v1.md](docs/migration-v1.md), `1.x` Stability & SemVer policy in `README.md`/`SECURITY.md`, real-world multi-subpath Cookbooks, and `src/__tests__/v100-rc.test.ts` (included in `npm run test:bun`).
+
+### Release Pipeline
+
+- Update `scripts/verify-package.mjs` to validate full SemVer (`^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$`), update `.github/workflows/publish.yml` to publish GitHub prereleases to npm dist-tag `next` (protecting `latest`), and update `scripts/release.sh` to detect prerelease versions automatically.
+
 ## 0.10.0
 
 ### Added

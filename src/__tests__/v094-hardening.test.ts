@@ -51,7 +51,6 @@ import {
   quickSort,
   radixSort,
   randomInt,
-  retry,
   sample,
   shuffle,
   sqrt,
@@ -237,7 +236,6 @@ describe("v0.9.4 options validation and cleaning diagnostics", () => {
   it.each(invalidOptions)("rejects %p options with coded ERR_INVALID_ARG_TYPE across async APIs", async (badOpt) => {
     const opt = badOpt as never;
     await expectAsyncOptionsError(() => wait(1, opt));
-    await expectAsyncOptionsError(() => retry(() => 1, opt));
     expectOptionsError(() => withRetry(async () => 1, opt));
   });
 

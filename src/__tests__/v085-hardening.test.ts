@@ -18,7 +18,6 @@ import {
   isTomorrow,
   isWithinInterval,
   isYesterday,
-  merge,
   parseLocalizedCurrency,
   parseLocalizedNumber,
   pascalCase,
@@ -27,6 +26,7 @@ import {
   withRetry,
   withTimeout,
 } from "../index";
+import { merge } from "../modules/algorithms/helpers";
 import * as arrayEntry from "../entries/array";
 import * as asyncEntry from "../entries/async";
 import * as dateEntry from "../entries/date";
