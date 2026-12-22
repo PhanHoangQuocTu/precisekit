@@ -22,7 +22,7 @@ describe("safe numeric conversion", () => {
     "9007199254740993", "-9007199254740993", "9007199254740993.0", "9.007199254740993e15",
     NaN, Infinity, -Infinity, Number.MAX_VALUE, Number.MAX_SAFE_INTEGER + 1, 9007199254740992n,
     -9007199254740992n, null, undefined, true, false, Symbol(), [], [1], {}, new Number(1),
-  ])("invalid number %p returns null", value => expect(safeToNumber(value)).toBeNull());
+  ].map(v => [v]))("invalid number %p returns null", value => expect(safeToNumber(value)).toBeNull());
 
   test.each([0, -0, 1, -1, "0", "-0", "001", " +123 ", 0n, -1n, Number.MAX_SAFE_INTEGER])("safe integer %p", value => {
     expect(safeToInteger(value)).toBe(Number(value));
@@ -66,7 +66,7 @@ describe("safe numeric conversion", () => {
 describe("safe boolean and display conversion", () => {
   test.each([true, 1, "true", "TRUE", " True ", "1"])("true %p", value => expect(safeToBoolean(value)).toBe(true));
   test.each([false, 0, -0, "false", "FALSE", " false\n", "0"])("false %p", value => expect(safeToBoolean(value)).toBe(false));
-  test.each(["", "yes", "no", "on", "off", "00", "1.0", 2, NaN, 1n, null, undefined, [], Symbol()])("invalid boolean %p", value => expect(safeToBoolean(value)).toBeNull());
+  test.each(["", "yes", "no", "on", "off", "00", "1.0", 2, NaN, 1n, null, undefined, [], Symbol()].map(v => [v]))("invalid boolean %p", value => expect(safeToBoolean(value)).toBeNull());
 
   test("display conversion has explicit primitive and JSON semantics", () => {
     expect(safeToString("")).toBe("");
@@ -84,10 +84,11 @@ describe("safe boolean and display conversion", () => {
     expect(safeToString({ toJSON: () => undefined })).toBeNull();
   });
 
-  test.each([null, undefined, NaN, Infinity, -Infinity, new Date(NaN), new Map(), new Set(), () => 1, [1n], { a: 1n }])("invalid string conversion %p", value => expect(safeToString(value)).toBeNull());
+  test.each([null, undefined, NaN, Infinity, -Infinity, new Date(NaN), new Map(), new Set(), () => 1, [1n], { a: 1n }].map(v => [v]))("invalid string conversion %p", value => expect(safeToString(value)).toBeNull());
 
   test("rejects hostile objects without coercing them, catches JSON callback failures", () => {
-    const fail = jest.fn(() => { throw new Error("conversion failed"); });
+    let failCalls = 0;
+    const fail = () => { failCalls++; throw new Error("conversion failed"); };
     const revoked = Proxy.revocable({}, {});
     revoked.revoke();
     const values = [
@@ -98,7 +99,7 @@ describe("safe boolean and display conversion", () => {
     for (const value of values) {
       for (const fn of [safeToNumber, safeToInteger, safeToBigInt, safeToBoolean]) expect(fn(value)).toBeNull();
     }
-    expect(fail).not.toHaveBeenCalled();
+    expect(failCalls).toBe(0);
     expect(safeToString(values[0])).toBe("{}"); // JSON ignores methods; does not invoke primitive coercion.
     for (const value of values.slice(1)) expect(safeToString(value)).toBeNull();
     const circular: { self?: unknown } = {};

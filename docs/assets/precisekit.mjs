@@ -751,6 +751,10 @@ var resolvePrecision = (precision) => {
   }
   return precision;
 };
+var resolveDivideOptions = (options) => {
+  assertObject(options, "options");
+  return resolvePrecision(options.precision);
+};
 var log10Abs = (value) => {
   const digits = value.digits();
   return value.e + Math.log10(Number(`${digits[0]}.${digits.slice(1, 17)}`));
@@ -788,7 +792,7 @@ function sumValueInArray(arr) {
 }
 function averageValueInArray(arr, options = {}) {
   assertArray(arr, "arr");
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   if (arr.length === 0) return 0;
   const total = accumulate(arr);
   if ("fast" in total) {
@@ -819,7 +823,7 @@ function sumBig(values) {
   return decimalToString(sumExact(values));
 }
 function averageBig(values, options = {}) {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   assertArray(values, "values");
   if (values.length === 0) return "0";
   return decimalToString(divideDecimals(sumExact(values), new ExactDecimal(values.length), precision));
@@ -920,7 +924,7 @@ function multiply(a, b) {
   return binary(a, b, MUL_OPS);
 }
 function divide(a, b, options = {}) {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   return binary(a, b, {
     fast: (x, y) => {
       if (y === 0) throw divisionByZero();
@@ -947,7 +951,7 @@ function modulo(a, b) {
 }
 function power(base, exponent, options = {}) {
   const kind = kindOf(base, exponent);
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   const b = toDecimal(base, "base");
   const e = toDecimal(exponent, "exponent");
   if (!e.isInteger()) {
@@ -987,7 +991,7 @@ function abs(value) {
   return decimalToString(toDecimal(value, "value").abs());
 }
 function percentage(value, total, options = {}) {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   const kind = kindOf(value, total);
   const v = toDecimal(value, "value");
   const t = toDecimal(total, "total");
@@ -1039,7 +1043,7 @@ function toDecimalString(value) {
   return decimalToString(toDecimal(value, "value"));
 }
 function sqrt(value, options = {}) {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   const d = toDecimal(value, "value");
   if (d.isNeg() && !d.isZero()) {
     throw outOfRange(`value must be non-negative for sqrt, received ${describeValue(value)}`);
@@ -1127,8 +1131,12 @@ function sumBy(array, selector) {
   let hasValue = false;
   array.forEach((item, index) => {
     const value = selector(item, index);
-    total = hasValue ? summary(total, value) : value;
-    hasValue = true;
+    if (!hasValue) {
+      total = typeof value === "number" ? summary(value, 0) : typeof value === "bigint" ? summary(value, 0n) : toDecimalString(value);
+      hasValue = true;
+    } else {
+      total = summary(total, value);
+    }
   });
   return total;
 }
@@ -1223,12 +1231,15 @@ var toCanonicalIntlNumber = (canonicalDecimal, name) => {
 // src/modules/formatter/number.ts
 var formatWith = (value, locale, options) => getNumberFormat(locale, options).format(toIntlNumber(value, "value"));
 function formatCompactNumber(value, locale = "en-US", options = {}) {
+  assertObject(options, "options");
   return formatWith(value, locale, { maximumFractionDigits: 1, ...options, notation: "compact" });
 }
 function formatPercent(value, locale = "en-US", options = {}) {
+  assertObject(options, "options");
   return formatWith(value, locale, { maximumFractionDigits: 2, ...options, style: "percent" });
 }
 function formatCurrency(value, currency, locale = "en-US", options = {}) {
+  assertObject(options, "options");
   const code = normalizeCurrency(currency);
   return formatWith(value, locale, { ...options, style: "currency", currency: code });
 }
@@ -1238,6 +1249,7 @@ function normalizeCurrency(currency) {
   return currency.toUpperCase();
 }
 function formatUnit(value, unit2, locale = "en-US", options = {}) {
+  assertObject(options, "options");
   return formatWith(value, locale, { ...options, style: "unit", unit: unit2 });
 }
 var SI_UNITS = ["B", "kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB", "RB", "QB"];
@@ -1262,6 +1274,7 @@ var unitTable = (base, count) => {
   return { thresholds, factors };
 };
 function formatBytes(value, options = {}) {
+  assertObject(options, "options");
   const { base = 1e3, decimals = 2, locale = "en-US" } = options;
   const bytes = toDecimal(value, "value");
   if (bytes.isNeg() && !bytes.isZero()) throw outOfRange("value must be non-negative");
@@ -1311,6 +1324,7 @@ var splitByteSize = (text) => {
   return [input.slice(0, numberEnd), input.slice(unitStart)];
 };
 function parseBytes(text, options = {}) {
+  assertObject(options, "options");
   const { base = 1e3, bigint = false } = options;
   if (typeof text !== "string") {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `text must be a string, received ${describeValue(text)}`);
@@ -2724,8 +2738,9 @@ var getOffsetFormatter = (timeZone) => {
     return cached2;
   }
   try {
-    const formatter = new Intl.DateTimeFormat("en-US-u-ca-iso8601-nu-latn", {
+    const formatter = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
       timeZone,
+      era: "short",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -2754,6 +2769,7 @@ var utcMsFromParts = (year, month, day, hour, minute, second, millisecond = 0) =
 var extractZonedParts = (date, timeZone) => {
   const instant = toValidDate(date);
   const parts = getOffsetFormatter(timeZone).formatToParts(instant);
+  let era = "";
   let year = 0;
   let month = 0;
   let day = 0;
@@ -2763,6 +2779,9 @@ var extractZonedParts = (date, timeZone) => {
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
     switch (part.type) {
+      case "era":
+        era = part.value;
+        break;
       case "year":
         year = Number(part.value);
         break;
@@ -2783,6 +2802,7 @@ var extractZonedParts = (date, timeZone) => {
         break;
     }
   }
+  if (era === "BC") year = 1 - year;
   if (hour === 24) hour = 0;
   const millisecond = instant.getUTCMilliseconds();
   const localAsUtc = utcMsFromParts(year, month, day, hour, minute, second, 0);
@@ -2798,6 +2818,7 @@ function isValidDate(value) {
   return value instanceof Date && !Number.isNaN(value.getTime());
 }
 function formatDate(date, formatStr, options = {}) {
+  assertObject(options, "options");
   const instant = toValidDate(date);
   const fields = options.timeZone === void 0 ? localFields(instant) : shiftedFields(instant, getOffsetSeconds(instant, options.timeZone));
   return formatTokens(fields, formatStr, options.locale, options);
@@ -2816,6 +2837,7 @@ var RELATIVE_UNITS = [
   ["minute", 60 * SECOND]
 ];
 function formatRelativeTime(date, options = {}) {
+  assertObject(options, "options");
   const { locale = "en-US", now = /* @__PURE__ */ new Date(), numeric = "auto" } = options;
   const diff = toValidDate(date).getTime() - toValidDate(now).getTime();
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric });
@@ -2827,6 +2849,7 @@ function formatRelativeTime(date, options = {}) {
   return formatter.format(truncatedQuotient(diff, SECOND), "second");
 }
 function formatDuration(milliseconds, options = {}) {
+  assertObject(options, "options");
   const parsed = toDecimal(milliseconds, "milliseconds");
   if (parsed.isNeg() && !parsed.isZero()) throw outOfRange("milliseconds must be non-negative");
   const { maxUnits = Infinity } = options;
@@ -2960,7 +2983,7 @@ function reverseText(text) {
 
 // src/modules/formatter/cleaning.ts
 function assertText3(value, name = "text") {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string`);
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
 }
 function previousIndex(text, end) {
   const last2 = text.charCodeAt(end - 1);
@@ -3026,6 +3049,7 @@ function lastChar(text) {
 
 // src/modules/formatter/index.ts
 var formatNumber = (value, locale, options) => {
+  if (options !== void 0) assertObject(options, "options");
   const input = typeof value === "number" ? value : toIntlNumber(value, "value");
   return getNumberFormat(locale, options ?? {}).format(input);
 };
@@ -3526,6 +3550,7 @@ var DEFAULT_CALENDAR = {
   }
 };
 function calendar(options) {
+  assertObject(options, "options");
   if (options.weekend === void 0 && (options.holidays === void 0 || Array.isArray(options.holidays) && options.holidays.length === 0)) {
     return DEFAULT_CALENDAR;
   }
@@ -4247,21 +4272,36 @@ var mapValues = (obj, fn) => {
   }
   return result;
 };
-var deepMerge = (target, source) => {
-  assertObject(target, "target");
-  assertObject(source, "source");
+var mergePlainObjects = (target, source, seen) => {
   const result = {};
   const assign = (from) => {
-    for (const key of Object.keys(from)) {
-      if (UNSAFE_KEYS3.has(key)) continue;
-      const value = from[key];
-      const existing = result[key];
-      result[key] = isPlainObject3(value) ? deepMerge(isPlainObject3(existing) ? existing : {}, value) : isPlainObject3(value) ? {} : value;
+    if (seen.has(from)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "deepMerge inputs must not contain circular references");
+    }
+    seen.add(from);
+    try {
+      for (const key of Object.keys(from)) {
+        if (UNSAFE_KEYS3.has(key)) continue;
+        const value = from[key];
+        const existing = result[key];
+        result[key] = isPlainObject3(value) ? mergePlainObjects(isPlainObject3(existing) ? existing : {}, value, seen) : value;
+      }
+    } finally {
+      seen.delete(from);
     }
   };
   assign(target);
   assign(source);
   return result;
+};
+var deepMerge = (target, source) => {
+  assertObject(target, "target");
+  assertObject(source, "source");
+  return mergePlainObjects(
+    target,
+    source,
+    /* @__PURE__ */ new WeakSet()
+  );
 };
 var parsePath = (path) => {
   if (Array.isArray(path)) return path.map(String);
@@ -4565,7 +4605,7 @@ var unique = (arr, keySelector) => {
 var filterBy = (arr, predicate) => {
   assertArray(arr, "arr");
   assertFunction(predicate, "predicate");
-  return arr.filter(predicate);
+  return arr.filter((item, index) => predicate(item, index, arr));
 };
 var sortBy = (arr, keySelector, order = "asc") => {
   assertArray(arr, "arr");
@@ -4735,8 +4775,10 @@ function getAbortError(signal) {
 function isAbortError(error2) {
   return typeof error2 === "object" && error2 !== null && "name" in error2 && error2.name === "AbortError";
 }
-async function wait(time, { signal } = {}) {
+async function wait(time, options = {}) {
   assertWait(time, "time");
+  assertObject(options, "options");
+  const { signal } = options;
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(getAbortError(signal));
@@ -4755,12 +4797,15 @@ async function wait(time, { signal } = {}) {
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
-function withRetry(fn, {
-  delay: delay_ = 100,
-  retryCount = 2,
-  shouldRetry = () => true,
-  signal
-} = {}) {
+function withRetry(fn, options = {}) {
+  assertFunction(fn, "fn");
+  assertObject(options, "options");
+  const {
+    delay: delay_ = 100,
+    retryCount = 2,
+    shouldRetry = () => true,
+    signal
+  } = options;
   return new Promise((resolve, reject) => {
     const attemptRetry = async ({ count = 0 } = {}) => {
       if (signal?.aborted) {
@@ -4807,6 +4852,7 @@ var assertWait = (value, name) => {
 function debounce(fn, wait2, options = {}) {
   assertFunction(fn, "fn");
   assertWait(wait2, "wait");
+  assertObject(options, "options");
   const { leading = false, trailing = true } = options;
   let timer;
   let pending;
@@ -4846,6 +4892,7 @@ function debounce(fn, wait2, options = {}) {
 function throttle(fn, wait2, options = {}) {
   assertFunction(fn, "fn");
   assertWait(wait2, "wait");
+  assertObject(options, "options");
   const { leading = true, trailing = true } = options;
   let timer;
   let lastCall = 0;
@@ -4924,6 +4971,7 @@ function sleep(ms) {
 }
 async function retry(fn, options = {}) {
   assertFunction(fn, "fn");
+  assertObject(options, "options");
   const { retries = 3, delayMs = 0, factor = 1, shouldRetry } = options;
   if (!Number.isInteger(retries) || retries < 0) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "retries must be a non-negative integer");
@@ -5076,7 +5124,9 @@ function isEmail(value) {
 }
 function isUrl(value, options = {}) {
   if (typeof value !== "string" || value.trim() !== value || value === "") return false;
+  if (!options || typeof options !== "object" || Array.isArray(options)) return false;
   const { protocols = ["http:", "https:"] } = options;
+  if (!Array.isArray(protocols)) return false;
   try {
     const url = new URL(value);
     return protocols.includes(url.protocol) && (url.hostname !== "" || url.protocol === "file:");
@@ -5234,7 +5284,14 @@ function startOfDayInTimeZone(date, timeZone) {
 }
 function endOfDayInTimeZone(date, timeZone) {
   const parts = utcToZonedParts(date, timeZone);
-  const nextUtc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
+  if (parts.year === 9999 && parts.month === 12 && parts.day === 31) {
+    return zonedTimeToUtc(
+      { year: 9999, month: 12, day: 31, hour: 23, minute: 59, second: 59, millisecond: 999 },
+      timeZone,
+      { disambiguation: "later" }
+    );
+  }
+  const nextUtc = new Date(utcMsFromParts(parts.year, parts.month, parts.day + 1, 0, 0, 0, 0));
   const nextStart = zonedTimeToUtc(
     {
       year: nextUtc.getUTCFullYear(),
@@ -5313,6 +5370,7 @@ function endOfDay(date) {
   return result;
 }
 var weekStartsOnOf = (options) => {
+  assertObject(options, "options");
   const weekStartsOn = options.weekStartsOn ?? 0;
   assertInteger(weekStartsOn, "options.weekStartsOn");
   if (weekStartsOn < 0 || weekStartsOn > 6) {
@@ -5385,7 +5443,10 @@ function isSameMonth(dateLeft, dateRight) {
 function isSameYear(dateLeft, dateRight) {
   return toValidDate(dateLeft).getFullYear() === toValidDate(dateRight).getFullYear();
 }
-var nowOf = (options) => toValidDate(options.now ?? /* @__PURE__ */ new Date());
+var nowOf = (options) => {
+  assertObject(options, "options");
+  return toValidDate(options.now ?? /* @__PURE__ */ new Date());
+};
 function isToday(date, options = {}) {
   return isSameDay(date, nowOf(options));
 }
@@ -5813,8 +5874,10 @@ function minMoney(amounts, options) {
   if (amounts.length === 0) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
   }
+  if (!(0 in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
   let best = toMinorUnits(amounts[0], options);
   for (let i = 1; i < amounts.length; i++) {
+    if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
     const current = toMinorUnits(amounts[i], options);
     if (current < best) best = current;
   }
@@ -5828,8 +5891,10 @@ function maxMoney(amounts, options) {
   if (amounts.length === 0) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
   }
+  if (!(0 in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
   let best = toMinorUnits(amounts[0], options);
   for (let i = 1; i < amounts.length; i++) {
+    if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
     const current = toMinorUnits(amounts[i], options);
     if (current > best) best = current;
   }
@@ -6517,6 +6582,7 @@ function positiveInteger(value, name) {
   }
 }
 function schedule(length, task, options, settled) {
+  assertObject(options, "options");
   positiveInteger(options.concurrency, "concurrency");
   return new Promise((resolve, reject) => {
     const { signal, concurrency } = options;
@@ -6598,6 +6664,7 @@ function mapSettledConcurrent(items, mapper, options) {
 }
 function batchAsync(items, processor, options) {
   assertItemsAndCallback(items, processor, "processor");
+  assertObject(options, "options");
   const { batchSize } = options;
   positiveInteger(batchSize, "batchSize");
   return schedule(Math.ceil(items.length / batchSize), (i) => {

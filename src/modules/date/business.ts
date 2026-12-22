@@ -1,4 +1,4 @@
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 /** A validated-at-runtime Gregorian date-only string, years 0000 through 9999. */
 export type CalendarDateInput = string;
@@ -49,6 +49,7 @@ const DEFAULT_CALENDAR = {
 };
 
 function calendar(options: BusinessCalendarOptions) {
+  assertObject(options, "options");
   if (
     options.weekend === undefined &&
     (options.holidays === undefined || (Array.isArray(options.holidays) && options.holidays.length === 0))

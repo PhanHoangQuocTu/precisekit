@@ -1,6 +1,6 @@
 /* Search utilities */
 
-import { Comparator } from "@/types";
+import type { Comparator } from "../../types";
 import { assertArray } from "../../utils/validate";
 import { defaultCompare } from "../../utils/compare";
 
@@ -11,7 +11,7 @@ import { defaultCompare } from "../../utils/compare";
  * @example binarySearch([1, 3, 5, 7], 5) // 2
  */
 const binarySearch = <T>(
-  arr: T[],
+  arr: readonly T[],
   target: T,
   compareFn: Comparator<T> = defaultCompare
 ): number => {
@@ -41,7 +41,7 @@ const binarySearch = <T>(
  * @example linearSearch(["a", "b", "c"], "c") // 2
  */
 const linearSearch = <T>(
-  arr: T[],
+  arr: readonly T[],
   target: T,
   compareFn: Comparator<T> = defaultCompare
 ): number => {

@@ -6,17 +6,23 @@ import {
   deleteByPath,
   diffObjects,
   escapeCsvCell,
+  filterBy,
+  heapify,
   memoizeAsync,
+  pick,
   pollUntil,
   prorateMoney,
+  quickSort,
   sanitizeFilename,
   serializeError,
   splitMoney,
   startOfDayInTimeZone,
+  sumBy,
   summary,
   toMinorUnits,
   tryAsync,
   trySync,
+  unique,
 } from "../../dist/index.js";
 import type {
   MoneyHelper,
@@ -69,6 +75,16 @@ void updated;
 void diffs;
 void rate;
 
+// v0.9.4 readonly & sumBy CommonJS contracts.
+const ro = [1, 2, 3] as const;
+const uniqRo: number[] = unique(ro);
+const sortedRo: number[] = quickSort(ro);
+const filteredRo: number[] = filterBy(ro, (n) => n > 1);
+const pickedRo = pick({ a: 1, b: 2 }, ["a"] as const);
+const sumNum = sumBy(ro, (n) => n);
+expectType<Equal<typeof sumNum, number>>();
+void [uniqRo, sortedRo, filteredRo, pickedRo];
+
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);
 // @ts-expect-error parts must be a number
@@ -79,3 +95,5 @@ createRateLimiter({});
 sanitizeFilename(123);
 // @ts-expect-error before must be a plain object record
 diffObjects("bad", {});
+// @ts-expect-error heapify mutates in place and rejects readonly arrays
+heapify(ro, 3, 0, (a, b) => a - b);

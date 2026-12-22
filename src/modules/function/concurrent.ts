@@ -1,5 +1,5 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 
 /** Options for ordered, bounded asynchronous mapping. */
 export interface ConcurrentOptions {
@@ -32,6 +32,7 @@ function schedule<R>(
   options: ConcurrentOptions,
   settled: boolean,
 ): Promise<(R | PromiseSettledResult<R>)[]> {
+  assertObject(options, "options");
   positiveInteger(options.concurrency, "concurrency");
   return new Promise((resolve, reject) => {
     const { signal, concurrency } = options;
@@ -151,6 +152,7 @@ export function batchAsync<T, R>(
   options: BatchAsyncOptions,
 ): Promise<R[]> {
   assertItemsAndCallback(items, processor, "processor");
+  assertObject(options, "options");
   const { batchSize } = options;
   positiveInteger(batchSize, "batchSize");
   return schedule(Math.ceil(items.length / batchSize), (i) => {

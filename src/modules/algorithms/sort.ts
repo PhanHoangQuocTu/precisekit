@@ -1,4 +1,4 @@
-import { Comparator } from "@/types";
+import type { Comparator } from "../../types";
 import { assertArray, describeValue } from "../../utils/validate";
 import { invalidNumber, outOfRange } from "../../utils/numeric";
 import { defaultCompare } from "../../utils/compare";
@@ -7,7 +7,7 @@ import { heapify, merge } from "./helpers";
 // Widest value range (max - min) counting sort will allocate counters for
 const MAX_COUNTING_SORT_RANGE = 10_000_000;
 
-const assertSafeIntegers = (arr: unknown[]): void => {
+const assertSafeIntegers = (arr: readonly unknown[]): void => {
   assertArray(arr, "arr");
   for (let i = 0; i < arr.length; i++) {
     const num = arr[i];
@@ -20,7 +20,7 @@ const assertSafeIntegers = (arr: unknown[]): void => {
 
 // O(n log n) average, O(n²) worst case - Quick sort
 const quickSort = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
@@ -49,7 +49,7 @@ const quickSort = <T>(
 
 // O(n log n) - Merge sort
 const mergeSort = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
@@ -65,7 +65,7 @@ const mergeSort = <T>(
 // O(n²) - Insertion sort (efficient for small arrays)
 // Best case O(n) when array is nearly sorted
 export const insertionSort = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
@@ -85,7 +85,7 @@ export const insertionSort = <T>(
 // O(n²) - Selection sort (minimal swaps)
 // Always performs O(n²) comparisons (no early exit)
 export const selectionSort = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
@@ -107,7 +107,7 @@ export const selectionSort = <T>(
 // O(n²) - Optimized bubble sort with early exit
 // Best case O(n) when array is already sorted
 export const bubbleSort = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
@@ -130,7 +130,7 @@ export const bubbleSort = <T>(
 
 // O(n log n) - Heap sort (in-place, not stable)
 export const heapSort = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
@@ -153,7 +153,7 @@ export const heapSort = <T>(
 
 // O(n + k) - Counting sort for integers (negatives included),
 // where k is the range max - min
-export const countingSort = (arr: number[]): number[] => {
+export const countingSort = (arr: readonly number[]): number[] => {
   assertSafeIntegers(arr);
   if (arr.length <= 1) return [...arr];
 
@@ -222,21 +222,21 @@ const radixSortBigMagnitudes = (values: bigint[]): bigint[] => {
 
 // O(d * n) - Radix sort for integers (negatives included), where d is the
 // number of digits of the largest magnitude. Accepts safe integers or bigints.
-export function radixSort(arr: number[]): number[];
-export function radixSort(arr: bigint[]): bigint[];
-export function radixSort(arr: (number | bigint)[]): (number | bigint)[] {
+export function radixSort(arr: readonly number[]): number[];
+export function radixSort(arr: readonly bigint[]): bigint[];
+export function radixSort(arr: readonly (number | bigint)[]): (number | bigint)[] {
   assertArray(arr, "arr");
   if (arr.length > 0 && typeof arr[0] === "bigint") {
     for (let i = 0; i < arr.length; i++) {
       if (typeof arr[i] !== "bigint") throw invalidNumber(`arr[${i}]`, arr[i]);
     }
-    const items = arr as bigint[];
+    const items = arr as readonly bigint[];
     const negatives = radixSortBigMagnitudes(items.filter((v) => v < 0n).map((v) => -v)).reverse().map((v) => -v);
     return negatives.concat(radixSortBigMagnitudes(items.filter((v) => v >= 0n)));
   }
   assertSafeIntegers(arr);
   if (arr.length <= 1) return [...arr];
-  const numbers = arr as number[];
+  const numbers = arr as readonly number[];
   const negatives: number[] = [];
   const positives: number[] = [];
   for (const v of numbers) (v < 0 ? negatives : positives).push(v < 0 ? -v : v);

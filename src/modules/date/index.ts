@@ -2,7 +2,7 @@ import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { epochDay, parseISO } from "../../utils/date-format";
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
-import { assertInteger, describeValue } from "../../utils/validate";
+import { assertInteger, assertObject, describeValue } from "../../utils/validate";
 
 export { parseISO };
 
@@ -110,6 +110,7 @@ export function endOfDay(date: DateInput): Date {
 }
 
 const weekStartsOnOf = (options: WeekOptions): number => {
+  assertObject(options, "options");
   const weekStartsOn = options.weekStartsOn ?? 0;
   assertInteger(weekStartsOn, "options.weekStartsOn");
   if (weekStartsOn < 0 || weekStartsOn > 6) {
@@ -216,7 +217,10 @@ export function isSameYear(dateLeft: DateInput, dateRight: DateInput): boolean {
   return toValidDate(dateLeft).getFullYear() === toValidDate(dateRight).getFullYear();
 }
 
-const nowOf = (options: DateNowOptions): Date => toValidDate(options.now ?? new Date());
+const nowOf = (options: DateNowOptions): Date => {
+  assertObject(options, "options");
+  return toValidDate(options.now ?? new Date());
+};
 
 /** True when `date` is on the same local calendar day as `options.now` (or the current time). */
 export function isToday(date: DateInput, options: DateNowOptions = {}): boolean {

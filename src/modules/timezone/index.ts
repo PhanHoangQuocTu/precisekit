@@ -292,7 +292,14 @@ export function startOfDayInTimeZone(date: DateInput, timeZone: string): Date {
  */
 export function endOfDayInTimeZone(date: DateInput, timeZone: string): Date {
   const parts = utcToZonedParts(date, timeZone);
-  const nextUtc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
+  if (parts.year === 9999 && parts.month === 12 && parts.day === 31) {
+    return zonedTimeToUtc(
+      { year: 9999, month: 12, day: 31, hour: 23, minute: 59, second: 59, millisecond: 999 },
+      timeZone,
+      { disambiguation: "later" },
+    );
+  }
+  const nextUtc = new Date(utcMsFromParts(parts.year, parts.month, parts.day + 1, 0, 0, 0, 0));
   const nextStart = zonedTimeToUtc(
     {
       year: nextUtc.getUTCFullYear(),

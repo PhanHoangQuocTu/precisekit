@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.3](#new-in-093) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.4](#new-in-094) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -76,13 +76,13 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.9.3
+## New in 0.9.4
 
-- **Performance wave 2 (Math, Normalization & Timezone):** exact IEEE 754 `10^0..10^22` `Decimal#toNumber()` fast path, zero-copy `Decimal` operand reuse, allocation-free `summary`/`subtract`/`multiply` ops, pre-compiled schemas inside `createRecordNormalizer` (>2x hot-call throughput), and shared allocation-free `extractZonedParts` with `lastZoneKey` LRU skip.
-- **Complete validation polish & branch hardening:** consistent `received ...` diagnostics and `options.*` prefixes across `timezone`, `date`, `business`, and `array` helpers, plus `src/__tests__/v093-perf-and-hardening.test.ts` covering `Decimal`, `debounce`/`throttle`, `withTimeout`, compiled normalizers, and historical time zones.
-- **Documentation DX & benchmark comparison:** expanded `"Try live"` Playground allowlist across 209 verified pure synchronous utilities (166 live card examples), `↑`/`↓` keyboard result navigation and shareable `?q=&cat=` URL query sync in API search, plus `--json` and `--compare <baseline>` support in `scripts/benchmark.mjs`.
+- **Correctness fixes:** fixed `endOfDayInTimeZone` and proleptic Gregorian era extraction for historical years `0000–0099` (plus the `9999-12-31` boundary), validated and canonicalized single-element arrays in `sumBy` (with a sound `number` overload), guarded `deepMerge` against circular plain-object references while preserving DAG sharing, and aligned sparse-slot checks in `minMoney`/`maxMoney` with `sumMoney`.
+- **Consistent `options` validation & `readonly` ergonomics:** validated non-object `options` with coded `ERR_INVALID_ARG_TYPE` (`argument: "options"`) across `date`, `business`, `formatter`, `math`, and `async` helpers (while keeping `isUrl` non-throwing), and widened non-mutating array/key inputs across `array`, `object`, `math`, and `algorithms` to `readonly`.
+- **Documentation & verification hardening:** fixed the `./date` vs `./formatter` subpath table entry in this README with an automated CI check in `scripts/verify-docs.mjs`, removed legacy `tsconfig.json` `jsx`/`@/*` config, and expanded Bun test parity and branch coverage (`src/__tests__/v094-hardening.test.ts`).
 
-Earlier releases (including `0.9.2` and the 31 utilities added in `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including `0.9.3`, `0.9.2`, and the 31 utilities added in `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -93,14 +93,14 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 | `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `createMoneyHelper`, `convertMoney`, `calculateTax` |
 | `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `factorial` |
 | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| `@fatdevcon/precisekit/date` | `formatDate`, `addBusinessDays`, `areIntervalsOverlapping`, `differenceInCalendarDateDays` |
+| `@fatdevcon/precisekit/date` | `parseISO`, `addDays`, `addBusinessDays`, `areIntervalsOverlapping`, `differenceInCalendarDateDays` |
 | `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone` |
 | `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer` |
 | `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `serializeError`, `constantTimeEqual`, `safeJsonParse` |
 | `@fatdevcon/precisekit/async` | `dedupeAsync`, `createRateLimiter`, `memoizeAsync`, `pollUntil`, `mapConcurrent`, `withTimeout` |
 | `@fatdevcon/precisekit/object` | `deleteByPath`, `diffObjects`, `flattenObject`, `unflattenObject`, `pickBy`, `omitBy`, `deepMerge` |
 | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
-| `@fatdevcon/precisekit/formatter` | `formatCurrency`, `formatBytes`, `truncateText`, `slugify` |
+| `@fatdevcon/precisekit/formatter` | `formatDate`, `formatCurrency`, `formatBytes`, `truncateText`, `slugify` |
 | `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined` |
 
 ### Object and array helpers

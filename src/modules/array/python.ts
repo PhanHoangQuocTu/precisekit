@@ -2,7 +2,7 @@ import { codedTypeError, codedRangeError } from "../../utils/errors";
 import type { Comparator } from "../../types";
 import { defaultCompare } from "../../utils/compare";
 import { assertFunction, assertInteger, describeValue } from "../../utils/validate";
-import { summary } from "../math/arithmetic";
+import { summary, toDecimalString } from "../math/arithmetic";
 import type { NumericInput } from "../../utils/numeric";
 
 function assertReadonlyArray(value: unknown, name: string): asserts value is readonly unknown[] {
@@ -93,6 +93,8 @@ export function maxBy<T, R>(array: readonly T[], selector: (item: T, index: numb
  * all numbers return a number, all bigints return a bigint, and mixed/string inputs return a decimal string.
  * An empty array returns `0`.
  */
+export function sumBy<T>(array: readonly T[], selector: (item: T, index: number) => number): number;
+export function sumBy<T>(array: readonly T[], selector: (item: T, index: number) => NumericInput): NumericInput;
 export function sumBy<T>(array: readonly T[], selector: (item: T, index: number) => NumericInput): NumericInput {
   assertReadonlyArray(array, "array");
   assertFunction(selector, "selector");
@@ -100,8 +102,15 @@ export function sumBy<T>(array: readonly T[], selector: (item: T, index: number)
   let hasValue = false;
   array.forEach((item, index) => {
     const value = selector(item, index);
-    total = hasValue ? summary(total, value) : value;
-    hasValue = true;
+    if (!hasValue) {
+      total =
+        typeof value === "number" ? summary(value, 0)
+        : typeof value === "bigint" ? summary(value, 0n)
+        : toDecimalString(value);
+      hasValue = true;
+    } else {
+      total = summary(total, value);
+    }
   });
   return total;
 }

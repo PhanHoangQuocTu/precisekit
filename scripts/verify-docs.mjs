@@ -1,6 +1,7 @@
 // Runs every example in docs/api-data.js (entries marked `run: false` are illustrative) against the built package and compares the
 // result with the trailing `// expected` comment. Run after `npm run build`.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { inspect } from "node:util";
 import { runInThisContext } from "node:vm";
@@ -155,8 +156,24 @@ for (const name of names) {
   if (!documented.has(name)) failures.push(`${name}: exported but not documented`);
 }
 
+// Verify every export listed in README.md's subpath imports table exists in that built subpath.
+const readmeText = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const subpathRows = [...readmeText.matchAll(/\| `@fatdevcon\/precisekit\/([a-z]+)` \| ([^|]+) \|/g)];
+assert.ok(subpathRows.length > 0, "README.md must list subpath import examples");
+let subpathExportsChecked = 0;
+for (const [, subpath, cell] of subpathRows) {
+  const subModule = await import(new URL(`../dist/subpaths/${subpath}.mjs`, import.meta.url));
+  const mentioned = [...cell.matchAll(/`([A-Za-z_$][\w$]*)`/g)].map((m) => m[1]);
+  for (const fnName of mentioned) {
+    subpathExportsChecked++;
+    if (!(fnName in subModule)) {
+      failures.push(`README.md subpath ./${subpath}: lists \`${fnName}\`, which is not exported by dist/subpaths/${subpath}.mjs`);
+    }
+  }
+}
+
 if (failures.length) {
   console.error(failures.join("\n"));
   assert.fail(`${failures.length} documentation problem(s)`);
 }
-console.log(`Documentation verified: ${documented.size} functions, ${checked} examples checked, ${skipped} skipped.`);
+console.log(`Documentation verified: ${documented.size} functions, ${checked} examples checked, ${skipped} skipped, ${subpathExportsChecked} README subpath references verified.`);

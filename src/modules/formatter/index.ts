@@ -1,4 +1,5 @@
 import { getNumberFormat, toIntlNumber } from "../../utils/intl";
+import { assertObject } from "../../utils/validate";
 import type { NumericInput } from "../../utils/numeric";
 
 /* Formatting utilities */
@@ -12,6 +13,7 @@ const formatNumber = (
   locale?: Intl.LocalesArgument,
   options?: Intl.NumberFormatOptions
 ): string => {
+  if (options !== undefined) assertObject(options, "options");
   const input = typeof value === "number" ? value : toIntlNumber(value, "value");
   return getNumberFormat(locale, options ?? {}).format(input as number);
 };

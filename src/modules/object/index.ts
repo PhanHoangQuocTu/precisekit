@@ -41,7 +41,7 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
 };
 
 /** Copy of `obj` with only the listed own keys. */
-const pick = <T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+const pick = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> => {
   assertObject(obj, "obj");
   assertArray(keys, "keys");
   const result = {} as Pick<T, K>;
@@ -105,7 +105,7 @@ function omitBy<T extends object>(
 }
 
 /** Copy of `obj` without the listed keys. */
-const omit = <T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
+const omit = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> => {
   assertObject(obj, "obj");
   assertArray(keys, "keys");
   const excluded = new Set<PropertyKey>(keys);
@@ -130,28 +130,48 @@ const mapValues = <T, R>(
   return result;
 };
 
+const mergePlainObjects = (
+  target: Record<string, unknown>,
+  source: Record<string, unknown>,
+  seen: WeakSet<object>,
+): Record<string, unknown> => {
+  const result: Record<string, unknown> = {};
+  const assign = (from: Record<string, unknown>): void => {
+    if (seen.has(from)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "deepMerge inputs must not contain circular references");
+    }
+    seen.add(from);
+    try {
+      for (const key of Object.keys(from)) {
+        if (UNSAFE_KEYS.has(key)) continue;
+        const value = from[key];
+        const existing = result[key];
+        result[key] = isPlainObject(value)
+          ? mergePlainObjects(isPlainObject(existing) ? existing : {}, value, seen)
+          : value;
+      }
+    } finally {
+      seen.delete(from);
+    }
+  };
+  assign(target);
+  assign(source);
+  return result;
+};
+
 /**
  * Recursively merges plain objects into a new object; `source` wins and arrays
  * are replaced, not concatenated. Never writes `__proto__`, `constructor` or
- * `prototype` keys.
+ * `prototype` keys and rejects circular plain-object references.
  */
 const deepMerge = <T extends object, U extends object>(target: T, source: U): T & U => {
   assertObject(target, "target");
   assertObject(source, "source");
-  const result: Record<string, unknown> = {};
-  const assign = (from: Record<string, unknown>) => {
-    for (const key of Object.keys(from)) {
-      if (UNSAFE_KEYS.has(key)) continue;
-      const value = from[key];
-      const existing = result[key];
-      result[key] = isPlainObject(value)
-        ? deepMerge(isPlainObject(existing) ? existing : {}, value)
-        : isPlainObject(value) ? {} : value;
-    }
-  };
-  assign(target as Record<string, unknown>);
-  assign(source as Record<string, unknown>);
-  return result as T & U;
+  return mergePlainObjects(
+    target as Record<string, unknown>,
+    source as Record<string, unknown>,
+    new WeakSet<object>(),
+  ) as T & U;
 };
 
 type ObjectPath = string | readonly (string | number)[];

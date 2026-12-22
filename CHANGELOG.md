@@ -2,6 +2,25 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.9.4
+
+### Fixed
+
+- **Historical & boundary years in timezone helpers (`@fatdevcon/precisekit/timezone`):** fix `endOfDayInTimeZone` for years `0000–0099` (using `utcMsFromParts` instead of `Date.UTC`'s 1900 shift) and the upper boundary `9999-12-31`, and use proleptic Gregorian era extraction (`en-US-u-ca-gregory-nu-latn` with `era: "short"`) in `extractZonedParts` so year `0000` (1 BC) maps accurately to `year: 0`.
+- **Single-element validation & canonicalization in `sumBy` (`@fatdevcon/precisekit/array`):** validate and canonicalize single-element arrays through `summary`/`toDecimalString` instead of returning invalid or unnormalized first values untouched, and add a type-sound `number`-selector overload returning `number`.
+- **Circular-reference safety in `deepMerge` (`@fatdevcon/precisekit/object`):** remove an unreachable ternary branch and reject cyclic plain-object references with coded `ERR_INVALID_ARG_VALUE` while preserving shared non-circular DAG references.
+- **Sparse-slot parity in `minMoney` / `maxMoney` (`@fatdevcon/precisekit/money`):** explicitly reject sparse array slots with coded `ERR_INVALID_ARG_TYPE`, matching `sumMoney`.
+
+### Changed
+
+- **Consistent `options` validation & diagnostics:** reject `null`, array, or primitive `options` arguments with coded `ERR_INVALID_ARG_TYPE` (`argument: "options"`) across `date`, `business`, `formatter`, `math`, and `async` helpers instead of throwing uncoded runtime destructuring errors; keep `isUrl` strictly non-throwing for malformed options; enrich `formatter/cleaning` `assertText` errors with `received <value>` descriptions.
+- **Readonly TypeScript ergonomics:** widen non-mutating array and key inputs from `T[]`/`K[]` to `readonly T[]`/`readonly K[]` across `array`, `object` (`pick`/`omit`), `math/aggregate`, and `algorithms` (keeping mutating `heapify` as `T[]`, and preserving callback array typing in `filterBy`/`findIndexes`).
+- **Documentation, config hygiene & verification:** fix the `./date` vs `./formatter` subpath table entries in `README.md` and enforce README subpath-table export verification automatically in `scripts/verify-docs.mjs`; remove unused `"jsx"` and `"@/*"` path aliases from `tsconfig.json`; add `src/__tests__/v094-hardening.test.ts` and include both `safe-conversion.test.ts` and `v094-hardening.test.ts` in `npm run test:bun`.
+
+### Compatibility
+
+- 100% backward compatible with `0.9.3` for all valid inputs: unchanged runtime exports (285), 12 subpaths, zero runtime dependencies, `sideEffects: false`, and zero bundler warnings.
+
 ## 0.9.3
 
 ### Performance

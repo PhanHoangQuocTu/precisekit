@@ -1,6 +1,6 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
-import { assertFiniteNumber, assertFunction, describeValue } from "../../utils/validate";
+import { assertFiniteNumber, assertFunction, assertObject, describeValue } from "../../utils/validate";
 
 type AnyFunction = (...args: any[]) => any;
 type Timer = ReturnType<typeof setTimeout>;
@@ -35,9 +35,11 @@ export function isAbortError(error: unknown): error is AbortErrorType {
 /** Resolves after `time` ms, or rejects with an AbortError when `signal` is aborted. */
 export async function wait(
   time: number,
-  { signal }: { signal?: AbortSignal | undefined } = {},
+  options: { signal?: AbortSignal | undefined } = {},
 ): Promise<void> {
   assertWait(time, "time");
+  assertObject(options, "options");
+  const { signal } = options;
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(getAbortError(signal));
@@ -74,13 +76,16 @@ export type WithRetryErrorType = ErrorType;
 /** Calls an async operation again after failures, with optional delays and cancellation. */
 export function withRetry<Data>(
   fn: () => Promise<Data>,
-  {
+  options: WithRetryParameters = {},
+): Promise<Data> {
+  assertFunction(fn, "fn");
+  assertObject(options, "options");
+  const {
     delay: delay_ = 100,
     retryCount = 2,
     shouldRetry = () => true,
     signal,
-  }: WithRetryParameters = {},
-): Promise<Data> {
+  } = options;
   return new Promise<Data>((resolve, reject) => {
     const attemptRetry = async ({ count = 0 } = {}): Promise<void> => {
       if (signal?.aborted) {
@@ -151,6 +156,7 @@ export function debounce<F extends AnyFunction>(
 ): Debounced<F> {
   assertFunction(fn, "fn");
   assertWait(wait, "wait");
+  assertObject(options, "options");
   const { leading = false, trailing = true } = options;
   let timer: Timer | undefined;
   let pending: (() => ReturnType<F>) | undefined; // latest call, bound to its `this` and arguments
@@ -211,6 +217,7 @@ export function throttle<F extends AnyFunction>(
 ): Throttled<F> {
   assertFunction(fn, "fn");
   assertWait(wait, "wait");
+  assertObject(options, "options");
   const { leading = true, trailing = true } = options;
   let timer: Timer | undefined;
   let lastCall = 0;
@@ -325,6 +332,7 @@ export interface RetryOptions {
  */
 export async function retry<T>(fn: () => T | Promise<T>, options: RetryOptions = {}): Promise<T> {
   assertFunction(fn, "fn");
+  assertObject(options, "options");
   const { retries = 3, delayMs = 0, factor = 1, shouldRetry } = options;
   if (!Number.isInteger(retries) || retries < 0) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "retries must be a non-negative integer");

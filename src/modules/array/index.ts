@@ -1,4 +1,4 @@
-import { Comparator } from "@/types";
+import type { Comparator } from "../../types";
 import { assertArray } from "../../utils/validate";
 import { defaultCompare } from "../../utils/compare";
 
@@ -11,7 +11,7 @@ export { sumValueInArray, averageValueInArray } from "../math/aggregate";
  * @example findMin([3, 1, 2]) // 1
  */
 const findMin = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T | undefined => {
   assertArray(arr, "arr");
@@ -29,7 +29,7 @@ const findMin = <T>(
  * @example findMax([3, 1, 2]) // 3
  */
 const findMax = <T>(
-  arr: T[],
+  arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T | undefined => {
   assertArray(arr, "arr");

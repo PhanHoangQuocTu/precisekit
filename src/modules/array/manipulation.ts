@@ -1,9 +1,9 @@
 import { codedRangeError } from "../../utils/errors";
-import { Comparator, KeySelector } from "@/types";
+import type { Comparator, KeySelector } from "../../types";
 import { assertArray, assertFunction, assertInteger, describeValue } from "../../utils/validate";
 
 // O(n) - Get unique values in array
-const unique = <T>(arr: T[], keySelector?: KeySelector<T>): T[] => {
+const unique = <T>(arr: readonly T[], keySelector?: KeySelector<T>): T[] => {
   assertArray(arr, "arr");
   if (!keySelector) {
     return [...new Set(arr)];
@@ -20,18 +20,18 @@ const unique = <T>(arr: T[], keySelector?: KeySelector<T>): T[] => {
 };
 
 // O(n) - Filter array by predicate
-const filterBy = <T>(
-  arr: T[],
-  predicate: (item: T, index: number, array: T[]) => boolean
+const filterBy = <T, A extends readonly T[]>(
+  arr: A,
+  predicate: (item: T, index: number, array: A) => boolean
 ): T[] => {
   assertArray(arr, "arr");
   assertFunction(predicate, "predicate");
-  return arr.filter(predicate);
+  return arr.filter((item, index) => predicate(item, index, arr));
 };
 
 // O(n log n) - Sort array by key
 const sortBy = <T>(
-  arr: T[],
+  arr: readonly T[],
   keySelector: KeySelector<T>,
   order: "asc" | "desc" = "asc"
 ): T[] => {
@@ -53,7 +53,7 @@ const sortBy = <T>(
 };
 
 // O(n) - Chunk array into smaller arrays
-const chunk = <T>(arr: T[], size: number): T[][] => {
+const chunk = <T>(arr: readonly T[], size: number): T[][] => {
   assertArray(arr, "arr");
   assertInteger(size, "size");
   if (size < 1) {
@@ -65,15 +65,15 @@ const chunk = <T>(arr: T[], size: number): T[][] => {
 };
 
 // O(n) - Flatten array of arrays
-const flatten = <T>(arr: T[][]): T[] => {
+const flatten = <T>(arr: readonly (readonly T[])[]): T[] => {
   assertArray(arr, "arr");
   return arr.flat() as T[];
 };
 
 // O(n) - Find indexes of matching elements
-const findIndexes = <T>(
-  arr: T[],
-  predicate: (item: T, index: number, array: T[]) => boolean
+const findIndexes = <T, A extends readonly T[]>(
+  arr: A,
+  predicate: (item: T, index: number, array: A) => boolean
 ): number[] => {
   assertArray(arr, "arr");
   assertFunction(predicate, "predicate");
@@ -87,7 +87,7 @@ const findIndexes = <T>(
 
 // O(n) - Group array by key
 const groupBy = <T>(
-  arr: T[],
+  arr: readonly T[],
   keySelector: KeySelector<T>
 ): Record<string, T[]> => {
   assertArray(arr, "arr");

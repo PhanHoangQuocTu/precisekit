@@ -8,7 +8,7 @@ import {
   divideDecimals,
   guardBigInt,
   invalidNumber,
-  resolvePrecision,
+  resolveDivideOptions,
   toDecimal,
 } from "../../utils/numeric";
 import type { Decimal, NumericInput } from "../../utils/numeric";
@@ -21,7 +21,7 @@ type Accumulated = { fast: number } | { exact: Decimal };
  * value shows up, then the rest is accumulated in exact decimal arithmetic. Intermediate
  * totals never overflow, so `[1e308, 1e308, -1e308]` is `1e308`.
  */
-const accumulate = (values: number[]): Accumulated => {
+const accumulate = (values: readonly number[]): Accumulated => {
   let fast = 0;
   let i = 0;
   for (; i < values.length; i++) {
@@ -44,7 +44,7 @@ const accumulate = (values: number[]): Accumulated => {
  * Sum of the numbers, free of floating-point drift: `sumValueInArray([0.1, 0.2, 0.3])` is `0.6`.
  * Returns 0 for an empty array. For bigint or string items use `sumBig`.
  */
-export function sumValueInArray(arr: number[]): number {
+export function sumValueInArray(arr: readonly number[]): number {
   assertArray(arr, "arr");
   const total = accumulate(arr);
   return "fast" in total ? total.fast : decimalToNumber(total.exact);
@@ -55,9 +55,9 @@ export function sumValueInArray(arr: number[]): number {
  * `options.precision` significant digits (default 40) before converting to a `number`.
  * For bigint or string items use `averageBig`.
  */
-export function averageValueInArray(arr: number[], options: DivideOptions = {}): number {
+export function averageValueInArray(arr: readonly number[], options: DivideOptions = {}): number {
   assertArray(arr, "arr");
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   if (arr.length === 0) return 0;
   const total = accumulate(arr);
   if ("fast" in total) {
@@ -100,7 +100,7 @@ export function sumBig(values: readonly NumericInput[]): string {
 
 /** Exact mean of numbers, bigints and numeric strings as a string; `"0"` for an empty array. */
 export function averageBig(values: readonly NumericInput[], options: DivideOptions = {}): string {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   assertArray(values, "values");
   if (values.length === 0) return "0";
   return decimalToString(divideDecimals(sumExact(values), new ExactDecimal(values.length), precision));
@@ -110,7 +110,7 @@ export function averageBig(values: readonly NumericInput[], options: DivideOptio
  * Median of the numbers; 0 for an empty array. Averages the two middle values when the
  * count is even (`median([0.1, 0.2])` is `0.15`). Does not reorder the input.
  */
-export function median(values: number[]): number {
+export function median(values: readonly number[]): number {
   assertArray(values, "values");
   if (values.length === 0) return 0;
   values.forEach((value, index) => {

@@ -1,6 +1,6 @@
 import { Decimal, MAX_EXPONENT as DECIMAL_MAX_EXPONENT } from "./decimal";
 import { NumericRangeError, NumericTypeError, hasErrorCode } from "./errors";
-import { describeValue } from "./validate";
+import { assertObject, describeValue } from "./validate";
 
 /** A number accepted by the numeric functions. Strings use plain or exponent decimal notation: "12.5", "-1e-30". */
 export type NumericInput = number | bigint | string;
@@ -154,6 +154,12 @@ export const resolvePrecision = (precision: number | undefined): number => {
     throw outOfRange(`precision must be between 1 and ${MAX_PRECISION}`);
   }
   return precision;
+};
+
+/** Validate `options` for division/precision helpers and resolve `precision`. */
+export const resolveDivideOptions = (options: unknown): number => {
+  assertObject(options, "options");
+  return resolvePrecision((options as { precision?: number }).precision);
 };
 
 /** Approximate base-10 logarithm of |value|, for cheap size estimates. */

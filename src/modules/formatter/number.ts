@@ -1,6 +1,6 @@
 import { codedTypeError, codedRangeError, NumericRangeError, NumericTypeError } from "../../utils/errors";
 import { ExactDecimal, outOfRange, overflowError, toDecimal } from "../../utils/numeric";
-import { assertInteger, describeValue } from "../../utils/validate";
+import { assertInteger, assertObject, describeValue } from "../../utils/validate";
 import type { Decimal } from "../../utils/numeric";
 import { ROUND_HALF_UP } from "../../utils/decimal";
 import type { NumericInput } from "../../utils/numeric";
@@ -24,6 +24,7 @@ export function formatCompactNumber(
   locale: Intl.LocalesArgument = "en-US",
   options: CompactNumberOptions = {}
 ): string {
+  assertObject(options, "options");
   return formatWith(value, locale, { maximumFractionDigits: 1, ...options, notation: "compact" });
 }
 
@@ -33,6 +34,7 @@ export function formatPercent(
   locale: Intl.LocalesArgument = "en-US",
   options: PercentFormatOptions = {}
 ): string {
+  assertObject(options, "options");
   return formatWith(value, locale, { maximumFractionDigits: 2, ...options, style: "percent" });
 }
 
@@ -47,6 +49,7 @@ export function formatCurrency(
   locale: Intl.LocalesArgument = "en-US",
   options: CurrencyFormatOptions = {}
 ): string {
+  assertObject(options, "options");
   const code = normalizeCurrency(currency);
   return formatWith(value, locale, { ...options, style: "currency", currency: code });
 }
@@ -75,6 +78,7 @@ export function formatUnit(
   locale: Intl.LocalesArgument = "en-US",
   options: UnitFormatOptions = {}
 ): string {
+  assertObject(options, "options");
   return formatWith(value, locale, { ...options, style: "unit", unit });
 }
 
@@ -118,6 +122,7 @@ const unitTable = (base: 1000 | 1024, count: number): { thresholds: Decimal[]; f
  * is "1.5 QB".
  */
 export function formatBytes(value: NumericInput, options: BytesFormatOptions = {}): string {
+  assertObject(options, "options");
   const { base = 1000, decimals = 2, locale = "en-US" } = options;
   const bytes = toDecimal(value, "value");
   if (bytes.isNeg() && !bytes.isZero()) throw outOfRange("value must be non-negative");
@@ -188,6 +193,7 @@ export interface ParseBytesOptions {
 export function parseBytes(text: string, options: ParseBytesOptions & { bigint: true }): bigint;
 export function parseBytes(text: string, options?: ParseBytesOptions): number;
 export function parseBytes(text: string, options: ParseBytesOptions = {}): number | bigint {
+  assertObject(options, "options");
   const { base = 1000, bigint = false } = options;
   if (typeof text !== "string") {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `text must be a string, received ${describeValue(text)}`);

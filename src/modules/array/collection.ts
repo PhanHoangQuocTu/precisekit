@@ -1,4 +1,4 @@
-import { KeySelector } from "@/types";
+import type { KeySelector } from "../../types";
 import { assertArray, assertFunction, assertInteger, assertFiniteNumber } from "../../utils/validate";
 import { ExactDecimal, divideDecimals, outOfRange } from "../../utils/numeric";
 import { assertRandom, draw } from "../../utils/random";
@@ -6,7 +6,7 @@ import { assertRandom, draw } from "../../utils/random";
 type Falsy = false | null | undefined | 0 | "" | 0n;
 
 /** Drops false, null, undefined, 0, "", NaN and 0n. */
-const compact = <T>(arr: T[]): Exclude<T, Falsy>[] => {
+const compact = <T>(arr: readonly T[]): Exclude<T, Falsy>[] => {
   assertArray(arr, "arr");
   return arr.filter(Boolean) as Exclude<T, Falsy>[];
 };
@@ -18,7 +18,7 @@ const compactNullish = <T>(arr: readonly T[]): NonNullable<T>[] => {
 };
 
 /** Items of `arr` that are not in `values`. Compares with SameValueZero. */
-const difference = <T>(arr: T[], values: T[]): T[] => {
+const difference = <T>(arr: readonly T[], values: readonly T[]): T[] => {
   assertArray(arr, "arr");
   assertArray(values, "values");
   const exclude = new Set(values);
@@ -26,7 +26,7 @@ const difference = <T>(arr: T[], values: T[]): T[] => {
 };
 
 /** Unique items present in both arrays, in the order of `arr`. */
-const intersection = <T>(arr: T[], values: T[]): T[] => {
+const intersection = <T>(arr: readonly T[], values: readonly T[]): T[] => {
   assertArray(arr, "arr");
   assertArray(values, "values");
   const include = new Set(values);
@@ -34,14 +34,14 @@ const intersection = <T>(arr: T[], values: T[]): T[] => {
 };
 
 /** Unique items across all arrays, in order of first appearance. */
-const union = <T>(...arrays: T[][]): T[] => {
+const union = <T>(...arrays: (readonly T[])[]): T[] => {
   arrays.forEach((arr) => assertArray(arr, "arrays"));
   return [...new Set(arrays.flat() as T[])];
 };
 
 /** Splits into [matching, non-matching] in one pass. */
 const partition = <T>(
-  arr: T[],
+  arr: readonly T[],
   predicate: (item: T, index: number) => boolean
 ): [T[], T[]] => {
   assertArray(arr, "arr");
@@ -54,7 +54,7 @@ const partition = <T>(
 
 /** Counts items per key: countBy(["a", "b", "a"], x => x) -> { a: 2, b: 1 } */
 const countBy = <T>(
-  arr: T[],
+  arr: readonly T[],
   keySelector: KeySelector<T>
 ): Record<string, number> => {
   assertArray(arr, "arr");
@@ -69,7 +69,7 @@ const countBy = <T>(
 
 /** Index items by key; later items win when keys collide. */
 const keyBy = <T>(
-  arr: T[],
+  arr: readonly T[],
   keySelector: KeySelector<T>
 ): Record<string, T> => {
   assertArray(arr, "arr");
@@ -82,7 +82,7 @@ const keyBy = <T>(
 };
 
 /** Pairs items by index; the result is as long as the shorter array. */
-const zip = <A, B>(a: A[], b: B[]): [A, B][] => {
+const zip = <A, B>(a: readonly A[], b: readonly B[]): [A, B][] => {
   assertArray(a, "a");
   assertArray(b, "b");
   return Array.from({ length: Math.min(a.length, b.length) }, (_, i) => [a[i], b[i]]);
@@ -123,7 +123,7 @@ const range = (start: number, end?: number, step?: number): number[] => {
 };
 
 /** Fisher-Yates shuffle into a new array; `random` is injectable for tests. */
-const shuffle = <T>(arr: T[], random: () => number = Math.random): T[] => {
+const shuffle = <T>(arr: readonly T[], random: () => number = Math.random): T[] => {
   assertArray(arr, "arr");
   assertRandom(random);
   const result = [...arr];
@@ -135,14 +135,14 @@ const shuffle = <T>(arr: T[], random: () => number = Math.random): T[] => {
 };
 
 /** Random item, or undefined for an empty array. */
-const sample = <T>(arr: T[], random: () => number = Math.random): T | undefined => {
+const sample = <T>(arr: readonly T[], random: () => number = Math.random): T | undefined => {
   assertArray(arr, "arr");
   assertRandom(random);
   return arr.length === 0 ? undefined : arr[Math.floor(draw(random) * arr.length)];
 };
 
 /** Flattens any depth of nesting (or up to `depth` levels). */
-const flattenDeep = (arr: unknown[], depth = Infinity): unknown[] => {
+const flattenDeep = (arr: readonly unknown[], depth = Infinity): unknown[] => {
   assertArray(arr, "arr");
   if (depth !== Infinity) assertInteger(depth, "depth");
   return arr.flat(depth);

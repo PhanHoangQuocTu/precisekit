@@ -467,8 +467,10 @@ export function minMoney(amounts: readonly NumericInput[], options: MoneyOptions
   if (amounts.length === 0) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
   }
+  if (!(0 in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
   let best = toMinorUnits(amounts[0], options);
   for (let i = 1; i < amounts.length; i++) {
+    if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
     const current = toMinorUnits(amounts[i], options);
     if (current < best) best = current;
   }
@@ -486,8 +488,10 @@ export function maxMoney(amounts: readonly NumericInput[], options: MoneyOptions
   if (amounts.length === 0) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "amounts must not be empty");
   }
+  if (!(0 in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
   let best = toMinorUnits(amounts[0], options);
   for (let i = 1; i < amounts.length; i++) {
+    if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
     const current = toMinorUnits(amounts[i], options);
     if (current > best) best = current;
   }

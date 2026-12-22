@@ -1,7 +1,7 @@
 // Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
 // the same files a consumer receives, under NodeNext as an ES module.
 import {
-  addMoney, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, formatMoney, hasErrorCode, mapConcurrent, roundMoney, round, serializeError, splitMoney, summary, toMinorUnits, trySync,
+  addMoney, binarySearch, chunk, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, heapify, mapConcurrent, median, omit, pick, quickSort, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique,
 } from "../../dist/index.mjs";
 import type { MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult } from "../../dist/index.mjs";
 import { toMinorUnits as toMinorUnitsFromSubpath } from "../../dist/subpaths/money.mjs";
@@ -66,6 +66,31 @@ void usdHelper;
 void serialized;
 void diffs;
 
+// v0.9.4 readonly parameter & sumBy overload contracts.
+const roNums = [3, 1, 2] as const;
+const roUnique: number[] = unique(roNums);
+const roChunks: number[][] = chunk(roNums, 2);
+const roFiltered: number[] = filterBy(roNums, (n, _i, arr) => {
+  expectType<Equal<typeof arr, readonly [3, 1, 2]>>();
+  return n > 1;
+});
+const mutNums = [3, 1, 2];
+const mutFiltered: number[] = filterBy(mutNums, (n, _i, arr) => {
+  expectType<Equal<typeof arr, number[]>>();
+  return n > 1;
+});
+const roSorted: number[] = quickSort(roNums);
+const roFound: number = binarySearch(roNums, 2);
+const roSum: number = sumValueInArray(roNums);
+const roMed: number = median(roNums);
+const roPicked = pick({ a: 1, b: "x" }, ["a"] as const);
+const roOmitted = omit({ a: 1, b: "x" }, ["b"] as const);
+const sumByNum = sumBy([{ v: 1 }, { v: 2 }] as const, (item) => item.v);
+const sumByStr = sumBy([{ v: "0.1" }, { v: "0.2" }] as const, (item) => item.v);
+expectType<Equal<typeof sumByNum, number>>();
+expectType<Equal<typeof sumByStr, number | bigint | string>>();
+void [roUnique, roChunks, roFiltered, mutFiltered, roSorted, roFound, roSum, roMed, roPicked, roOmitted];
+
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);
@@ -92,3 +117,5 @@ splitMoney("10.00", "3", { currency: "USD" });
 diffObjects(123, {});
 // @ts-expect-error fn must be callable
 trySync(42);
+// @ts-expect-error heapify mutates in place and must reject readonly arrays
+heapify(roNums, 3, 0, (a, b) => a - b);

@@ -26,7 +26,9 @@ export interface IsUrlOptions {
 /** True when `value` parses as an absolute URL with an allowed protocol. */
 export function isUrl(value: unknown, options: IsUrlOptions = {}): value is string {
   if (typeof value !== "string" || value.trim() !== value || value === "") return false;
+  if (!options || typeof options !== "object" || Array.isArray(options)) return false;
   const { protocols = ["http:", "https:"] } = options;
+  if (!Array.isArray(protocols)) return false;
   try {
     const url = new URL(value);
     return protocols.includes(url.protocol) && (url.hostname !== "" || url.protocol === "file:");

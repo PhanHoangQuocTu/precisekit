@@ -17,7 +17,7 @@ import {
   log10Abs,
   outOfRange,
   overflowError,
-  resolvePrecision,
+  resolveDivideOptions,
   toDecimal,
   underflowError,
 } from "../../utils/numeric";
@@ -138,7 +138,7 @@ export function multiply(a: NumericInput, b: NumericInput): NumericInput {
 export function divide(a: number, b: number, options?: DivideOptions): number;
 export function divide(a: NumericInput, b: NumericInput, options?: DivideOptions): string;
 export function divide(a: NumericInput, b: NumericInput, options: DivideOptions = {}): NumericInput {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   return binary(a, b, {
     fast: (x, y) => {
       if (y === 0) throw divisionByZero();
@@ -179,7 +179,7 @@ export function power(base: bigint, exponent: bigint): bigint;
 export function power(base: NumericInput, exponent: NumericInput, options?: DivideOptions): string;
 export function power(base: NumericInput, exponent: NumericInput, options: DivideOptions = {}): NumericInput {
   const kind = kindOf(base, exponent);
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   const b = toDecimal(base, "base");
   const e = toDecimal(exponent, "exponent");
   if (!e.isInteger()) {
@@ -235,7 +235,7 @@ export function abs(value: NumericInput): NumericInput {
 export function percentage(value: number, total: number, options?: DivideOptions): number;
 export function percentage(value: NumericInput, total: NumericInput, options?: DivideOptions): string;
 export function percentage(value: NumericInput, total: NumericInput, options: DivideOptions = {}): NumericInput {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   const kind = kindOf(value, total);
   const v = toDecimal(value, "value");
   const t = toDecimal(total, "total");
@@ -318,7 +318,7 @@ export function toDecimalString(value: NumericInput): string {
 export function sqrt(value: number, options?: DivideOptions): number;
 export function sqrt(value: NumericInput, options?: DivideOptions): string;
 export function sqrt(value: NumericInput, options: DivideOptions = {}): NumericInput {
-  const precision = resolvePrecision(options.precision);
+  const precision = resolveDivideOptions(options);
   const d = toDecimal(value, "value");
   if (d.isNeg() && !d.isZero()) {
     throw outOfRange(`value must be non-negative for sqrt, received ${describeValue(value)}`);

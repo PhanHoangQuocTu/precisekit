@@ -1,11 +1,11 @@
-import { Comparator } from "@/types";
+import type { Comparator } from "../../types";
 
 /**
  * Merges two arrays that are each sorted by `compareFn` into a new sorted array, O(n).
  * Stable: on ties, items from `left` come first. Inputs are not mutated and are not validated.
  * @example merge([1, 4], [2, 3], (a, b) => a - b) // [1, 2, 3, 4]
  */
-const merge = <T>(left: T[], right: T[], compareFn: Comparator<T>): T[] => {
+const merge = <T>(left: readonly T[], right: readonly T[], compareFn: Comparator<T>): T[] => {
   const result: T[] = [];
   let leftIndex = 0;
   let rightIndex = 0;
@@ -28,7 +28,7 @@ const merge = <T>(left: T[], right: T[], compareFn: Comparator<T>): T[] => {
  * (1, 10, 100...). Returns a new array; inputs are not validated.
  * @example countingSortByDigit([21, 12, 31], 1) // [21, 31, 12]
  */
-const countingSortByDigit = (arr: number[], exp: number): number[] => {
+const countingSortByDigit = (arr: readonly number[], exp: number): number[] => {
   const count = new Array(10).fill(0);
   const result = new Array(arr.length);
 

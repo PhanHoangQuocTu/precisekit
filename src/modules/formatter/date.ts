@@ -3,7 +3,7 @@ import type { FormatLocale, TokenFormatOptions } from "../../utils/date-format";
 import { getOffsetSeconds } from "../../utils/zone";
 import { ExactDecimal, outOfRange, overflowError, toDecimal } from "../../utils/numeric";
 import { NumericRangeError, NumericTypeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 import type { NumericInput } from "../../utils/numeric";
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
@@ -37,6 +37,7 @@ export function formatDate(
   formatStr: string,
   options: FormatDateOptions = {}
 ): string {
+  assertObject(options, "options");
   const instant = toValidDate(date);
   const fields =
     options.timeZone === undefined
@@ -77,6 +78,7 @@ export function formatRelativeTime(
   date: DateInput,
   options: RelativeTimeOptions = {}
 ): string {
+  assertObject(options, "options");
   const { locale = "en-US", now = new Date(), numeric = "auto" } = options;
   const diff = toValidDate(date).getTime() - toValidDate(now).getTime();
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric });
@@ -98,6 +100,7 @@ export function formatDuration(
   milliseconds: NumericInput,
   options: DurationOptions = {}
 ): string {
+  assertObject(options, "options");
   const parsed = toDecimal(milliseconds, "milliseconds");
   if (parsed.isNeg() && !parsed.isZero()) throw outOfRange("milliseconds must be non-negative");
   const { maxUnits = Infinity } = options;

@@ -21,8 +21,9 @@ export const getOffsetFormatter = (timeZone: unknown): Intl.DateTimeFormat => {
     return cached;
   }
   try {
-    const formatter = new Intl.DateTimeFormat("en-US-u-ca-iso8601-nu-latn", {
+    const formatter = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
       timeZone,
+      era: "short",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -74,6 +75,7 @@ export const utcMsFromParts = (
 export const extractZonedParts = (date: DateInput, timeZone: string): ExtractedZonedParts => {
   const instant = toValidDate(date);
   const parts = getOffsetFormatter(timeZone).formatToParts(instant);
+  let era = "";
   let year = 0;
   let month = 0;
   let day = 0;
@@ -83,6 +85,7 @@ export const extractZonedParts = (date: DateInput, timeZone: string): ExtractedZ
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
     switch (part.type) {
+      case "era": era = part.value; break;
       case "year": year = Number(part.value); break;
       case "month": month = Number(part.value); break;
       case "day": day = Number(part.value); break;
@@ -91,6 +94,7 @@ export const extractZonedParts = (date: DateInput, timeZone: string): ExtractedZ
       case "second": second = Number(part.value); break;
     }
   }
+  if (era === "BC") year = 1 - year;
   if (hour === 24) hour = 0;
   const millisecond = instant.getUTCMilliseconds();
   const localAsUtc = utcMsFromParts(year, month, day, hour, minute, second, 0);

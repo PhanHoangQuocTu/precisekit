@@ -1,8 +1,9 @@
 import { codedTypeError } from "../../utils/errors";
 import { getGraphemeSegmenter } from "../../utils/segmenter";
+import { describeValue } from "../../utils/validate";
 
 function assertText(value: unknown, name = "text"): asserts value is string {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string`);
+  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
 }
 
 /** Index of the last code point before end; never splits a valid surrogate pair. */
@@ -79,8 +80,7 @@ function endpoint(text: string, last: boolean): string {
 }
 
 /** First grapheme, or "" for empty input. Without Intl.Segmenter returns the first code point. */
-export function firstChar
-(text: string): string {
+export function firstChar(text: string): string {
   return endpoint(text, false);
 }
 
