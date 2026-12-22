@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 1.0.0-rc.1](#new-in-100-rc1) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 1.0.0](#new-in-100) ·
 [Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -32,7 +32,6 @@
 
 ```sh
 npm install @fatdevcon/precisekit
-# Pre-release (1.0 RC): npm install @fatdevcon/precisekit@next
 # pnpm add @fatdevcon/precisekit · yarn add @fatdevcon/precisekit · bun add @fatdevcon/precisekit
 ```
 
@@ -77,10 +76,10 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 1.0.0-rc.1
+## New in 1.0.0
 
-- **Clean 1.0 API freeze:** removed `@deprecated` `sleep`/`retry` (use `wait`/`withRetry`), removed the 3 unvalidated internal sort helpers (`merge`, `countingSortByDigit`, `heapify`) so 100% of public APIs are immutable and input-validated, narrowed `KeySelector<T>` from `any` to `unknown` (with `sortBy` using `defaultCompare`), and raised minimum runtime to **Node.js 20 LTS** (`engines.node: ">=20.0.0"`).
-- **Post-1.0 SemVer armor & Edge verification:** added automated `api-surface.json` snapshot verification (`npm run test:api-surface`), a WinterCG/Edge runtime smoke gate (`npm run test:edge`, zero Node/DOM globals), `scripts/benchmark-baseline.json`, and safe prerelease publishing (`--tag next`) in `.github/workflows/publish.yml`.
+- **Stable 1.0 API freeze:** removed `@deprecated` `sleep`/`retry` (use `wait`/`withRetry`), removed the 3 unvalidated internal sort helpers (`merge`, `countingSortByDigit`, `heapify`) so 100% of public APIs are immutable and input-validated, narrowed `KeySelector<T>` from `any` to `unknown` (with `sortBy` using `defaultCompare`), and raised minimum runtime to **Node.js 20 LTS** (`engines.node: ">=20.0.0"`).
+- **SemVer armor & Edge verification:** automated `api-surface.json` snapshot verification (`npm run test:api-surface`) locking all 287 root exports, 15 subpaths, 14 `ERR_*` codes, and 106 root types; WinterCG/Edge runtime smoke gate (`npm run test:edge`, zero Node/DOM globals); and reproducible `scripts/benchmark-baseline.json`.
 - **1.0 documentation:** added the `0.10.x → 1.0` [migration guide](docs/migration-v1.md), `1.x` stability & SemVer policy, and end-to-end production Cookbooks below.
 
 Earlier releases (including `0.10.0`, `0.9.4`, and `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
@@ -337,7 +336,7 @@ independently.
 
 ## Error handling
 
-Errors thrown by PreciseKit's own validation carry a stable `code`. They are still plain `TypeError` or `RangeError` instances (numeric helpers throw `NumericTypeError` / `NumericRangeError`), with unchanged names and messages. Check the code with `hasErrorCode`, which also works across realms.
+Errors thrown by PreciseKit's own validation carry a stable `code`. They are still plain `TypeError` or `RangeError` instances (numeric helpers throw `NumericTypeError` / `NumericRangeError`), with unchanged names and messages. Prefer `hasErrorCode` (or native `TypeError` / `RangeError`) over `instanceof NumericTypeError` / `NumericRangeError`, because `hasErrorCode` works reliably across realms and when mixing root and subpath imports.
 
 | Code | Class | Meaning |
 | --- | --- | --- |
@@ -381,7 +380,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 - **Frozen contract:** all 287 public runtime exports, 15 curated subpaths, TypeScript signatures, and `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
 - **Deprecations:** any future deprecation is marked with `@deprecated` JSDoc and announced in `CHANGELOG.md` for at least one minor release; nothing is removed before `2.0.0`.
-- **Prereleases:** release candidates (`1.0.0-rc.x`) publish under the npm `next` dist-tag without changing `latest`.
+- **Prereleases:** release candidates (`X.Y.Z-rc.N`) publish under the npm `next` dist-tag without changing `latest`.
 
 ## Security
 

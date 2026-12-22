@@ -2,6 +2,15 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.0.0
+
+### Highlights
+
+- **Stable `1.0.0` API freeze (SemVer 2.0.0):** promotes the verified `1.0.0-rc.1` runtime with zero changes to `src/`, locking all **287** root exports, **15** curated subpaths, **14** `ERR_*` error codes, and **106** root TypeScript declarations under automated CI verification (`api-surface.json` + `npm run test:api-surface`).
+- **Breaking changes from `0.10.x`:** removed deprecated `sleep`, `retry`, and `RetryOptions` (migrate to `wait`, `withRetry`, and `WithRetryParameters`); internalized unvalidated low-level sort helpers (`merge`, `countingSortByDigit`, `heapify`) so 100% of public APIs are immutable and input-validated; narrowed `KeySelector<T>` from `any` to `unknown` (`sortBy` uses `defaultCompare` and rejects `NaN` keys with `ERR_INVALID_NUMBER`); and raised minimum runtime to **Node.js 20 LTS** (`engines.node: ">=20.0.0"`).
+- **Runtime & quality guarantees:** zero runtime dependencies, `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, verified across Node `20/22/24/26`, Bun, Chromium browser, WinterCG/Edge VM (`npm run test:edge`), and npm/Yarn/pnpm/Bun tarball consumers.
+- **Documentation & migration:** finalized `docs/migration-v1.md`, `1.x` stability policy in `README.md` and `SECURITY.md`, cross-entry `hasErrorCode` guidance when mixing root and subpath imports, and `scripts/benchmark-baseline.json` for `1.x` regression tracking.
+
 ## 1.0.0-rc.1
 
 ### Breaking Changes

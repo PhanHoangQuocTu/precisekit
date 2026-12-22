@@ -1,6 +1,6 @@
 # Migrating from `@fatdevcon/precisekit` 0.10.x to 1.0
 
-`@fatdevcon/precisekit@1.0.0` (previewed as `1.0.0-rc.1`) freezes the public API surface, error codes, and 15 curated subpaths under strict [SemVer 2.0.0](https://semver.org/) for the entire `1.x` lifecycle.
+`@fatdevcon/precisekit@1.0.0` freezes the public API surface, error codes, and 15 curated subpaths under strict [SemVer 2.0.0](https://semver.org/) for the entire `1.x` lifecycle.
 
 Almost all `0.10.x` code works without changes. Only four intentional cleanups were made before locking `1.0`:
 
@@ -46,3 +46,7 @@ These three legacy `v0.1` helpers did not validate inputs, and `heapify` mutated
 
 - `export type KeySelector<T> = (item: T) => unknown;` removes the last `any` from public collection types.
 - `sortBy` now orders extracted keys via `defaultCompare`, rejecting `NaN` keys with `ERR_INVALID_NUMBER` consistently with `sort` and `quickSort`.
+
+## Tip: Error matching across root and subpath imports
+
+- Prefer `hasErrorCode(error, code)` (or native `error instanceof TypeError` / `RangeError`) rather than `instanceof NumericTypeError` / `NumericRangeError` if your application mixes root (`@fatdevcon/precisekit`) and subpath (`@fatdevcon/precisekit/*`) imports, as the standalone root bundle and shared subpath chunks carry separate subclass constructors.
