@@ -1,4 +1,5 @@
 import { plainText } from "./docs-text.mjs";
+import { SEO_GUIDES } from "./seo-guides.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
@@ -151,6 +152,7 @@ const consumerKeys = {
   compactNullish: "compactNullish", hasByPath: "hasByPath", pickBy: "pickBy", omitBy: "omitBy",
   deleteByPath: "deleteByPath", diffObjects: "diffObjects",
   dedupeAsync: "dedupeAsync", createRateLimiter: "createRateLimiter",
+  createCircuitBreaker: "createCircuitBreaker", withFallback: "withFallback",
   sanitizeFilename: "sanitizeFilename", escapeCsvCell: "escapeCsvCell", serializeError: "serializeError",
 };
 const subpathKeys = ["runtime", "validator", "errors", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
@@ -170,6 +172,7 @@ const expectedConsumerCount = Object.keys(consumerKeys).filter(label => measurem
 assert.equal(consumerRows.length, expectedConsumerCount, "every measured named import and subpath must be listed");
 const count = GROUPS.reduce((sum, group) => sum + group.fns.length, 0);
 assert.ok(site.includes(`<span id="api-count">${count}</span>`), "static API count must match documentation inventory");
+assert.ok(site.includes(`placeholder="Search ${count} functions…"`), "search input placeholder must match documentation inventory");
 const changelog = await read("../CHANGELOG.md");
 const release = changelog.split(/^## /m).find(entry => entry.split("\n")[0].trim() === version);
 assert.ok(release, "current changelog section required");
@@ -189,6 +192,12 @@ assert.equal(software.softwareVersion, version);
 assert.equal(software.codeRepository, github);
 assert.equal(software.url, url);
 assert.equal(software.downloadUrl, npm);
+assert.equal(software.author?.["@type"], "Person", "SoftwareSourceCode must declare a Person author");
+assert.equal(software.author?.["@id"], `${metadata.author?.url}#person`, "SoftwareSourceCode author must carry a stable @id");
+assert.equal(software.creator?.["@id"], `${metadata.author?.url}#person`, "SoftwareSourceCode creator must carry a stable @id");
+assert.equal(software.author?.name, metadata.author?.name, "SoftwareSourceCode author name must match package.json");
+assert.equal(software.author?.email, `mailto:${metadata.author?.email}`, "SoftwareSourceCode author email must match package.json");
+assert.ok(Array.isArray(software.author?.sameAs) && software.author.sameAs.includes("https://www.linkedin.com/in/phanhoangquoctu/") && software.author.sameAs.includes("https://www.facebook.com/phanhoangquoctu"), "SoftwareSourceCode author sameAs must include LinkedIn and Facebook");
 
 const faqSection = site.match(/<section class="block" id="faq">[\s\S]*?<\/section>/)?.[0] ?? "";
 const visibleFaq = [...faqSection.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map(([, question, answer]) => ({
@@ -221,6 +230,25 @@ assert.deepEqual(runPlayground('summary(0.1, 0.2)', playgroundApi), [{ kind: "ok
 assert.match(runPlayground('summary(0.1, 0.2) + 1', playgroundApi)[0].text, /Unexpected input/);
 assert.match(runPlayground('constructor()', playgroundApi)[0].text, /not available/);
 assert.match(runPlayground('safeToString({ __proto__: "x" })', playgroundApi)[0].text, /not allowed/);
+// Verify v1.2.0 Cookbook playground presets execute cleanly without parse or runtime errors.
+for (const snippet of [
+  'percentToRate("8.25")',
+  'rateToPercent(0.29)',
+  'addBusinessDays(toCalendarDateInTimeZone("2026-12-24T17:30:00Z", "Asia/Ho_Chi_Minh"), 2, { holidays: ["2026-12-25"] })',
+  'formatCsvRow(["=SUM(A1:A9)", "Alice, Bob", -42.5])',
+  'utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC")',
+]) {
+  const outcomes = runPlayground(snippet, playgroundApi);
+  assert.equal(outcomes.length, 1, `playground preset line must return 1 outcome: ${snippet}`);
+  assert.equal(outcomes[0].kind, "ok", `playground preset failed for ${snippet}: ${outcomes[0].text ?? ""}`);
+}
+// Verify jsr.json stays synchronized with package.json version and all 15 curated subpaths.
+const jsr = JSON.parse(await read("../jsr.json"));
+assert.equal(jsr.name, name, "jsr.json name must match package.json");
+assert.equal(jsr.version, version, "jsr.json version must match package.json");
+for (const sub of subpathKeys) {
+  assert.ok(jsr.exports?.[`./${sub}`], `jsr.json missing export ./${sub}`);
+}
 
 // Every internal anchor in the static page must exist, either in the page or as a documented function.
 const ids = new Set([...site.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
@@ -231,8 +259,10 @@ for (const [, target] of site.matchAll(/href="#([^"]+)"/g)) {
 }
 assert.ok(/<nav class="nav"[\s\S]*?href="#releases"/.test(site), "primary Releases link must retain the local deep link");
 for (const [, target] of site.matchAll(/(?:href|src)="([^"#]+)"/g)) {
-  if (/^(?:https?:|data:)/.test(target)) continue;
-  assert.ok((await stat(new URL(`../docs/${target.split("#")[0]}`, import.meta.url))).isFile(), `missing local asset ${target}`);
+  if (/^(?:https?:|mailto:|data:)/.test(target)) continue;
+  const localPath = target.split("#")[0];
+  const resolvedPath = localPath.endsWith("/") ? `${localPath}index.html` : localPath;
+  assert.ok((await stat(new URL(`../docs/${resolvedPath}`, import.meta.url))).isFile(), `missing local asset ${target}`);
 }
 for (const [path, content] of [["README.md", readme], ["docs/api-data.js", await read("../docs/api-data.js")], ["docs/v050-api.js", await read("../docs/v050-api.js")], ["docs/index.html", site]]) {
   assert.doesNotMatch(content, /Every example (?:is executed|outcome is checked)|well under 0\.2 s|Nothing else to audit|results stay identical|Bun 1\.1\.34\+/, `${path} must not make unverified claims`);
@@ -244,6 +274,23 @@ assert.match(robots, new RegExp(`Sitemap: ${url}sitemap\\.xml`));
 assert.match(sitemap, new RegExp(`<loc>${url}</loc>`));
 assert.match(sitemap, new RegExp(`<loc>${url}llms\\.txt</loc>`));
 assert.match(sitemap, new RegExp(`<loc>${url}llms-full\\.txt</loc>`));
+for (const guide of SEO_GUIDES) {
+  assert.match(sitemap, new RegExp(`<loc>${url}guides/${guide.slug}/</loc>`), `sitemap missing guide ${guide.slug}`);
+  const guideHtml = await read(`../docs/guides/${guide.slug}/index.html`);
+  assert.ok(guideHtml.includes(`<link rel="canonical" href="${url}guides/${guide.slug}/">`), `guide ${guide.slug} canonical mismatch`);
+  assert.ok(guideHtml.includes(`Version ${version}`), `guide ${guide.slug} version mismatch`);
+  assert.ok(!/\sstyle="/.test(guideHtml), `guide ${guide.slug} must not use inline style attributes`);
+  assert.equal(guideHtml.includes("[object Object]"), false, `guide ${guide.slug} contains unformatted object`);
+  const guideLd = [...guideHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, j]) => JSON.parse(j));
+  const techArticle = guideLd.find((entry) => entry["@type"] === "TechArticle");
+  assert.ok(techArticle, `guide ${guide.slug} needs TechArticle JSON-LD`);
+  assert.equal(techArticle.author?.["@id"], `${metadata.author?.url}#person`, `guide ${guide.slug} author @id mismatch`);
+  assert.equal(techArticle.author?.name, metadata.author?.name, `guide ${guide.slug} author name mismatch`);
+  assert.ok(Array.isArray(techArticle.author?.sameAs) && techArticle.author.sameAs.length >= 3, `guide ${guide.slug} author sameAs missing`);
+  assert.ok(guideHtml.includes('<nav aria-label="Project links">'), `guide ${guide.slug} footer must use semantic nav`);
+  assert.ok(guideHtml.includes('<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">'), `guide ${guide.slug} missing article:author meta`);
+  assert.ok(guideLd.some((entry) => entry["@type"] === "FAQPage"), `guide ${guide.slug} needs FAQPage JSON-LD`);
+}
 
 // Verify llms.txt (both root package copy and docs copy), docs/llms-full.txt, and context7.json
 const [rootLlms, docsLlms, docsLlmsFull, context7Raw] = await Promise.all([
@@ -254,10 +301,12 @@ const [rootLlms, docsLlms, docsLlmsFull, context7Raw] = await Promise.all([
 ]);
 assert.equal(rootLlms, docsLlms, "root llms.txt must stay identical to docs/llms.txt (run npm run docs:sync)");
 assert.ok(docsLlms.includes(`(${name} v${version})`), "llms.txt must carry the current package version");
+assert.ok(docsLlms.includes(metadata.author.name) && docsLlms.includes(metadata.author.email) && docsLlms.includes("linkedin.com/in/phanhoangquoctu") && docsLlms.includes("facebook.com/phanhoangquoctu"), "llms.txt must include full owner attribution");
 for (const sub of subpathKeys) {
   assert.ok(docsLlms.includes(`\`${name}/${sub}\``), `llms.txt must list subpath ${name}/${sub}`);
 }
 assert.ok(docsLlmsFull.includes(`(${name} v${version})`), "docs/llms-full.txt must carry the current package version");
+assert.ok(docsLlmsFull.includes(metadata.author.name) && docsLlmsFull.includes(metadata.author.email), "docs/llms-full.txt must include owner attribution");
 assert.equal(docsLlms.includes("[object Object]"), false, "llms.txt must not contain unformatted objects");
 assert.equal(docsLlmsFull.includes("[object Object]"), false, "docs/llms-full.txt must not contain unformatted objects");
 for (const fnName of fnNames) {

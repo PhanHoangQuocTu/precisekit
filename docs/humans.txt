@@ -1,0 +1,14 @@
+/* TEAM */
+Owner & Author: Phan Hoàng Quốc Tú (PhanHoangQuocTu)
+Role: Creator & Maintainer of PreciseKit (@fatdevcon/precisekit)
+Email: tuphan694@gmail.com
+GitHub: https://github.com/PhanHoangQuocTu
+LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/
+Facebook: https://www.facebook.com/phanhoangquoctu
+
+/* SITE */
+Project: PreciseKit (@fatdevcon/precisekit)
+Website: https://phanhoangquoctu.github.io/precisekit/
+Repository: https://github.com/PhanHoangQuocTu/precisekit
+Package: https://www.npmjs.com/package/@fatdevcon/precisekit
+License: MIT

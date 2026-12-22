@@ -1,6 +1,7 @@
-# PreciseKit (@fatdevcon/precisekit v1.1.0) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.2.0) — Full API Reference
 
-> Complete machine-readable API reference (290 functions) for @fatdevcon/precisekit@1.1.0. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (291 functions) for @fatdevcon/precisekit@1.2.0. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
 
@@ -408,6 +409,16 @@ const rate = createRateLimiter({ limit: 10, windowMs: 1000 }); await rate(() => 
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
 ```ts
 const breaker = createCircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10_000 }); await breaker(() => "ok");
+```
+
+### `withFallback`
+- **Signature:** `withFallback<T, F = T>(fn: () => T | PromiseLike<T>, fallback: F | ((error: unknown) => F | PromiseLike<F>), options?: WithFallbackOptions): Promise<T | F>`
+- **Summary:** Execute fn and return fallback (static value or sync/async function receiving the error) when fn fails and shouldFallback(error) is true. Ignores AbortError by default so caller cancellations propagate; pairs naturally with createCircuitBreaker and withTimeout.
+- **Parameters:** `fn: Function` — Primary sync or async producer.; `fallback: F | ((error: unknown) => F | PromiseLike<F>)` — Static fallback value or producer receiving the caught error.; `options: WithFallbackOptions` (default: defaults) — Optional shouldFallback (ignores AbortError by default) and onFallback observer.
+- **Returns:** Promise resolving to fn result or fallback value.
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): fn, options, options.shouldFallback or options.onFallback has an invalid type
+```ts
+const value = await withFallback(() => fetchPrices(), () => cachedPrices);
 ```
 
 ### `memoizeAsync`

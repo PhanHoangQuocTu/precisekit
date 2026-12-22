@@ -2,6 +2,26 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.2.0
+
+### Added
+
+- **Graceful async fallbacks (`@fatdevcon/precisekit`, `@fatdevcon/precisekit/async`):** added `withFallback(fn, fallback, options?)` (`WithFallbackOptions`) supporting static fallback values or sync/async error handlers, ignoring `AbortError` by default so caller cancellations propagate cleanly, and pairing naturally with `createCircuitBreaker` and `withTimeout`.
+- **6 static SEO & AI-discoverable HTML guides (`docs/guides/`):** auto-generated zero-JS static guide pages covering exact money, decimal math, IANA timezones/DST & business days, boundary security (CSV/filenames/JSON), async resilience, and Edge/Cloudflare Workers/Hono/Next.js/Zod recipes — each with `TechArticle` + `FAQPage` JSON-LD and expanded `docs/sitemap.xml` (9 URLs).
+- **Interactive Playground Cookbook presets:** added `percentToRate` and `rateToPercent` to `PLAYGROUND_FUNCTIONS` and added 3 end-to-end live presets (`Checkout`, `Webhook & CSV`, `Timezone & DST`) to `docs/index.html` and `docs/assets/app.js`, verified automatically by `npm run test:site`.
+- **Deno verification & JSR manifest:** added `scripts/verify-deno.mjs`, a pinned `deno` job in `.github/workflows/ci.yml`, `npm run test:deno`, and `jsr.json` (excluded from the npm tarball) mapping all 16 TypeScript entrypoints.
+- **Benchmark regression guard (`scripts/benchmark.mjs`):** added `--max-regression <percent>` threshold checks alongside new `utcToZonedParts (UTC fast path)` and `createCircuitBreaker (state snapshot)` rows.
+- **Owner & Entity SEO attribution:** synchronized author/owner identity (`Phan Hoàng Quốc Tú` / `PhanHoangQuocTu`, GitHub, LinkedIn, Facebook, email) across `package.json`, `README.md`, `LICENSE`, `docs/humans.txt`, `llms.txt`, `docs/llms-full.txt`, `context7.json`, `<link rel="me">`, Open Graph `article:author`, and Schema.org `Person` (`@id` + `sameAs`) on `docs/index.html` and all 6 static guides.
+
+### Performance
+
+- **UTC & fixed-offset fast-path (`@fatdevcon/precisekit/timezone`):** pure-math fast-path in `extractZonedParts` and `zonedTimeToUtc` for `UTC`, `GMT`, `Etc/GMT±N`, and ECMA-402 ISO `±HH:MM` offsets (>10x faster than `Intl.DateTimeFormat#formatToParts`, verified differentially against `Intl` across years `0000–9999`).
+
+### Compatibility
+
+- 100% backward compatible with `1.1.0`: purely additive (`290 → 291` root exports, `15` subpaths, `15` error codes), zero runtime dependencies, `sideEffects: false`, and zero bundler warnings.
+- **Dev toolchain & CI upgrades:** upgraded dev dependencies and CI pins to latest stable (`TypeScript 7.1.2`, `@typescript-eslint 8.77.0`, `pnpm 12.30.1`, `rollup 4.71.1`, `minimatch 11.0.21`, `Bun 1.5.0`, `codeql-action v4.39.7`, `setup-deno v2.0.5`) with 0 vulnerabilities across runtime and dev trees.
+
 ## 1.1.0
 
 ### Added

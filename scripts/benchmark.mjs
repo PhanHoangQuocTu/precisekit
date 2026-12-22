@@ -9,6 +9,7 @@ import Decimal from "decimal.js";
 import {
   addBusinessDays,
   constantTimeEqual,
+  createCircuitBreaker,
   createRecordNormalizer,
   diffObjects,
   escapeCsvCell,
@@ -46,6 +47,7 @@ const instant = new Date("2026-01-15T17:30:00.250Z");
 const sharedBranch = { permissions: ["read", "write"], profile: { city: "Hanoi", country: "VN" } };
 const stateBefore = { user: { id: 1, age: 25 }, shared: sharedBranch };
 const stateAfter = { user: { id: 1, age: 26 }, shared: sharedBranch };
+const closedBreaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 30_000 });
 
 const rows = [
   bench("precisekit summary(0.1, 0.2)", 50_000, () => summary(0.1, 0.2)),
@@ -59,6 +61,8 @@ const rows = [
   bench("formatMoney (cached Intl)", 20_000, () => formatMoney("1234.50", { currency: "USD", locale: "en-US" })),
   bench("getCurrencyName (cached DisplayNames)", 20_000, () => getCurrencyName("USD", "en-US")),
   bench("utcToZonedParts (cached zone LRU)", 20_000, () => utcToZonedParts(instant, "Asia/Ho_Chi_Minh")),
+  bench("utcToZonedParts (UTC fast path)", 50_000, () => utcToZonedParts(instant, "UTC")),
+  bench("createCircuitBreaker (state snapshot)", 50_000, () => closedBreaker.getSnapshot()),
   bench("createRecordNormalizer (hot call)", 50_000, () => recordNorm({ name: "  Minh  ", age: "21" })),
   bench("safeJsonParse (protoPolicy: strip)", 20_000, () => safeJsonParse(jsonSample, { protoPolicy: "strip", maxDepth: 10 })),
   bench("constantTimeEqual (32-char token)", 50_000, () => constantTimeEqual("tok_1234567890abcdef1234567890ab", "tok_1234567890abcdef1234567890ab")),
@@ -78,10 +82,17 @@ if (compareIndex >= 0 && (!comparePath || comparePath.startsWith("--"))) {
   console.error("ERROR: --compare requires a baseline JSON file path.");
   process.exit(1);
 }
+const maxRegIndex = args.indexOf("--max-regression");
+const maxRegressionPct = maxRegIndex >= 0 ? Number(args[maxRegIndex + 1]) : undefined;
+if (maxRegIndex >= 0 && (!Number.isFinite(maxRegressionPct) || maxRegressionPct <= 0)) {
+  console.error("ERROR: --max-regression requires a positive number (percent).");
+  process.exit(1);
+}
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 let outputRows = rows;
 let baselineVersion;
+const regressions = [];
 if (comparePath) {
   const baseline = JSON.parse(readFileSync(comparePath, "utf8"));
   baselineVersion = baseline.version ?? "baseline";
@@ -91,6 +102,9 @@ if (comparePath) {
     if (!prev || !prev.opsPerSec) return { ...row, baselineOps: "n/a", delta: "n/a" };
     const pct = ((row.opsPerSec - prev.opsPerSec) / prev.opsPerSec) * 100;
     const sign = pct >= 0 ? "+" : "";
+    if (maxRegressionPct !== undefined && pct < -maxRegressionPct) {
+      regressions.push(`${row.name}: ${pct.toFixed(1)}% (threshold -${maxRegressionPct}%)`);
+    }
     return { ...row, baselineOps: prev.opsPerSec, delta: `${sign}${pct.toFixed(1)}%` };
   });
 }
@@ -101,4 +115,8 @@ if (asJson) {
   const suffix = baselineVersion ? ` vs ${baselineVersion}` : "";
   console.log(`PreciseKit ${pkg.version} benchmark (Node ${process.version}${suffix})`);
   console.table(outputRows);
+}
+if (regressions.length > 0) {
+  console.error(`Benchmark regressions exceeded -${maxRegressionPct}%:\n- ${regressions.join("\n- ")}`);
+  process.exit(1);
 }

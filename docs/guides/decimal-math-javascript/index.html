@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>Fix 0.1 + 0.2 Floating-Point Math in JavaScript &amp; TypeScript without decimal.js – PreciseKit</title>
+<meta name="description" content="Perform exact decimal addition, subtraction, multiplication, division, square roots, rounding modes, and BigInt aggregates in TypeScript with zero runtime dependencies.">
+<meta name="keywords" content="0.1 + 0.2 javascript fix, decimal.js alternative, big.js alternative, exact decimal arithmetic typescript, rounding half even javascript, zero dependency decimal math">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="Fix 0.1 + 0.2 Floating-Point Math in JavaScript &amp; TypeScript without decimal.js">
+<meta property="og:description" content="Perform exact decimal addition, subtraction, multiplication, division, square roots, rounding modes, and BigInt aggregates in TypeScript with zero runtime dependencies.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fix 0.1 + 0.2 Floating-Point Math in JavaScript &amp; TypeScript without decimal.js">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fix 0.1 + 0.2 Floating-Point Math in JavaScript &amp; TypeScript without decimal.js">
+<meta name="twitter:description" content="Perform exact decimal addition, subtraction, multiplication, division, square roots, rounding modes, and BigInt aggregates in TypeScript with zero runtime dependencies.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="Fix 0.1 + 0.2 Floating-Point Math in JavaScript &amp; TypeScript without decimal.js">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Fix 0.1 + 0.2 Floating-Point Math in JavaScript & TypeScript without decimal.js","description":"Perform exact decimal addition, subtraction, multiplication, division, square roots, rounding modes, and BigInt aggregates in TypeScript with zero runtime dependencies.","url":"https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.2.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How fast is PreciseKit compared to decimal.js?","acceptedAnswer":{"@type":"Answer","text":"On Node.js 26, PreciseKit runs summary(0.1, 0.2) at ~1.9M ops/sec vs ~1.4M ops/sec for decimal.js, and 40-digit sqrt('2') at ~329k ops/sec vs ~184k ops/sec for decimal.js, with zero runtime dependencies."}},{"@type":"Question","name":"When should I pass strings instead of numbers?","acceptedAnswer":{"@type":"Answer","text":"Whenever a value exceeds Number.MAX_SAFE_INTEGER (2^53 - 1) or has more than ~15 significant decimal digits, pass a decimal string or bigint so no digits are lost before PreciseKit receives the value."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.2.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>Fix 0.1 + 0.2 Floating-Point Math in JavaScript &amp; TypeScript without decimal.js</h1>
+        <p>In JavaScript, 0.1 + 0.2 === 0.30000000000000004 and 0.29 * 100 === 28.999999999999996. PreciseKit's ./math engine uses an internal BigInt arbitrary-precision decimal core tested differentially against decimal.js — with zero runtime dependencies and preserved TypeScript return kinds.</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/math</code> (7.3 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>Kind-preserving return types</h3></div><div><p>Number inputs return number, bigint inputs return bigint, and decimal strings return exact plain-notation strings.</p></div></div>
+        <div class="inv-row"><div><h3>All 7 rounding modes</h3></div><div><p>half-up, half-down, half-even (banker's rounding), up, down, ceil, and floor up to 300,000 decimal places.</p></div></div>
+        <div class="inv-row"><div><h3>No silent overflow or underflow</h3></div><div><p>Throws typed NumericRangeError (ERR_OVERFLOW, ERR_UNDERFLOW, ERR_DIVISION_BY_ZERO) instead of returning Infinity or 0.</p></div></div>
+        <div class="inv-row"><div><h3>Arbitrary-precision aggregates</h3></div><div><p>sumBig, averageBig, medianBig, minBig, maxBig, sqrt, power, gcd, lcm, and exact percentToRate/rateToPercent.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Exact decimal math without float drift</h2>
+      </div>
+      <div class="code"><pre><code>import {
+  summary,
+  multiply,
+  divide,
+  round,
+  sqrt,
+  rateToPercent,
+  sumBig,
+} from &quot;@fatdevcon/precisekit/math&quot;;
+
+summary(0.1, 0.2);                             // 0.3
+round(1.005, 2);                               // 1.01
+round(&quot;2.675&quot;, 2, &quot;half-even&quot;);                // &quot;2.68&quot;
+multiply(&quot;12345.6789&quot;, &quot;9876.54321&quot;);          // &quot;121932631.112635269&quot;
+divide(&quot;1&quot;, &quot;3&quot;, { precision: 12 });           // &quot;0.333333333333&quot;
+sqrt(&quot;2&quot;, { precision: 20 });                  // &quot;1.4142135623730950488&quot;
+rateToPercent(0.29);                           // &quot;29&quot; (not 28.999999999999996)
+sumBig([&quot;100000000000000000000.1&quot;, &quot;0.2&quot;]);    // &quot;100000000000000000000.3&quot;</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>summary / subtract / multiply / divide</code></th><td>Exact decimal &amp; BigInt arithmetic with configurable division precision.</td></tr>
+            <tr><th scope="row"><code>round / clamp / compareNumbers</code></th><td>7 explicit rounding modes and exact cross-kind comparison.</td></tr>
+            <tr><th scope="row"><code>sqrt / power / modulo / abs / sign</code></th><td>Arbitrary-precision roots, powers, and exact remainders.</td></tr>
+            <tr><th scope="row"><code>percentToRate / rateToPercent</code></th><td>Exact decimal shift between percentages and fractional rates.</td></tr>
+            <tr><th scope="row"><code>sumBig / averageBig / medianBig / minBig / maxBig</code></th><td>Exact aggregates over mixed number/bigint/string collections.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>How fast is PreciseKit compared to decimal.js?</summary><p>On Node.js 26, PreciseKit runs summary(0.1, 0.2) at ~1.9M ops/sec vs ~1.4M ops/sec for decimal.js, and 40-digit sqrt('2') at ~329k ops/sec vs ~184k ops/sec for decimal.js, with zero runtime dependencies.</p></details>
+        <details><summary>When should I pass strings instead of numbers?</summary><p>Whenever a value exceeds Number.MAX_SAFE_INTEGER (2^53 - 1) or has more than ~15 significant decimal digits, pass a decimal string or bigint so no digits are lost before PreciseKit receives the value.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../exact-money-typescript/">Exact Money &amp; Billing</a><a class="chip" href="../iana-timezone-dst-business-days/">Timezones, DST &amp; Business Days</a><a class="chip" href="../csv-injection-filename-security/">Boundary Security &amp; Safe Data</a><a class="chip" href="../async-rate-limiter-circuit-breaker/">Async Resilience &amp; Concurrency</a><a class="chip" href="../edge-cloudflare-workers-utilities/">Edge, Workers &amp; Framework Recipes</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.2.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

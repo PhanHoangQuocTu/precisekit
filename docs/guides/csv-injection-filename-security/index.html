@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>Prevent CSV Formula Injection, Path Traversal &amp; Prototype Pollution in TypeScript – PreciseKit</title>
+<meta name="description" content="Harden API boundaries against spreadsheet CSV formula injection, filename path traversal &amp; Unicode BiDi spoofing, prototype pollution in JSON/objects, open redirects, and secret leaks in logs.">
+<meta name="keywords" content="csv formula injection javascript, sanitize filename typescript, prototype pollution json parse, constant time equal javascript, redact sensitive fields logs, serialize error json">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="Prevent CSV Formula Injection, Path Traversal &amp; Prototype Pollution in TypeScript">
+<meta property="og:description" content="Harden API boundaries against spreadsheet CSV formula injection, filename path traversal &amp; Unicode BiDi spoofing, prototype pollution in JSON/objects, open redirects, and secret leaks in logs.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prevent CSV Formula Injection, Path Traversal &amp; Prototype Pollution in TypeScript">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Prevent CSV Formula Injection, Path Traversal &amp; Prototype Pollution in TypeScript">
+<meta name="twitter:description" content="Harden API boundaries against spreadsheet CSV formula injection, filename path traversal &amp; Unicode BiDi spoofing, prototype pollution in JSON/objects, open redirects, and secret leaks in logs.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="Prevent CSV Formula Injection, Path Traversal &amp; Prototype Pollution in TypeScript">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Prevent CSV Formula Injection, Path Traversal & Prototype Pollution in TypeScript","description":"Harden API boundaries against spreadsheet CSV formula injection, filename path traversal & Unicode BiDi spoofing, prototype pollution in JSON/objects, open redirects, and secret leaks in logs.","url":"https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.2.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does constantTimeEqual work in browsers and Cloudflare Workers?","acceptedAnswer":{"@type":"Answer","text":"Yes. It compares UTF-8 byte lengths and contents in constant time using standard TextEncoder without importing node:crypto."}},{"@type":"Question","name":"Does escapeCsvCell corrupt negative numbers like -42.5?","acceptedAnswer":{"@type":"Answer","text":"No. Numeric inputs such as -42.5 remain plain numeric cells, while string cells beginning with formula triggers (=, +, -, @, tab, CR) are safely prefixed."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.2.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>Prevent CSV Formula Injection, Path Traversal &amp; Prototype Pollution in TypeScript</h1>
+        <p>Most security bugs in TypeScript services happen at I/O boundaries: untrusted webhook JSON carrying __proto__, user-uploaded filenames with ../ or Unicode right-to-left overrides (U+202E), exported CSV cells starting with =HYPERLINK(...), or logging tokens and circular Error objects. PreciseKit provides audited, zero-dependency guards for every one of these boundaries.</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/security</code> (4.6 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/normalization</code> (6.3 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/errors</code> (1.6 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>CSV spreadsheet neutralization</h3></div><div><p>escapeCsvCell and formatCsvRow neutralize leading =, +, -, @, tab, and CR characters (including after leading whitespace) while preserving valid negative numbers.</p></div></div>
+        <div class="inv-row"><div><h3>Filename &amp; relative path hardening</h3></div><div><p>sanitizeFilename strips traversal separators, ASCII control chars, Unicode BiDi spoofing characters, and Windows reserved device names (CON, PRN, NUL...).</p></div></div>
+        <div class="inv-row"><div><h3>Prototype-safe JSON &amp; objects</h3></div><div><p>safeJsonParse (protoPolicy: &quot;strip&quot; | &quot;reject&quot;, maxDepth) and safeJsonStringify (maxBytes) prevent prototype pollution and oversized payloads.</p></div></div>
+        <div class="inv-row"><div><h3>Safe error &amp; log serialization</h3></div><div><p>redactSensitiveFields, sanitizeUrlForLogging, constantTimeEqual, and serializeError (handles circular refs, BigInt, hostile getters, omits stack by default).</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Hardening untrusted uploads, webhooks &amp; CSV exports</h2>
+      </div>
+      <div class="code"><pre><code>import {
+  safeJsonParse,
+  sanitizeFilename,
+  isSafeRelativePath,
+  formatCsvRow,
+  constantTimeEqual,
+  redactSensitiveFields,
+  isSafeRedirectUrl,
+} from &quot;@fatdevcon/precisekit/security&quot;;
+import { serializeError, getErrorCode } from &quot;@fatdevcon/precisekit/errors&quot;;
+
+// 1. Strip __proto__ and bound nesting depth on untrusted JSON
+const parsed = safeJsonParse('{&quot;__proto__&quot;:{&quot;admin&quot;:true},&quot;orderId&quot;:42}', {
+  protoPolicy: &quot;strip&quot;,
+  maxDepth: 10,
+});
+
+// 2. Neutralize path traversal + BiDi override U+202E in uploaded filenames
+const safeName = sanitizeFilename(&quot;../../invoice\u202Eexe.pdf&quot;);
+const pathOk = isSafeRelativePath(&quot;uploads/2026/invoice.pdf&quot;); // true
+
+// 3. Neutralize Excel/Sheets formula injection while preserving numbers
+const csvLine = formatCsvRow([&quot;=HYPERLINK(\&quot;http://evil\&quot;)&quot;, &quot;Alice, Bob&quot;, -42.5]);
+
+// 4. Constant-time webhook secret check + redacted structured logs
+const verified = constantTimeEqual(receivedSig, expectedSig);
+const safeLog = redactSensitiveFields({ token: &quot;sk_live_123&quot;, userId: 7 }, { keys: [&quot;token&quot;] });
+const redirectOk = isSafeRedirectUrl(&quot;/billing&quot;, { allowedOrigins: [&quot;https://app.example.com&quot;] });
+const errPayload = serializeError(new TypeError(&quot;Invalid payload&quot;));</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>escapeCsvCell / formatCsvRow</code></th><td>RFC 4180 CSV quoting + spreadsheet formula injection defense.</td></tr>
+            <tr><th scope="row"><code>sanitizeFilename / isSafeRelativePath</code></th><td>Cross-platform filename sanitization and traversal checks.</td></tr>
+            <tr><th scope="row"><code>safeJsonParse / safeJsonStringify</code></th><td>Prototype-pollution and depth/byte-limit protected JSON helpers.</td></tr>
+            <tr><th scope="row"><code>constantTimeEqual</code></th><td>Timing-safe UTF-8 string comparison without Node crypto dependency.</td></tr>
+            <tr><th scope="row"><code>isSafeRedirectUrl / getSafeRedirectTarget</code></th><td>Open-redirect defense with explicit origin allowlists.</td></tr>
+            <tr><th scope="row"><code>redactSensitiveFields / sanitizeUrlForLogging / serializeError</code></th><td>Safe structured logging without secret leaks or crashes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Does constantTimeEqual work in browsers and Cloudflare Workers?</summary><p>Yes. It compares UTF-8 byte lengths and contents in constant time using standard TextEncoder without importing node:crypto.</p></details>
+        <details><summary>Does escapeCsvCell corrupt negative numbers like -42.5?</summary><p>No. Numeric inputs such as -42.5 remain plain numeric cells, while string cells beginning with formula triggers (=, +, -, @, tab, CR) are safely prefixed.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../exact-money-typescript/">Exact Money &amp; Billing</a><a class="chip" href="../decimal-math-javascript/">Exact Decimal &amp; BigInt Math</a><a class="chip" href="../iana-timezone-dst-business-days/">Timezones, DST &amp; Business Days</a><a class="chip" href="../async-rate-limiter-circuit-breaker/">Async Resilience &amp; Concurrency</a><a class="chip" href="../edge-cloudflare-workers-utilities/">Edge, Workers &amp; Framework Recipes</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.2.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

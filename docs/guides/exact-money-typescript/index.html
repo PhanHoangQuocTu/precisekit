@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>Exact Money, Tax, Discounts &amp; Allocation in TypeScript (Zero Dependencies) – PreciseKit</title>
+<meta name="description" content="Calculate minor-unit money, inclusive/exclusive tax, discounts, largest-remainder splits, SaaS proration, and currency conversion in TypeScript with zero runtime dependencies.">
+<meta name="keywords" content="exact money typescript, dinero alternative, javascript currency math, largest remainder allocation, calculate tax typescript, split money without losing pennies, zero dependency money library">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="Exact Money, Tax, Discounts &amp; Allocation in TypeScript (Zero Dependencies)">
+<meta property="og:description" content="Calculate minor-unit money, inclusive/exclusive tax, discounts, largest-remainder splits, SaaS proration, and currency conversion in TypeScript with zero runtime dependencies.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Exact Money, Tax, Discounts &amp; Allocation in TypeScript (Zero Dependencies)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Exact Money, Tax, Discounts &amp; Allocation in TypeScript (Zero Dependencies)">
+<meta name="twitter:description" content="Calculate minor-unit money, inclusive/exclusive tax, discounts, largest-remainder splits, SaaS proration, and currency conversion in TypeScript with zero runtime dependencies.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="Exact Money, Tax, Discounts &amp; Allocation in TypeScript (Zero Dependencies)">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Exact Money, Tax, Discounts & Allocation in TypeScript (Zero Dependencies)","description":"Calculate minor-unit money, inclusive/exclusive tax, discounts, largest-remainder splits, SaaS proration, and currency conversion in TypeScript with zero runtime dependencies.","url":"https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.2.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I split $10.00 across 3 people in JavaScript without losing a cent?","acceptedAnswer":{"@type":"Answer","text":"Call splitMoney(\"10.00\", 3, { currency: \"USD\" }), which returns [\"3.34\", \"3.33\", \"3.33\"]. The largest-remainder algorithm guarantees the sum always equals the exact input minor units."}},{"@type":"Question","name":"Why does applyDiscount take \"10\" while calculateTax takes \"0.0825\"?","acceptedAnswer":{"@type":"Answer","text":"applyDiscount percentage values use percentage points (\"10\" for 10%), while calculateTax uses a fractional rate (\"0.0825\" for 8.25%). Use percentToRate(\"8.25\") to bridge cleanly without floating-point error."}},{"@type":"Question","name":"Can PreciseKit handle custom loyalty points or crypto-style precision?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pass any three-letter custom code together with fractionDigits (0 through 18), for example { currency: \"PTS\", fractionDigits: 3 }."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.2.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>Exact Money, Tax, Discounts &amp; Allocation in TypeScript (Zero Dependencies)</h1>
+        <p>JavaScript IEEE-754 doubles cannot represent base-10 fractions like 0.1 or 0.01 exactly. In checkout, invoicing, and ledger code, naive float arithmetic loses pennies on tax, discounts, and multi-way splits. PreciseKit solves this with BigInt minor-unit arithmetic and zero runtime dependencies.</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/money</code> (7.9 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/locale</code> (6.2 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>Minor-unit exactness</h3></div><div><p>Convert decimal strings (&quot;123.45&quot;) to bigint minor units (12345n) with ISO 4217 currency scales or explicit custom fractionDigits (0–18).</p></div></div>
+        <div class="inv-row"><div><h3>Penny-perfect splits</h3></div><div><p>splitMoney and allocateMoney use the largest-remainder method so parts always sum strictly to the original total.</p></div></div>
+        <div class="inv-row"><div><h3>Tax, discounts &amp; proration</h3></div><div><p>calculateTax (inclusive/exclusive), applyDiscount (fixed/percentage), percentToRate/rateToPercent bridges, and prorateMoney for SaaS billing cycles.</p></div></div>
+        <div class="inv-row"><div><h3>Scoped currency helper</h3></div><div><p>createMoneyHelper({ currency, locale }) pre-binds defaults per instance with zero global mutable state.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Multi-currency checkout invoice (TypeScript)</h2>
+      </div>
+      <div class="code"><pre><code>import { parseLocalizedCurrency } from &quot;@fatdevcon/precisekit/locale&quot;;
+import {
+  applyDiscount,
+  calculateTax,
+  percentToRate,
+  splitMoney,
+  createMoneyHelper,
+} from &quot;@fatdevcon/precisekit/money&quot;;
+
+const eur = createMoneyHelper({ currency: &quot;EUR&quot;, locale: &quot;de-DE&quot; });
+const subtotal = parseLocalizedCurrency(&quot;1.234,56\u00a0€&quot;, { locale: &quot;de-DE&quot;, currency: &quot;EUR&quot; });
+// &quot;1234.56&quot;
+
+const discounted = applyDiscount(subtotal, { type: &quot;percentage&quot;, value: &quot;10&quot; }, { currency: &quot;EUR&quot; });
+// { original: &quot;1234.56&quot;, discount: &quot;123.46&quot;, final: &quot;1111.10&quot; }
+
+const invoice = calculateTax(discounted.final, percentToRate(&quot;8.25&quot;), {
+  currency: &quot;EUR&quot;,
+  mode: &quot;exclusive&quot;,
+});
+// { subtotal: &quot;1111.10&quot;, tax: &quot;91.67&quot;, total: &quot;1202.77&quot; }
+
+const installments = splitMoney(invoice.total, 3, { currency: &quot;EUR&quot; });
+// [&quot;400.93&quot;, &quot;400.92&quot;, &quot;400.92&quot;] -&gt; sum equals &quot;1202.77&quot;
+const vndTotal = eur.convert(invoice.total, &quot;27500&quot;, &quot;VND&quot;);</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>toMinorUnits / fromMinorUnits</code></th><td>Convert major-unit decimal text to/from bigint minor units.</td></tr>
+            <tr><th scope="row"><code>addMoney / subtractMoney / sumMoney</code></th><td>Exact currency-scale addition and subtraction.</td></tr>
+            <tr><th scope="row"><code>splitMoney / allocateMoney</code></th><td>Largest-remainder distribution that never drops a cent.</td></tr>
+            <tr><th scope="row"><code>calculateTax / applyDiscount</code></th><td>Inclusive/exclusive tax and fixed/percentage discounts.</td></tr>
+            <tr><th scope="row"><code>percentToRate / rateToPercent</code></th><td>Exact base-10 conversion between &quot;8.25&quot; and &quot;0.0825&quot;.</td></tr>
+            <tr><th scope="row"><code>prorateMoney / convertMoney / createMoneyHelper</code></th><td>Subscription proration, FX conversion, and scoped currency helpers.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>How do I split $10.00 across 3 people in JavaScript without losing a cent?</summary><p>Call splitMoney(&quot;10.00&quot;, 3, { currency: &quot;USD&quot; }), which returns [&quot;3.34&quot;, &quot;3.33&quot;, &quot;3.33&quot;]. The largest-remainder algorithm guarantees the sum always equals the exact input minor units.</p></details>
+        <details><summary>Why does applyDiscount take &quot;10&quot; while calculateTax takes &quot;0.0825&quot;?</summary><p>applyDiscount percentage values use percentage points (&quot;10&quot; for 10%), while calculateTax uses a fractional rate (&quot;0.0825&quot; for 8.25%). Use percentToRate(&quot;8.25&quot;) to bridge cleanly without floating-point error.</p></details>
+        <details><summary>Can PreciseKit handle custom loyalty points or crypto-style precision?</summary><p>Yes. Pass any three-letter custom code together with fractionDigits (0 through 18), for example { currency: &quot;PTS&quot;, fractionDigits: 3 }.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../decimal-math-javascript/">Exact Decimal &amp; BigInt Math</a><a class="chip" href="../iana-timezone-dst-business-days/">Timezones, DST &amp; Business Days</a><a class="chip" href="../csv-injection-filename-security/">Boundary Security &amp; Safe Data</a><a class="chip" href="../async-rate-limiter-circuit-breaker/">Async Resilience &amp; Concurrency</a><a class="chip" href="../edge-cloudflare-workers-utilities/">Edge, Workers &amp; Framework Recipes</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.2.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

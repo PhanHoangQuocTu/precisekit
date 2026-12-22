@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>DST-Safe IANA Timezones &amp; Business Days in Node.js, Bun, Deno &amp; Edge – PreciseKit</title>
+<meta name="description" content="Convert wall-clock times with TC39 Temporal DST disambiguation, compute UTC/fixed-offset dates at &gt;10x speed, and calculate business days with custom holidays using zero dependencies.">
+<meta name="keywords" content="date-fns-tz alternative, iana timezone typescript, dst disambiguation javascript, business days calculator typescript, startOfDayInTimeZone, zero dependency timezone">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="DST-Safe IANA Timezones &amp; Business Days in Node.js, Bun, Deno &amp; Edge">
+<meta property="og:description" content="Convert wall-clock times with TC39 Temporal DST disambiguation, compute UTC/fixed-offset dates at &gt;10x speed, and calculate business days with custom holidays using zero dependencies.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DST-Safe IANA Timezones &amp; Business Days in Node.js, Bun, Deno &amp; Edge">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DST-Safe IANA Timezones &amp; Business Days in Node.js, Bun, Deno &amp; Edge">
+<meta name="twitter:description" content="Convert wall-clock times with TC39 Temporal DST disambiguation, compute UTC/fixed-offset dates at &gt;10x speed, and calculate business days with custom holidays using zero dependencies.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="DST-Safe IANA Timezones &amp; Business Days in Node.js, Bun, Deno &amp; Edge">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DST-Safe IANA Timezones & Business Days in Node.js, Bun, Deno & Edge","description":"Convert wall-clock times with TC39 Temporal DST disambiguation, compute UTC/fixed-offset dates at >10x speed, and calculate business days with custom holidays using zero dependencies.","url":"https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.2.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does PreciseKit ship a giant tzdata bundle?","acceptedAnswer":{"@type":"Answer","text":"No. PreciseKit delegates named IANA rules to the runtime's built-in Intl/ICU database and uses a pure-math fast-path for UTC and fixed-offset zones, keeping @fatdevcon/precisekit/timezone at just ~3.7 kB Brotli."}},{"@type":"Question","name":"What happens if a wall-clock time does not exist during spring-forward DST?","acceptedAnswer":{"@type":"Answer","text":"With disambiguation: \"reject\", zonedTimeToUtc throws a RangeError with code ERR_NONEXISTENT_TIME. With the default \"compatible\" mode, it shifts forward cleanly following TC39 Temporal rules."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.2.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>DST-Safe IANA Timezones &amp; Business Days in Node.js, Bun, Deno &amp; Edge</h1>
+        <p>Date arithmetic bugs usually happen at two boundaries: Daylight Saving Time (DST) transitions (ambiguous folds and nonexistent gaps) and conflating UTC instants with date-only civil calendar days (YYYY-MM-DD). PreciseKit separates instants from civil dates cleanly and accelerates UTC/fixed-offset zones with a pure-math fast-path.</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/timezone</code> (3.7 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/date</code> (8.2 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>Temporal-style DST disambiguation</h3></div><div><p>zonedTimeToUtc supports &quot;compatible&quot;, &quot;earlier&quot;, &quot;later&quot;, and &quot;reject&quot; (ERR_AMBIGUOUS_TIME / ERR_NONEXISTENT_TIME).</p></div></div>
+        <div class="inv-row"><div><h3>UTC &amp; fixed-offset fast-path</h3></div><div><p>UTC, GMT, Etc/GMT±N, and ISO ±HH:MM offsets bypass Intl.DateTimeFormat#formatToParts for &gt;10x faster server throughput.</p></div></div>
+        <div class="inv-row"><div><h3>Exact day boundaries in any zone</h3></div><div><p>startOfDayInTimeZone, endOfDayInTimeZone, and toCalendarDateInTimeZone handle spring-forward/fall-back days accurately.</p></div></div>
+        <div class="inv-row"><div><h3>Timezone-free business calendars</h3></div><div><p>addBusinessDays, differenceInBusinessDays, nextBusinessDay, and listBusinessDays operate on strict YYYY-MM-DD strings with custom weekends and holidays.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Timezone conversion + DST handling + settlement business days</h2>
+      </div>
+      <div class="code"><pre><code>import {
+  utcToZonedParts,
+  zonedTimeToUtc,
+  toCalendarDateInTimeZone,
+  startOfDayInTimeZone,
+  formatInTimeZone,
+} from &quot;@fatdevcon/precisekit/timezone&quot;;
+import { addBusinessDays, differenceInBusinessDays } from &quot;@fatdevcon/precisekit/date&quot;;
+
+// Instant -&gt; civil YYYY-MM-DD in Asia/Ho_Chi_Minh (+07:00)
+const orderDate = toCalendarDateInTimeZone(&quot;2026-12-24T17:30:00Z&quot;, &quot;Asia/Ho_Chi_Minh&quot;);
+// &quot;2026-12-25&quot;
+
+// Add 2 business days skipping holiday + weekend
+const settlementDate = addBusinessDays(orderDate, 2, { holidays: [&quot;2026-12-25&quot;] });
+// &quot;2026-12-29&quot;
+
+// Explicit DST fall-back disambiguation in America/New_York
+const firstOneThirty = zonedTimeToUtc(&quot;2026-11-01T01:30:00&quot;, &quot;America/New_York&quot;, { disambiguation: &quot;earlier&quot; });
+const secondOneThirty = zonedTimeToUtc(&quot;2026-11-01T01:30:00&quot;, &quot;America/New_York&quot;, { disambiguation: &quot;later&quot; });
+
+// Pure-math fast-path for UTC / fixed-offset zones
+const utcParts = utcToZonedParts(&quot;2026-01-15T17:30:00.250Z&quot;, &quot;UTC&quot;);
+const dayStart = startOfDayInTimeZone(&quot;2026-01-15T17:30:00Z&quot;, &quot;Asia/Ho_Chi_Minh&quot;);
+const formatted = formatInTimeZone(dayStart, &quot;Asia/Ho_Chi_Minh&quot;, &quot;yyyy-MM-dd HH:mm xxx&quot;);</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>utcToZonedParts / zonedTimeToUtc</code></th><td>Instant ↔ wall-clock parts with Temporal DST disambiguation.</td></tr>
+            <tr><th scope="row"><code>toCalendarDateInTimeZone</code></th><td>Bridge UTC instants directly into strict YYYY-MM-DD strings.</td></tr>
+            <tr><th scope="row"><code>startOfDayInTimeZone / endOfDayInTimeZone</code></th><td>Exact UTC instants for a zone's local midnight and 23:59:59.999.</td></tr>
+            <tr><th scope="row"><code>addBusinessDays / differenceInBusinessDays / listBusinessDays</code></th><td>Pure Gregorian business-day math with caller-supplied holidays.</td></tr>
+            <tr><th scope="row"><code>addCalendarMonths / subCalendarMonths / addCalendarYears</code></th><td>Month-end and leap-day safe civil date arithmetic.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Does PreciseKit ship a giant tzdata bundle?</summary><p>No. PreciseKit delegates named IANA rules to the runtime's built-in Intl/ICU database and uses a pure-math fast-path for UTC and fixed-offset zones, keeping @fatdevcon/precisekit/timezone at just ~3.7 kB Brotli.</p></details>
+        <details><summary>What happens if a wall-clock time does not exist during spring-forward DST?</summary><p>With disambiguation: &quot;reject&quot;, zonedTimeToUtc throws a RangeError with code ERR_NONEXISTENT_TIME. With the default &quot;compatible&quot; mode, it shifts forward cleanly following TC39 Temporal rules.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../exact-money-typescript/">Exact Money &amp; Billing</a><a class="chip" href="../decimal-math-javascript/">Exact Decimal &amp; BigInt Math</a><a class="chip" href="../csv-injection-filename-security/">Boundary Security &amp; Safe Data</a><a class="chip" href="../async-rate-limiter-circuit-breaker/">Async Resilience &amp; Concurrency</a><a class="chip" href="../edge-cloudflare-workers-utilities/">Edge, Workers &amp; Framework Recipes</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.2.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

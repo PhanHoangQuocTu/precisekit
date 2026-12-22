@@ -1,9 +1,9 @@
 // Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
 // the same files a consumer receives, under NodeNext as an ES module.
 import {
-  addMoney, binarySearch, chunk, clamp, createCircuitBreaker, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, mapConcurrent, median, omit, percentToRate, pick, quickSort, rateToPercent, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique, withRetry,
+  addMoney, binarySearch, chunk, clamp, createCircuitBreaker, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, mapConcurrent, median, omit, percentToRate, pick, quickSort, rateToPercent, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique, withFallback, withRetry,
 } from "../../dist/index.mjs";
-import type { CircuitBreaker, CircuitBreakerOptions, CircuitBreakerSnapshot, CircuitBreakerState, KeySelector, MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult, WithRetryOptions, WithRetryParameters } from "../../dist/index.mjs";
+import type { CircuitBreaker, CircuitBreakerOptions, CircuitBreakerSnapshot, CircuitBreakerState, KeySelector, MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult, WithFallbackOptions, WithRetryOptions, WithRetryParameters } from "../../dist/index.mjs";
 import { toMinorUnits as toMinorUnitsFromSubpath, isPositiveMoney, isNegativeMoney, percentToRate as moneyPercentToRate, rateToPercent as moneyRateToPercent } from "../../dist/subpaths/money.mjs";
 import { slugify as textSlugify, strip as textStrip } from "../../dist/subpaths/text.mjs";
 import { getErrorCode as errGetCode, trySync as errTrySync } from "../../dist/subpaths/errors.mjs";
@@ -12,7 +12,7 @@ import { formatDate as dateFormatDate, isValidDate as dateIsValidDate, subCalend
 import { toCalendarDateInTimeZone } from "../../dist/subpaths/timezone.mjs";
 import { parseLocalizedCurrency } from "../../dist/subpaths/locale.mjs";
 import { safeJsonStringify, buildQueryString } from "../../dist/subpaths/security.mjs";
-import { createCircuitBreaker as subCreateCircuitBreaker, createConcurrencyLimiter, createRateLimiter, type WithRetryOptions as SubWithRetryOptions } from "../../dist/subpaths/async.mjs";
+import { createCircuitBreaker as subCreateCircuitBreaker, createConcurrencyLimiter, createRateLimiter, withFallback as subWithFallback, type WithFallbackOptions as SubWithFallbackOptions, type WithRetryOptions as SubWithRetryOptions } from "../../dist/subpaths/async.mjs";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 const expectType = <T extends true>(): T | undefined => undefined;
@@ -142,6 +142,15 @@ const subRateStr: string = moneyPercentToRate(15);
 const subPctStr: string = moneyRateToPercent("0.15");
 const convertedVnd: string = usdHelper.convert("100.00", "25450", "VND");
 void [cb2, cbState, cbSnap, cbCode, retryCall, rateStr, pctStr, subRateStr, subPctStr, convertedVnd];
+
+// v1.2.0 contracts: withFallback & WithFallbackOptions.
+const fbOpts: WithFallbackOptions = { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") };
+const fbSubOpts: SubWithFallbackOptions = fbOpts;
+const fbVal = withFallback(() => 42, "fallback", fbOpts);
+const fbSubVal = subWithFallback(async () => "live", () => "cached", fbSubOpts);
+expectType<Equal<typeof fbVal, Promise<number | string>>>();
+expectType<Equal<typeof fbSubVal, Promise<string>>>();
+void [fbVal, fbSubVal];
 
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput

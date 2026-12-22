@@ -3,7 +3,7 @@
 // User-provided text is parsed as data and is never dynamically executed.
 
 export const PLAYGROUND_FUNCTIONS = new Set([
-  "summary", "subtract", "multiply", "divide", "modulo", "power", "abs", "percentage", "round", "clamp", "compareNumbers", "isNumeric", "toDecimalString", "sqrt", "sign",
+  "summary", "subtract", "multiply", "divide", "modulo", "power", "abs", "percentage", "round", "clamp", "compareNumbers", "isNumeric", "toDecimalString", "percentToRate", "rateToPercent", "sqrt", "sign",
   "factorial", "fibonacci", "gcd", "lcm", "isPrime",
   "median", "medianBig", "minBig", "maxBig", "sumBig", "averageBig",
   "formatNumber", "formatCompactNumber", "formatPercent", "formatCurrency", "formatUnit", "formatBytes", "parseBytes",

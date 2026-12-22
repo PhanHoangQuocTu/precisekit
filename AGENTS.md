@@ -4,9 +4,10 @@ This repository is a **published, zero-runtime-dependency TypeScript utility lib
 
 ## Project context (verify before use)
 
-- Public entry `src/index.ts`; implementation generally under `src/modules/`; tests under `src/__tests__/`.
-- JS builds: **tsup** (ESM/CJS); declarations: **Rollup DTS**; tests: **Jest**; code checks: TypeScript + ESLint.
-- Release includes npm package metadata, `CHANGELOG.md`, `README.md`, static docs at `docs/` and a synced playground ESM artifact.
+- Public entry `src/index.ts`; implementation under `src/modules/`; curated subpath barrels under `src/entries/` (15 domain subpaths); tests under `src/__tests__/`.
+- JS builds: **tsup** (ESM/CJS for root + 15 subpaths); declarations: **Rollup DTS**; tests: **Jest** (+ Bun, Edge VM, Deno, Chromium); code checks: TypeScript (`typescript-native` TS 7 + TS 6) + ESLint + `api-surface.json` SemVer lock.
+- Release includes npm package metadata, `jsr.json`, `CHANGELOG.md`, `README.md`, `llms.txt`, `context7.json`, static docs at `docs/` (6 static SEO guides, `llms-full.txt`, `sitemap.xml`, `bundle-data.json`) and a synced playground ESM artifact.
+- Supported runtimes: **Node.js >=20**, Bun, Deno, modern browsers through bundlers, and WinterCG/Edge runtimes under strict **SemVer 2.0.0 (`1.x`)**.
 - Important invariant: **zero runtime dependencies**. `decimal.js` and `date-fns` may exist as **dev-only test oracles**.
 - Known build design deliberately leaves production JS **unminified** for inspection. Consumer bundle weight and actual tree-shaking matter more than raw `dist` bytes.
 - Read local `package.json` for the authoritative version, scripts, exports and supported environments; do not assume public-branch metadata matches the working tree.

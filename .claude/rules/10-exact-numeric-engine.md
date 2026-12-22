@@ -34,7 +34,7 @@ Use the **current implementation/docs** as final authority; the following is the
 
 ## Error contracts and exceptions
 
-- Preserve `NumericRangeError` and stable `code` values including `ERR_INVALID_NUMBER`, `ERR_OVERFLOW`, `ERR_UNDERFLOW`; inspect the codebase for divide-by-zero and additional error codes rather than inventing a replacement.
+- Preserve `NumericTypeError` and `NumericRangeError` (including cross-entry `instanceof` via `Symbol.hasInstance` across root and subpath imports) and stable `code` values (`ERR_INVALID_NUMBER`, `ERR_NOT_INTEGER`, `ERR_INVALID_FORMAT`, `ERR_DIVISION_BY_ZERO`, `ERR_OVERFLOW`, `ERR_UNDERFLOW`, `ERR_OUT_OF_RANGE`, `ERR_PRECISION_LOSS`), verifiable via `hasErrorCode` / `getErrorCode`.
 - Do not silently return `NaN`, `Infinity`, zero or a shortened string on invalid/overflow input. Preserve useful error causes and expected `instanceof` behavior.
 - Avoid catch-all catches around exact math; use input validation at the public boundary and explicit domain errors.
 

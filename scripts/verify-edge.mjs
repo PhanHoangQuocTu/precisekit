@@ -98,4 +98,9 @@ assert.equal(tripped.message, "down");
 const blocked = await breaker(() => "nope").catch((e) => e);
 assert.equal(k.hasErrorCode(blocked, "ERR_CIRCUIT_OPEN"), true);
 
-console.log("Edge / WinterCG smoke verified: 30 checks passed with zero Node/DOM globals.");
+// v1.2.0 checks inside Edge realm (withFallback + UTC/fixed-offset fast-path)
+assert.equal(await k.withFallback(() => breaker(() => "live"), () => "fallback", { shouldFallback: (e) => k.hasErrorCode(e, "ERR_CIRCUIT_OPEN") }), "fallback");
+assert.equal(k.utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC").hour, 17);
+assert.equal(k.zonedTimeToUtc("2026-01-16T00:30:00", "Etc/GMT-7").toISOString(), "2026-01-15T17:30:00.000Z");
+
+console.log("Edge / WinterCG smoke verified: 33 checks passed with zero Node/DOM globals.");

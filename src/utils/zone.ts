@@ -7,6 +7,43 @@ const ZONE_CACHE_LIMIT = 64;
 const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
 let lastZoneKey: string | undefined;
 
+const ZERO_OFFSET_ZONES = new Set([
+  "utc",
+  "etc/utc",
+  "gmt",
+  "etc/gmt",
+  "etc/gmt+0",
+  "etc/gmt-0",
+  "etc/gmt0",
+]);
+const ETC_GMT_OFFSET_RE = /^etc\/gmt([+-])(1[0-4]|[1-9])$/;
+const ISO_OFFSET_ZONE_RE = /^([+-])([01]\d|2[0-3]):([0-5]\d)$/;
+const MAX_DATE_MS = 8.64e15;
+
+/**
+ * Returns fixed UTC offset in seconds (positive east of Greenwich) for canonical zero-DST zones,
+ * or `undefined` when full `Intl.DateTimeFormat` evaluation is required.
+ */
+export const resolveFixedOffsetSeconds = (timeZone: string): number | undefined => {
+  const key = timeZone.toLowerCase();
+  if (ZERO_OFFSET_ZONES.has(key)) return 0;
+  const etcMatch = ETC_GMT_OFFSET_RE.exec(key);
+  if (etcMatch) {
+    const sign = etcMatch[1];
+    const hours = Number(etcMatch[2]);
+    // IANA Etc/GMT uses POSIX inverted signs: Etc/GMT-14..Etc/GMT-1 are UTC+14..UTC+1; Etc/GMT+1..Etc/GMT+12 are UTC-1..UTC-12.
+    if (sign === "+" && hours > 12) return undefined;
+    return sign === "-" ? hours * 3600 : -hours * 3600;
+  }
+  const isoMatch = ISO_OFFSET_ZONE_RE.exec(key);
+  if (isoMatch) {
+    const sign = isoMatch[1] === "-" ? -1 : 1;
+    const seconds = sign * (Number(isoMatch[2]) * 3600 + Number(isoMatch[3]) * 60);
+    return seconds === 0 ? 0 : seconds;
+  }
+  return undefined;
+};
+
 /** Throws a TypeError for a non-string and a RangeError for a zone the runtime does not know. */
 export const getOffsetFormatter = (timeZone: unknown): Intl.DateTimeFormat => {
   if (typeof timeZone !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
@@ -74,6 +111,26 @@ export const utcMsFromParts = (
 /** Extract wall-clock components and exact UTC offset (seconds east of Greenwich) without intermediate maps. */
 export const extractZonedParts = (date: DateInput, timeZone: string): ExtractedZonedParts => {
   const instant = toValidDate(date);
+  if (typeof timeZone !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
+  }
+  const fixedOffset = resolveFixedOffsetSeconds(timeZone);
+  if (fixedOffset !== undefined) {
+    const shiftedMs = instant.getTime() + fixedOffset * 1000;
+    if (shiftedMs >= -MAX_DATE_MS && shiftedMs <= MAX_DATE_MS) {
+      const shifted = fixedOffset === 0 ? instant : new Date(shiftedMs);
+      return {
+        year: shifted.getUTCFullYear(),
+        month: shifted.getUTCMonth() + 1,
+        day: shifted.getUTCDate(),
+        hour: shifted.getUTCHours(),
+        minute: shifted.getUTCMinutes(),
+        second: shifted.getUTCSeconds(),
+        millisecond: shifted.getUTCMilliseconds(),
+        offsetSeconds: fixedOffset,
+      };
+    }
+  }
   const parts = getOffsetFormatter(timeZone).formatToParts(instant);
   let era = "";
   let year = 0;

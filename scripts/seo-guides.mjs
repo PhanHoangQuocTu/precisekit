@@ -1,0 +1,600 @@
+// Structured SEO & AI-discoverable technical guides generated into docs/guides/<slug>/index.html by scripts/sync-docs.mjs.
+import { scriptJson } from "./docs-text.mjs";
+
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+export const SEO_GUIDES = [
+  {
+    slug: "exact-money-typescript",
+    title: "Exact Money, Tax, Discounts & Allocation in TypeScript (Zero Dependencies)",
+    shortTitle: "Exact Money & Billing",
+    description:
+      "Calculate minor-unit money, inclusive/exclusive tax, discounts, largest-remainder splits, SaaS proration, and currency conversion in TypeScript with zero runtime dependencies.",
+    keywords:
+      "exact money typescript, dinero alternative, javascript currency math, largest remainder allocation, calculate tax typescript, split money without losing pennies, zero dependency money library",
+    subpaths: ["money", "locale"],
+    intro:
+      "JavaScript IEEE-754 doubles cannot represent base-10 fractions like 0.1 or 0.01 exactly. In checkout, invoicing, and ledger code, naive float arithmetic loses pennies on tax, discounts, and multi-way splits. PreciseKit solves this with BigInt minor-unit arithmetic and zero runtime dependencies.",
+    highlights: [
+      ["Minor-unit exactness", "Convert decimal strings (\"123.45\") to bigint minor units (12345n) with ISO 4217 currency scales or explicit custom fractionDigits (0–18)."],
+      ["Penny-perfect splits", "splitMoney and allocateMoney use the largest-remainder method so parts always sum strictly to the original total."],
+      ["Tax, discounts & proration", "calculateTax (inclusive/exclusive), applyDiscount (fixed/percentage), percentToRate/rateToPercent bridges, and prorateMoney for SaaS billing cycles."],
+      ["Scoped currency helper", "createMoneyHelper({ currency, locale }) pre-binds defaults per instance with zero global mutable state."],
+    ],
+    codeTitle: "Multi-currency checkout invoice (TypeScript)",
+    code: `import { parseLocalizedCurrency } from "@fatdevcon/precisekit/locale";
+import {
+  applyDiscount,
+  calculateTax,
+  percentToRate,
+  splitMoney,
+  createMoneyHelper,
+} from "@fatdevcon/precisekit/money";
+
+const eur = createMoneyHelper({ currency: "EUR", locale: "de-DE" });
+const subtotal = parseLocalizedCurrency("1.234,56\\u00a0€", { locale: "de-DE", currency: "EUR" });
+// "1234.56"
+
+const discounted = applyDiscount(subtotal, { type: "percentage", value: "10" }, { currency: "EUR" });
+// { original: "1234.56", discount: "123.46", final: "1111.10" }
+
+const invoice = calculateTax(discounted.final, percentToRate("8.25"), {
+  currency: "EUR",
+  mode: "exclusive",
+});
+// { subtotal: "1111.10", tax: "91.67", total: "1202.77" }
+
+const installments = splitMoney(invoice.total, 3, { currency: "EUR" });
+// ["400.93", "400.92", "400.92"] -> sum equals "1202.77"
+const vndTotal = eur.convert(invoice.total, "27500", "VND");`,
+    apis: [
+      ["toMinorUnits / fromMinorUnits", "Convert major-unit decimal text to/from bigint minor units."],
+      ["addMoney / subtractMoney / sumMoney", "Exact currency-scale addition and subtraction."],
+      ["splitMoney / allocateMoney", "Largest-remainder distribution that never drops a cent."],
+      ["calculateTax / applyDiscount", "Inclusive/exclusive tax and fixed/percentage discounts."],
+      ["percentToRate / rateToPercent", "Exact base-10 conversion between \"8.25\" and \"0.0825\"."],
+      ["prorateMoney / convertMoney / createMoneyHelper", "Subscription proration, FX conversion, and scoped currency helpers."],
+    ],
+    faq: [
+      {
+        q: "How do I split $10.00 across 3 people in JavaScript without losing a cent?",
+        a: "Call splitMoney(\"10.00\", 3, { currency: \"USD\" }), which returns [\"3.34\", \"3.33\", \"3.33\"]. The largest-remainder algorithm guarantees the sum always equals the exact input minor units.",
+      },
+      {
+        q: "Why does applyDiscount take \"10\" while calculateTax takes \"0.0825\"?",
+        a: "applyDiscount percentage values use percentage points (\"10\" for 10%), while calculateTax uses a fractional rate (\"0.0825\" for 8.25%). Use percentToRate(\"8.25\") to bridge cleanly without floating-point error.",
+      },
+      {
+        q: "Can PreciseKit handle custom loyalty points or crypto-style precision?",
+        a: "Yes. Pass any three-letter custom code together with fractionDigits (0 through 18), for example { currency: \"PTS\", fractionDigits: 3 }.",
+      },
+    ],
+  },
+  {
+    slug: "decimal-math-javascript",
+    title: "Fix 0.1 + 0.2 Floating-Point Math in JavaScript & TypeScript without decimal.js",
+    shortTitle: "Exact Decimal & BigInt Math",
+    description:
+      "Perform exact decimal addition, subtraction, multiplication, division, square roots, rounding modes, and BigInt aggregates in TypeScript with zero runtime dependencies.",
+    keywords:
+      "0.1 + 0.2 javascript fix, decimal.js alternative, big.js alternative, exact decimal arithmetic typescript, rounding half even javascript, zero dependency decimal math",
+    subpaths: ["math"],
+    intro:
+      "In JavaScript, 0.1 + 0.2 === 0.30000000000000004 and 0.29 * 100 === 28.999999999999996. PreciseKit's ./math engine uses an internal BigInt arbitrary-precision decimal core tested differentially against decimal.js — with zero runtime dependencies and preserved TypeScript return kinds.",
+    highlights: [
+      ["Kind-preserving return types", "Number inputs return number, bigint inputs return bigint, and decimal strings return exact plain-notation strings."],
+      ["All 7 rounding modes", "half-up, half-down, half-even (banker's rounding), up, down, ceil, and floor up to 300,000 decimal places."],
+      ["No silent overflow or underflow", "Throws typed NumericRangeError (ERR_OVERFLOW, ERR_UNDERFLOW, ERR_DIVISION_BY_ZERO) instead of returning Infinity or 0."],
+      ["Arbitrary-precision aggregates", "sumBig, averageBig, medianBig, minBig, maxBig, sqrt, power, gcd, lcm, and exact percentToRate/rateToPercent."],
+    ],
+    codeTitle: "Exact decimal math without float drift",
+    code: `import {
+  summary,
+  multiply,
+  divide,
+  round,
+  sqrt,
+  rateToPercent,
+  sumBig,
+} from "@fatdevcon/precisekit/math";
+
+summary(0.1, 0.2);                             // 0.3
+round(1.005, 2);                               // 1.01
+round("2.675", 2, "half-even");                // "2.68"
+multiply("12345.6789", "9876.54321");          // "121932631.112635269"
+divide("1", "3", { precision: 12 });           // "0.333333333333"
+sqrt("2", { precision: 20 });                  // "1.4142135623730950488"
+rateToPercent(0.29);                           // "29" (not 28.999999999999996)
+sumBig(["100000000000000000000.1", "0.2"]);    // "100000000000000000000.3"`,
+    apis: [
+      ["summary / subtract / multiply / divide", "Exact decimal & BigInt arithmetic with configurable division precision."],
+      ["round / clamp / compareNumbers", "7 explicit rounding modes and exact cross-kind comparison."],
+      ["sqrt / power / modulo / abs / sign", "Arbitrary-precision roots, powers, and exact remainders."],
+      ["percentToRate / rateToPercent", "Exact decimal shift between percentages and fractional rates."],
+      ["sumBig / averageBig / medianBig / minBig / maxBig", "Exact aggregates over mixed number/bigint/string collections."],
+    ],
+    faq: [
+      {
+        q: "How fast is PreciseKit compared to decimal.js?",
+        a: "On Node.js 26, PreciseKit runs summary(0.1, 0.2) at ~1.9M ops/sec vs ~1.4M ops/sec for decimal.js, and 40-digit sqrt('2') at ~329k ops/sec vs ~184k ops/sec for decimal.js, with zero runtime dependencies.",
+      },
+      {
+        q: "When should I pass strings instead of numbers?",
+        a: "Whenever a value exceeds Number.MAX_SAFE_INTEGER (2^53 - 1) or has more than ~15 significant decimal digits, pass a decimal string or bigint so no digits are lost before PreciseKit receives the value.",
+      },
+    ],
+  },
+  {
+    slug: "iana-timezone-dst-business-days",
+    title: "DST-Safe IANA Timezones & Business Days in Node.js, Bun, Deno & Edge",
+    shortTitle: "Timezones, DST & Business Days",
+    description:
+      "Convert wall-clock times with TC39 Temporal DST disambiguation, compute UTC/fixed-offset dates at >10x speed, and calculate business days with custom holidays using zero dependencies.",
+    keywords:
+      "date-fns-tz alternative, iana timezone typescript, dst disambiguation javascript, business days calculator typescript, startOfDayInTimeZone, zero dependency timezone",
+    subpaths: ["timezone", "date"],
+    intro:
+      "Date arithmetic bugs usually happen at two boundaries: Daylight Saving Time (DST) transitions (ambiguous folds and nonexistent gaps) and conflating UTC instants with date-only civil calendar days (YYYY-MM-DD). PreciseKit separates instants from civil dates cleanly and accelerates UTC/fixed-offset zones with a pure-math fast-path.",
+    highlights: [
+      ["Temporal-style DST disambiguation", "zonedTimeToUtc supports \"compatible\", \"earlier\", \"later\", and \"reject\" (ERR_AMBIGUOUS_TIME / ERR_NONEXISTENT_TIME)."],
+      ["UTC & fixed-offset fast-path", "UTC, GMT, Etc/GMT±N, and ISO ±HH:MM offsets bypass Intl.DateTimeFormat#formatToParts for >10x faster server throughput."],
+      ["Exact day boundaries in any zone", "startOfDayInTimeZone, endOfDayInTimeZone, and toCalendarDateInTimeZone handle spring-forward/fall-back days accurately."],
+      ["Timezone-free business calendars", "addBusinessDays, differenceInBusinessDays, nextBusinessDay, and listBusinessDays operate on strict YYYY-MM-DD strings with custom weekends and holidays."],
+    ],
+    codeTitle: "Timezone conversion + DST handling + settlement business days",
+    code: `import {
+  utcToZonedParts,
+  zonedTimeToUtc,
+  toCalendarDateInTimeZone,
+  startOfDayInTimeZone,
+  formatInTimeZone,
+} from "@fatdevcon/precisekit/timezone";
+import { addBusinessDays, differenceInBusinessDays } from "@fatdevcon/precisekit/date";
+
+// Instant -> civil YYYY-MM-DD in Asia/Ho_Chi_Minh (+07:00)
+const orderDate = toCalendarDateInTimeZone("2026-12-24T17:30:00Z", "Asia/Ho_Chi_Minh");
+// "2026-12-25"
+
+// Add 2 business days skipping holiday + weekend
+const settlementDate = addBusinessDays(orderDate, 2, { holidays: ["2026-12-25"] });
+// "2026-12-29"
+
+// Explicit DST fall-back disambiguation in America/New_York
+const firstOneThirty = zonedTimeToUtc("2026-11-01T01:30:00", "America/New_York", { disambiguation: "earlier" });
+const secondOneThirty = zonedTimeToUtc("2026-11-01T01:30:00", "America/New_York", { disambiguation: "later" });
+
+// Pure-math fast-path for UTC / fixed-offset zones
+const utcParts = utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC");
+const dayStart = startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh");
+const formatted = formatInTimeZone(dayStart, "Asia/Ho_Chi_Minh", "yyyy-MM-dd HH:mm xxx");`,
+    apis: [
+      ["utcToZonedParts / zonedTimeToUtc", "Instant ↔ wall-clock parts with Temporal DST disambiguation."],
+      ["toCalendarDateInTimeZone", "Bridge UTC instants directly into strict YYYY-MM-DD strings."],
+      ["startOfDayInTimeZone / endOfDayInTimeZone", "Exact UTC instants for a zone's local midnight and 23:59:59.999."],
+      ["addBusinessDays / differenceInBusinessDays / listBusinessDays", "Pure Gregorian business-day math with caller-supplied holidays."],
+      ["addCalendarMonths / subCalendarMonths / addCalendarYears", "Month-end and leap-day safe civil date arithmetic."],
+    ],
+    faq: [
+      {
+        q: "Does PreciseKit ship a giant tzdata bundle?",
+        a: "No. PreciseKit delegates named IANA rules to the runtime's built-in Intl/ICU database and uses a pure-math fast-path for UTC and fixed-offset zones, keeping @fatdevcon/precisekit/timezone at just ~3.7 kB Brotli.",
+      },
+      {
+        q: "What happens if a wall-clock time does not exist during spring-forward DST?",
+        a: "With disambiguation: \"reject\", zonedTimeToUtc throws a RangeError with code ERR_NONEXISTENT_TIME. With the default \"compatible\" mode, it shifts forward cleanly following TC39 Temporal rules.",
+      },
+    ],
+  },
+  {
+    slug: "csv-injection-filename-security",
+    title: "Prevent CSV Formula Injection, Path Traversal & Prototype Pollution in TypeScript",
+    shortTitle: "Boundary Security & Safe Data",
+    description:
+      "Harden API boundaries against spreadsheet CSV formula injection, filename path traversal & Unicode BiDi spoofing, prototype pollution in JSON/objects, open redirects, and secret leaks in logs.",
+    keywords:
+      "csv formula injection javascript, sanitize filename typescript, prototype pollution json parse, constant time equal javascript, redact sensitive fields logs, serialize error json",
+    subpaths: ["security", "normalization", "errors"],
+    intro:
+      "Most security bugs in TypeScript services happen at I/O boundaries: untrusted webhook JSON carrying __proto__, user-uploaded filenames with ../ or Unicode right-to-left overrides (U+202E), exported CSV cells starting with =HYPERLINK(...), or logging tokens and circular Error objects. PreciseKit provides audited, zero-dependency guards for every one of these boundaries.",
+    highlights: [
+      ["CSV spreadsheet neutralization", "escapeCsvCell and formatCsvRow neutralize leading =, +, -, @, tab, and CR characters (including after leading whitespace) while preserving valid negative numbers."],
+      ["Filename & relative path hardening", "sanitizeFilename strips traversal separators, ASCII control chars, Unicode BiDi spoofing characters, and Windows reserved device names (CON, PRN, NUL...)."],
+      ["Prototype-safe JSON & objects", "safeJsonParse (protoPolicy: \"strip\" | \"reject\", maxDepth) and safeJsonStringify (maxBytes) prevent prototype pollution and oversized payloads."],
+      ["Safe error & log serialization", "redactSensitiveFields, sanitizeUrlForLogging, constantTimeEqual, and serializeError (handles circular refs, BigInt, hostile getters, omits stack by default)."],
+    ],
+    codeTitle: "Hardening untrusted uploads, webhooks & CSV exports",
+    code: `import {
+  safeJsonParse,
+  sanitizeFilename,
+  isSafeRelativePath,
+  formatCsvRow,
+  constantTimeEqual,
+  redactSensitiveFields,
+  isSafeRedirectUrl,
+} from "@fatdevcon/precisekit/security";
+import { serializeError, getErrorCode } from "@fatdevcon/precisekit/errors";
+
+// 1. Strip __proto__ and bound nesting depth on untrusted JSON
+const parsed = safeJsonParse('{"__proto__":{"admin":true},"orderId":42}', {
+  protoPolicy: "strip",
+  maxDepth: 10,
+});
+
+// 2. Neutralize path traversal + BiDi override U+202E in uploaded filenames
+const safeName = sanitizeFilename("../../invoice\\u202Eexe.pdf");
+const pathOk = isSafeRelativePath("uploads/2026/invoice.pdf"); // true
+
+// 3. Neutralize Excel/Sheets formula injection while preserving numbers
+const csvLine = formatCsvRow(["=HYPERLINK(\\"http://evil\\")", "Alice, Bob", -42.5]);
+
+// 4. Constant-time webhook secret check + redacted structured logs
+const verified = constantTimeEqual(receivedSig, expectedSig);
+const safeLog = redactSensitiveFields({ token: "sk_live_123", userId: 7 }, { keys: ["token"] });
+const redirectOk = isSafeRedirectUrl("/billing", { allowedOrigins: ["https://app.example.com"] });
+const errPayload = serializeError(new TypeError("Invalid payload"));`,
+    apis: [
+      ["escapeCsvCell / formatCsvRow", "RFC 4180 CSV quoting + spreadsheet formula injection defense."],
+      ["sanitizeFilename / isSafeRelativePath", "Cross-platform filename sanitization and traversal checks."],
+      ["safeJsonParse / safeJsonStringify", "Prototype-pollution and depth/byte-limit protected JSON helpers."],
+      ["constantTimeEqual", "Timing-safe UTF-8 string comparison without Node crypto dependency."],
+      ["isSafeRedirectUrl / getSafeRedirectTarget", "Open-redirect defense with explicit origin allowlists."],
+      ["redactSensitiveFields / sanitizeUrlForLogging / serializeError", "Safe structured logging without secret leaks or crashes."],
+    ],
+    faq: [
+      {
+        q: "Does constantTimeEqual work in browsers and Cloudflare Workers?",
+        a: "Yes. It compares UTF-8 byte lengths and contents in constant time using standard TextEncoder without importing node:crypto.",
+      },
+      {
+        q: "Does escapeCsvCell corrupt negative numbers like -42.5?",
+        a: "No. Numeric inputs such as -42.5 remain plain numeric cells, while string cells beginning with formula triggers (=, +, -, @, tab, CR) are safely prefixed.",
+      },
+    ],
+  },
+  {
+    slug: "async-rate-limiter-circuit-breaker",
+    title: "Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe & Retry",
+    shortTitle: "Async Resilience & Concurrency",
+    description:
+      "Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in ~5 kB Brotli.",
+    keywords:
+      "circuit breaker typescript zero dependency, rate limiter javascript, single flight dedupe async, p-retry alternative, p-limit alternative, opossum alternative, abort signal retry",
+    subpaths: ["async", "errors"],
+    intro:
+      "Resilient backend and Edge services need more than a bare fetch() call: they need bounded concurrency, sliding-window rate limiting, single-flight request coalescing, retries with jittered backoff, circuit breaking, and graceful fallbacks. PreciseKit ships all of these in @fatdevcon/precisekit/async (~5 kB Brotli, zero dependencies, full AbortSignal support).",
+    highlights: [
+      ["Timer-free Circuit Breaker", "createCircuitBreaker uses timestamp cooldowns (zero lingering timers), caps half-open probes, ignores AbortError by default, and rejects open calls with ERR_CIRCUIT_OPEN."],
+      ["Graceful Fallback Composition", "withFallback pairs naturally with createCircuitBreaker and withTimeout to serve cached/degraded values without swallowing caller aborts."],
+      ["Single-Flight & LRU+TTL Cache", "dedupeAsync collapses concurrent identical requests into one in-flight call; memoizeAsync adds LRU maxSize + ttlMs eviction."],
+      ["Graceful Shutdown (.clear)", "createRateLimiter and createConcurrencyLimiter expose .clear(reason?) to cancel queued tasks and detach timers cleanly on shutdown."],
+    ],
+    codeTitle: "Full resilience pipeline: fallback + circuit breaker + single-flight + retry + timeout",
+    code: `import {
+  createCircuitBreaker,
+  createBackoffDelay,
+  dedupeAsync,
+  withRetry,
+  withTimeout,
+  withFallback,
+} from "@fatdevcon/precisekit/async";
+import { hasErrorCode } from "@fatdevcon/precisekit/errors";
+
+const breaker = createCircuitBreaker({
+  failureThreshold: 5,
+  resetTimeoutMs: 15_000,
+  halfOpenMaxCalls: 1,
+});
+
+const fetchRatesLive = dedupeAsync(async (base: string, signal?: AbortSignal) =>
+  breaker(
+    () =>
+      withRetry(
+        () => withTimeout(fetch(\`https://fx.example.com/\${base}\`, { signal }).then((r) => r.json()), 3_000, { signal }),
+        {
+          retryCount: 2,
+          delay: createBackoffDelay({ baseMs: 150, maxMs: 2_000, jitter: "equal" }),
+          signal,
+        },
+      ),
+    { signal },
+  ),
+);
+
+export const getRates = (base: string, signal?: AbortSignal) =>
+  withFallback(
+    () => fetchRatesLive(base, signal),
+    () => ({ base, cached: true, rates: { USD: "1.00" } }),
+    { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+  );`,
+    apis: [
+      ["createCircuitBreaker", "Timer-free closed/open/half-open breaker emitting ERR_CIRCUIT_OPEN."],
+      ["withFallback", "Serve static or dynamic fallback values while propagating AbortError."],
+      ["withRetry / createBackoffDelay / withTimeout / wait", "AbortSignal-aware retries with full/equal jitter and deadlines."],
+      ["dedupeAsync / memoizeAsync", "Single-flight coalescing and bounded LRU+TTL async caching."],
+      ["createRateLimiter / createConcurrencyLimiter", "Sliding-window rate limits and FIFO semaphores with .clear()."],
+      ["mapConcurrent / mapSettledConcurrent / batchAsync / pollUntil", "Bounded parallel batching and polling workflows."],
+    ],
+    faq: [
+      {
+        q: "Does createCircuitBreaker keep Node.js or Cloudflare Workers alive with timers?",
+        a: "No. Cooldown transitions from open to half-open are computed purely from timestamps (Date.now or a custom now() clock), leaving zero active setTimeout handles.",
+      },
+      {
+        q: "Will a user cancelling a request with AbortController trip the circuit breaker?",
+        a: "No. By default shouldRecordFailure ignores AbortError so client-side cancellations do not falsely open the circuit for other users.",
+      },
+    ],
+  },
+  {
+    slug: "edge-cloudflare-workers-utilities",
+    title: "Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge & Zod",
+    shortTitle: "Edge, Workers & Framework Recipes",
+    description:
+      "Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.9 kB tree-shakeable subpaths.",
+    keywords:
+      "cloudflare workers typescript utilities, vercel edge zero dependency, hono rate limiter circuit breaker, zod exact money transform, nextjs edge middleware utilities",
+    subpaths: ["runtime", "money", "async", "security", "normalization"],
+    intro:
+      "Every PreciseKit release is bundled with esbuild platform: \"neutral\" and verified in an isolated WinterCG/Edge VM with zero Node.js, DOM, Bun, or Deno globals. Import only the subpath you need so Edge cold starts and worker bundle sizes stay tiny.",
+    highlights: [
+      ["Verified zero Node/DOM globals", "Tested on every commit in an isolated Edge VM (npm run test:edge) alongside Node 20–26, Bun, Deno, and Chromium."],
+      ["15 tiny domain subpaths", "@fatdevcon/precisekit/runtime is 0.3 kB Brotli, /validator is 0.5 kB, /errors is 1.6 kB, /text is 2.2 kB, /security is 4.6 kB."],
+      ["Drop-in Zod refinement/transform", "Combine Zod schema parsing with safeToDecimalString, isValidCalendarDate, sanitizeFilename, and isSafeRedirectUrl."],
+      ["Drop-in Hono / Next.js Edge protection", "Use createRateLimiter, createCircuitBreaker, withFallback, and constantTimeEqual directly in Edge handlers."],
+    ],
+    codeTitle: "Edge / Hono / Zod integration patterns",
+    code: `// Pattern 1: Hono / Cloudflare Workers Edge API with rate limiter + circuit breaker + fallback
+import { createRateLimiter, createCircuitBreaker, withFallback } from "@fatdevcon/precisekit/async";
+import { constantTimeEqual, safeJsonParse } from "@fatdevcon/precisekit/security";
+import { formatMoney, calculateTax, percentToRate } from "@fatdevcon/precisekit/money";
+
+const limiter = createRateLimiter({ limit: 60, windowMs: 60_000, maxQueue: 10 });
+const upstreamBreaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+
+export async function handleCheckout(rawBody: string, signature: string, secret: string) {
+  if (!constantTimeEqual(signature, secret)) return { status: 401 };
+  const parsed = safeJsonParse(rawBody, { protoPolicy: "strip", maxDepth: 8 });
+  if (!parsed.ok) return { status: 400 };
+  const quote = await limiter(() =>
+    withFallback(
+      () => upstreamBreaker(() => calculateTax("99.50", percentToRate("8.25"), { currency: "USD", mode: "exclusive" })),
+      () => ({ subtotal: "99.50", tax: "8.21", total: "107.71" }),
+    ),
+  );
+  return { status: 200, displayTotal: formatMoney(quote.total, { currency: "USD", locale: "en-US" }) };
+}
+
+// Pattern 2: Pairing with Zod (zero coupling — pass PreciseKit helpers into refine/transform)
+// const AmountSchema = z.string().transform((v) => safeToDecimalString(v)).refine((v) => v !== null);
+// const DueDateSchema = z.string().refine(isValidCalendarDate, "Expected YYYY-MM-DD");`,
+    apis: [
+      ["@fatdevcon/precisekit/runtime", "Import-safe isBrowser, isNode, isWebWorker, isServer, isClient, hasDOM."],
+      ["@fatdevcon/precisekit/async", "Edge-safe rate limiting, circuit breaking, retries, timeouts, and fallbacks."],
+      ["@fatdevcon/precisekit/security", "Constant-time token checks, safe JSON, filename & CSV guards."],
+      ["@fatdevcon/precisekit/normalization", "Field normalizers and nullable safeTo* converters compatible with Zod/Valibot."],
+    ],
+    faq: [
+      {
+        q: "Does PreciseKit import node:crypto, node:fs, or Buffer?",
+        a: "No. Every runtime module uses pure ES2020 + standard Web/ECMAScript APIs (Intl, TextEncoder, URL, AbortController) and is verified to bundle with zero external imports under platform: \"neutral\".",
+      },
+      {
+        q: "Can PreciseKit replace Zod?",
+        a: "No — they complement each other. Use Zod or Valibot for full request schema validation with inferred types, and use PreciseKit for exact decimal/money math, IANA timezones, boundary security sanitizers, and async resilience.",
+      },
+    ],
+  },
+];
+
+export function renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner }) {
+  const canonical = `${homepage}guides/${guide.slug}/`;
+  const socialImage = `${homepage}assets/og-image.png`;
+  const kb = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
+  const subpathBadges = guide.subpaths
+    .filter((s) => measurement.subpaths?.[s])
+    .map((s) => `<span class="chip"><code>${escapeHtml(name)}/${s}</code> (${kb(measurement.subpaths[s].brotli)} Brotli)</span>`)
+    .join("");
+
+  const authorEntity = {
+    "@type": "Person",
+    "@id": `${owner.github}#person`,
+    name: owner.name,
+    alternateName: owner.handle,
+    url: owner.github,
+    email: `mailto:${owner.email}`,
+    sameAs: owner.sameAs,
+  };
+
+  const articleLd = {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: guide.title,
+    description: guide.description,
+    url: canonical,
+    mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+    image: socialImage,
+    author: authorEntity,
+    publisher: authorEntity,
+    about: {
+      "@type": "SoftwareSourceCode",
+      name: branding.displayName,
+      alternateName: name,
+      softwareVersion: version,
+      codeRepository: repository,
+      author: authorEntity,
+    },
+  };
+
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: guide.faq.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+
+  const otherGuides = SEO_GUIDES.filter((other) => other.slug !== guide.slug)
+    .map((other) => `<a class="chip" href="../${other.slug}/">${escapeHtml(other.shortTitle)}</a>`)
+    .join("");
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>${escapeHtml(guide.title)} – ${escapeHtml(branding.displayName)}</title>
+<meta name="description" content="${escapeHtml(guide.description)}">
+<meta name="keywords" content="${escapeHtml(guide.keywords)}">
+<meta name="author" content="${escapeHtml(owner.name)}">
+<link rel="canonical" href="${canonical}">
+<link rel="author" href="../../humans.txt">
+${owner.sameAs.map((profileUrl) => `<link rel="me" href="${escapeHtml(profileUrl)}">`).join("\n")}
+<meta property="og:type" content="article">
+<meta property="article:author" content="${escapeHtml(owner.facebook)}">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="${escapeHtml(branding.displayName)}">
+<meta property="og:title" content="${escapeHtml(guide.title)}">
+<meta property="og:description" content="${escapeHtml(guide.description)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${socialImage}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escapeHtml(guide.title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(guide.title)}">
+<meta name="twitter:description" content="${escapeHtml(guide.description)}">
+<meta name="twitter:image" content="${socialImage}">
+<meta name="twitter:image:alt" content="${escapeHtml(guide.title)}">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">${scriptJson(articleLd)}</script>
+<script type="application/ld+json">${scriptJson(faqLd)}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="${escapeHtml(name)} home"><span>${escapeHtml(name.split("/")[0])}/</span>${escapeHtml(name.split("/")[1])}</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="${repository}" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/${name}" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All ${escapeHtml(branding.displayName)} guides</a> · <code>${escapeHtml(name)}@${escapeHtml(version)}</code> · By <a href="${escapeHtml(owner.github)}" rel="me noopener">${escapeHtml(owner.name)}</a></p>
+      <div class="head">
+        <h1>${escapeHtml(guide.title)}</h1>
+        <p>${escapeHtml(guide.intro)}</p>
+      </div>
+      <div class="chips">${subpathBadges}</div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install ${escapeHtml(name)}</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        ${guide.highlights.map(([h, body]) => `<div class="inv-row"><div><h3>${escapeHtml(h)}</h3></div><div><p>${escapeHtml(body)}</p></div></div>`).join("\n        ")}
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>${escapeHtml(guide.codeTitle)}</h2>
+      </div>
+      <div class="code"><pre><code>${escapeHtml(guide.code)}</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            ${guide.apis.map(([fnList, desc]) => `<tr><th scope="row"><code>${escapeHtml(fnList)}</code></th><td>${escapeHtml(desc)}</td></tr>`).join("\n            ")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        ${guide.faq.map((item) => `<details><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`).join("\n        ")}
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips">${otherGuides}<a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version ${escapeHtml(version)}. Created by <a href="${escapeHtml(owner.github)}" rel="me noopener">${escapeHtml(owner.name)}</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="${repository}/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/${name}">npm</a>
+      <a href="${repository}">GitHub</a>
+      <a href="${escapeHtml(owner.linkedin)}" rel="me noopener">LinkedIn</a>
+      <a href="${escapeHtml(owner.facebook)}" rel="me noopener">Facebook</a>
+      <a href="mailto:${escapeHtml(owner.email)}">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
+`;
+}

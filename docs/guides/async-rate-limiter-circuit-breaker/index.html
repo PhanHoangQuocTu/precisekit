@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe &amp; Retry – PreciseKit</title>
+<meta name="description" content="Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in ~5 kB Brotli.">
+<meta name="keywords" content="circuit breaker typescript zero dependency, rate limiter javascript, single flight dedupe async, p-retry alternative, p-limit alternative, opossum alternative, abort signal retry">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe &amp; Retry">
+<meta property="og:description" content="Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in ~5 kB Brotli.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe &amp; Retry">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe &amp; Retry">
+<meta name="twitter:description" content="Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in ~5 kB Brotli.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe &amp; Retry">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe & Retry","description":"Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in ~5 kB Brotli.","url":"https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.2.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does createCircuitBreaker keep Node.js or Cloudflare Workers alive with timers?","acceptedAnswer":{"@type":"Answer","text":"No. Cooldown transitions from open to half-open are computed purely from timestamps (Date.now or a custom now() clock), leaving zero active setTimeout handles."}},{"@type":"Question","name":"Will a user cancelling a request with AbortController trip the circuit breaker?","acceptedAnswer":{"@type":"Answer","text":"No. By default shouldRecordFailure ignores AbortError so client-side cancellations do not falsely open the circuit for other users."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.2.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe &amp; Retry</h1>
+        <p>Resilient backend and Edge services need more than a bare fetch() call: they need bounded concurrency, sliding-window rate limiting, single-flight request coalescing, retries with jittered backoff, circuit breaking, and graceful fallbacks. PreciseKit ships all of these in @fatdevcon/precisekit/async (~5 kB Brotli, zero dependencies, full AbortSignal support).</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/async</code> (5.0 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/errors</code> (1.6 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>Timer-free Circuit Breaker</h3></div><div><p>createCircuitBreaker uses timestamp cooldowns (zero lingering timers), caps half-open probes, ignores AbortError by default, and rejects open calls with ERR_CIRCUIT_OPEN.</p></div></div>
+        <div class="inv-row"><div><h3>Graceful Fallback Composition</h3></div><div><p>withFallback pairs naturally with createCircuitBreaker and withTimeout to serve cached/degraded values without swallowing caller aborts.</p></div></div>
+        <div class="inv-row"><div><h3>Single-Flight &amp; LRU+TTL Cache</h3></div><div><p>dedupeAsync collapses concurrent identical requests into one in-flight call; memoizeAsync adds LRU maxSize + ttlMs eviction.</p></div></div>
+        <div class="inv-row"><div><h3>Graceful Shutdown (.clear)</h3></div><div><p>createRateLimiter and createConcurrencyLimiter expose .clear(reason?) to cancel queued tasks and detach timers cleanly on shutdown.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Full resilience pipeline: fallback + circuit breaker + single-flight + retry + timeout</h2>
+      </div>
+      <div class="code"><pre><code>import {
+  createCircuitBreaker,
+  createBackoffDelay,
+  dedupeAsync,
+  withRetry,
+  withTimeout,
+  withFallback,
+} from &quot;@fatdevcon/precisekit/async&quot;;
+import { hasErrorCode } from &quot;@fatdevcon/precisekit/errors&quot;;
+
+const breaker = createCircuitBreaker({
+  failureThreshold: 5,
+  resetTimeoutMs: 15_000,
+  halfOpenMaxCalls: 1,
+});
+
+const fetchRatesLive = dedupeAsync(async (base: string, signal?: AbortSignal) =&gt;
+  breaker(
+    () =&gt;
+      withRetry(
+        () =&gt; withTimeout(fetch(`https://fx.example.com/${base}`, { signal }).then((r) =&gt; r.json()), 3_000, { signal }),
+        {
+          retryCount: 2,
+          delay: createBackoffDelay({ baseMs: 150, maxMs: 2_000, jitter: &quot;equal&quot; }),
+          signal,
+        },
+      ),
+    { signal },
+  ),
+);
+
+export const getRates = (base: string, signal?: AbortSignal) =&gt;
+  withFallback(
+    () =&gt; fetchRatesLive(base, signal),
+    () =&gt; ({ base, cached: true, rates: { USD: &quot;1.00&quot; } }),
+    { shouldFallback: (err) =&gt; hasErrorCode(err, &quot;ERR_CIRCUIT_OPEN&quot;) || hasErrorCode(err, &quot;ERR_TIMEOUT&quot;) },
+  );</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>createCircuitBreaker</code></th><td>Timer-free closed/open/half-open breaker emitting ERR_CIRCUIT_OPEN.</td></tr>
+            <tr><th scope="row"><code>withFallback</code></th><td>Serve static or dynamic fallback values while propagating AbortError.</td></tr>
+            <tr><th scope="row"><code>withRetry / createBackoffDelay / withTimeout / wait</code></th><td>AbortSignal-aware retries with full/equal jitter and deadlines.</td></tr>
+            <tr><th scope="row"><code>dedupeAsync / memoizeAsync</code></th><td>Single-flight coalescing and bounded LRU+TTL async caching.</td></tr>
+            <tr><th scope="row"><code>createRateLimiter / createConcurrencyLimiter</code></th><td>Sliding-window rate limits and FIFO semaphores with .clear().</td></tr>
+            <tr><th scope="row"><code>mapConcurrent / mapSettledConcurrent / batchAsync / pollUntil</code></th><td>Bounded parallel batching and polling workflows.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Does createCircuitBreaker keep Node.js or Cloudflare Workers alive with timers?</summary><p>No. Cooldown transitions from open to half-open are computed purely from timestamps (Date.now or a custom now() clock), leaving zero active setTimeout handles.</p></details>
+        <details><summary>Will a user cancelling a request with AbortController trip the circuit breaker?</summary><p>No. By default shouldRecordFailure ignores AbortError so client-side cancellations do not falsely open the circuit for other users.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../exact-money-typescript/">Exact Money &amp; Billing</a><a class="chip" href="../decimal-math-javascript/">Exact Decimal &amp; BigInt Math</a><a class="chip" href="../iana-timezone-dst-business-days/">Timezones, DST &amp; Business Days</a><a class="chip" href="../csv-injection-filename-security/">Boundary Security &amp; Safe Data</a><a class="chip" href="../edge-cloudflare-workers-utilities/">Edge, Workers &amp; Framework Recipes</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.2.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

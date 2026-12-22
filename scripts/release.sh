@@ -31,12 +31,14 @@ VERSION=$(node -p "require('./package.json').version")
 NAME=$(node -p "require('./package.json').name")
 LOCK_VERSION=$(node -p "require('./package-lock.json').version")
 LOCK_ROOT_VERSION=$(node -p "require('./package-lock.json').packages[''].version")
+JSR_VERSION=$(node -p "require('./jsr.json').version")
 TAG="v$VERSION"
 echo "Pre-flight for $NAME@$VERSION"
 
 echo "==> Version consistency"
 [ "$LOCK_VERSION" = "$VERSION" ] || fail "package-lock.json version ($LOCK_VERSION) differs from package.json ($VERSION)"
 [ "$LOCK_ROOT_VERSION" = "$VERSION" ] || fail "package-lock.json root package version ($LOCK_ROOT_VERSION) differs from package.json ($VERSION)"
+[ "$JSR_VERSION" = "$VERSION" ] || fail "jsr.json version ($JSR_VERSION) differs from package.json ($VERSION)"
 grep -Eq "^## ${VERSION//./\\.}([[:space:]]|$)" CHANGELOG.md || fail "CHANGELOG.md has no '## $VERSION' heading"
 
 echo "==> Working tree and tag"
@@ -55,7 +57,7 @@ echo "==> Gates (same as the publish workflow)"
 npm ci
 npm run check
 npm run docs:sync
-git diff --quiet -- docs README.md .github/repository-metadata.json || fail "generated docs are stale: commit the docs:sync output first"
+git diff --quiet -- docs README.md llms.txt .github/repository-metadata.json || fail "generated docs are stale: commit the docs:sync output first"
 npm run test:package
 npm run test:edge
 npm run test:api-surface

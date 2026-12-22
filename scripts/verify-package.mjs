@@ -178,6 +178,10 @@ for (const api of [esm, cjs]) {
   await assert.rejects(() => breaker(() => "blocked"), (err) => api.hasErrorCode(err, "ERR_CIRCUIT_OPEN"));
   breaker.reset();
   assert.equal(breaker.state, "closed");
+  // v1.2.0 APIs
+  assert.equal(await api.withFallback(() => Promise.reject(new Error("down")), () => "cached"), "cached");
+  assert.equal(api.utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC").hour, 17);
+  assert.equal(api.zonedTimeToUtc("2026-01-16T00:30:00", "+07:00").toISOString(), "2026-01-15T17:30:00.000Z");
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [

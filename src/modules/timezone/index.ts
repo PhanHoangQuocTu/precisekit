@@ -4,7 +4,7 @@ import { describeValue } from "../../utils/validate";
 import type { DateInput } from "../../utils/date";
 import type { PreciseKitErrorCode } from "../../utils/errors";
 import { getDateTimeFormat } from "../../utils/intl-cache";
-import { extractZonedParts, getOffsetFormatter, getOffsetSeconds, utcMsFromParts } from "../../utils/zone";
+import { extractZonedParts, getOffsetFormatter, getOffsetSeconds, resolveFixedOffsetSeconds, utcMsFromParts } from "../../utils/zone";
 
 export { hasErrorCode, getErrorCode, getErrorArgument };
 export type { PreciseKitErrorCode };
@@ -129,7 +129,11 @@ export function zonedTimeToUtc(
   timeZone: string,
   options: ZonedTimeToUtcOptions = {},
 ): Date {
-  getOffsetFormatter(timeZone);
+  if (typeof timeZone !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
+  }
+  const fixedOffset = resolveFixedOffsetSeconds(timeZone);
+  if (fixedOffset === undefined) getOffsetFormatter(timeZone);
   if (!options || typeof options !== "object" || Array.isArray(options)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
@@ -145,6 +149,9 @@ export function zonedTimeToUtc(
 
   const wall = parseWallTime(input);
   const { year, month, day, hour, minute, second, millisecond, wallMs } = wall;
+  if (fixedOffset !== undefined) {
+    return new Date(wallMs - fixedOffset * 1000);
+  }
   const off0 = getOffsetSeconds(wallMs, timeZone);
   const approxUtc = wallMs - off0 * 1000;
   const DAY_MS = 86_400_000;

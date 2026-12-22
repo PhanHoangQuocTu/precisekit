@@ -283,6 +283,31 @@ multiply("19.99", 3)
 divide("1", "3", { precision: 12 })
 round(2.675, 2)
 formatCurrency("12345678901234567890.129", "USD")`,
+  Checkout: `// End-to-end multi-currency checkout + tax + split + due date.
+parseLocalizedCurrency("1.234,56\u00a0€", { locale: "de-DE", currency: "EUR" })
+applyDiscount("1234.56", { type: "percentage", value: "10" }, { currency: "EUR" })
+percentToRate("8.25")
+calculateTax("1111.10", "0.0825", { currency: "EUR", mode: "exclusive" })
+splitMoney("1202.77", 3, { currency: "EUR" })
+formatMoney("1202.77", { currency: "EUR", locale: "en-US" })
+convertMoney("1202.77", "27500", { from: "EUR", to: "VND" })
+addBusinessDays(toCalendarDateInTimeZone("2026-12-24T17:30:00Z", "Asia/Ho_Chi_Minh"), 2, { holidays: ["2026-12-25"] })`,
+  "Webhook & CSV": `// Harden untrusted webhook payloads, filenames & CSV exports.
+safeJsonParse("{\\"__proto__\\":{\\"admin\\":true},\\"orderId\\":42}", { protoPolicy: "strip", maxDepth: 8 })
+sanitizeFilename("../../invoice\u202Eexe.pdf")
+isSafeRelativePath("uploads/2026/invoice.pdf")
+escapeCsvCell("=HYPERLINK(\\"http://evil\\")")
+formatCsvRow(["=SUM(A1:A9)", "Alice, Bob", -42.5])
+constantTimeEqual("whsec_live_123", "whsec_live_123")
+redactSensitiveFields({ token: "sk_live_abc", userId: 7 }, { keys: ["token"] })`,
+  "Timezone & DST": `// Temporal-style DST fold disambiguation + UTC fast-path.
+utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC")
+utcToZonedParts("2026-01-15T17:30:00.250Z", "Asia/Ho_Chi_Minh")
+zonedTimeToUtc("2026-11-01T01:30:00", "America/New_York", { disambiguation: "earlier" })
+zonedTimeToUtc("2026-11-01T01:30:00", "America/New_York", { disambiguation: "later" })
+toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh")
+startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh")
+endOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh")`,
   "Big numbers": `factorial(30n)
 summary("100000000000000000000000000000", 1)
 power(2n, 100n)

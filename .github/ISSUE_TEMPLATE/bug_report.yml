@@ -12,15 +12,15 @@ body:
     attributes:
       label: PreciseKit version
       description: The output of `npm ls @fatdevcon/precisekit`.
-      placeholder: "0.5.1"
+      placeholder: "1.2.0"
     validations:
       required: true
   - type: input
     id: runtime
     attributes:
       label: Runtime and module format
-      description: Node.js / Bun / browser bundler with versions, and ESM or CommonJS.
-      placeholder: "Node.js 22.12, ESM"
+      description: Node.js / Bun / Deno / Edge runtime / browser bundler with versions, and ESM or CommonJS.
+      placeholder: "Node.js 24, ESM"
     validations:
       required: true
   - type: textarea

@@ -12,7 +12,7 @@ A public helper needs an explicit stable signature, inputs, failure policy, outp
 
 - Dates use `Date`, numbers or strings according to existing contracts. Keep **date-only strings as local calendar dates** if that is the published behavior; distinguish an instant from a civil date.
 - Respect `parseISO` invalid-input policy (documented Invalid Date rather than thrown error where applicable). Don't replace it with permissive native `Date.parse` semantics.
-- Calendar `addDays` should preserve the intended wall-clock behavior over DST, and `addMonths` should maintain existing end-of-month clamping. Test leap years, offsets, DST folds/gaps, years/week numbers and invalid dates.
+- Calendar `addDays` should preserve the intended wall-clock behavior over DST, and `addMonths` should maintain existing end-of-month clamping. Timezone helpers must preserve TC39 Temporal DST disambiguation (`compatible`, `earlier`, `later`, `reject`), `ERR_AMBIGUOUS_TIME` / `ERR_NONEXISTENT_TIME` contracts, and UTC/fixed-offset fast-path parity against `Intl`. Test leap years, offsets, DST folds/gaps, years/week numbers and invalid dates.
 - Only claim date-fns-style **specific token/function subset compatibility**, not a complete replacement. Cross-check affected functions against dev-only `date-fns` oracle tests when available.
 - Locale-dependent separators, currency names, symbols, time zone identifiers and Unicode data can vary by runtime; compare normalized semantic expectations when strings are runtime-dependent.
 
@@ -37,8 +37,8 @@ A public helper needs an explicit stable signature, inputs, failure policy, outp
 
 ## Definition of done
 
-- Public/private visibility chosen intentionally; public export and `.d.ts` verified.
+- Public/private visibility chosen intentionally; public export, subpath export, `api-surface.json`, and `.d.ts`/`.d.mts` verified.
 - Runtime invalid-input/return/mutation contracts specified and tested.
 - Relevant existing dev oracle/property/regression tests run.
-- README and docs API index/playground updated where necessary; version/changelog consistent.
+- `README.md`, `docs/api-data.js` / `docs/v050-api.js`, `llms.txt` / `docs/llms-full.txt`, and playground updated where necessary; version/changelog consistent.
 - No unjustified runtime dependencies, cycles or consumer import-size regression.

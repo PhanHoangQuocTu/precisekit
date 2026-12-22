@@ -83,6 +83,28 @@ try {
     dateSub.formatDate("2026-01-15", "yyyy-MM-dd") === "2026-01-15" &&
     k.toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh") === "2026-01-16"
   );
+  // v1.1.0 & v1.2.0 checks in real browser: cross-entry instanceof, percent/rate, MoneyHelper.convert, UTC fast-path, circuit breaker + fallback
+  check("v1.1.0 cross-entry instanceof in browser", () => {
+    try { money.toMinorUnits("bad", { currency: "USD" }); } catch (e) { return e instanceof k.NumericTypeError && e instanceof errorsSub.NumericTypeError; }
+    return "did not throw";
+  });
+  check("v1.1.0 percentToRate, rateToPercent and MoneyHelper.convert", () =>
+    k.percentToRate("8.25") === "0.0825" &&
+    k.rateToPercent(0.29) === "29" &&
+    k.createMoneyHelper({ currency: "USD" }).convert("100.00", "25450", "VND") === "2545000"
+  );
+  const browserBreaker = k.createCircuitBreaker({ failureThreshold: 1, resetTimeoutMs: 5000 });
+  await browserBreaker(() => Promise.reject(new Error("down"))).catch(() => {});
+  const browserFallback = await k.withFallback(
+    () => browserBreaker(() => "live"),
+    () => "cached",
+    { shouldFallback: (e) => k.hasErrorCode(e, "ERR_CIRCUIT_OPEN") }
+  );
+  check("v1.2.0 circuitBreaker, withFallback and UTC fast-path", () =>
+    browserFallback === "cached" &&
+    k.utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC").hour === 17 &&
+    k.zonedTimeToUtc("2026-01-16T00:30:00", "+07:00").toISOString() === "2026-01-15T17:30:00.000Z"
+  );
 } catch (error) {
   out.checks.push({ name: "import dist/index.mjs", ok: false, value: String(error && error.message || error) });
 }

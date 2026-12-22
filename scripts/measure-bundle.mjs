@@ -41,6 +41,8 @@ const fixtures = {
   diffObjects: ["diffObjects"],
   dedupeAsync: ["dedupeAsync"],
   createRateLimiter: ["createRateLimiter"],
+  createCircuitBreaker: ["createCircuitBreaker"],
+  withFallback: ["withFallback"],
   sanitizeFilename: ["sanitizeFilename"],
   escapeCsvCell: ["escapeCsvCell"],
   serializeError: ["serializeError"],

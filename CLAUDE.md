@@ -4,13 +4,13 @@
 
 ## Project facts — verify against the working tree
 
-- Package: `@fatdevcon/precisekit`; public source entry: `src/index.ts`; implementation commonly lives under `src/modules/`, types under `src/types/`, tests under `src/__tests__/`.
-- Existing stack on the public repository: **TypeScript, tsup (ESM/CJS JS), Rollup DTS, Jest, ESLint, npm**, GitHub Actions and a static `docs/` website/playground.
-- Known build outputs: `dist/index.mjs`, `dist/index.js`, `dist/index.d.mts`, `dist/index.d.ts`. `package.json` and the real build output are authoritative if this changes.
-- Supported claims to preserve until deliberately revised: **no runtime dependencies**, Node.js >=18, supported Bun versions and modern browsers through bundlers, tree-shakeable side-effect-free exports.
-- `tsup.config.ts` intentionally uses `minify: false`, `treeshake: true`, `splitting: false` for readable auditable publishing. **Do not flip minification simply to make `dist` smaller.** Measure consumer bundles separately.
+- Package: `@fatdevcon/precisekit`; public source entry: `src/index.ts`; implementation lives under `src/modules/`, curated subpath barrels under `src/entries/`, shared helpers under `src/utils/`, types under `src/types/`, tests under `src/__tests__/`.
+- Existing stack on the repository: **TypeScript (TS 7 native + TS 6), tsup (ESM/CJS JS), Rollup DTS, Jest, Bun, Deno, ESLint, npm**, GitHub Actions, a static `docs/` website/playground/guides, and AI/registry metadata (`llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, `api-surface.json`).
+- Known build outputs: `dist/index.{mjs,js,d.mts,d.ts}` plus **15 curated domain subpath entrypoints** under `dist/subpaths/<name>.{mjs,js,d.mts,d.ts}` (`money`, `math`, `locale`, `date`, `timezone`, `normalization`, `security`, `async`, `object`, `array`, `formatter`, `text`, `validator`, `errors`, `runtime`). `package.json` and the real build output are authoritative if this changes.
+- Supported claims to preserve until deliberately revised: **no runtime dependencies**, Node.js >=20 (`engines.node: ">=20.0.0"`), Bun, Deno, modern browsers through bundlers, WinterCG/Edge runtimes, and tree-shakeable side-effect-free exports (`sideEffects: false`).
+- `tsup.config.ts` intentionally uses `minify: false`, `treeshake: true` across both build passes (`splitting: false` for standalone `dist/index.*`, `splitting: true` for `dist/subpaths/*`) for readable auditable publishing. **Do not flip minification simply to make `dist` smaller.** Measure consumer bundles separately with `npm run test:bundle`.
 - `decimal.js` and `date-fns` are **dev-only differential-testing oracles**, NOT runtime dependencies. Never claim complete API parity with either library.
-- Project versions evolve: always read the **current local** `package.json`. Never assume a remembered release number is still current.
+- Project versions evolve: always read the **current local** `package.json`. Public API surface (exports, subpaths, and `ERR_*` codes) is locked by `api-surface.json` under strict SemVer 2.0.0 (`1.x`). Never assume a remembered release number is still current.
 
 ## Mandatory engineering principles
 
@@ -38,14 +38,14 @@
 - For changed public behavior, update **source + tests + declarations/exports as applicable + docs examples** together.
 
 ### Verify (scale to risk)
-- Discover scripts from `package.json`; normally start with focused Jest tests and finish with `npm run check` for deliverable code changes.
-- For published/exported behavior, consider `npm run test:package`, `npm run test:tarball` (requires Bun), ESM/CJS/typings checks, pack inspection and consumer-bundle comparisons.
-- For docs-site/playground changes, build before `npm run docs:sync`, then run `npm run test:docs` and `npm run test:site`.
+- Discover scripts from `package.json`; normally start with focused Jest tests and finish with `npm run check` (typecheck, lint, Jest, build, `test:types`, `test:api-surface`, `test:edge`) for deliverable code changes.
+- For published/exported behavior, run `npm run test:package`, `npm run test:bun`, `npm run test:deno` (when Deno is installed), `npm run test:tarball` (requires Bun), `npm run test:bundle`, `npm run audit`, and pack inspection.
+- For docs-site/playground/guides changes, build before `npm run docs:sync`, then run `npm run test:docs` and `npm run test:site` (plus `npm run test:browser` when Chromium is available).
 - Review `git diff`, including lockfile churn and generated website artifacts; report blocked/skipped checks accurately.
 
 ### Version and delivery
-- For **each completed logical repository update** (including docs/config/test changes), bump the package version **once**, following the repository's documented `0.x`/SemVer release convention. Do not bump for analysis-only work or each intermediate file edit.
-- Synchronize `package.json`, `package-lock.json`, `CHANGELOG.md`, README, docs/metadata and applicable release scripts. Check existing `scripts/verify-package.mjs` for hardcoded version assertions; prefer a reliable dynamic check when changing that test.
+- For **each completed logical repository update** (including docs/config/test changes), bump the package version **once**, following strict **SemVer 2.0.0 (`1.x`)** (`PATCH` fixes/docs/internal, `MINOR` backward-compatible additions, `MAJOR` only with explicit agreement; prereleases `X.Y.Z-rc.N` publish under npm `next`). Do not bump for analysis-only work or each intermediate file edit.
+- Synchronize `package.json`, `package-lock.json`, `jsr.json`, `CHANGELOG.md`, `README.md`, `api-surface.json` (when adding public exports/subpaths/error codes), `docs/` (including `docs/guides/`, `llms.txt`, `docs/llms-full.txt`, `sitemap.xml`, `bundle-data.json`), `context7.json` (when applicable) and `.github/repository-metadata.json` via `npm run docs:sync`. `scripts/verify-package.mjs` validates version metadata dynamically against `package.json`.
 - Do not publish or create Git tags without an explicit request. An unfinished or blocked task must not be represented as release-ready.
 - Final response: **Changes | Version old -> new | Verification: pass/fail/not run | Dependency/bundle/pack impact | Risks**.
 

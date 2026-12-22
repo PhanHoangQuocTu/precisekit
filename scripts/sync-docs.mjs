@@ -1,4 +1,5 @@
 import { plainText, scriptJson } from "./docs-text.mjs";
+import { SEO_GUIDES, renderGuidePage } from "./seo-guides.mjs";
 // Synchronizes package-owned documentation metadata and copies the built ESM bundle used by the playground.
 // Run after `npm run build`; `npm run test:site` fails when any generated value is stale.
 import assert from "node:assert/strict";
@@ -17,6 +18,24 @@ for (const key of ["displayName", "tagline", "seoTitle", "seoDescription"]) {
 }
 const repository = metadata.repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
 const npmUrl = `https://www.npmjs.com/package/${name}`;
+const owner = {
+  name: typeof metadata.author === "object" && metadata.author?.name ? metadata.author.name : "Phan Hoàng Quốc Tú",
+  handle: "PhanHoangQuocTu",
+  email: typeof metadata.author === "object" && metadata.author?.email ? metadata.author.email : "tuphan694@gmail.com",
+  github: typeof metadata.author === "object" && metadata.author?.url ? metadata.author.url : "https://github.com/PhanHoangQuocTu",
+  linkedin: "https://www.linkedin.com/in/phanhoangquoctu/",
+  facebook: "https://www.facebook.com/phanhoangquoctu",
+};
+owner.sameAs = [owner.github, owner.linkedin, owner.facebook];
+const ownerPersonLd = {
+  "@type": "Person",
+  "@id": `${owner.github}#person`,
+  name: owner.name,
+  alternateName: owner.handle,
+  url: owner.github,
+  email: `mailto:${owner.email}`,
+  sameAs: owner.sameAs,
+};
 const bundleName = `${name.split("/").at(-1)}.mjs`;
 const target = new URL(`../docs/assets/${bundleName}`, import.meta.url);
 const [scope, packageBase] = name.split("/");
@@ -83,6 +102,7 @@ const CONSUMER_LABELS = [
   ["compactNullish", "<code>compactNullish</code>"], ["hasByPath", "<code>hasByPath</code>"], ["pickBy", "<code>pickBy</code>"], ["omitBy", "<code>omitBy</code>"],
   ["deleteByPath", "<code>deleteByPath</code>"], ["diffObjects", "<code>diffObjects</code>"],
   ["dedupeAsync", "<code>dedupeAsync</code>"], ["createRateLimiter", "<code>createRateLimiter</code>"],
+  ["createCircuitBreaker", "<code>createCircuitBreaker</code>"], ["withFallback", "<code>withFallback</code>"],
   ["sanitizeFilename", "<code>sanitizeFilename</code>"], ["escapeCsvCell", "<code>escapeCsvCell</code>"], ["serializeError", "<code>serializeError</code>"],
 ];
 const SUBPATH_LABELS = [
@@ -164,6 +184,14 @@ for (const [label, href] of [
 site = replaceOne(site, /<footer>[\s\S]*?<\/footer>/, footer, "site footer");
 site = replaceMarker(site, "release-title", `Release ${version}`);
 site = replaceMarker(site, "release-summary", `<ul>${releaseSummary}</ul>`);
+site = replaceMarker(
+  site,
+  "guides-list",
+  SEO_GUIDES.map(
+    (guide) =>
+      `<article class="recipe"><h3><a href="guides/${guide.slug}/">${escapeHtml(guide.shortTitle)}</a></h3><p>${escapeHtml(guide.description)}</p></article>`,
+  ).join(""),
+);
 site = replaceMarker(site, "footer-version", `Version ${version}`);
 site = replaceMarker(site, "bundle-fact", `<dt>${kb(full.gzip)}</dt><dd>Full-root browser bundle, minified + gzip. Named imports are measured separately. <a href="#size">Compare releases</a>.</dd>`);
 site = replaceMarker(site, "bundle-history", bundleRows.filter((row) => row.kind === "historical").map(bundleRow).join(""));
@@ -172,17 +200,22 @@ site = replaceMarker(site, "bundle-methods", bundleRows.map(bundleMethod).join("
 site = replaceMarker(site, "bundle-consumers", consumerRows);
 site = replaceMarker(site, "bundle-note", `${version}: ${kb(full.raw)} minified / ${kb(full.gzip)} gzip / ${kb(full.brotli)} Brotli. Measured with esbuild ${measurement.esbuild}; historical figures retain their original fixtures.`);
 site = replaceOne(site, /<span id="api-count">\d+<\/span>/, `<span id="api-count">${apiCount}</span>`, "documented API count");
+site = replaceOne(site, /placeholder="Search \d+ functions…"/, `placeholder="Search ${apiCount} functions…"`, "API search placeholder count");
 site = replaceOne(site, /<script type="application\/ld\+json">({"@context":"https:\/\/schema\.org","@type":"SoftwareSourceCode"[\s\S]*?})<\/script>/, (_match, json) => {
   const software = JSON.parse(json);
   Object.assign(software, {
     name: branding.displayName,
     alternateName: name,
     description: metadata.description,
+    operatingSystem: "Node.js 20+, Bun, Deno, browsers, WinterCG/Edge",
     softwareVersion: version,
     license: `${repository}/blob/master/LICENSE`,
     codeRepository: repository,
     url: homepage,
     downloadUrl: npmUrl,
+    author: ownerPersonLd,
+    creator: ownerPersonLd,
+    maintainer: ownerPersonLd,
   });
   return `<script type="application/ld+json">${scriptJson(software)}</script>`;
 }, "SoftwareSourceCode structured data");
@@ -227,6 +260,7 @@ await writeFile(new URL("../.github/repository-metadata.json", import.meta.url),
     "cloudflare-workers",
     "tree-shakeable",
     "bun",
+    "deno",
     "precisekit",
   ],
 }, null, 2) + "\n");
@@ -254,6 +288,14 @@ npm install ${name}
 - **Interactive docs & playground:** ${homepage}
 - **Migration guide (0.10.x → 1.x):** ${repository}/blob/master/docs/migration-v1.md
 
+## Author & Owner
+
+- **Owner / Author:** ${owner.name} (\`${owner.handle}\`)
+- **Email:** ${owner.email}
+- **GitHub:** ${owner.github}
+- **LinkedIn:** ${owner.linkedin}
+- **Facebook:** ${owner.facebook}
+
 ## Curated Subpaths (Prefer Subpaths in Browser/Edge Bundles)
 
 ${subpathSummaryLines.join("\n")}
@@ -264,14 +306,17 @@ ${subpathSummaryLines.join("\n")}
 | --- | --- | --- |
 | Exact money, billing, tax, discounts, splits | \`${name}/money\` | \`toMinorUnits\`, \`fromMinorUnits\`, \`addMoney\`, \`subtractMoney\`, \`sumMoney\`, \`multiplyMoney\`, \`convertMoney\`, \`allocateMoney\`, \`splitMoney\`, \`prorateMoney\`, \`calculateTax\`, \`applyDiscount\`, \`percentToRate\`, \`rateToPercent\`, \`formatMoney\`, \`createMoneyHelper\` |
 | Exact decimal / BigInt arithmetic (no \`0.1 + 0.2\` drift) | \`${name}/math\` | \`summary\`, \`subtract\`, \`multiply\`, \`divide\`, \`round\`, \`sqrt\`, \`power\`, \`clamp\`, \`compareNumbers\`, \`toDecimalString\`, \`percentToRate\`, \`rateToPercent\`, \`sumBig\`, \`medianBig\` |
-| Strict localized number / currency / percent parsing | \`${name}/locale\` | \`parseLocalizedNumber\`, \`parseLocalizedCurrency\`, \`parseLocalizedPercent\`, \`getCurrencyScale\`, \`getCurrencySymbol\` |
+| Strict localized number / currency / percent parsing | \`${name}/locale\` | \`parseLocalizedNumber\`, \`parseLocalizedCurrency\`, \`parseLocalizedPercent\` |
 | Civil calendar dates, ISO parsing & business days | \`${name}/date\` | \`parseISO\`, \`formatDate\`, \`formatRelativeTime\`, \`isBusinessDay\`, \`addBusinessDays\`, \`differenceInBusinessDays\`, \`nextBusinessDay\`, \`listBusinessDays\`, \`addCalendarDays\`, \`addCalendarMonths\`, \`subCalendarMonths\`, \`addCalendarYears\`, \`subCalendarYears\` |
 | IANA timezones & DST-safe conversions | \`${name}/timezone\` | \`utcToZonedParts\`, \`zonedTimeToUtc\`, \`formatInTimeZone\`, \`toCalendarDateInTimeZone\`, \`startOfDayInTimeZone\`, \`endOfDayInTimeZone\`, \`getTimeZoneOffset\`, \`isTimeZone\` |
 | Untrusted input normalization & safe conversions | \`${name}/normalization\` | \`createRecordNormalizer\`, \`createArrayNormalizer\`, \`normalizeRecord\`, \`normalizeArray\`, \`safeToNumber\`, \`safeToInteger\`, \`safeToBigInt\`, \`safeToBoolean\`, \`safeToString\`, \`safeToDecimalString\`, \`safeToCalendarDate\` |
 | Security, CSV injection, filenames, safe JSON, logs | \`${name}/security\` | \`safeJsonParse\`, \`safeJsonStringify\`, \`sanitizeFilename\`, \`isSafeRelativePath\`, \`escapeCsvCell\`, \`formatCsvRow\`, \`constantTimeEqual\`, \`isSafeRedirectUrl\`, \`getSafeRedirectTarget\`, \`redactSensitiveFields\`, \`sanitizeUrlForLogging\` |
-| Resilient async workflows (Edge-safe, AbortSignal) | \`${name}/async\` | \`wait\`, \`withRetry\`, \`withTimeout\`, \`createBackoffDelay\`, \`createCircuitBreaker\`, \`createRateLimiter\`, \`createConcurrencyLimiter\`, \`dedupeAsync\`, \`memoizeAsync\`, \`mapConcurrent\`, \`mapSettledConcurrent\`, \`batchAsync\`, \`pollUntil\` |
+| Resilient async workflows (Edge-safe, AbortSignal) | \`${name}/async\` | \`wait\`, \`withRetry\`, \`withTimeout\`, \`withFallback\`, \`createBackoffDelay\`, \`createCircuitBreaker\`, \`createRateLimiter\`, \`createConcurrencyLimiter\`, \`dedupeAsync\`, \`memoizeAsync\`, \`mapConcurrent\`, \`mapSettledConcurrent\`, \`batchAsync\`, \`pollUntil\` |
 | Unicode-safe text, grapheme truncation, slugs | \`${name}/text\` | \`strip\`, \`truncateText\`, \`slugify\`, \`removeDiacritics\`, \`camelCase\`, \`kebabCase\`, \`pascalCase\`, \`title\`, \`escapeHtml\`, \`reverseText\`, \`maskString\` |
 | Prototype-safe immutable objects & diffing | \`${name}/object\` | \`getByPath\`, \`hasByPath\`, \`setByPath\`, \`deleteByPath\`, \`pick\`, \`omit\`, \`pickBy\`, \`omitBy\`, \`deepClone\`, \`deepMerge\`, \`deepEqual\`, \`flattenObject\`, \`unflattenObject\`, \`diffObjects\` |
+| Immutable array grouping, chunking & sorting | \`${name}/array\` | \`compactNullish\`, \`groupBy\`, \`keyBy\`, \`countBy\`, \`chunk\`, \`unique\`, \`sortBy\`, \`intersection\`, \`difference\`, \`union\`, \`partition\`, \`zip\` |
+| Locale-aware currency, number, byte & duration formatting | \`${name}/formatter\` | \`formatCurrency\`, \`formatNumber\`, \`formatPercent\`, \`formatUnit\`, \`formatCompactNumber\`, \`formatBytes\`, \`parseBytes\`, \`formatDuration\`, \`parseDuration\`, \`getCurrencySymbol\`, \`getCurrencyName\`, \`getCountryCurrencies\` |
+| Runtime type guards & format validators | \`${name}/validator\` | \`isEmail\`, \`isUrl\`, \`isUuid\`, \`isDefined\`, \`isNil\`, \`isString\`, \`isNumber\`, \`isBoolean\`, \`isFunction\`, \`isPromiseLike\` |
 | Structured error codes, Result wrappers & logging | \`${name}/errors\` | \`hasErrorCode\`, \`getErrorCode\`, \`getErrorArgument\`, \`trySync\`, \`tryAsync\`, \`serializeError\`, \`NumericTypeError\`, \`NumericRangeError\` |
 | Import-safe runtime capability detection | \`${name}/runtime\` | \`isBrowser\`, \`hasDOM\`, \`isWebWorker\`, \`isNode\`, \`isClient\`, \`isServer\` |
 
@@ -279,7 +324,8 @@ ${subpathSummaryLines.join("\n")}
 
 - **Percentage vs rate:** \`applyDiscount(amount, { type: "percentage", value: "10" }, { currency })\` treats \`"10"\` as 10%. \`calculateTax(amount, "0.0825", { currency, mode: "exclusive" })\` treats \`"0.0825"\` as 8.25%. Use \`percentToRate("8.25")\` → \`"0.0825"\` and \`rateToPercent(0.29)\` → \`"29"\` to convert cleanly without float drift.
 - **Retry options:** \`withRetry(fn, options)\` uses \`retryCount\`, \`delay\` (number or \`createBackoffDelay(...)\`), \`shouldRetry\`, and \`signal\` (type \`WithRetryOptions\` / \`WithRetryParameters\`). Legacy \`sleep\` and \`retry\` were removed in \`v1.0.0\`.
-- **Circuit breaker:** \`createCircuitBreaker({ failureThreshold, resetTimeoutMs, successThreshold, halfOpenMaxCalls })\` is timer-free (Edge-safe), ignores \`AbortError\` by default, and rejects open calls with \`ERR_CIRCUIT_OPEN\`.
+- **Circuit breaker & fallback:** \`createCircuitBreaker({ failureThreshold, resetTimeoutMs, successThreshold, halfOpenMaxCalls })\` is timer-free (Edge-safe), ignores \`AbortError\` by default, and rejects open calls with \`ERR_CIRCUIT_OPEN\`. Pair it with \`withFallback(fn, fallback, { shouldFallback })\` for graceful degradation while preserving \`AbortError\` propagation.
+- **UTC & fixed-offset fast-path:** \`utcToZonedParts\`, \`zonedTimeToUtc\`, \`toCalendarDateInTimeZone\`, \`startOfDayInTimeZone\`, \`endOfDayInTimeZone\`, and \`getTimeZoneOffset\` use a pure-math fast-path for \`UTC\`, \`GMT\`, \`Etc/GMT±N\`, and ISO \`±HH:MM\` offsets (>10x faster than \`Intl.DateTimeFormat#formatToParts\`).
 - **Exact money inputs:** Pass decimal strings (\`"12.34"\`) or \`bigint\` minor units rather than IEEE-754 float arithmetic.
 - **Graceful shutdown:** \`createConcurrencyLimiter\` and \`createRateLimiter\` expose \`.clear(reason?)\`; \`createCircuitBreaker\` exposes \`.reset()\` and \`.trip()\`.
 
@@ -328,6 +374,26 @@ const parsed = safeJsonParse(rawBody, { protoPolicy: "strip", maxDepth: 10 });
 const safeFile = sanitizeFilename(uploadedName);
 const csvLine = formatCsvRow([userFormulaCell, customerName, total]);
 \`\`\`
+
+### 4. Framework Integration (Hono / Cloudflare Workers / Next.js Edge / Zod)
+\`\`\`ts
+// Combine Zod schema validation with PreciseKit exact/security helpers (zero coupling):
+// const AmountSchema = z.string().transform((v) => safeToDecimalString(v)).refine((v) => v !== null);
+// const CalendarDateSchema = z.string().refine(isValidCalendarDate, "Expected YYYY-MM-DD");
+import { createCircuitBreaker, withFallback } from "${name}/async";
+import { hasErrorCode } from "${name}/errors";
+
+const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+const safePrice = await withFallback(
+  () => breaker(() => fetch("https://api.example.com/price").then((r) => r.json())),
+  () => ({ price: "0.00", stale: true }),
+  { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+);
+\`\`\`
+
+## In-Depth Topic Guides
+
+${SEO_GUIDES.map((g) => `- [${g.title}](${homepage}guides/${g.slug}/)`).join("\n")}
 `;
 
 const formatThrowsEntry = (entry) => {
@@ -365,6 +431,7 @@ const llmsFullSections = GROUPS.map((group) => {
 const llmsFullTxt = `# ${branding.displayName} (${name} v${version}) — Full API Reference
 
 > Complete machine-readable API reference (${apiCount} functions) for ${name}@${version}. For a concise routing guide and recipes, see ${homepage}llms.txt.
+> Created & owned by ${owner.name} (${owner.handle}) — GitHub: ${owner.github} · LinkedIn: ${owner.linkedin} · Facebook: ${owner.facebook} · Email: ${owner.email}
 
 ${llmsFullSections.join("\n\n---\n\n")}
 `;
@@ -382,10 +449,24 @@ await writeFile(new URL("../docs/assets/app.js", import.meta.url), app);
 const robots = replaceOne(await read("../docs/robots.txt"), /^Sitemap: .*$/m, `Sitemap: ${homepage}sitemap.xml`, "robots sitemap");
 await writeFile(new URL("../docs/robots.txt", import.meta.url), robots);
 
-const sitemapUrls = [homepage, `${homepage}llms.txt`, `${homepage}llms-full.txt`];
+for (const guide of SEO_GUIDES) {
+  const guideDir = new URL(`../docs/guides/${guide.slug}/`, import.meta.url);
+  await mkdir(guideDir, { recursive: true });
+  await writeFile(
+    new URL("index.html", guideDir),
+    renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner }),
+  );
+}
+
+const sitemapUrls = [
+  homepage,
+  `${homepage}llms.txt`,
+  `${homepage}llms-full.txt`,
+  ...SEO_GUIDES.map((guide) => `${homepage}guides/${guide.slug}/`),
+];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`).join("\n")}\n</urlset>\n`;
 await writeFile(new URL("../docs/sitemap.xml", import.meta.url), sitemap);
 
 await mkdir(new URL("../docs/assets/", import.meta.url), { recursive: true });
 await copyFile(new URL("../dist/index.mjs", import.meta.url), target);
-console.log(`Synced ${name}@${version} metadata, llms.txt/llms-full.txt, sitemap.xml and dist/index.mjs to docs/assets/${bundleName}`);
+console.log(`Synced ${name}@${version} metadata, ${SEO_GUIDES.length} SEO guides, llms.txt/llms-full.txt, sitemap.xml and dist/index.mjs to docs/assets/${bundleName}`);

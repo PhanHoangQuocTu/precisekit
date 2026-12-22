@@ -25,6 +25,7 @@ import {
   tryAsync,
   trySync,
   unique,
+  withFallback,
 } from "../../dist/index.js";
 import type {
   CircuitBreaker,
@@ -34,6 +35,7 @@ import type {
   RateLimiter,
   SerializedError,
   TryResult,
+  WithFallbackOptions,
   WithRetryOptions,
 } from "../../dist/index.js";
 import { slugify as textSlugify } from "../../dist/subpaths/text.js";
@@ -109,7 +111,9 @@ const cjsRetryOpts: WithRetryOptions = { retryCount: 1 };
 const cjsRate: string = percentToRate("8.25");
 const cjsPct: string = rateToPercent(0.29);
 const cjsConverted: string = usd.convert("10.00", "25450", "VND");
-void [cjsBreaker, cjsCircuitCode, cjsRetryOpts, cjsRate, cjsPct, cjsConverted];
+const cjsFbOpts: WithFallbackOptions = { shouldFallback: () => true };
+const cjsFb: Promise<string> = withFallback(async () => "ok", "backup", cjsFbOpts);
+void [cjsBreaker, cjsCircuitCode, cjsRetryOpts, cjsRate, cjsPct, cjsConverted, cjsFb];
 
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);

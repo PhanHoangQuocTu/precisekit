@@ -2,9 +2,9 @@
 
 ## Real repository layout
 
-- Discover the existing source modules under `src/modules/` and `src/types/`; prefer the current names (`math`, `formatter`, `date`, `timezone`, `array`, `object`, `validator`, `algorithms`, `function`, `helper`) over inventing an alternative project tree.
-- Treat `src/index.ts` as an explicit **public API**. Keep module-internal helpers unexported by default.
-- Existing `package.json` may expose `./dist/*` in addition to the root export. Treat those existing consumable paths as a **compatibility risk**; never remove or restructure them casually.
+- Discover the existing source modules under `src/modules/`, curated subpath entry barrels under `src/entries/`, internal shared utilities under `src/utils/`, and types under `src/types/`; prefer the current module names (`algorithms`, `array`, `date`, `formatter`, `function`, `helper`, `locale`, `math`, `money`, `normalization`, `object`, `runtime`, `security`, `timezone`, `validator`) over inventing an alternative project tree.
+- Treat `src/index.ts` and the 15 curated subpath entrypoints in `package.json` (`exports`) as an explicit **public API**, locked by `api-surface.json` under SemVer 2.0.0 (`1.x`). Keep module-internal helpers unexported by default.
+- `package.json` exposes root `.`, 15 curated subpaths (`./money`, `./math`, `./locale`, `./date`, `./timezone`, `./normalization`, `./security`, `./async`, `./object`, `./array`, `./formatter`, `./text`, `./validator`, `./errors`, `./runtime`), `./package.json`, and `./dist/*`. Treat all existing consumable paths as a **compatibility risk**; never remove or restructure them casually.
 - Keep private code near its owner. Introduce a shared primitive only after real reuse; avoid generic `utils.ts` junk drawers and cyclic dependencies.
 - Preserve TS/JS consumer expectations when reorganizing files. Avoid unexpected barrel cascades that load unrelated numeric, locale or timezone tables.
 
@@ -14,7 +14,7 @@
 2. Decide whether it is a stable public convenience function or a private building block; do not expose solely because it exists.
 3. Specify inputs, overloads, return kind, mutation semantics, time/locale/environment assumptions, errors and an example.
 4. Implement with one clear responsibility, readable control flow and small cohesive functions. Prefer plain TS functions over extensible registries/factories that nobody needs.
-5. Export deliberately from `src/index.ts`, add tests, update docs API metadata/examples and verify built declarations if public.
+5. Export deliberately from `src/index.ts` and the appropriate subpath entry in `src/modules/` or `src/entries/`, add tests, update `api-surface.json`, update `docs/api-data.js` (or `docs/v050-api.js`) and examples, and verify built declarations and `npm run test:api-surface` if public.
 
 ## Dependency direction
 

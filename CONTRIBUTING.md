@@ -7,7 +7,7 @@ Security problems must not be reported in public issues: see [SECURITY.md](SECUR
 ## Development setup
 
 - **Node.js 22.18 or newer** is needed to build and test the project, because the build toolchain (tsup 9) requires it. Use `nvm use` to match the Node.js 26 LTS version pinned for CI.
-- The **published package** still supports Node.js 18 and newer. CI loads the built output on Node 18, 20, 22, 24 and 26.
+- The **published package** supports Node.js 20 and newer (`engines.node: ">=20.0.0"`), Bun, Deno, modern browsers and WinterCG/Edge runtimes. CI loads the built output on Node 20, 22, 24 and 26, Bun, Deno and Chromium.
 - Use the npm version in `package.json` to match CI and run `npm ci` to install from the lockfile. Yarn and pnpm are development tools for testing package installation.
 - [Bun](https://bun.sh) is optional, but needed for `npm run test:bun` and `npm run test:tarball`.
 
@@ -33,11 +33,15 @@ Run the checks that match your change. Report anything you could not run.
 | Command | When |
 | --- | --- |
 | `npm test -- --runInBand` | Any code change (start with the nearest test file) |
-| `npm run check` | Always for code changes: typecheck, lint, Jest and build |
-| `npm run docs:sync` | After a build, when docs, API data or public behavior changed. It must leave no diff in `docs`, `README.md` or `.github/repository-metadata.json` other than what you intend |
-| `npm run test:package` | Exports, types or build changes |
-| `npm run test:docs` | Documentation examples and API data |
-| `npm run test:site` | Documentation site and playground consistency |
+| `npm run check` | Always for code changes: typecheck, lint, Jest, build, consumer types, API surface lock and Edge VM smoke |
+| `npm run docs:sync` | After a build, when docs, API data or public behavior changed. It must leave no diff in `docs`, `README.md`, `llms.txt` or `.github/repository-metadata.json` other than what you intend |
+| `npm run test:package` | Exports, types, cross-entry `instanceof` or build changes |
+| `npm run test:api-surface` | Verify SemVer public API contract against `api-surface.json` |
+| `npm run test:edge` | Verify zero Node/DOM globals in a WinterCG/Edge VM |
+| `npm run test:docs` | Documentation examples, API data and docs-sync transition |
+| `npm run test:site` | Documentation site, 6 SEO guides, `llms.txt`, `context7.json`, `jsr.json` and playground consistency |
+| `npm run test:bun` | Run the Bun runtime test suite |
+| `npm run test:deno` | Verify built ESM root and 15 subpaths on Deno (when Deno is installed) |
 | `npm run test:tarball` | Pack, install with npm, Yarn, pnpm and Bun, and check exports and types (needs Bun) |
 
 ## Adding a public function

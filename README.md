@@ -25,15 +25,16 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Workflows](#workflows) · [New in 1.1.0](#new-in-110) ·
+[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.2.0](#new-in-120) ·
 [Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
-[Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
+[Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Author](#author-and-maintainer) · [Contributing](#contributing-and-license)
 
 ## Install
 
 ```sh
 npm install @fatdevcon/precisekit
 # pnpm add @fatdevcon/precisekit · yarn add @fatdevcon/precisekit · bun add @fatdevcon/precisekit
+# Deno: import { summary } from "npm:@fatdevcon/precisekit";
 ```
 
 Requires Node.js 20+, Bun, Deno, a modern browser through a bundler, or a WinterCG/Edge runtime. Locale behavior
@@ -67,8 +68,8 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
 | --- | --- | --- |
 | Exact decimal math & minor-unit money (tax, splits, proration) | `decimal.js` + `dinero.js` + custom allocation | `@fatdevcon/precisekit/money` (7.9 kB Brotli) · `/math` (7.3 kB) |
-| IANA timezones, DST disambiguation & business calendars | `date-fns` + `date-fns-tz` + holiday helpers | `@fatdevcon/precisekit/timezone` (3.5 kB) · `/date` (7.9 kB) |
-| Retry, backoff, rate limiter, single-flight & circuit breaker | `p-retry` + `p-limit` + `opossum` + custom dedupe | `@fatdevcon/precisekit/async` (4.9 kB Brotli) |
+| IANA timezones, DST disambiguation & business calendars | `date-fns` + `date-fns-tz` + holiday helpers | `@fatdevcon/precisekit/timezone` (3.7 kB) · `/date` (8.2 kB) |
+| Retry, backoff, rate limiter, single-flight & circuit breaker | `p-retry` + `p-limit` + `opossum` + custom dedupe | `@fatdevcon/precisekit/async` (5.0 kB Brotli) |
 | CSV formula guard, safe filenames, prototype-safe JSON & redaction | Custom regexes + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (4.6 kB Brotli) |
 | Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.2 kB) · `/object` (2.6 kB) · `/runtime` (0.3 kB) |
 
@@ -81,7 +82,7 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `percentToRate`, `rateToPercent`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
 | External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `getErrorCode`, `getErrorArgument`, `serializeError` |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `createCircuitBreaker`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withRetry`, `withTimeout` |
+| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withRetry`, `withTimeout` |
 | Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
 | Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow` |
 | Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `flattenObject`, `unflattenObject`, `diffObjects`, `deepMerge` |
@@ -90,14 +91,25 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 1.1.0
+## Guides
 
-- **Timer-free async circuit breaker (`@fatdevcon/precisekit/async`):** added `createCircuitBreaker` (`closed → open → half-open`, `ERR_CIRCUIT_OPEN`, concurrent half-open probe capping, `AbortError`-safe default, injectable clock, zero lingering timers for Edge/serverless runtimes) plus the `WithRetryOptions` type alias.
-- **Exact percentage/rate bridges & money ergonomics (`@fatdevcon/precisekit/money`, `./math`):** added `percentToRate("8.25") → "0.0825"` and `rateToPercent(0.29) → "29"` (zero IEEE-754 drift) and `MoneyHelper.convert(...)` on `createMoneyHelper`.
-- **Cross-entry `instanceof` (`@fatdevcon/precisekit/errors`):** `NumericTypeError` and `NumericRangeError` now use global `Symbol.for` tags with proxy-safe `Symbol.hasInstance`, so `instanceof` works seamlessly across root ↔ subpath imports, ESM ↔ CJS, and realms.
-- **AI-first & search discoverability:** auto-generated `llms.txt` (shipped in the npm package and GitHub Pages), `docs/llms-full.txt`, `context7.json` for Context7 MCP indexing, sharper npm keywords, 18 curated GitHub topics, and multi-URL `sitemap.xml`.
+Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and framework recipes:
 
-Earlier releases (including `1.0.0`, `0.10.0`, and `0.9.4`) are listed in [CHANGELOG.md](CHANGELOG.md).
+- [Exact Money, Tax, Discounts & Allocation in TypeScript](https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/)
+- [Fix `0.1 + 0.2` Floating-Point Math without `decimal.js`](https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/)
+- [DST-Safe IANA Timezones & Business Days](https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/)
+- [Prevent CSV Formula Injection, Path Traversal & Prototype Pollution](https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/)
+- [Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight & Retry](https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/)
+- [Cloudflare Workers, Hono, Next.js Edge & Zod Integration Recipes](https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/)
+
+## New in 1.2.0
+
+- **6 static SEO & AI-discoverable topic guides:** auto-generated static HTML guides under `docs/guides/` (with `TechArticle` + `FAQPage` JSON-LD and Zod/Hono/Next.js Edge integration patterns), expanding `sitemap.xml` from 3 to 9 URLs.
+- **UTC & fixed-offset fast-path (`@fatdevcon/precisekit/timezone`):** pure-math fast-path for `UTC`, `GMT`, `Etc/GMT±N`, and ISO `±HH:MM` offsets across `utcToZonedParts`, `zonedTimeToUtc`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, and `getTimeZoneOffset` (>10x faster than `Intl.DateTimeFormat#formatToParts`, verified differentially against `Intl`).
+- **Graceful async fallbacks (`@fatdevcon/precisekit/async`):** added `withFallback(fn, fallback, options?)` (`WithFallbackOptions`) pairing with `createCircuitBreaker` and `withTimeout`, propagating `AbortError` by default.
+- **Playground Cookbook presets, Deno CI & JSR readiness:** added `Checkout`, `Webhook & CSV`, and `Timezone & DST` live presets to the Playground, added `--max-regression` to `scripts/benchmark.mjs`, added a `deno` CI verification job (`scripts/verify-deno.mjs`), and added `jsr.json` for JSR distribution.
+
+Earlier releases (including `1.1.0`, `1.0.0`, and `0.10.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -112,7 +124,7 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 | `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `toCalendarDateInTimeZone` |
 | `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer`, `toNumber` |
 | `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `safeJsonParse`, `safeJsonStringify`, `buildQueryString`, `constantTimeEqual` |
-| `@fatdevcon/precisekit/async` | `createCircuitBreaker`, `dedupeAsync`, `createRateLimiter`, `createConcurrencyLimiter`, `memoizeAsync`, `pollUntil`, `tryAsync` |
+| `@fatdevcon/precisekit/async` | `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `createRateLimiter`, `createConcurrencyLimiter`, `memoizeAsync`, `pollUntil`, `tryAsync` |
 | `@fatdevcon/precisekit/object` | `deleteByPath`, `diffObjects`, `flattenObject`, `unflattenObject`, `pickBy`, `omitBy`, `deepMerge` |
 | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
 | `@fatdevcon/precisekit/formatter` | `formatDate`, `formatCurrency`, `formatBytes`, `formatDuration`, `parseBytes` |
@@ -156,17 +168,18 @@ unflattenObject(flattenObject({ user: { name: "An" } })); // { user: { name: "An
 ## Money without hidden rounding
 
 ```ts
-import { toMinorUnits, calculateTax, createMoneyHelper } from "@fatdevcon/precisekit";
+import { toMinorUnits, calculateTax, percentToRate, createMoneyHelper } from "@fatdevcon/precisekit/money";
 
 toMinorUnits("123.45", { currency: "USD" }); // 12345n
 toMinorUnits("1.005", { currency: "USD", roundingMode: "half-even" }); // 100n
-calculateTax("100.00", "0.08", { currency: "USD", mode: "exclusive" });
-// { subtotal: "100.00", tax: "8.00", total: "108.00" }
+calculateTax("100.00", percentToRate("8.25"), { currency: "USD", mode: "exclusive" });
+// { subtotal: "100.00", tax: "8.25", total: "108.25" }
 
 const usd = createMoneyHelper({ currency: "USD", locale: "en-US" });
-usd.split("10.00", 3);        // ["3.34", "3.33", "3.33"]
-usd.prorate("30.00", 10, 30); // "10.00"
-usd.format("1234.50");        // "$1,234.50"
+usd.split("10.00", 3);               // ["3.34", "3.33", "3.33"]
+usd.prorate("30.00", 10, 30);        // "10.00"
+usd.convert("100.00", "25450", "VND"); // "2545000"
+usd.format("1234.50");               // "$1,234.50"
 ```
 
 Excess input precision rejects unless `roundingMode` is explicit. Generated tax
@@ -230,14 +243,22 @@ grouping, exponent and compact notation reject.
 
 ```ts
 import {
-  mapConcurrent, batchAsync, dedupeAsync, createRateLimiter, memoizeAsync, pollUntil,
+  mapConcurrent, batchAsync, dedupeAsync, createRateLimiter,
+  createCircuitBreaker, withFallback, memoizeAsync, pollUntil,
 } from "@fatdevcon/precisekit/async";
+import { hasErrorCode } from "@fatdevcon/precisekit/errors";
 
 const values = await mapConcurrent([1, 2, 3], async n => n * 2, { concurrency: 2 });
 const sizes = await batchAsync(values, async batch => batch.length, { batchSize: 2 });
 
 const fetchUser = dedupeAsync(async (id: string) => ({ id }));
 const limiter = createRateLimiter({ limit: 10, windowMs: 1000, maxQueue: 50 });
+const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+const safeUser = await withFallback(
+  () => breaker(() => fetchUser("u_1")),
+  () => ({ id: "u_1", cached: true }),
+  { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") },
+);
 const cachedLoad = memoizeAsync(async (id: string) => id, { maxSize: 100, ttlMs: 30_000 });
 const job = await pollUntil(() => ({ ready: true }), { validate: r => r.ready, timeoutMs: 5000 });
 ```
@@ -246,8 +267,11 @@ Results retain input order. Fail-fast and abort stop new scheduling while
 in-flight tasks continue with rejection handlers attached. Abort rejects with
 the signal reason. `mapSettledConcurrent` collects task failures; abort still
 rejects the whole operation. `dedupeAsync` shares in-flight promises per key,
-`memoizeAsync` uses LRU + TTL and automatically evicts rejected promises, and
-`createRateLimiter` enforces a sliding time window with timer cleanup.
+`memoizeAsync` uses LRU + TTL and automatically evicts rejected promises,
+`createRateLimiter` enforces a sliding time window with timer cleanup,
+`createCircuitBreaker` is timer-free (Edge-safe) and ignores `AbortError` by
+default, and `withFallback` serves static or dynamic fallbacks while propagating
+`AbortError`.
 
 ## Civil dates and safe logs
 
@@ -319,6 +343,26 @@ const dueDate = addBusinessDays(todayVN, 2, { holidays: ["2026-12-25"] }); // "2
 const dueStartUtc = startOfDayInTimeZone(`${dueDate}T00:00:00Z`, "UTC");
 ```
 
+### 4. Resilient Edge API (circuit breaker + fallback + retry)
+
+```ts
+import { createCircuitBreaker, createBackoffDelay, withFallback, withRetry, withTimeout } from "@fatdevcon/precisekit/async";
+import { hasErrorCode } from "@fatdevcon/precisekit/errors";
+
+const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+const quote = await withFallback(
+  () =>
+    breaker(() =>
+      withRetry(
+        () => withTimeout(fetch("https://fx.example.com/USD").then((r) => r.json()), 3_000),
+        { retryCount: 2, delay: createBackoffDelay({ baseMs: 150, jitter: "equal" }) },
+      ),
+    ),
+  () => ({ USD: "1.00", stale: true }),
+  { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+);
+```
+
 ## CommonJS
 
 ```js
@@ -335,6 +379,7 @@ const { summary } = require("@fatdevcon/precisekit");
 | Dependencies | None at runtime. `decimal.js` and `date-fns` are dev-only test oracles |
 | Tree-shaking | `sideEffects: false`, named exports, no import-time work |
 | Package paths | Root export, 15 domain subpaths (`./money`, `./date`, `./text`, `./errors`, `./runtime`, `./security`, etc.) and `dist/*` |
+| AI & JSR metadata | `llms.txt` (shipped in npm & docs), `docs/llms-full.txt`, 6 static guides, `context7.json`, and `jsr.json` |
 
 Building this repository needs Node.js 22.18+ because of its toolchain; using the
 published package does not.
@@ -394,7 +439,7 @@ Errors that PreciseKit does not create pass through without a code: `Intl` error
 
 Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](https://semver.org/):
 
-- **Frozen contract:** all 290 public runtime exports, 15 curated subpaths, TypeScript signatures, and 15 `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
+- **Frozen contract:** all 291 public runtime exports, 15 curated subpaths, TypeScript signatures, and 15 `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
 - **Deprecations:** any future deprecation is marked with `@deprecated` JSDoc and announced in `CHANGELOG.md` for at least one minor release; nothing is removed before `2.0.0`.
 - **Prereleases:** release candidates (`X.Y.Z-rc.N`) publish under the npm `next` dist-tag without changing `latest`.
 
@@ -411,6 +456,15 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 - **Upgrading `0.10.x → 1.0.0`:** see the [v1.0 migration guide](docs/migration-v1.md) (`sleep → wait`, `retry → withRetry`, internal sort helpers removed, Node.js 20+, `KeySelector<T>` returns `unknown`).
 - **Historical `@fatdevcon/utilities@0.4.2 → @fatdevcon/precisekit@0.5.0`:** replace the installation and import name; see [docs/migration-from-utilities.md](docs/migration-from-utilities.md).
+
+## Author and maintainer
+
+**Phan Hoàng Quốc Tú** (`PhanHoangQuocTu`) — Creator & Owner of PreciseKit (`@fatdevcon/precisekit`).
+
+- **GitHub:** [https://github.com/PhanHoangQuocTu](https://github.com/PhanHoangQuocTu)
+- **LinkedIn:** [https://www.linkedin.com/in/phanhoangquoctu/](https://www.linkedin.com/in/phanhoangquoctu/)
+- **Facebook:** [https://www.facebook.com/phanhoangquoctu](https://www.facebook.com/phanhoangquoctu)
+- **Email:** [tuphan694@gmail.com](mailto:tuphan694@gmail.com)
 
 ## Contributing and license
 

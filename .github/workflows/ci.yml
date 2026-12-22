@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Build on Node 26 LTS. The compatibility job exercises the published package on Node 18+.
+      # Build on Node 26 LTS. The compatibility job exercises the published package on Node 20+.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -36,7 +36,7 @@ jobs:
       - run: npm run check
       - run: npm run docs:sync
       - name: Generated documentation must already be synchronized
-        run: git diff --exit-code -- docs README.md .github/repository-metadata.json
+        run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json
       - run: npm run test:package
       - run: npm run test:edge
       - run: npm run test:api-surface
@@ -65,7 +65,7 @@ jobs:
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.5
+          bun-version: 1.5.0
       - run: npm ci
       - run: npm run build
       - run: npm run test:bun
@@ -116,3 +116,22 @@ jobs:
         run: node scripts/verify-browser.mjs
         env:
           PRECISEKIT_REQUIRE_BROWSER: "1"
+
+  # Runs the built ESM root and all 15 subpaths on Deno.
+  deno:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: Verify built ESM root and 15 subpaths on Deno
+        run: deno run --allow-read scripts/verify-deno.mjs

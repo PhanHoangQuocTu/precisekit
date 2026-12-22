@@ -1,6 +1,6 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
   "branding": {
@@ -37,9 +37,10 @@
     "test:types": "tsc -p scripts/types/tsconfig.json",
     "test:api-surface": "node scripts/verify-api-surface.mjs",
     "test:edge": "node scripts/verify-edge.mjs",
+    "test:deno": "deno run --allow-read scripts/verify-deno.mjs",
     "test:browser": "node scripts/verify-browser.mjs",
     "test:package": "node scripts/verify-package.mjs",
-    "test:bun": "bun test src/__tests__/numeric.test.ts src/__tests__/differential.test.ts src/__tests__/edge-cases.test.ts src/__tests__/oracle-decimal.test.ts src/__tests__/oracle-date.test.ts src/__tests__/index.test.ts src/__tests__/formatter.test.ts src/__tests__/money.test.ts src/__tests__/locale.test.ts src/__tests__/normalization.test.ts src/__tests__/security.test.ts src/__tests__/business.test.ts src/__tests__/concurrent.test.ts src/__tests__/date-release.test.ts src/__tests__/helpers.test.ts src/__tests__/pre-release-stress.test.ts src/__tests__/safe-conversion.test.ts src/__tests__/v040.test.ts src/__tests__/v051-helpers.test.ts src/__tests__/v052-security-parsing.test.ts src/__tests__/v055-intl-cache.test.ts src/__tests__/v055-omitby.test.ts src/__tests__/v061-hardening.test.ts src/__tests__/v070-features.test.ts src/__tests__/v071-polish.test.ts src/__tests__/v072-messages.test.ts src/__tests__/v073-currency.test.ts src/__tests__/v080-error-codes.test.ts src/__tests__/v081-messages.test.ts src/__tests__/v082-custom-currency.test.ts src/__tests__/v084-error-argument.test.ts src/__tests__/v085-hardening.test.ts src/__tests__/v090-features.test.ts src/__tests__/v091-hardening.test.ts src/__tests__/v092-perf-and-polish.test.ts src/__tests__/v093-perf-and-hardening.test.ts src/__tests__/v094-hardening.test.ts src/__tests__/v0100-features.test.ts src/__tests__/v100-rc.test.ts src/__tests__/v110-features.test.ts src/__tests__/properties.test.ts",
+    "test:bun": "bun test src/__tests__/numeric.test.ts src/__tests__/differential.test.ts src/__tests__/edge-cases.test.ts src/__tests__/oracle-decimal.test.ts src/__tests__/oracle-date.test.ts src/__tests__/index.test.ts src/__tests__/formatter.test.ts src/__tests__/money.test.ts src/__tests__/locale.test.ts src/__tests__/normalization.test.ts src/__tests__/security.test.ts src/__tests__/business.test.ts src/__tests__/concurrent.test.ts src/__tests__/date-release.test.ts src/__tests__/helpers.test.ts src/__tests__/pre-release-stress.test.ts src/__tests__/safe-conversion.test.ts src/__tests__/v040.test.ts src/__tests__/v051-helpers.test.ts src/__tests__/v052-security-parsing.test.ts src/__tests__/v055-intl-cache.test.ts src/__tests__/v055-omitby.test.ts src/__tests__/v061-hardening.test.ts src/__tests__/v070-features.test.ts src/__tests__/v071-polish.test.ts src/__tests__/v072-messages.test.ts src/__tests__/v073-currency.test.ts src/__tests__/v080-error-codes.test.ts src/__tests__/v081-messages.test.ts src/__tests__/v082-custom-currency.test.ts src/__tests__/v084-error-argument.test.ts src/__tests__/v085-hardening.test.ts src/__tests__/v090-features.test.ts src/__tests__/v091-hardening.test.ts src/__tests__/v092-perf-and-polish.test.ts src/__tests__/v093-perf-and-hardening.test.ts src/__tests__/v094-hardening.test.ts src/__tests__/v0100-features.test.ts src/__tests__/v100-rc.test.ts src/__tests__/v110-features.test.ts src/__tests__/v120-features.test.ts src/__tests__/properties.test.ts",
     "test:tarball": "node scripts/verify-tarball.mjs",
     "prepack": "npm run build",
     "audit": "npm audit --audit-level=low --omit=dev",
@@ -90,27 +91,28 @@
     "es-toolkit-alternative"
   ],
   "author": {
-    "name": "PhanHoangQuocTu",
+    "name": "Phan Hoàng Quốc Tú",
+    "email": "tuphan694@gmail.com",
     "url": "https://github.com/PhanHoangQuocTu"
   },
   "license": "MIT",
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "@yarnpkg/cli-dist": "4.19.0",
     "date-fns": "^4.4.0",
     "decimal.js": "^10.6.0",
     "eslint": "^10.17.0",
     "jest": "^30.5.2",
-    "pnpm": "12.29.0",
-    "rollup": "^4.71.0",
+    "pnpm": "12.30.1",
+    "rollup": "^4.71.1",
     "rollup-plugin-dts": "^6.5.1",
     "ts-jest": "^29.4.15",
     "tsup": "^9.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-native": "npm:typescript@^7.0.2"
+    "typescript-native": "npm:typescript@^7.1.2"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -294,10 +296,10 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "@parcel/watcher": false,
-    "pnpm@12.29.0": false
+    "pnpm@12.30.1": false
   },
   "overrides": {
     "glob": "^14.0.9",
-    "minimatch": "^11.0.12"
+    "minimatch": "^11.0.21"
   }
 }

@@ -9,4 +9,22 @@
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/llms-full.txt</loc>
   </url>
+  <url>
+    <loc>https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/</loc>
+  </url>
+  <url>
+    <loc>https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/</loc>
+  </url>
+  <url>
+    <loc>https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/</loc>
+  </url>
+  <url>
+    <loc>https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/</loc>
+  </url>
+  <url>
+    <loc>https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/</loc>
+  </url>
+  <url>
+    <loc>https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/</loc>
+  </url>
 </urlset>

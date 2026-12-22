@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge &amp; Zod – PreciseKit</title>
+<meta name="description" content="Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.9 kB tree-shakeable subpaths.">
+<meta name="keywords" content="cloudflare workers typescript utilities, vercel edge zero dependency, hono rate limiter circuit breaker, zod exact money transform, nextjs edge middleware utilities">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge &amp; Zod">
+<meta property="og:description" content="Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.9 kB tree-shakeable subpaths.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge &amp; Zod">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge &amp; Zod">
+<meta name="twitter:description" content="Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.9 kB tree-shakeable subpaths.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge &amp; Zod">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge & Zod","description":"Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.9 kB tree-shakeable subpaths.","url":"https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.2.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does PreciseKit import node:crypto, node:fs, or Buffer?","acceptedAnswer":{"@type":"Answer","text":"No. Every runtime module uses pure ES2020 + standard Web/ECMAScript APIs (Intl, TextEncoder, URL, AbortController) and is verified to bundle with zero external imports under platform: \"neutral\"."}},{"@type":"Question","name":"Can PreciseKit replace Zod?","acceptedAnswer":{"@type":"Answer","text":"No — they complement each other. Use Zod or Valibot for full request schema validation with inferred types, and use PreciseKit for exact decimal/money math, IANA timezones, boundary security sanitizers, and async resilience."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.2.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge &amp; Zod</h1>
+        <p>Every PreciseKit release is bundled with esbuild platform: &quot;neutral&quot; and verified in an isolated WinterCG/Edge VM with zero Node.js, DOM, Bun, or Deno globals. Import only the subpath you need so Edge cold starts and worker bundle sizes stay tiny.</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/runtime</code> (0.3 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/money</code> (7.9 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/async</code> (5.0 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/security</code> (4.6 kB Brotli)</span><span class="chip"><code>@fatdevcon/precisekit/normalization</code> (6.3 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>Verified zero Node/DOM globals</h3></div><div><p>Tested on every commit in an isolated Edge VM (npm run test:edge) alongside Node 20–26, Bun, Deno, and Chromium.</p></div></div>
+        <div class="inv-row"><div><h3>15 tiny domain subpaths</h3></div><div><p>@fatdevcon/precisekit/runtime is 0.3 kB Brotli, /validator is 0.5 kB, /errors is 1.6 kB, /text is 2.2 kB, /security is 4.6 kB.</p></div></div>
+        <div class="inv-row"><div><h3>Drop-in Zod refinement/transform</h3></div><div><p>Combine Zod schema parsing with safeToDecimalString, isValidCalendarDate, sanitizeFilename, and isSafeRedirectUrl.</p></div></div>
+        <div class="inv-row"><div><h3>Drop-in Hono / Next.js Edge protection</h3></div><div><p>Use createRateLimiter, createCircuitBreaker, withFallback, and constantTimeEqual directly in Edge handlers.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Edge / Hono / Zod integration patterns</h2>
+      </div>
+      <div class="code"><pre><code>// Pattern 1: Hono / Cloudflare Workers Edge API with rate limiter + circuit breaker + fallback
+import { createRateLimiter, createCircuitBreaker, withFallback } from &quot;@fatdevcon/precisekit/async&quot;;
+import { constantTimeEqual, safeJsonParse } from &quot;@fatdevcon/precisekit/security&quot;;
+import { formatMoney, calculateTax, percentToRate } from &quot;@fatdevcon/precisekit/money&quot;;
+
+const limiter = createRateLimiter({ limit: 60, windowMs: 60_000, maxQueue: 10 });
+const upstreamBreaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+
+export async function handleCheckout(rawBody: string, signature: string, secret: string) {
+  if (!constantTimeEqual(signature, secret)) return { status: 401 };
+  const parsed = safeJsonParse(rawBody, { protoPolicy: &quot;strip&quot;, maxDepth: 8 });
+  if (!parsed.ok) return { status: 400 };
+  const quote = await limiter(() =&gt;
+    withFallback(
+      () =&gt; upstreamBreaker(() =&gt; calculateTax(&quot;99.50&quot;, percentToRate(&quot;8.25&quot;), { currency: &quot;USD&quot;, mode: &quot;exclusive&quot; })),
+      () =&gt; ({ subtotal: &quot;99.50&quot;, tax: &quot;8.21&quot;, total: &quot;107.71&quot; }),
+    ),
+  );
+  return { status: 200, displayTotal: formatMoney(quote.total, { currency: &quot;USD&quot;, locale: &quot;en-US&quot; }) };
+}
+
+// Pattern 2: Pairing with Zod (zero coupling — pass PreciseKit helpers into refine/transform)
+// const AmountSchema = z.string().transform((v) =&gt; safeToDecimalString(v)).refine((v) =&gt; v !== null);
+// const DueDateSchema = z.string().refine(isValidCalendarDate, &quot;Expected YYYY-MM-DD&quot;);</code></pre></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>@fatdevcon/precisekit/runtime</code></th><td>Import-safe isBrowser, isNode, isWebWorker, isServer, isClient, hasDOM.</td></tr>
+            <tr><th scope="row"><code>@fatdevcon/precisekit/async</code></th><td>Edge-safe rate limiting, circuit breaking, retries, timeouts, and fallbacks.</td></tr>
+            <tr><th scope="row"><code>@fatdevcon/precisekit/security</code></th><td>Constant-time token checks, safe JSON, filename &amp; CSV guards.</td></tr>
+            <tr><th scope="row"><code>@fatdevcon/precisekit/normalization</code></th><td>Field normalizers and nullable safeTo* converters compatible with Zod/Valibot.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Does PreciseKit import node:crypto, node:fs, or Buffer?</summary><p>No. Every runtime module uses pure ES2020 + standard Web/ECMAScript APIs (Intl, TextEncoder, URL, AbortController) and is verified to bundle with zero external imports under platform: &quot;neutral&quot;.</p></details>
+        <details><summary>Can PreciseKit replace Zod?</summary><p>No — they complement each other. Use Zod or Valibot for full request schema validation with inferred types, and use PreciseKit for exact decimal/money math, IANA timezones, boundary security sanitizers, and async resilience.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../exact-money-typescript/">Exact Money &amp; Billing</a><a class="chip" href="../decimal-math-javascript/">Exact Decimal &amp; BigInt Math</a><a class="chip" href="../iana-timezone-dst-business-days/">Timezones, DST &amp; Business Days</a><a class="chip" href="../csv-injection-filename-security/">Boundary Security &amp; Safe Data</a><a class="chip" href="../async-rate-limiter-circuit-breaker/">Async Resilience &amp; Concurrency</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.2.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

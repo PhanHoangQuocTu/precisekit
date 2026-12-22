@@ -11,11 +11,11 @@
 
 ## Checklist
 
-- [ ] Source, tests, type declarations/exports and docs examples are updated together
+- [ ] Source, tests, type declarations/exports, `api-surface.json` (if public exports changed) and docs examples are updated together
 - [ ] No new runtime dependency was added
-- [ ] `npm run check` passes (typecheck, lint, Jest, build)
-- [ ] `npm run docs:sync` leaves no diff, then `npm run test:package`, `npm run test:docs` and `npm run test:site` pass (for public behavior or docs changes)
-- [ ] `npm run test:tarball` passes (needs Bun; for export, type or build changes)
+- [ ] `npm run check` passes (typecheck, lint, Jest, build, consumer types, API surface lock, Edge VM)
+- [ ] `npm run docs:sync` leaves no unintended diff, then `npm run test:package`, `npm run test:docs` and `npm run test:site` pass (for public behavior or docs changes)
+- [ ] `npm run test:bun` and `npm run test:tarball` pass (needs Bun; for export, type or build changes); `npm run test:deno` if Deno is installed
 - [ ] Commits follow Conventional Commits
 - [ ] I did not bump the package version (the maintainer does that at release time)
 

@@ -20,6 +20,7 @@
     "cloudflare-workers",
     "tree-shakeable",
     "bun",
+    "deno",
     "precisekit"
   ]
 }

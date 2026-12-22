@@ -1,0 +1,38 @@
+{
+  "name": "@fatdevcon/precisekit",
+  "version": "1.2.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./money": "./src/modules/money/index.ts",
+    "./math": "./src/modules/math/index.ts",
+    "./locale": "./src/modules/locale/index.ts",
+    "./date": "./src/entries/date.ts",
+    "./timezone": "./src/modules/timezone/index.ts",
+    "./normalization": "./src/entries/normalization.ts",
+    "./security": "./src/entries/security.ts",
+    "./async": "./src/entries/async.ts",
+    "./object": "./src/modules/object/index.ts",
+    "./array": "./src/entries/array.ts",
+    "./formatter": "./src/modules/formatter/index.ts",
+    "./text": "./src/entries/text.ts",
+    "./validator": "./src/modules/validator/index.ts",
+    "./errors": "./src/entries/errors.ts",
+    "./runtime": "./src/modules/runtime/index.ts"
+  },
+  "publish": {
+    "include": [
+      "src/**/*.ts",
+      "README.md",
+      "llms.txt",
+      "CHANGELOG.md",
+      "SECURITY.md",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "jsr.json"
+    ],
+    "exclude": [
+      "src/__tests__/**"
+    ]
+  }
+}
