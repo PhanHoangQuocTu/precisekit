@@ -8,6 +8,7 @@ import {
   NumericTypeError,
 } from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
+import { percentToRate, rateToPercent } from "../math/arithmetic";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
 import type { NumericErrorCode, PreciseKitErrorCode } from "../../utils/errors";
@@ -15,7 +16,7 @@ import { getNumberFormat, toCanonicalIntlNumber } from "../../utils/intl";
 import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 
-export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorCode, getErrorArgument };
+export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorCode, getErrorArgument, percentToRate, rateToPercent };
 export type { NumericErrorCode, PreciseKitErrorCode };
 
 /**
@@ -560,6 +561,12 @@ export interface MoneyHelper {
   isZero(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
   isPositive(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
   isNegative(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
+  convert(
+    amount: NumericInput,
+    rate: NumericInput,
+    to: string,
+    overrides?: { toFractionDigits?: number; roundingMode?: RoundingMode },
+  ): string;
   round(amount: NumericInput, roundingMode?: RoundingMode): string;
   format(amount: NumericInput, overrides?: Partial<FormatMoneyOptions>): string;
 }
@@ -604,6 +611,14 @@ export function createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper {
     isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
     isPositive: (amount, overrides) => isPositiveMoney(amount, mergeOpts(overrides)),
     isNegative: (amount, overrides) => isNegativeMoney(amount, mergeOpts(overrides)),
+    convert: (amount, rate, to, overrides) =>
+      convertMoney(amount, rate, {
+        from: currency,
+        fromFractionDigits: defaults.fractionDigits,
+        to,
+        toFractionDigits: overrides?.toFractionDigits,
+        roundingMode: overrides?.roundingMode ?? defaults.roundingMode,
+      }),
     round: (amount, roundingMode) => {
       const mode = roundingMode ?? defaults.roundingMode;
       return roundMoney(amount, { ...base, roundingMode: mode as RoundingMode });

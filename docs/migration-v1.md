@@ -49,4 +49,4 @@ These three legacy `v0.1` helpers did not validate inputs, and `heapify` mutated
 
 ## Tip: Error matching across root and subpath imports
 
-- Prefer `hasErrorCode(error, code)` (or native `error instanceof TypeError` / `RangeError`) rather than `instanceof NumericTypeError` / `NumericRangeError` if your application mixes root (`@fatdevcon/precisekit`) and subpath (`@fatdevcon/precisekit/*`) imports, as the standalone root bundle and shared subpath chunks carry separate subclass constructors.
+- Prefer `hasErrorCode(error, code)` (or native `error instanceof TypeError` / `RangeError`) for matching all `ERR_*` codes across realms; starting in `v1.1.0`, `NumericTypeError` and `NumericRangeError` also support cross-entry `instanceof` across root (`@fatdevcon/precisekit`) and subpath (`@fatdevcon/precisekit/*`) imports.

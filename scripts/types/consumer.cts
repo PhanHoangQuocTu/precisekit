@@ -1,5 +1,6 @@
 // CommonJS consumer: the `require` condition must resolve `.d.ts` with the same overloads.
 import {
+  createCircuitBreaker,
   createMoneyHelper,
   createRateLimiter,
   dedupeAsync,
@@ -8,10 +9,12 @@ import {
   escapeCsvCell,
   filterBy,
   memoizeAsync,
+  percentToRate,
   pick,
   pollUntil,
   prorateMoney,
   quickSort,
+  rateToPercent,
   sanitizeFilename,
   serializeError,
   splitMoney,
@@ -24,11 +27,14 @@ import {
   unique,
 } from "../../dist/index.js";
 import type {
+  CircuitBreaker,
   MoneyHelper,
   ObjectDiffEntry,
+  PreciseKitErrorCode,
   RateLimiter,
   SerializedError,
   TryResult,
+  WithRetryOptions,
 } from "../../dist/index.js";
 import { slugify as textSlugify } from "../../dist/subpaths/text.js";
 import { getErrorCode as errGetCode } from "../../dist/subpaths/errors.js";
@@ -95,6 +101,15 @@ const cjsRt: boolean = rtIsNode();
 const cjsDate: string = dateFormatDate("2026-01-15", "yyyy-MM-dd");
 const cjsCleared: number = rate.clear();
 void [cjsText, cjsErr, cjsRt, cjsDate, cjsCleared];
+
+// v1.1.0 CommonJS contracts.
+const cjsBreaker: CircuitBreaker = createCircuitBreaker({ failureThreshold: 2 });
+const cjsCircuitCode: PreciseKitErrorCode = "ERR_CIRCUIT_OPEN";
+const cjsRetryOpts: WithRetryOptions = { retryCount: 1 };
+const cjsRate: string = percentToRate("8.25");
+const cjsPct: string = rateToPercent(0.29);
+const cjsConverted: string = usd.convert("10.00", "25450", "VND");
+void [cjsBreaker, cjsCircuitCode, cjsRetryOpts, cjsRate, cjsPct, cjsConverted];
 
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);

@@ -1,10 +1,10 @@
 // Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
 // the same files a consumer receives, under NodeNext as an ES module.
 import {
-  addMoney, binarySearch, chunk, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, mapConcurrent, median, omit, pick, quickSort, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique,
+  addMoney, binarySearch, chunk, clamp, createCircuitBreaker, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, mapConcurrent, median, omit, percentToRate, pick, quickSort, rateToPercent, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique, withRetry,
 } from "../../dist/index.mjs";
-import type { KeySelector, MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult } from "../../dist/index.mjs";
-import { toMinorUnits as toMinorUnitsFromSubpath, isPositiveMoney, isNegativeMoney } from "../../dist/subpaths/money.mjs";
+import type { CircuitBreaker, CircuitBreakerOptions, CircuitBreakerSnapshot, CircuitBreakerState, KeySelector, MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult, WithRetryOptions, WithRetryParameters } from "../../dist/index.mjs";
+import { toMinorUnits as toMinorUnitsFromSubpath, isPositiveMoney, isNegativeMoney, percentToRate as moneyPercentToRate, rateToPercent as moneyRateToPercent } from "../../dist/subpaths/money.mjs";
 import { slugify as textSlugify, strip as textStrip } from "../../dist/subpaths/text.mjs";
 import { getErrorCode as errGetCode, trySync as errTrySync } from "../../dist/subpaths/errors.mjs";
 import { isNode as rtIsNode, isServer as rtIsServer } from "../../dist/subpaths/runtime.mjs";
@@ -12,7 +12,7 @@ import { formatDate as dateFormatDate, isValidDate as dateIsValidDate, subCalend
 import { toCalendarDateInTimeZone } from "../../dist/subpaths/timezone.mjs";
 import { parseLocalizedCurrency } from "../../dist/subpaths/locale.mjs";
 import { safeJsonStringify, buildQueryString } from "../../dist/subpaths/security.mjs";
-import { createConcurrencyLimiter, createRateLimiter } from "../../dist/subpaths/async.mjs";
+import { createCircuitBreaker as subCreateCircuitBreaker, createConcurrencyLimiter, createRateLimiter, type WithRetryOptions as SubWithRetryOptions } from "../../dist/subpaths/async.mjs";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 const expectType = <T extends true>(): T | undefined => undefined;
@@ -124,6 +124,24 @@ void [slugText, errCode, errSync, isRt, fmtDate, validDateObj, calDates, moneySi
 
 // v1.0.0-rc.1 KeySelector uses `unknown`, never `any`.
 expectType<Equal<ReturnType<KeySelector<{ id: number }>>, unknown>>();
+
+// v1.1.0 contracts: createCircuitBreaker, ERR_CIRCUIT_OPEN, WithRetryOptions, percentToRate/rateToPercent, MoneyHelper.convert.
+const cbOpts: CircuitBreakerOptions = { failureThreshold: 3, resetTimeoutMs: 5000 };
+const cb: CircuitBreaker = createCircuitBreaker(cbOpts);
+const cb2: CircuitBreaker = subCreateCircuitBreaker();
+const cbState: CircuitBreakerState = cb.state;
+const cbSnap: CircuitBreakerSnapshot = cb.getSnapshot();
+const cbCode: PreciseKitErrorCode = "ERR_CIRCUIT_OPEN";
+const retryOpts: WithRetryOptions = { retryCount: 2, delay: 10 };
+const retrySubOpts: SubWithRetryOptions = retryOpts;
+expectType<Equal<WithRetryOptions, WithRetryParameters>>();
+const retryCall = () => withRetry(async () => 1, retrySubOpts);
+const rateStr: string = percentToRate("8.25");
+const pctStr: string = rateToPercent(0.29);
+const subRateStr: string = moneyPercentToRate(15);
+const subPctStr: string = moneyRateToPercent("0.15");
+const convertedVnd: string = usdHelper.convert("100.00", "25450", "VND");
+void [cb2, cbState, cbSnap, cbCode, retryCall, rateStr, pctStr, subRateStr, subPctStr, convertedVnd];
 
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput

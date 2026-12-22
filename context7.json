@@ -1,0 +1,28 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "PreciseKit (@fatdevcon/precisekit)",
+  "description": "Zero-dependency TypeScript utilities for exact decimal/BigInt math, minor-unit money, strict locale parsing, IANA timezones & business calendars, CSV/filename/JSON security, and abort-safe async workflows (retry, rate limiter, circuit breaker, single-flight dedupe).",
+  "folders": [
+    "docs"
+  ],
+  "excludeFolders": [
+    "plans",
+    "src/__tests__",
+    "dist",
+    "docs/assets"
+  ],
+  "excludeFiles": [
+    "docs/api-data.js",
+    "docs/v050-api.js",
+    "docs/bundle-data.json",
+    "docs/bundle-history.json",
+    "docs/index.html"
+  ],
+  "rules": [
+    "Prefer domain subpath imports (e.g. @fatdevcon/precisekit/money, /async, /date, /timezone, /security, /text, /errors, /runtime) over importing the entire root barrel in browser or Edge bundles.",
+    "Use percentToRate(\"8.25\") when passing a percentage value into calculateTax (which expects a fractional rate like \"0.0825\"); applyDiscount with type \"percentage\" expects a percentage value like \"10\" for 10%.",
+    "Use wait(ms, { signal }) and withRetry(fn, { retryCount, delay: createBackoffDelay(...), shouldRetry, signal }) for retries; sleep and retry were removed in v1.0.0.",
+    "Match PreciseKit validation errors using hasErrorCode(error, \"ERR_...\") or getErrorCode(error) (or instanceof NumericRangeError / NumericTypeError, which work across root and subpath imports since v1.1.0).",
+    "Never pass floating-point expressions directly for exact financial amounts; pass decimal strings (\"12.34\") or bigint minor units."
+  ]
+}

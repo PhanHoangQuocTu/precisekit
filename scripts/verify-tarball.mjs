@@ -26,8 +26,8 @@ const [pack] = packs;
 assert.equal(pack.name, manifest.name, "packed name must match the working manifest");
 assert.equal(pack.version, manifest.version, "packed version must match the working manifest");
 const names = pack.files.map(file => file.path);
-const allowed = ["package.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md"];
-for (const name of ["dist/index.js", "dist/index.mjs", "dist/index.d.ts", "dist/index.d.mts", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]) assert.ok(names.includes(name), name);
+const allowed = ["package.json", "README.md", "llms.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md"];
+for (const name of ["dist/index.js", "dist/index.mjs", "dist/index.d.ts", "dist/index.d.mts", "README.md", "llms.txt", "LICENSE", "THIRD_PARTY_NOTICES.md"]) assert.ok(names.includes(name), name);
 for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "text", "validator", "errors", "runtime"]) {
   for (const ext of ["js", "mjs", "d.ts", "d.mts"]) {
     assert.ok(names.includes(`dist/subpaths/${subpath}.${ext}`), `missing dist/subpaths/${subpath}.${ext}`);

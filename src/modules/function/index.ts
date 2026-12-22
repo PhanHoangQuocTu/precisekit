@@ -71,6 +71,9 @@ export type WithRetryParameters = {
   signal?: AbortSignal | undefined;
 };
 
+/** Alias for {@link WithRetryParameters} matching the `*Options` convention across PreciseKit. */
+export type WithRetryOptions = WithRetryParameters;
+
 export type WithRetryErrorType = ErrorType;
 
 /** Calls an async operation again after failures, with optional delays and cancellation. */

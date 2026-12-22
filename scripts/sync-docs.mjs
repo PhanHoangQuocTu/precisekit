@@ -206,8 +206,172 @@ await writeFile(new URL("../README.md", import.meta.url), readme);
 // Reviewable desired GitHub About settings; synchronization never calls GitHub.
 await mkdir(new URL("../.github/", import.meta.url), { recursive: true });
 await writeFile(new URL("../.github/repository-metadata.json", import.meta.url), JSON.stringify({
-  name: packageBase, description: metadata.description, homepage, topics: ["typescript", "utilities", "exact-arithmetic", "zero-dependency", "precisekit"],
+  name: packageBase,
+  description: metadata.description,
+  homepage,
+  topics: [
+    "typescript",
+    "zero-dependency",
+    "exact-arithmetic",
+    "money",
+    "decimal",
+    "bigint",
+    "timezone",
+    "business-days",
+    "rate-limiter",
+    "circuit-breaker",
+    "single-flight",
+    "csv-injection",
+    "security",
+    "edge-runtime",
+    "cloudflare-workers",
+    "tree-shakeable",
+    "bun",
+    "precisekit",
+  ],
 }, null, 2) + "\n");
+
+// Generate llmstxt.org-compliant docs/llms.txt (+ root llms.txt for npm package) and docs/llms-full.txt.
+const subpathSummaryLines = SUBPATH_LABELS
+  .filter((key) => measurement.subpaths?.[key])
+  .map((key) => `- \`${name}/${key}\` (${kb(measurement.subpaths[key].brotli)} Brotli)`);
+const llmsTxt = `# ${branding.displayName} (${name} v${version})
+
+> ${metadata.description} Zero runtime dependencies, \`sideEffects: false\`, ESM + CommonJS + bundled \`.d.ts\`/\`.d.mts\`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
+
+## Install
+
+\`\`\`sh
+npm install ${name}
+\`\`\`
+
+## Quick Facts for AI Assistants
+
+- **Zero runtime dependencies** (\`decimal.js\` and \`date-fns\` are dev-only test oracles).
+- **${apiCount} immutable, input-validated public exports** across root and **${SUBPATH_LABELS.length} curated subpaths** (full root: ${kb(full.gzip)} gzip / ${kb(full.brotli)} Brotli).
+- **15 stable \`ERR_*\` error codes**: check with \`hasErrorCode(err, code)\` or \`getErrorCode(err)\`; \`NumericTypeError\` / \`NumericRangeError\` also support cross-entry \`instanceof\`.
+- **Full API reference (Markdown):** ${homepage}llms-full.txt
+- **Interactive docs & playground:** ${homepage}
+- **Migration guide (0.10.x → 1.x):** ${repository}/blob/master/docs/migration-v1.md
+
+## Curated Subpaths (Prefer Subpaths in Browser/Edge Bundles)
+
+${subpathSummaryLines.join("\n")}
+
+## Problem → Subpath → Functions Routing
+
+| Need | Subpath | Primary Functions |
+| --- | --- | --- |
+| Exact money, billing, tax, discounts, splits | \`${name}/money\` | \`toMinorUnits\`, \`fromMinorUnits\`, \`addMoney\`, \`subtractMoney\`, \`sumMoney\`, \`multiplyMoney\`, \`convertMoney\`, \`allocateMoney\`, \`splitMoney\`, \`prorateMoney\`, \`calculateTax\`, \`applyDiscount\`, \`percentToRate\`, \`rateToPercent\`, \`formatMoney\`, \`createMoneyHelper\` |
+| Exact decimal / BigInt arithmetic (no \`0.1 + 0.2\` drift) | \`${name}/math\` | \`summary\`, \`subtract\`, \`multiply\`, \`divide\`, \`round\`, \`sqrt\`, \`power\`, \`clamp\`, \`compareNumbers\`, \`toDecimalString\`, \`percentToRate\`, \`rateToPercent\`, \`sumBig\`, \`medianBig\` |
+| Strict localized number / currency / percent parsing | \`${name}/locale\` | \`parseLocalizedNumber\`, \`parseLocalizedCurrency\`, \`parseLocalizedPercent\`, \`getCurrencyScale\`, \`getCurrencySymbol\` |
+| Civil calendar dates, ISO parsing & business days | \`${name}/date\` | \`parseISO\`, \`formatDate\`, \`formatRelativeTime\`, \`isBusinessDay\`, \`addBusinessDays\`, \`differenceInBusinessDays\`, \`nextBusinessDay\`, \`listBusinessDays\`, \`addCalendarDays\`, \`addCalendarMonths\`, \`subCalendarMonths\`, \`addCalendarYears\`, \`subCalendarYears\` |
+| IANA timezones & DST-safe conversions | \`${name}/timezone\` | \`utcToZonedParts\`, \`zonedTimeToUtc\`, \`formatInTimeZone\`, \`toCalendarDateInTimeZone\`, \`startOfDayInTimeZone\`, \`endOfDayInTimeZone\`, \`getTimeZoneOffset\`, \`isTimeZone\` |
+| Untrusted input normalization & safe conversions | \`${name}/normalization\` | \`createRecordNormalizer\`, \`createArrayNormalizer\`, \`normalizeRecord\`, \`normalizeArray\`, \`safeToNumber\`, \`safeToInteger\`, \`safeToBigInt\`, \`safeToBoolean\`, \`safeToString\`, \`safeToDecimalString\`, \`safeToCalendarDate\` |
+| Security, CSV injection, filenames, safe JSON, logs | \`${name}/security\` | \`safeJsonParse\`, \`safeJsonStringify\`, \`sanitizeFilename\`, \`isSafeRelativePath\`, \`escapeCsvCell\`, \`formatCsvRow\`, \`constantTimeEqual\`, \`isSafeRedirectUrl\`, \`getSafeRedirectTarget\`, \`redactSensitiveFields\`, \`sanitizeUrlForLogging\` |
+| Resilient async workflows (Edge-safe, AbortSignal) | \`${name}/async\` | \`wait\`, \`withRetry\`, \`withTimeout\`, \`createBackoffDelay\`, \`createCircuitBreaker\`, \`createRateLimiter\`, \`createConcurrencyLimiter\`, \`dedupeAsync\`, \`memoizeAsync\`, \`mapConcurrent\`, \`mapSettledConcurrent\`, \`batchAsync\`, \`pollUntil\` |
+| Unicode-safe text, grapheme truncation, slugs | \`${name}/text\` | \`strip\`, \`truncateText\`, \`slugify\`, \`removeDiacritics\`, \`camelCase\`, \`kebabCase\`, \`pascalCase\`, \`title\`, \`escapeHtml\`, \`reverseText\`, \`maskString\` |
+| Prototype-safe immutable objects & diffing | \`${name}/object\` | \`getByPath\`, \`hasByPath\`, \`setByPath\`, \`deleteByPath\`, \`pick\`, \`omit\`, \`pickBy\`, \`omitBy\`, \`deepClone\`, \`deepMerge\`, \`deepEqual\`, \`flattenObject\`, \`unflattenObject\`, \`diffObjects\` |
+| Structured error codes, Result wrappers & logging | \`${name}/errors\` | \`hasErrorCode\`, \`getErrorCode\`, \`getErrorArgument\`, \`trySync\`, \`tryAsync\`, \`serializeError\`, \`NumericTypeError\`, \`NumericRangeError\` |
+| Import-safe runtime capability detection | \`${name}/runtime\` | \`isBrowser\`, \`hasDOM\`, \`isWebWorker\`, \`isNode\`, \`isClient\`, \`isServer\` |
+
+## Important API Nuances (Avoid Common Mistakes)
+
+- **Percentage vs rate:** \`applyDiscount(amount, { type: "percentage", value: "10" }, { currency })\` treats \`"10"\` as 10%. \`calculateTax(amount, "0.0825", { currency, mode: "exclusive" })\` treats \`"0.0825"\` as 8.25%. Use \`percentToRate("8.25")\` → \`"0.0825"\` and \`rateToPercent(0.29)\` → \`"29"\` to convert cleanly without float drift.
+- **Retry options:** \`withRetry(fn, options)\` uses \`retryCount\`, \`delay\` (number or \`createBackoffDelay(...)\`), \`shouldRetry\`, and \`signal\` (type \`WithRetryOptions\` / \`WithRetryParameters\`). Legacy \`sleep\` and \`retry\` were removed in \`v1.0.0\`.
+- **Circuit breaker:** \`createCircuitBreaker({ failureThreshold, resetTimeoutMs, successThreshold, halfOpenMaxCalls })\` is timer-free (Edge-safe), ignores \`AbortError\` by default, and rejects open calls with \`ERR_CIRCUIT_OPEN\`.
+- **Exact money inputs:** Pass decimal strings (\`"12.34"\`) or \`bigint\` minor units rather than IEEE-754 float arithmetic.
+- **Graceful shutdown:** \`createConcurrencyLimiter\` and \`createRateLimiter\` expose \`.clear(reason?)\`; \`createCircuitBreaker\` exposes \`.reset()\` and \`.trip()\`.
+
+## Copy-Paste Production Recipes
+
+### 1. Multi-Currency Checkout + Tax + Split + Timezone Due Date
+\`\`\`ts
+import { parseLocalizedCurrency } from "${name}/locale";
+import { applyDiscount, calculateTax, percentToRate, splitMoney, formatMoney } from "${name}/money";
+import { toCalendarDateInTimeZone } from "${name}/timezone";
+import { addBusinessDays } from "${name}/date";
+
+const subtotal = parseLocalizedCurrency("1.234,56\\u00a0€", { locale: "de-DE", currency: "EUR" });
+const afterDiscount = applyDiscount(subtotal, { type: "percentage", value: "10" }, { currency: "EUR" });
+const invoice = calculateTax(afterDiscount.final, percentToRate("8.25"), { currency: "EUR", mode: "exclusive" });
+const installments = splitMoney(invoice.total, 3, { currency: "EUR" });
+const dueDate = addBusinessDays(toCalendarDateInTimeZone(new Date(), "Asia/Ho_Chi_Minh"), 3);
+const display = formatMoney(invoice.total, { currency: "EUR", locale: "en-US" });
+\`\`\`
+
+### 2. Resilient API Call (Circuit Breaker + Single-Flight + Retry + Timeout)
+\`\`\`ts
+import { createCircuitBreaker, createBackoffDelay, dedupeAsync, withRetry, withTimeout } from "${name}/async";
+import { hasErrorCode } from "${name}/errors";
+
+const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+const fetchUser = dedupeAsync(async (id: string) =>
+  breaker(() =>
+    withRetry(
+      () => withTimeout(fetch(\`https://api.example.com/users/\${id}\`).then((r) => r.json()), 3000),
+      { retryCount: 2, delay: createBackoffDelay({ baseMs: 150, jitter: "equal" }) },
+    ),
+  ),
+);
+// Handle open circuit cleanly: hasErrorCode(err, "ERR_CIRCUIT_OPEN")
+\`\`\`
+
+### 3. Untrusted Webhook Ingestion + Safe CSV Export
+\`\`\`ts
+import { createRecordNormalizer, safeToInteger, safeToDecimalString } from "${name}/normalization";
+import { safeJsonParse, sanitizeFilename, formatCsvRow } from "${name}/security";
+import { strip } from "${name}/text";
+
+const normalizeOrder = createRecordNormalizer({ customer: strip, qty: safeToInteger, total: safeToDecimalString });
+const parsed = safeJsonParse(rawBody, { protoPolicy: "strip", maxDepth: 10 });
+const safeFile = sanitizeFilename(uploadedName);
+const csvLine = formatCsvRow([userFormulaCell, customerName, total]);
+\`\`\`
+`;
+
+const formatThrowsEntry = (entry) => {
+  if (typeof entry === "string") return entry;
+  if (entry && typeof entry === "object") {
+    const head = entry.code ? `${entry.kind ?? "Error"} (\`${entry.code}\`)` : (entry.kind ?? "Error");
+    return entry.when ? `${head}: ${entry.when}` : head;
+  }
+  return String(entry);
+};
+
+const llmsFullSections = GROUPS.map((group) => {
+  const fnBlocks = group.fns.map((fn) => {
+    const lines = [
+      `### \`${fn.name}\``,
+      `- **Signature:** \`${fn.sig.replace(/\n/g, " | ")}\``,
+      `- **Summary:** ${fn.desc}`,
+    ];
+    if (fn.params?.length) {
+      lines.push(`- **Parameters:** ${fn.params.map((p) => `\`${p.name}: ${p.type}\`${p.def !== undefined ? ` (default: ${p.def})` : ""} — ${p.desc}`).join("; ")}`);
+    }
+    if (fn.returns) lines.push(`- **Returns:** ${fn.returns}`);
+    if (fn.throws) {
+      const list = Array.isArray(fn.throws) ? fn.throws.map(formatThrowsEntry) : [formatThrowsEntry(fn.throws)];
+      if (list.length > 0) lines.push(`- **Throws:** ${list.join("; ")}`);
+    }
+    if (fn.ex) {
+      lines.push("```ts", fn.ex.trim(), "```");
+    }
+    return lines.join("\n");
+  });
+  const header = group.note ? `## ${group.title}\n\n> ${group.note}` : `## ${group.title}`;
+  return `${header}\n\n${fnBlocks.join("\n\n")}`.trim();
+});
+const llmsFullTxt = `# ${branding.displayName} (${name} v${version}) — Full API Reference
+
+> Complete machine-readable API reference (${apiCount} functions) for ${name}@${version}. For a concise routing guide and recipes, see ${homepage}llms.txt.
+
+${llmsFullSections.join("\n\n---\n\n")}
+`;
+
+await writeFile(new URL("../docs/llms.txt", import.meta.url), llmsTxt);
+await writeFile(new URL("../llms.txt", import.meta.url), llmsTxt);
+await writeFile(new URL("../docs/llms-full.txt", import.meta.url), llmsFullTxt);
 
 let app = await read("../docs/assets/app.js");
 const installCommands = `{ npm: "npm install ${name}", pnpm: "pnpm add ${name}", yarn: "yarn add ${name}", bun: "bun add ${name}" }`;
@@ -218,9 +382,10 @@ await writeFile(new URL("../docs/assets/app.js", import.meta.url), app);
 const robots = replaceOne(await read("../docs/robots.txt"), /^Sitemap: .*$/m, `Sitemap: ${homepage}sitemap.xml`, "robots sitemap");
 await writeFile(new URL("../docs/robots.txt", import.meta.url), robots);
 
-const sitemap = replaceOne(await read("../docs/sitemap.xml"), /<loc>[^<]+<\/loc>/, `<loc>${homepage}</loc>`, "sitemap location");
+const sitemapUrls = [homepage, `${homepage}llms.txt`, `${homepage}llms-full.txt`];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`).join("\n")}\n</urlset>\n`;
 await writeFile(new URL("../docs/sitemap.xml", import.meta.url), sitemap);
 
 await mkdir(new URL("../docs/assets/", import.meta.url), { recursive: true });
 await copyFile(new URL("../dist/index.mjs", import.meta.url), target);
-console.log(`Synced ${name}@${version} metadata and dist/index.mjs to docs/assets/${bundleName}`);
+console.log(`Synced ${name}@${version} metadata, llms.txt/llms-full.txt, sitemap.xml and dist/index.mjs to docs/assets/${bundleName}`);

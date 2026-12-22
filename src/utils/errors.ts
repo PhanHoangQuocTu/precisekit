@@ -28,6 +28,7 @@ export type NumericErrorCode =
  * - `ERR_INVALID_ARG_VALUE` (RangeError) an argument has the right type but an unsupported value
  * - `ERR_UNSAFE_KEY`        (TypeError)  an object key such as `__proto__` is refused
  * - `ERR_TIMEOUT`           (Error named `TimeoutError`) `withTimeout` deadline passed
+ * - `ERR_CIRCUIT_OPEN`      (Error named `CircuitOpenError`) `createCircuitBreaker` rejected a call while open
  * - `ERR_AMBIGUOUS_TIME`    (RangeError) wall-clock time falls in a DST fold
  * - `ERR_NONEXISTENT_TIME`  (RangeError) wall-clock time falls in a DST gap
  *
@@ -41,7 +42,20 @@ export type PreciseKitErrorCode =
   | "ERR_INVALID_ARG_TYPE"
   | "ERR_INVALID_ARG_VALUE"
   | "ERR_UNSAFE_KEY"
-  | "ERR_TIMEOUT";
+  | "ERR_TIMEOUT"
+  | "ERR_CIRCUIT_OPEN";
+
+const NUMERIC_TYPE_ERROR_TAG = Symbol.for("@fatdevcon/precisekit/NumericTypeError");
+const NUMERIC_RANGE_ERROR_TAG = Symbol.for("@fatdevcon/precisekit/NumericRangeError");
+
+function hasErrorTag(value: unknown, tag: symbol): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  try {
+    return (value as Record<PropertyKey, unknown>)[tag] === true;
+  } catch {
+    return false;
+  }
+}
 
 const ARGUMENT_PREFIX = /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*) (?:must|requires|needs)\b/;
 
@@ -64,6 +78,10 @@ export class NumericTypeError extends TypeError {
     this.code = code;
     const argument = argumentName(message);
     if (argument !== undefined) this.argument = argument;
+    Object.defineProperty(this, NUMERIC_TYPE_ERROR_TAG, { value: true });
+  }
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return Function.prototype[Symbol.hasInstance].call(this, value) || hasErrorTag(value, NUMERIC_TYPE_ERROR_TAG);
   }
 }
 
@@ -78,6 +96,10 @@ export class NumericRangeError extends RangeError {
     this.code = code;
     const argument = argumentName(message);
     if (argument !== undefined) this.argument = argument;
+    Object.defineProperty(this, NUMERIC_RANGE_ERROR_TAG, { value: true });
+  }
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return Function.prototype[Symbol.hasInstance].call(this, value) || hasErrorTag(value, NUMERIC_RANGE_ERROR_TAG);
   }
 }
 

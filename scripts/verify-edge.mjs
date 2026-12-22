@@ -87,4 +87,15 @@ const pending = limiter(() => "later").catch((e) => e);
 assert.equal(limiter.clear(), 1);
 assert.equal(k.isAbortError(await pending), true);
 
-console.log("Edge / WinterCG smoke verified: 26 checks passed with zero Node/DOM globals.");
+// v1.1.0 checks inside Edge realm (timer-free circuit breaker, exact percent/rate, MoneyHelper.convert)
+assert.equal(k.percentToRate("8.25"), "0.0825");
+assert.equal(k.rateToPercent(0.29), "29");
+assert.equal(k.createMoneyHelper({ currency: "USD" }).convert("100.00", "25450", "VND"), "2545000");
+const breaker = k.createCircuitBreaker({ failureThreshold: 1, resetTimeoutMs: 5_000 });
+assert.equal(await breaker(() => "healthy"), "healthy");
+const tripped = await breaker(() => Promise.reject(new Error("down"))).catch((e) => e);
+assert.equal(tripped.message, "down");
+const blocked = await breaker(() => "nope").catch((e) => e);
+assert.equal(k.hasErrorCode(blocked, "ERR_CIRCUIT_OPEN"), true);
+
+console.log("Edge / WinterCG smoke verified: 30 checks passed with zero Node/DOM globals.");

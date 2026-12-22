@@ -242,4 +242,29 @@ for (const [path, content] of [["README.md", readme], ["docs/api-data.js", await
 assert.match(robots, /User-agent: \*/);
 assert.match(robots, new RegExp(`Sitemap: ${url}sitemap\\.xml`));
 assert.match(sitemap, new RegExp(`<loc>${url}</loc>`));
-console.log("Site markup, structured data, live-demo bundle, anchors and crawl directives verified.");
+assert.match(sitemap, new RegExp(`<loc>${url}llms\\.txt</loc>`));
+assert.match(sitemap, new RegExp(`<loc>${url}llms-full\\.txt</loc>`));
+
+// Verify llms.txt (both root package copy and docs copy), docs/llms-full.txt, and context7.json
+const [rootLlms, docsLlms, docsLlmsFull, context7Raw] = await Promise.all([
+  read("../llms.txt"),
+  read("../docs/llms.txt"),
+  read("../docs/llms-full.txt"),
+  read("../context7.json"),
+]);
+assert.equal(rootLlms, docsLlms, "root llms.txt must stay identical to docs/llms.txt (run npm run docs:sync)");
+assert.ok(docsLlms.includes(`(${name} v${version})`), "llms.txt must carry the current package version");
+for (const sub of subpathKeys) {
+  assert.ok(docsLlms.includes(`\`${name}/${sub}\``), `llms.txt must list subpath ${name}/${sub}`);
+}
+assert.ok(docsLlmsFull.includes(`(${name} v${version})`), "docs/llms-full.txt must carry the current package version");
+assert.equal(docsLlms.includes("[object Object]"), false, "llms.txt must not contain unformatted objects");
+assert.equal(docsLlmsFull.includes("[object Object]"), false, "docs/llms-full.txt must not contain unformatted objects");
+for (const fnName of fnNames) {
+  assert.ok(docsLlmsFull.includes(`### \`${fnName}\``), `docs/llms-full.txt is missing function ${fnName}`);
+}
+const context7 = JSON.parse(context7Raw);
+assert.ok(typeof context7.projectTitle === "string" && context7.projectTitle.length > 0, "context7.json needs projectTitle");
+assert.ok(Array.isArray(context7.rules) && context7.rules.length > 0, "context7.json needs rules");
+assert.ok(Array.isArray(repositoryMetadata.topics) && repositoryMetadata.topics.length >= 15, "repository-metadata.json should carry curated GitHub topics");
+console.log("Site markup, structured data, live-demo bundle, llms.txt, context7.json, anchors and crawl directives verified.");

@@ -1,0 +1,3251 @@
+# PreciseKit (@fatdevcon/precisekit v1.1.0) — Full API Reference
+
+> Complete machine-readable API reference (290 functions) for @fatdevcon/precisekit@1.1.0. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+
+## Exact money
+
+> Amounts use exact decimal/BigInt arithmetic. Excess currency precision requires explicit rounding; generated tax/percentage discounts default half-even. Currency support uses the bundled active-tender list and runtime ICU exponents. For a custom code such as a loyalty token, pass fractionDigits (and fromFractionDigits / toFractionDigits for convertMoney); a supported code keeps its standard scale. Numbers cannot recover precision lost before the call.
+
+### `toMinorUnits`
+- **Signature:** `toMinorUnits(amount: NumericInput, options: MoneyOptions): bigint`
+- **Summary:** Convert major to minor currency units. Extra zero decimals are exact; other excess digits require roundingMode.
+- **Parameters:** `amount: NumericInput` — Finite exact amount; strings preserve large values.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** bigint minor units.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+toMinorUnits("123.45", { currency: "USD" }); // 12345n
+```
+
+### `fromMinorUnits`
+- **Signature:** `fromMinorUnits(amount: bigint | string, options: MoneyOptions): string`
+- **Summary:** Render integer minor units with exactly the currency exponent's decimal places.
+- **Parameters:** `amount: bigint | string` — Integer bigint or signed integer text.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+fromMinorUnits(12345n, { currency: "USD" }); // "123.45"
+```
+
+### `allocateMoney`
+- **Signature:** `allocateMoney(amount: NumericInput, ratios: readonly NumericInput[], options: MoneyOptions): string[]`
+- **Summary:** Allocate positive or negative amounts by nonnegative exact weights. Largest fractional remainders receive units first; ties use original index. Ratios must be nonempty with positive total.
+- **Parameters:** `amount: NumericInput` — Total amount.; `ratios: readonly NumericInput[]` — Exact nonnegative weights.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Ordered fixed-scale strings summing exactly to the rounded original.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+allocateMoney("10.00", [1, 1, 1], { currency: "USD" }); // ["3.34", "3.33", "3.33"]
+```
+
+### `calculateTax`
+- **Signature:** `calculateTax(amount: NumericInput, rate: NumericInput, options: TaxOptions): TaxResult`
+- **Summary:** Rate 0.08 means 8%. Exclusive mode rounds tax; inclusive mode rounds subtotal then computes tax by subtraction. Refund amounts may be negative; rates cannot. This is arithmetic, not jurisdiction-specific tax advice.
+- **Parameters:** `amount: NumericInput` — Subtotal or inclusive total.; `rate: NumericInput` — Nonnegative fractional ratio.; `options: TaxOptions` — Currency, mode inclusive/exclusive and optional roundingMode.
+- **Returns:** { subtotal, tax, total } fixed-scale strings.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+calculateTax("100.00", "0.08", { currency: "USD", mode: "exclusive" }); // { subtotal: "100.00", tax: "8.00", total: "108.00" }
+```
+
+### `applyDiscount`
+- **Signature:** `applyDiscount(amount: NumericInput, discount: DiscountOptions, options: MoneyOptions): DiscountResult`
+- **Summary:** Percentage 15 means 15%; valid range is 0–100. Fixed discounts and original amounts must be nonnegative. Excess discounts reject rather than clamp.
+- **Parameters:** `amount: NumericInput` — Nonnegative original.; `discount: DiscountOptions` — {type: fixed|percentage, value: NumericInput}.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** { original, discount, final } fixed-scale strings.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+applyDiscount("100.00", { type: "percentage", value: "15" }, { currency: "USD" }); // { original: "100.00", discount: "15.00", final: "85.00" }
+```
+
+### `addMoney`
+- **Signature:** `addMoney(a: NumericInput, b: NumericInput, options: MoneyOptions): string`
+- **Summary:** Add two exact amounts in the same currency scale without floating-point drift.
+- **Parameters:** `a: NumericInput` — First exact amount.; `b: NumericInput` — Second exact amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+addMoney("0.10", "0.20", { currency: "USD" }); // "0.30"
+```
+
+### `subtractMoney`
+- **Signature:** `subtractMoney(a: NumericInput, b: NumericInput, options: MoneyOptions): string`
+- **Summary:** Subtract b from a in the same currency scale.
+- **Parameters:** `a: NumericInput` — Minuend amount.; `b: NumericInput` — Subtrahend amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+subtractMoney("10.00", "2.75", { currency: "USD" }); // "7.25"
+```
+
+### `sumMoney`
+- **Signature:** `sumMoney(amounts: readonly NumericInput[], options: MoneyOptions): string`
+- **Summary:** Sum an array of exact amounts in the same currency scale. Empty arrays return zero at currency scale; sparse slots reject.
+- **Parameters:** `amounts: readonly NumericInput[]` — Amounts to sum.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+sumMoney(["1.10", "2.20", "3.30"], { currency: "USD" }); // "6.60"
+```
+
+### `compareMoney`
+- **Signature:** `compareMoney(a: NumericInput, b: NumericInput, options: MoneyOptions): -1 | 0 | 1`
+- **Summary:** Compare two exact amounts in the same currency scale.
+- **Parameters:** `a: NumericInput` — First amount.; `b: NumericInput` — Second amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** -1, 0 or 1.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+compareMoney("10.00", "10.05", { currency: "USD" }); // -1
+```
+
+### `multiplyMoney`
+- **Signature:** `multiplyMoney(amount: NumericInput, factor: NumericInput, options: MoneyOptions): string`
+- **Summary:** Multiply an exact amount by a rational factor and round to currency minor units (default half-even).
+- **Parameters:** `amount: NumericInput` — Monetary amount.; `factor: NumericInput` — Exact decimal multiplier.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+multiplyMoney("19.99", "3", { currency: "USD" }); // "59.97"
+```
+
+### `convertMoney`
+- **Signature:** `convertMoney(amount: NumericInput, rate: NumericInput, options: ConvertMoneyOptions): string`
+- **Summary:** Convert an exact amount from one currency to another using a strictly positive exchange rate. Target rounding defaults to half-even.
+- **Parameters:** `amount: NumericInput` — Amount in source currency.; `rate: NumericInput` — Strictly positive exchange rate (1 from = rate to).; `options: ConvertMoneyOptions` — Source currency `from`, target currency `to` and optional `roundingMode`.
+- **Returns:** Fixed-scale decimal string in target currency.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+convertMoney("100.00", "25450", { from: "USD", to: "VND" }); // "2545000"
+```
+
+### `roundMoney`
+- **Signature:** `roundMoney(amount: NumericInput, options: RoundMoneyOptions): string`
+- **Summary:** Explicitly round an exact decimal amount to the currency's ICU minor-unit scale using the required roundingMode.
+- **Parameters:** `amount: NumericInput` — Exact decimal amount.; `options: RoundMoneyOptions` — Active currency code and required roundingMode.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+roundMoney("1.005", { currency: "USD", roundingMode: "half-even" }); // "1.00"
+```
+
+### `formatMoney`
+- **Signature:** `formatMoney(amount: NumericInput, options: FormatMoneyOptions): string`
+- **Summary:** Enforce strict currency precision (excess digits reject unless roundingMode is explicit) and format via cached Intl.NumberFormat without losing significant digits.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `options: FormatMoneyOptions` — Currency, optional roundingMode, locale (default en-US), currencyDisplay, currencySign and useGrouping.
+- **Returns:** Localized formatted currency string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+formatMoney("1234.50", { currency: "USD", locale: "en-US" }); // "$1,234.50"
+```
+
+### `splitMoney`
+- **Signature:** `splitMoney(amount: NumericInput, parts: number, options: MoneyOptions): string[]`
+- **Summary:** Split an exact monetary amount equally into parts shares whose sum equals the original amount; remainders are distributed one minor unit at a time from the first share.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `parts: number` — Positive integer number of shares (1 through 1,000,000).; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Array of fixed-scale decimal strings summing to amount.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+splitMoney("10.00", 3, { currency: "USD" }); // ["3.34", "3.33", "3.33"]
+```
+
+### `prorateMoney`
+- **Signature:** `prorateMoney(amount: NumericInput, used: NumericInput, total: NumericInput, options: MoneyOptions): string`
+- **Summary:** Compute an exact prorated monetary amount (amount * used / total) rounded to currency minor units (default half-even) for partial billing periods.
+- **Parameters:** `amount: NumericInput` — Full-period monetary amount.; `used: NumericInput` — Nonnegative used units.; `total: NumericInput` — Strictly positive total period units.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+prorateMoney("30.00", 10, 30, { currency: "USD" }); // "10.00"
+```
+
+### `absMoney`
+- **Signature:** `absMoney(amount: NumericInput, options: MoneyOptions): string`
+- **Summary:** Return the absolute value of an exact monetary amount formatted at currency scale.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Nonnegative fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+absMoney("-12.50", { currency: "USD" }); // "12.50"
+```
+
+### `negateMoney`
+- **Signature:** `negateMoney(amount: NumericInput, options: MoneyOptions): string`
+- **Summary:** Negate an exact monetary amount, normalizing zero to positive 0.00.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+negateMoney("12.50", { currency: "USD" }); // "-12.50"
+```
+
+### `minMoney`
+- **Signature:** `minMoney(amounts: readonly NumericInput[], options: MoneyOptions): string`
+- **Summary:** Return the smallest amount in a non-empty list of exact monetary amounts.
+- **Parameters:** `amounts: readonly NumericInput[]` — Non-empty list of amounts.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+minMoney(["10.00", "2.50", "7.25"], { currency: "USD" }); // "2.50"
+```
+
+### `maxMoney`
+- **Signature:** `maxMoney(amounts: readonly NumericInput[], options: MoneyOptions): string`
+- **Summary:** Return the largest amount in a non-empty list of exact monetary amounts.
+- **Parameters:** `amounts: readonly NumericInput[]` — Non-empty list of amounts.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+maxMoney(["10.00", "2.50", "7.25"], { currency: "USD" }); // "10.00"
+```
+
+### `isZeroMoney`
+- **Signature:** `isZeroMoney(amount: NumericInput, options: MoneyOptions): boolean`
+- **Summary:** True when the exact monetary amount equals zero minor units.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** boolean.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+isZeroMoney("0.00", { currency: "USD" }); // true
+```
+
+### `isPositiveMoney`
+- **Signature:** `isPositiveMoney(amount: NumericInput, options: MoneyOptions): boolean`
+- **Summary:** True when the exact monetary amount is strictly greater than zero minor units.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** boolean.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+isPositiveMoney("0.01", { currency: "USD" }); // true
+```
+
+### `isNegativeMoney`
+- **Signature:** `isNegativeMoney(amount: NumericInput, options: MoneyOptions): boolean`
+- **Summary:** True when the exact monetary amount is strictly less than zero minor units.
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** boolean.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+isNegativeMoney("-0.01", { currency: "USD" }); // true
+```
+
+### `percentageOfMoney`
+- **Signature:** `percentageOfMoney(amount: NumericInput, percent: NumericInput, options: MoneyOptions): string`
+- **Summary:** Compute an exact percentage of a monetary amount (15 means 15%), rounded to currency minor units (default half-even).
+- **Parameters:** `amount: NumericInput` — Exact monetary amount.; `percent: NumericInput` — Percentage points (15 means 15%).; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+percentageOfMoney("200.00", "15", { currency: "USD" }); // "30.00"
+```
+
+### `createMoneyHelper`
+- **Signature:** `createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper`
+- **Summary:** Create a frozen per-instance scoped money helper with pre-bound currency, scale, locale and rounding defaults (zero global state), including add, subtract, split, allocate, prorate, tax, discount, convert and format.
+- **Parameters:** `defaults: FormatMoneyOptions` — Default currency, optional fractionDigits, locale and roundingMode.
+- **Returns:** Frozen MoneyHelper instance.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const usd = createMoneyHelper({ currency: "USD" }); usd.add("0.10", "0.20"); // "0.30"
+```
+
+---
+
+## Locale parsing
+
+> Parsers return exact canonical decimal strings. Grouping and affixes must match the requested locale, including non-breaking spaces and locale digits. Ungrouped numbers are accepted. No exponent, compact notation, separator guessing or rounding.
+
+### `parseLocalizedNumber`
+- **Signature:** `parseLocalizedNumber(value: string, options: LocalizedNumberOptions): string`
+- **Summary:** Validate and decode locale digits, decimal separator, sign and grouping (including Indian grouping). Mixed digit systems and malformed grouping reject.
+- **Parameters:** `value: string` — Localized standard decimal text.; `options: LocalizedNumberOptions` — Required BCP 47 locale, e.g. en-US, vi-VN, de-DE, fr-FR or ar-EG. Strict standard notation only; ICU data determines separators and digits.
+- **Returns:** Canonical decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+parseLocalizedNumber("1.234,56", { locale: "de-DE" }); // "1234.56"
+```
+
+### `parseLocalizedCurrency`
+- **Signature:** `parseLocalizedCurrency(value: string, options: LocalizedCurrencyOptions): string`
+- **Summary:** Require a matching currency affix and placement. currencyDisplay defaults symbol (also code/narrowSymbol); currencySign defaults standard (also accounting). Set allowCustomCurrency: true for custom three-letter codes such as PTS. A symbol never selects the currency automatically.
+- **Parameters:** `value: string` — Localized currency text.; `options: LocalizedCurrencyOptions` — locale, currency, optional currencyDisplay/currencySign/allowCustomCurrency.
+- **Returns:** Canonical major-unit decimal string without rounding.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+parseLocalizedCurrency("$1,234.56", { locale: "en-US", currency: "USD" }); // "1234.56"
+```
+
+### `parseLocalizedPercent`
+- **Signature:** `parseLocalizedPercent(value: string, options: LocalizedPercentOptions): string`
+- **Summary:** Require locale percent affix and divide displayed percentage by 100 exactly.
+- **Parameters:** `value: string` — Localized percent text.; `options: LocalizedNumberOptions` — Required BCP 47 locale, e.g. en-US, vi-VN, de-DE, fr-FR or ar-EG. Strict standard notation only; ICU data determines separators and digits.
+- **Returns:** Fractional ratio decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+parseLocalizedPercent("12.5%", { locale: "en-US" }); // "0.125"
+```
+
+---
+
+## Data normalization
+
+> A small transformation layer, not a schema-validation framework. Normalizers returning null/undefined or throwing produce errors. Only own data properties are read; accessors and unsafe schema keys fail. A callback can execute caller code and remains responsible for its own side effects.
+
+### `normalizeRecord`
+- **Signature:** `normalizeRecord<S extends NormalizationSchema>(input: unknown, schema: S, options?: NormalizeOptions): NormalizeResult<InferNormalized<S>>`
+- **Summary:** Infer output fields from normalizers. Descriptors support {normalize, default?, optional?, nullable?}. Unknown keys default strip; unknownKeys reject reports them. Composable nested normalizers preserve full error paths.
+- **Parameters:** `input: unknown` — Plain record to transform.; `schema: NormalizationSchema` — Functions, composable normalizers or own data descriptors {normalize, default?, optional?, nullable?}.; `options: NormalizeOptions` (default: strip) — unknownKeys: strip|reject.
+- **Returns:** {success:true,data} or {success:false,errors:[{path,code,message}]}.
+```ts
+normalizeRecord({ age: "21" }, { age: safeToInteger }); // { success: true, data: { age: 21 } }
+```
+
+### `normalizeArray`
+- **Signature:** `normalizeArray<T>(input: unknown, normalizer: Normalizer<T>, options?: NormalizeArrayOptions): NormalizeArrayResult<T>`
+- **Summary:** Normalize in original order. Array callbacks return NormalizeResult<T>. Sparse entries fail; errors retain original indices. Failure explicitly exposes indexed successful entries, never a falsely complete T[].
+- **Parameters:** `input: unknown` — Array input.; `normalizer: Normalizer<T>` — Unknown-input function returning a normalization result.; `options: NormalizeArrayOptions` (default: collect) — onError collect|fail-fast.
+- **Returns:** Success data:T[]; failure entries:{index,data}[] and path-aware errors.
+```ts
+normalizeArray([{ age: "21" }], input => normalizeRecord(input, { age: safeToInteger })); // { success: true, data: [{ age: 21 }] }
+```
+
+### `createRecordNormalizer`
+- **Signature:** `createRecordNormalizer<S extends NormalizationSchema>(schema: S, options?: NormalizeOptions): ComposableNormalizer<InferNormalized<S>>`
+- **Summary:** Create a reusable record normalizer that works standalone or nested inside another normalizeRecord schema with full path propagation.
+- **Parameters:** `schema: NormalizationSchema` — Field normalizers or descriptors.; `options: NormalizeOptions` (default: strip) — unknownKeys: strip|reject.
+- **Returns:** Branded ComposableNormalizer<T>.
+```ts
+createRecordNormalizer({ city: strip })({ city: " Hanoi " }); // { success: true, data: { city: "Hanoi" } }
+```
+
+### `createArrayNormalizer`
+- **Signature:** `createArrayNormalizer<T>(itemNormalizer: Normalizer<T>, options?: NormalizeArrayOptions): ComposableNormalizer<T[]>`
+- **Summary:** Create a reusable array normalizer that works standalone or nested inside normalizeRecord while preserving indexed error paths.
+- **Parameters:** `itemNormalizer: Normalizer<T>` — Normalizer applied to each element.; `options: NormalizeArrayOptions` (default: collect) — onError collect|fail-fast.
+- **Returns:** Branded ComposableNormalizer<T[]>.
+```ts
+createArrayNormalizer(createRecordNormalizer({ id: safeToInteger }))([{ id: "7" }]); // { success: true, data: [{ id: 7 }] }
+```
+
+---
+
+## Async workflows
+
+> Results retain input order. Fail-fast stops scheduling; existing tasks keep running with rejection handlers attached. Abort rejects with signal.reason and does not pretend to cancel in-flight operations. Async examples are illustrative and covered by concurrency tests.
+
+### `mapConcurrent`
+- **Signature:** `mapConcurrent<T,R>(items: readonly T[], mapper: (item:T,index:number) => R | PromiseLike<R>, options: ConcurrentOptions): Promise<R[]>`
+- **Summary:** Run at most concurrency tasks simultaneously. Reject on first task failure or abort. Sparse items reach the mapper as undefined.
+- **Parameters:** `items: readonly T[]` — Input collection.; `mapper: AsyncMapper<T,R>` — Sync or async transform.; `options: ConcurrentOptions` — Required positive safe-integer concurrency, optional signal.
+- **Returns:** Promise of ordered results.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const values = await mapConcurrent([1, 2, 3], async n => n * 2, { concurrency: 2 });
+```
+
+### `mapSettledConcurrent`
+- **Signature:** `mapSettledConcurrent<T,R>(items: readonly T[], mapper: (item:T,index:number) => R | PromiseLike<R>, options: ConcurrentOptions): Promise<PromiseSettledResult<R>[]>`
+- **Summary:** Collect individual fulfilled/rejected results; abort still rejects the whole operation.
+- **Parameters:** `items: readonly T[]` — Input collection.; `mapper: AsyncMapper<T,R>` — Sync or async transform.; `options: ConcurrentOptions` — Positive concurrency and optional signal.
+- **Returns:** Promise of input-ordered settled results.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const results = await mapSettledConcurrent([1, 2], async n => n, { concurrency: 2 });
+```
+
+### `batchAsync`
+- **Signature:** `batchAsync<T,R>(items: readonly T[], processor: (batch:readonly T[]) => R | PromiseLike<R>, options: BatchAsyncOptions): Promise<R[]>`
+- **Summary:** Create contiguous batch slices only when scheduled. Fail-fast and abort semantics match mapConcurrent.
+- **Parameters:** `items: readonly T[]` — Input records.; `processor: batch callback` — Process a readonly contiguous batch.; `options: BatchAsyncOptions` — Required positive batchSize; concurrency defaults 1; optional signal.
+- **Returns:** One result per batch in original order.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const totals = await batchAsync([1, 2, 3], async batch => batch.length, { batchSize: 2 });
+```
+
+### `createConcurrencyLimiter`
+- **Signature:** `createConcurrencyLimiter(concurrency: number): ConcurrencyLimiter`
+- **Summary:** Create a reusable FIFO concurrency limiter (semaphore) exposing activeCount, pendingCount and clear(reason?) to cancel queued tasks on shutdown.
+- **Parameters:** `concurrency: number` — Positive safe integer limit.
+- **Returns:** Callable ConcurrencyLimiter function.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const limit = createConcurrencyLimiter(2); await limit(async () => 42);
+```
+
+### `createBackoffDelay`
+- **Signature:** `createBackoffDelay(options?: BackoffDelayOptions): ({ count }: { count: number; error?: unknown }) => number`
+- **Summary:** Create a capped exponential backoff delay function with optional full or equal jitter, pluggable directly into withRetry({ delay }).
+- **Parameters:** `options: BackoffDelayOptions` (default: defaults) — baseMs (100), maxMs (30000), factor (2), jitter (none|full|equal), optional random RNG.
+- **Returns:** Delay calculator returning milliseconds.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+createBackoffDelay({ baseMs: 100, factor: 2, maxMs: 500 })({ count: 2 }); // 400
+```
+
+### `dedupeAsync`
+- **Signature:** `dedupeAsync<Args, R>(fn: (...args: Args) => Promise<R> | R, options?: DedupeAsyncOptions<Args>): DedupedAsync<Args, R>`
+- **Summary:** Deduplicate concurrent in-flight async calls sharing the same key (single-flight). Automatically removes keys on settle and exposes inFlightCount and clear().
+- **Parameters:** `fn: Function` — Async or sync operation to deduplicate.; `options: DedupeAsyncOptions` (default: defaults) — Optional key(args) selector (defaults to first argument).
+- **Returns:** Wrapped async function sharing in-flight promises.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const fetchUser = dedupeAsync(async (id) => ({ id })); await Promise.all([fetchUser(1), fetchUser(1)]);
+```
+
+### `createRateLimiter`
+- **Signature:** `createRateLimiter(options: RateLimiterOptions): RateLimiter`
+- **Summary:** Create a sliding-window async rate limiter allowing at most limit executions per windowMs, with optional maxQueue cap, AbortSignal cancellation, pendingCount/remainingCount getters and clear(reason?) for graceful shutdown.
+- **Parameters:** `options: RateLimiterOptions` — Required positive integer limit, positive windowMs and optional nonnegative maxQueue.
+- **Returns:** Callable RateLimiter function.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const rate = createRateLimiter({ limit: 10, windowMs: 1000 }); await rate(() => "ok");
+```
+
+### `createCircuitBreaker`
+- **Signature:** `createCircuitBreaker(options?: CircuitBreakerOptions): CircuitBreaker`
+- **Summary:** Create a timer-free async circuit breaker (closed -> open -> half-open) that rejects fast with ERR_CIRCUIT_OPEN when open, caps concurrent half-open probes, ignores AbortError by default and exposes state, failureCount, getSnapshot(), reset() and trip().
+- **Parameters:** `options: CircuitBreakerOptions` (default: defaults) — Optional failureThreshold (5), resetTimeoutMs (30000), successThreshold (1), halfOpenMaxCalls (1), shouldRecordFailure, onStateChange and now.
+- **Returns:** Callable CircuitBreaker function.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const breaker = createCircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10_000 }); await breaker(() => "ok");
+```
+
+### `memoizeAsync`
+- **Signature:** `memoizeAsync<Args, R>(fn: (...args: Args) => Promise<R> | R, options?: MemoizeAsyncOptions<Args>): MemoizedAsync<Args, R>`
+- **Summary:** Memoize an async function with LRU maxSize eviction, optional ttlMs expiration, in-flight deduplication and automatic cache eviction when a promise rejects.
+- **Parameters:** `fn: Function` — Async or sync function to cache.; `options: MemoizeAsyncOptions` (default: defaults) — Optional resolver, maxSize (LRU) and ttlMs.
+- **Returns:** MemoizedAsync wrapper with size, delete() and clear().
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const load = memoizeAsync(async (id) => id * 2, { maxSize: 100, ttlMs: 5000 }); await load(2);
+```
+
+### `pollUntil`
+- **Signature:** `pollUntil<T>(fn: (ctx: PollContext) => T | PromiseLike<T>, options?: PollUntilOptions<T>): Promise<T>`
+- **Summary:** Repeatedly invoke fn until validate(value) returns true, with configurable intervalMs/backoff, overall timeoutMs (ERR_TIMEOUT), maxAttempts and AbortSignal support.
+- **Parameters:** `fn: Function` — Polling producer receiving { attempt, signal }.; `options: PollUntilOptions` (default: defaults) — Optional validate (Boolean), intervalMs (100), timeoutMs, maxAttempts and signal.
+- **Returns:** Promise resolving to the first value matching validate.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const ready = await pollUntil(() => true, { intervalMs: 10, timeoutMs: 1000 });
+```
+
+---
+
+## Business calendar
+
+> Strict Gregorian YYYY-MM-DD, years 0000–9999. Inputs and outputs are date-only strings; local timezone and DST do not shift them. Caller supplies holidays; week arithmetic and holiday indexing support large offsets.
+
+### `isBusinessDay`
+- **Signature:** `isBusinessDay(date: CalendarDateInput, options?: BusinessCalendarOptions): boolean`
+- **Summary:** Check configured weekends and holidays. A calendar excluding all seven weekdays is invalid.
+- **Parameters:** `date: string` — Valid date-only input.; `options: BusinessCalendarOptions` (default: weekend: [0, 6], holidays: []) — Caller-supplied YYYY-MM-DD holidays and weekend weekday numbers (Sunday=0). No official holiday data.
+- **Returns:** boolean.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+isBusinessDay("2026-12-25", { holidays: ["2026-12-25"] }); // false
+```
+
+### `addBusinessDays`
+- **Signature:** `addBusinessDays(date: CalendarDateInput, amount: number, options?: BusinessCalendarOptions): CalendarDateResult`
+- **Summary:** Count signed working days excluding the start. Zero preserves the input even when it is not a business day.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Safe integer offset, positive or negative.; `options: BusinessCalendarOptions` (default: weekend: [0, 6], holidays: []) — Caller-supplied YYYY-MM-DD holidays and weekend weekday numbers (Sunday=0). No official holiday data.
+- **Returns:** YYYY-MM-DD, or throws outside supported years.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+addBusinessDays("2026-12-24", 1, { holidays: ["2026-12-25"] }); // "2026-12-28"
+```
+
+### `differenceInBusinessDays`
+- **Signature:** `differenceInBusinessDays(start: CalendarDateInput, end: CalendarDateInput, options?: BusinessCalendarOptions): number`
+- **Summary:** Count working days in [start,end). Reversed arguments negate the result; equal dates return zero.
+- **Parameters:** `start: string` — Inclusive start.; `end: string` — Exclusive end.; `options: BusinessCalendarOptions` (default: weekend: [0, 6], holidays: []) — Caller-supplied YYYY-MM-DD holidays and weekend weekday numbers (Sunday=0). No official holiday data.
+- **Returns:** Signed integer day count.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+differenceInBusinessDays("2026-12-24", "2026-12-29", { holidays: ["2026-12-25"] }); // 2
+```
+
+### `nextBusinessDay`
+- **Signature:** `nextBusinessDay(date: CalendarDateInput, options?: BusinessCalendarOptions): CalendarDateResult`
+- **Summary:** Find the first business day strictly after the supplied date.
+- **Parameters:** `date: string` — Starting date.; `options: BusinessCalendarOptions` (default: weekend: [0, 6], holidays: []) — Caller-supplied YYYY-MM-DD holidays and weekend weekday numbers (Sunday=0). No official holiday data.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+nextBusinessDay("2026-12-25", { holidays: ["2026-12-25"] }); // "2026-12-28"
+```
+
+### `previousBusinessDay`
+- **Signature:** `previousBusinessDay(date: CalendarDateInput, options?: BusinessCalendarOptions): CalendarDateResult`
+- **Summary:** Find the first business day strictly before the supplied date.
+- **Parameters:** `date: string` — Starting date.; `options: BusinessCalendarOptions` (default: weekend: [0, 6], holidays: []) — Caller-supplied YYYY-MM-DD holidays and weekend weekday numbers (Sunday=0). No official holiday data.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+previousBusinessDay("2026-12-28", { holidays: ["2026-12-25"] }); // "2026-12-24"
+```
+
+### `listBusinessDays`
+- **Signature:** `listBusinessDays(start: CalendarDateInput, end: CalendarDateInput, options?: BusinessCalendarOptions): CalendarDateResult[]`
+- **Summary:** List all business days in the inclusive interval [start, end]; returns an empty array when start > end.
+- **Parameters:** `start: string` — Inclusive start date.; `end: string` — Inclusive end date.; `options: BusinessCalendarOptions` (default: weekend: [0, 6], holidays: []) — Caller-supplied YYYY-MM-DD holidays and weekend weekday numbers (Sunday=0). No official holiday data.
+- **Returns:** Ordered YYYY-MM-DD strings.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+listBusinessDays("2026-12-24", "2026-12-28", { holidays: ["2026-12-25"] }); // ["2026-12-24", "2026-12-28"]
+```
+
+### `isValidCalendarDate`
+- **Signature:** `isValidCalendarDate(value: unknown): value is CalendarDateResult`
+- **Summary:** Non-throwing type guard for strict Gregorian YYYY-MM-DD dates in years 0000–9999.
+- **Parameters:** `value: unknown` — Candidate date value.
+- **Returns:** boolean.
+```ts
+isValidCalendarDate("2024-02-29"); // true
+```
+
+### `compareCalendarDates`
+- **Signature:** `compareCalendarDates(a: CalendarDateInput, b: CalendarDateInput): -1 | 0 | 1`
+- **Summary:** Compare two validated Gregorian YYYY-MM-DD dates chronologically.
+- **Parameters:** `a: string` — First date.; `b: string` — Second date.
+- **Returns:** -1, 0 or 1.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+compareCalendarDates("2026-01-01", "2026-01-02"); // -1
+```
+
+### `addCalendarDays`
+- **Signature:** `addCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult`
+- **Summary:** Add signed calendar days to a YYYY-MM-DD date independently of local timezone and DST.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Signed safe integer day offset.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+addCalendarDays("2026-02-28", 1); // "2026-03-01"
+```
+
+### `addCalendarMonths`
+- **Signature:** `addCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult`
+- **Summary:** Add signed calendar months with end-of-month clamping, independent of timezone and DST.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Signed safe integer month offset.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+addCalendarMonths("2026-01-31", 1); // "2026-02-28"
+```
+
+### `subCalendarMonths`
+- **Signature:** `subCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult`
+- **Summary:** Subtract signed calendar months with end-of-month clamping, independent of timezone and DST.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Signed safe integer month offset to subtract.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+subCalendarMonths("2026-03-31", 1); // "2026-02-28"
+```
+
+### `addCalendarYears`
+- **Signature:** `addCalendarYears(date: CalendarDateInput, amount: number): CalendarDateResult`
+- **Summary:** Add signed calendar years with leap-day clamping (Feb 29 to Feb 28), independent of timezone and DST.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Signed safe integer year offset.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+addCalendarYears("2024-02-29", 1); // "2025-02-28"
+```
+
+### `subCalendarYears`
+- **Signature:** `subCalendarYears(date: CalendarDateInput, amount: number): CalendarDateResult`
+- **Summary:** Subtract signed calendar years with leap-day clamping (Feb 29 to Feb 28), independent of timezone and DST.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Signed safe integer year offset to subtract.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+subCalendarYears("2024-02-29", 1); // "2023-02-28"
+```
+
+### `subCalendarDays`
+- **Signature:** `subCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult`
+- **Summary:** Subtract signed calendar days from a YYYY-MM-DD date independently of local timezone and DST.
+- **Parameters:** `date: string` — Starting date.; `amount: number` — Signed safe integer day offset to subtract.
+- **Returns:** YYYY-MM-DD.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+subCalendarDays("2026-03-01", 1); // "2026-02-28"
+```
+
+### `differenceInCalendarDateDays`
+- **Signature:** `differenceInCalendarDateDays(later: CalendarDateInput, earlier: CalendarDateInput): number`
+- **Summary:** Exact signed calendar day difference between two YYYY-MM-DD dates (later - earlier), independent of local timezone and DST.
+- **Parameters:** `later: string` — End YYYY-MM-DD date.; `earlier: string` — Start YYYY-MM-DD date.
+- **Returns:** Signed integer day count.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+differenceInCalendarDateDays("2026-03-01", "2026-02-28"); // 1
+```
+
+---
+
+## URLs and redaction
+
+> Redirect validation is not SSRF protection. Redaction supports plain objects, arrays and cloned Dates; rejects accessors, Map/Set/class instances. Errors never intentionally contain raw secret input. Caller code and proxy traps may execute during reflection.
+
+### `isSafeRedirectUrl`
+- **Signature:** `isSafeRedirectUrl(value: string, options?: SafeRedirectOptions): boolean`
+- **Summary:** Allow root-relative paths by default or exact allowlisted HTTP(S) origins. Reject protocol-relative targets, userinfo, controls, whitespace, backslashes and encoded redirect delimiters.
+- **Parameters:** `value: string` — Redirect target.; `options: SafeRedirectOptions` (default: allowRelative: true, allowedOrigins: []) — allowedOrigins and allowRelative.
+- **Returns:** boolean.
+```ts
+isSafeRedirectUrl("/dashboard", { allowedOrigins: ["https://example.com"] }); // true
+```
+
+### `getSafeRedirectTarget`
+- **Signature:** `getSafeRedirectTarget(value: unknown, options: SafeRedirectOptions & {fallback:string}): string`
+- **Summary:** Return safe input or fallback. Always validate fallback under the same policy first.
+- **Parameters:** `value: unknown` — Untrusted redirect.; `options: SafeRedirectOptions & {fallback:string}` — Required safe fallback plus redirect policy.
+- **Returns:** Validated target string.
+- **Throws:** TypeError: fallback is invalid
+```ts
+getSafeRedirectTarget("https://evil.example", { fallback: "/", allowedOrigins: ["https://example.com"] }); // "/"
+```
+
+### `redactSensitiveFields`
+- **Signature:** `redactSensitiveFields<T>(value: T, options: RedactionOptions): Redacted<T>`
+- **Summary:** Clone supported structures without mutation or retained source references; replace keys matching `keys` or `keyPatterns` using `replacement` or custom `mask`. Preserve cycles.
+- **Parameters:** `value: T` — Plain structured data, arrays or Dates.; `options: RedactionOptions` — keys and/or keyPatterns; optional caseSensitive, replacement (default [REDACTED]) and mask callback.
+- **Returns:** Independent cloned value with redacted fields.
+- **Throws:** TypeError: an accessor, unsupported structure or reflection failure prevents safe copying
+```ts
+redactSensitiveFields({ username: "minh", password: "secret" }, { keys: ["password"] }); // { username: "minh", password: "[REDACTED]" }
+```
+
+### `sanitizeUrlForLogging`
+- **Signature:** `sanitizeUrlForLogging(value: string, options?: UrlLoggingOptions): string`
+- **Summary:** Remove credentials, redact every sensitive query key and drop fragments by default. WHATWG URL normalizes encoding. Malformed/non-HTTP(S) input returns [INVALID_URL], never original text.
+- **Parameters:** `value: string` — Absolute URL.; `options: UrlLoggingOptions` (default: safe defaults) — sensitiveQueryKeys, caseSensitive, replacement and preserveFragment. Defaults include token/password/secret/api_key/access_token/authorization.
+- **Returns:** Canonical sanitized URL or [INVALID_URL].
+```ts
+sanitizeUrlForLogging("https://example.com/?token=secret&page=1", { sensitiveQueryKeys: ["token"] }); // "https://example.com/?token=%5BREDACTED%5D&page=1"
+```
+
+### `constantTimeEqual`
+- **Signature:** `constantTimeEqual(a: string | Uint8Array, b: string | Uint8Array): boolean`
+- **Summary:** Runtime-neutral constant-time comparison for two strings (UTF-8) or two Uint8Array buffers without short-circuiting on byte mismatch.
+- **Parameters:** `a: string | Uint8Array` — First secret value.; `b: string | Uint8Array` — Second secret value of the same type.
+- **Returns:** boolean.
+- **Throws:** TypeError: arguments are not both strings or both Uint8Arrays
+```ts
+constantTimeEqual("sig_abc", "sig_abc"); // true
+```
+
+### `sanitizeFilename`
+- **Signature:** `sanitizeFilename(filename: string, options?: SanitizeFilenameOptions): string`
+- **Summary:** Sanitize untrusted filenames for cross-platform storage: strip ASCII control and Unicode bidi spoofing characters, replace path separators and forbidden characters, trim edge dots/spaces, neutralize Windows reserved device names and cap length while preserving extensions.
+- **Parameters:** `filename: string` — Untrusted candidate filename.; `options: SanitizeFilenameOptions` (default: defaults) — Optional replacement (_), fallback (file) and maxLength (255).
+- **Returns:** Safe filename string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+sanitizeFilename("../invoice\u202E.pdf"); // "_invoice.pdf"
+```
+
+### `isSafeRelativePath`
+- **Signature:** `isSafeRelativePath(path: unknown): path is string`
+- **Summary:** Pure filesystem-free check that path is a clean relative POSIX-style path with no traversal (.. or .), no leading/trailing/empty slashes, no backslashes, no Windows drive prefix and no control or bidi characters.
+- **Parameters:** `path: unknown` — Candidate path.
+- **Returns:** boolean.
+```ts
+isSafeRelativePath("uploads/2026/report.pdf"); // true
+isSafeRelativePath("../etc/passwd"); // false
+```
+
+### `escapeCsvCell`
+- **Signature:** `escapeCsvCell(value: unknown, options?: CsvOptions): string`
+- **Summary:** Escape a single CSV cell per RFC 4180 and neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on string cells by prefixing a single quote. Finite JS numbers and bigints remain numeric literals.
+- **Parameters:** `value: unknown` — Cell value.; `options: CsvOptions` (default: defaults) — Optional single-char delimiter (,) and protectFormulas (true).
+- **Returns:** Escaped CSV cell string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+escapeCsvCell("=SUM(A1)"); // "'=SUM(A1)"
+escapeCsvCell(-42.5); // "-42.5"
+```
+
+### `formatCsvRow`
+- **Signature:** `formatCsvRow(values: readonly unknown[], options?: CsvOptions): string`
+- **Summary:** Format an array of values into a single RFC 4180 CSV row with formula-injection protection enabled by default.
+- **Parameters:** `values: readonly unknown[]` — Row cell values.; `options: CsvOptions` (default: defaults) — Optional delimiter (,) and protectFormulas (true).
+- **Returns:** Formatted CSV row string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+formatCsvRow(["Alice", -42.5, "=SUM(A1)"]); // "Alice,-42.5,'=SUM(A1)"
+```
+
+---
+
+## Data cleaning
+
+> Strict string inputs: other types throw TypeError. No automatic accent removal or Unicode normalization. Default whitespace follows ECMAScript, not Python's exact table. Existing normalizeWhitespace collapses internal whitespace; removeDiacritics remains opt-in. capitalize retains its uppercase-first-grapheme-only contract.
+
+### `strip`
+- **Signature:** `strip(text: string, chars?: string): string`
+- **Summary:** Remove whitespace from both ends, or characters in an explicit Unicode code-point set. Internal text stays unchanged. NBSP/BOM are whitespace; NEL and zero-width space are not.
+- **Parameters:** `text: string` — Input text.; `chars: string` (default: ECMAScript whitespace) — Literal code-point set, not a substring, regex or grapheme set. Empty string strips nothing.
+- **Returns:** A string, empty when all characters are removed.
+```ts
+strip("   nguyen van an   "); // "nguyen van an"
+strip("abbahelloab", "ab"); // "hello"
+strip("  a  ", ""); // "  a  "
+```
+
+### `lstrip`
+- **Signature:** `lstrip(text: string, chars?: string): string`
+- **Summary:** Remove whitespace or an explicit code-point set from the beginning only. Uses strip's whitespace and validation policy.
+- **Parameters:** `text: string` — Input text.; `chars: string` (default: ECMAScript whitespace) — Literal code-point set; empty string strips nothing.
+- **Returns:** A string with its trailing and internal text preserved.
+```ts
+lstrip("   hello   "); // "hello   "
+lstrip("🌍hello🌍", "🌍"); // "hello🌍"
+```
+
+### `rstrip`
+- **Signature:** `rstrip(text: string, chars?: string): string`
+- **Summary:** Remove whitespace or an explicit code-point set from the end only. Uses strip's whitespace and validation policy.
+- **Parameters:** `text: string` — Input text.; `chars: string` (default: ECMAScript whitespace) — Literal code-point set; empty string strips nothing.
+- **Returns:** A string with its leading and internal text preserved.
+```ts
+rstrip("   hello   "); // "   hello"
+rstrip("🌍hello🌍", "🌍"); // "🌍hello"
+```
+
+### `title`
+- **Signature:** `title(text: string): string`
+- **Summary:** Uppercase the first letter and lowercase the rest of each Unicode letter/mark word. Internal straight/curly apostrophes stay inside words; hyphens, underscores and numbers delimit words. Preserve whitespace, punctuation and accents. Locale-independent Unicode casing can expand letters; this is not Python-equivalent or universal personal-name formatting. Unlike titleCase, camelCase is not split and separators are not replaced.
+- **Parameters:** `text: string` — Input text; no normalization is performed.
+- **Returns:** Title-cased text, or an empty string for empty input.
+```ts
+title(strip("   nguyen van an   ")); // "Nguyen Van An"
+title(" đẶNG vĂN lÂM-o'CONNOR "); // " Đặng Văn Lâm-O'connor "
+title("hello123world"); // "Hello123World"
+```
+
+### `firstChar`
+- **Signature:** `firstChar(text: string): string`
+- **Summary:** First user-perceived grapheme with Intl.Segmenter. Without Segmenter/Intl, returns one code point: valid surrogate pairs stay intact but combining/ZWJ/flag/modifier sequences can split. Already-unpaired surrogates are preserved.
+- **Parameters:** `text: string` — Input text.
+- **Returns:** The first grapheme (or fallback code point), or an empty string.
+```ts
+firstChar("Hello"); // "H"
+firstChar(""); // ""
+```
+
+### `lastChar`
+- **Signature:** `lastChar(text: string): string`
+- **Summary:** Last user-perceived grapheme with Intl.Segmenter. Without Segmenter/Intl, returns one code point; for example a trailing skin-tone modifier is returned alone. Preserves valid surrogate pairs and already-unpaired surrogates.
+- **Parameters:** `text: string` — Input text.
+- **Returns:** The last grapheme (or fallback code point), or an empty string.
+```ts
+lastChar("Hello"); // "o"
+lastChar(""); // ""
+```
+
+---
+
+## Safe type conversion
+
+> Accept unknown input and return null on invalid data. Use result ?? fallback; there is no options overload. Existing strict toNumber/toBoolean/toString and discriminated JSON results are unchanged. Numeric/boolean helpers never coerce objects. Synchronous callback failures are caught by safeToString, but arbitrary callback side effects and resource exhaustion are outside its guarantee.
+
+### `safeToNumber`
+- **Signature:** `safeToNumber(value: unknown): number | null`
+- **Summary:** Convert finite primitive numbers, safe BigInts and trimmed ASCII decimal/scientific strings. Reject blank text, separators, radix prefixes, units, unsafe integer results (including number inputs), overflow and nonzero underflow to zero. Ordinary fractions/subnormals use binary rounding; use exact math for decimal precision. Preserve negative zero.
+- **Parameters:** `value: unknown` — Number, BigInt or decimal text; signs, leading zeros, .5, 1. and exponents are accepted.
+- **Returns:** A finite number with any integer result in the safe integer range, or null.
+```ts
+safeToNumber(" 12.5 "); // 12.5
+safeToNumber("1e3"); // 1000
+safeToNumber("9007199254740993"); // null
+safeToNumber("1e-999"); // null
+safeToNumber("") ?? 0; // 0
+```
+
+### `safeToInteger`
+- **Signature:** `safeToInteger(value: unknown): number | null`
+- **Summary:** Accept safe integer numbers/BigInts and trimmed signed decimal digit strings. Reject fractions and dot/exponent/radix string syntax; never truncate. Preserve negative zero.
+- **Parameters:** `value: unknown` — Integer-like input; string examples: -10, +1, 001.
+- **Returns:** A safe integer number or null.
+```ts
+safeToInteger(" +123 "); // 123
+safeToInteger(1.5); // null
+safeToInteger("1.0"); // null
+safeToInteger("1e3"); // null
+```
+
+### `safeToBigInt`
+- **Signature:** `safeToBigInt(value: unknown): bigint | null`
+- **Summary:** Accept BigInts, safe integer numbers and trimmed signed decimal digit strings of any practical length. Reject fractions, dot/exponent/radix text and unsafe numbers whose precision may already be lost. BigInt has no negative zero.
+- **Parameters:** `value: unknown` — Integer-like input.
+- **Returns:** An exact BigInt or null.
+```ts
+safeToBigInt("9007199254740993"); // 9007199254740993n
+safeToBigInt(9007199254740992); // null
+safeToBigInt("1.5"); // null
+```
+
+### `safeToBoolean`
+- **Signature:** `safeToBoolean(value: unknown): boolean | null`
+- **Summary:** Accept booleans, numeric 0/1 and trimmed case-insensitive true/false/0/1 strings. No yes/no, on/off, BigInt coercion or general truthiness.
+- **Parameters:** `value: unknown` — A supported boolean representation.
+- **Returns:** true, false, or null for invalid input.
+```ts
+safeToBoolean(" FALSE "); // false
+safeToBoolean("1"); // true
+safeToBoolean("yes"); // null
+```
+
+### `safeToString`
+- **Signature:** `safeToString(value: unknown): string | null`
+- **Summary:** Display strings, finite numbers, booleans, BigInts and Symbols; valid Dates use ISO text, arrays/plain objects use existing JSON semantics. Nullish/nonfinite values, invalid Dates, unsupported objects, cycles, nested BigInts and synchronous conversion failures return null. Getters/toJSON can execute; JSON can omit undefined properties and convert nonfinite/undefined array entries to null. This is not lossless serialization or a callback sandbox.
+- **Parameters:** `value: unknown` — A supported display value.
+- **Returns:** Display/JSON text or null; a valid empty string stays empty.
+```ts
+safeToString({ name: "An" }); // '{"name":"An"}'
+safeToString(123n); // "123"
+safeToString(null); // null
+safeToString([1n]); // null
+```
+
+### `safeToDecimalString`
+- **Signature:** `safeToDecimalString(value: unknown): string | null`
+- **Summary:** Return a canonical plain decimal string from finite numbers, BigInts or trimmed decimal strings. Rejects NaN, Infinity, blank text, separators and unsupported magnitudes without throwing.
+- **Parameters:** `value: unknown` — Number, BigInt or decimal string candidate.
+- **Returns:** Canonical plain decimal string or null.
+```ts
+safeToDecimalString(" 12.3400 "); // "12.34"
+safeToDecimalString("-0.00"); // "0"
+safeToDecimalString("1,000"); // null
+```
+
+### `safeToCalendarDate`
+- **Signature:** `safeToCalendarDate(value: unknown): string | null`
+- **Summary:** Validate a strict Gregorian YYYY-MM-DD calendar date string (years 0000–9999) without throwing.
+- **Parameters:** `value: unknown` — Candidate date-only string.
+- **Returns:** Validated YYYY-MM-DD string or null.
+```ts
+safeToCalendarDate("2024-02-29"); // "2024-02-29"
+safeToCalendarDate("2026-02-29"); // null
+```
+
+---
+
+## Arithmetic
+
+> Pass numbers and you get a number, exactly like before. Pass a bigint or a numeric string and the result keeps every digit. Two numbers give a number, two bigints give a bigint (where the result is a whole number), anything else gives a string in plain decimal notation. See Big numbers above for the rules, limits and error codes.
+
+### `summary`
+- **Signature:** `summary(a: number, b: number): number | summary(a: bigint, b: bigint): bigint | summary(a: NumericInput, b: NumericInput): string`
+- **Summary:** Adds two numbers exactly. Decimal arithmetic removes binary floating-point drift, so 0.1 + 0.2 is 0.3.
+- **Parameters:** `a: number | bigint | string` — Left operand.; `b: number | bigint | string` — Right operand.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the result does not fit the return kind: a number above 1.797e308, or a magnitude above about 1e300000
+```ts
+summary(0.1, 0.2);                       // 0.3
+summary(9007199254740991, 1);            // 9007199254740992
+summary("100000000000000000000000000000", "1"); // "100000000000000000000000000001"
+summary(2n ** 100n, 1n);                 // 1267650600228229401496703205377n
+summary("0.1", 2n);                      // "2.1"
+```
+
+### `subtract`
+- **Signature:** `subtract(a: number, b: number): number | subtract(a: bigint, b: bigint): bigint | subtract(a: NumericInput, b: NumericInput): string`
+- **Summary:** Subtracts b from a exactly.
+- **Parameters:** `a: number | bigint | string` — Left operand.; `b: number | bigint | string` — Right operand.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the result is too large for the return kind
+```ts
+subtract(0.3, 0.1);          // 0.2
+subtract("1e30", "1");       // "999999999999999999999999999999"
+subtract(0n, 2n ** 70n);     // -1180591620717411303424n
+```
+
+### `multiply`
+- **Signature:** `multiply(a: number, b: number): number | multiply(a: bigint, b: bigint): bigint | multiply(a: NumericInput, b: NumericInput): string`
+- **Summary:** Multiplies two numbers exactly. A product so small that a number would round it to 0 throws instead of returning 0.
+- **Parameters:** `a: number | bigint | string` — Left operand.; `b: number | bigint | string` — Right operand.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the result is too large for the return kind; RangeError (`ERR_UNDERFLOW`): a non-zero product is below 5e-324 for numbers, or below about 1e-300000 for strings
+```ts
+multiply(0.1, 3);                // 0.3
+multiply(10n ** 30n, 10n ** 30n); // 1000000000000000000000000000000000000000000000000000000000000n
+multiply("1e-400", "1e-400");    // "0.000…1" (800 digits, impossible as a number)
+multiply(1e-200, 1e-200);        // throws ERR_UNDERFLOW
+```
+
+### `divide`
+- **Signature:** `divide(a: number, b: number, options?: DivideOptions): number | divide(a: NumericInput, b: NumericInput, options?: DivideOptions): string`
+- **Summary:** Divides a by b. A quotient that terminates is exact; one that does not (1/3) keeps options.precision significant digits. Two bigints return a string because the quotient may be fractional.
+- **Parameters:** `a: number | bigint | string` — Dividend.; `b: number | bigint | string` — Divisor. Must not be 0.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** number for two numbers, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_DIVISION_BY_ZERO`): b is 0; RangeError (`ERR_OUT_OF_RANGE`): options.precision is outside 1 to 10000; TypeError (`ERR_NOT_INTEGER`): options.precision is not an integer; RangeError (`ERR_OVERFLOW`): the result is too large for the return kind; RangeError (`ERR_UNDERFLOW`): a non-zero result is too small for a number
+```ts
+divide(10, 4);                            // 2.5
+divide(1, 3);                             // 0.3333333333333333
+divide("1", "3");                         // "0.3333333333333333333333333333333333333333"
+divide("1", "3", { precision: 5 });       // "0.33333"
+divide(10n ** 30n, 3n, { precision: 40 }); // "333333333333333333333333333333.3333333333"
+divide(1, 0);                             // throws ERR_DIVISION_BY_ZERO
+```
+
+### `modulo`
+- **Signature:** `modulo(a: number, b: number): number | modulo(a: bigint, b: bigint): bigint | modulo(a: NumericInput, b: NumericInput): string`
+- **Summary:** Remainder of a divided by b, with the sign of a like the % operator. Exact for decimals: 0.3 % 0.1 is 0 here, but 0.09999999999999998 with native %.
+- **Parameters:** `a: number | bigint | string` — Dividend.; `b: number | bigint | string` — Divisor. Must not be 0.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_DIVISION_BY_ZERO`): b is 0
+```ts
+modulo(7, 3);        // 1
+modulo(-7, 3);       // -1
+modulo(0.3, 0.1);    // 0
+modulo(10n ** 30n, 7n); // 1n
+modulo("5.5", "2");  // "1.5"
+```
+
+### `power`
+- **Signature:** `power(base: number, exponent: number, options?: DivideOptions): number | power(base: bigint, exponent: bigint): bigint | power(base: NumericInput, exponent: NumericInput, options?: DivideOptions): string`
+- **Summary:** base raised to an integer exponent. An integer base with a non-negative exponent is computed exactly; any other base (a fraction, or a negative exponent) keeps options.precision significant digits. Results beyond about 1e300000 are rejected before any work is done.
+- **Parameters:** `base: number | bigint | string` — The base.; `exponent: number | bigint | string` — Whole number. With two bigints it must also be non-negative.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; TypeError (`ERR_NOT_INTEGER`): exponent is not a whole number; RangeError (`ERR_DIVISION_BY_ZERO`): base is 0 and exponent is negative; RangeError (`ERR_OUT_OF_RANGE`): both arguments are bigint and exponent is negative; RangeError (`ERR_OVERFLOW`): the result needs more than about 1e300000; RangeError (`ERR_UNDERFLOW`): a non-zero result is too small for a number
+```ts
+power(2, 10);              // 1024
+power(2n, 100n);           // 1267650600228229401496703205376n
+power("2", 2000).length;   // 603
+power(2, -2);              // 0.25
+power("2", "-10");         // "0.0009765625"
+power(2, 2000);            // throws ERR_OVERFLOW (use power(2n, 2000n))
+```
+
+### `abs`
+- **Signature:** `abs(value: number): number | abs(value: bigint): bigint | abs(value: NumericInput): string`
+- **Summary:** Absolute value. Never returns -0.
+- **Parameters:** `value: number | bigint | string` — The number.
+- **Returns:** The same kind as the input (a string for strings).
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+abs(-5);          // 5
+abs(-0);          // 0
+abs("-1.50");     // "1.5"
+abs(-(10n ** 40n)); // 10000000000000000000000000000000000000000n
+```
+
+### `percentage`
+- **Signature:** `percentage(value: number, total: number, options?: DivideOptions): number | percentage(value: NumericInput, total: NumericInput, options?: DivideOptions): string`
+- **Summary:** value as a percentage of total, computed as value × 100 ÷ total with no intermediate rounding. Returns 0 when total is 0.
+- **Parameters:** `value: number | bigint | string` — The part.; `total: number | bigint | string` — The whole. 0 returns 0.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** number for two numbers, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): options.precision is outside 1 to 10000
+```ts
+percentage(25, 200);                       // 12.5
+percentage(1, 3);                          // 33.333333333333336
+percentage("1", "3", { precision: 10 });   // "33.33333333"
+percentage(1, 0);                          // 0
+```
+
+### `round`
+- **Signature:** `round(value: number, decimals?: number, mode?: RoundingMode): number | round(value: bigint, decimals?: number, mode?: RoundingMode): bigint | round(value: string, decimals?: number, mode?: RoundingMode): string`
+- **Summary:** Rounds to a number of decimal places. It works on the decimal value, so round(1.005, 2) is 1.01 (Math.round-based helpers give 1). A bigint is already whole and is returned unchanged. Rounded-away values may become 0, never -0.
+- **Parameters:** `value: number | bigint | string` — The number to round.; `decimals: number` (default: 2) — Places to keep: an integer from 0 to 300,000.; `mode: RoundingMode` (default: "half-up") — How dropped digits are resolved: "half-up", "half-down", "half-even", "up", "down", "ceil" or "floor". See the table below.
+- **Returns:** The same kind as the input.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; TypeError (`ERR_NOT_INTEGER`): decimals is not an integer; RangeError (`ERR_OUT_OF_RANGE`): decimals is outside 0 to 300,000, or mode is not one of the listed names
+```ts
+round(3.14159);                 // 3.14
+round(1.005, 2);                // 1.01
+round(2.5, 0, "half-even");     // 2
+round(-2.5, 0, "floor");        // -3
+round("123456789012345678901234567890.125", 2); // "123456789012345678901234567890.13"
+round(1, -1);                   // throws ERR_OUT_OF_RANGE
+```
+
+### `clamp`
+- **Signature:** `clamp(value: number, min: number, max: number): number | clamp(value: bigint, min: bigint, max: bigint): bigint | clamp(value: NumericInput, min: NumericInput, max: NumericInput): string`
+- **Summary:** Limits value to the inclusive range [min, max]. Comparison is exact, so 0.1 + 0.2 as a string is compared as it is written.
+- **Parameters:** `value: number | bigint | string` — The number to limit.; `min: number | bigint | string` — Lower bound.; `max: number | bigint | string` — Upper bound. Must not be below min.
+- **Returns:** number for three numbers, bigint for three bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): min is greater than max
+```ts
+clamp(15, 0, 10);                  // 10
+clamp(-5, 0, 10);                  // 0
+clamp(10n ** 30n, 0n, 100n);       // 100n
+clamp("15.5", "0", "10.25");       // "10.25"
+```
+
+### `compareNumbers`
+- **Signature:** `compareNumbers(a: NumericInput, b: NumericInput): -1 | 0 | 1`
+- **Summary:** Exact comparison of any two numeric inputs, across kinds: a bigint can be compared with a string or a double without losing a digit. Usable as a compareFn for the sort and search functions.
+- **Parameters:** `a: number | bigint | string` — First value.; `b: number | bigint | string` — Second value.
+- **Returns:** -1 when a < b, 0 when equal, 1 when a > b.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+compareNumbers("10", "9");               // 1
+compareNumbers(10n ** 30n, "1e30");      // 0
+compareNumbers(9007199254740993n, 9007199254740992); // 1
+quickSort(["10", "9", "100"], compareNumbers); // ["9", "10", "100"]
+findMax(["10", "9", "100"], compareNumbers);   // "100"
+```
+
+### `isNumeric`
+- **Signature:** `isNumeric(value: unknown): value is NumericInput`
+- **Summary:** True for a finite number, a bigint, or a string in decimal notation within the supported magnitude. Never throws, so it is a safe guard before calling the functions above.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isNumeric("1e5");     // true
+isNumeric(10n ** 50n); // true
+isNumeric(NaN);       // false
+isNumeric("0x10");    // false
+isNumeric(" 1");      // false
+```
+
+### `toDecimalString`
+- **Signature:** `toDecimalString(value: NumericInput): string`
+- **Summary:** Canonical plain-notation string: no exponent, no sign on zero, no leading plus or trailing zeros. Useful for storing or comparing numbers as text.
+- **Parameters:** `value: number | bigint | string` — The number to normalize.
+- **Returns:** string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the magnitude is above about 1e300000; RangeError (`ERR_UNDERFLOW`): the magnitude is below about 1e-300000
+```ts
+toDecimalString("1e3");     // "1000"
+toDecimalString("+0.50");   // "0.5"
+toDecimalString("-0.000");  // "0"
+toDecimalString(1e21);      // "1000000000000000000000"
+```
+
+### `percentToRate`
+- **Signature:** `percentToRate(percent: NumericInput): string`
+- **Summary:** Convert a percentage value to its exact decimal rate (percent / 100) without floating-point drift. Bridges percentage UI inputs or applyDiscount with rate-based helpers like calculateTax.
+- **Parameters:** `percent: number | bigint | string` — Percentage points (for example "8.25" for 8.25%).
+- **Returns:** Canonical decimal string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the magnitude is above about 1e300000; RangeError (`ERR_UNDERFLOW`): the magnitude is below about 1e-300000
+```ts
+percentToRate("8.25");  // "0.0825"
+percentToRate(15);      // "0.15"
+percentToRate(-0);      // "0"
+```
+
+### `rateToPercent`
+- **Signature:** `rateToPercent(rate: NumericInput): string`
+- **Summary:** Convert a decimal rate to its exact percentage (rate * 100) without IEEE-754 drift such as 0.29 * 100 === 28.999999999999996.
+- **Parameters:** `rate: number | bigint | string` — Decimal rate (for example "0.0825" or 0.29).
+- **Returns:** Canonical decimal string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the magnitude is above about 1e300000; RangeError (`ERR_UNDERFLOW`): the magnitude is below about 1e-300000
+```ts
+rateToPercent(0.29);     // "29"
+rateToPercent("0.0825"); // "8.25"
+rateToPercent(0.14);     // "14"
+```
+
+### `sqrt`
+- **Signature:** `sqrt(value: number, options?: DivideOptions): number | sqrt(value: NumericInput, options?: DivideOptions): string`
+- **Summary:** Exact square root of a non-negative number, bigint or numeric string. Keeps options.precision significant digits (default 40), rounded half-up.
+- **Parameters:** `value: number | bigint | string` — Non-negative numeric input.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** number for a number input, otherwise a plain decimal string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): value is negative or options.precision is outside 1 to 10000; TypeError (`ERR_NOT_INTEGER`): options.precision is not an integer
+```ts
+sqrt(9);                          // 3
+sqrt("2", { precision: 10 });     // "1.414213562"
+sqrt(10000n);                     // "100"
+```
+
+### `sign`
+- **Signature:** `sign(value: NumericInput): -1 | 0 | 1`
+- **Summary:** Exact sign of any finite number, bigint or numeric string (-0 and "0.00" return 0).
+- **Parameters:** `value: number | bigint | string` — Numeric input.
+- **Returns:** -1, 0 or 1.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+sign("-0.0001"); // -1
+sign(-0);        // 0
+sign(10n);       // 1
+```
+
+---
+
+## Integer math
+
+> A number argument returns a number and keeps its safe limits. A bigint or numeric string argument returns the exact value and raises those limits.
+
+### `factorial`
+- **Signature:** `factorial(n: number): number | factorial(n: bigint): bigint | factorial(n: string): string`
+- **Summary:** n! for a whole number. A number is limited to 170, where the result still fits a double. A bigint or string is exact up to 65,000 (about 285,000 digits), computed with balanced multiplication.
+- **Parameters:** `n: number | bigint | string` — Whole number from 0. At most 170 for a number, at most 65000 for a bigint or string.
+- **Returns:** number, bigint or string, matching the input.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; TypeError (`ERR_NOT_INTEGER`): n is not a whole number; RangeError (`ERR_OUT_OF_RANGE`): n is negative or above the limit; the message suggests the bigint call
+```ts
+factorial(5);            // 120
+factorial(170);          // 7.257415615307999e+306
+factorial(25n);          // 15511210043330985984000000n
+factorial("30");         // "265252859812191058636308480000000"
+factorial(171);          // throws: pass a bigint (factorial(171n))
+```
+
+### `fibonacci`
+- **Signature:** `fibonacci(n: number): number | fibonacci(n: bigint): bigint | fibonacci(n: string): string`
+- **Summary:** The n-th Fibonacci number, with fibonacci(0) = 0. A number is limited to 1476. A bigint or string is exact up to 1,000,000 (208,988 digits) by fast doubling.
+- **Parameters:** `n: number | bigint | string` — Whole number from 0. At most 1476 for a number, at most 1000000 for a bigint or string.
+- **Returns:** number, bigint or string, matching the input.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; TypeError (`ERR_NOT_INTEGER`): n is not a whole number; RangeError (`ERR_OUT_OF_RANGE`): n is negative or above the limit
+```ts
+fibonacci(10);           // 55
+fibonacci(100n);         // 354224848179261915075n
+fibonacci("200");        // "280571172992510140037611932413038677189525"
+fibonacci(1477);         // throws: pass a bigint (fibonacci(1477n))
+```
+
+### `gcd`
+- **Signature:** `gcd(a: number, b: number): number | gcd(a: bigint, b: bigint): bigint | gcd(a: NumericInput, b: NumericInput): string`
+- **Summary:** Greatest common divisor. The sign of the arguments is ignored and decimals are supported by scaling both to whole numbers (at most 1000 decimal places).
+- **Parameters:** `a: number | bigint | string` — Left operand.; `b: number | bigint | string` — Right operand.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): an argument has more than 1000 decimal places
+```ts
+gcd(12, 18);                  // 6
+gcd(-12, 18);                 // 6
+gcd(0.5, 0.25);               // 0.25
+gcd(2n ** 100n, 6n ** 50n);   // 1125899906842624n
+gcd("0.000000000000000000000000012", "0.000000000000000000000000018"); // "0.000000000000000000000000006"
+```
+
+### `lcm`
+- **Signature:** `lcm(a: number, b: number): number | lcm(a: bigint, b: bigint): bigint | lcm(a: NumericInput, b: NumericInput): string`
+- **Summary:** Least common multiple. Returns 0 when either argument is 0, and is never negative. Divides before multiplying, so intermediate values stay small.
+- **Parameters:** `a: number | bigint | string` — Left operand.; `b: number | bigint | string` — Right operand.
+- **Returns:** number for two numbers, bigint for two bigints, otherwise a string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the result does not fit the return kind; RangeError (`ERR_OUT_OF_RANGE`): an argument has more than 1000 decimal places
+```ts
+lcm(4, 6);                // 12
+lcm(0.5, 0.75);           // 1.5
+lcm(10n ** 20n, 15n);     // 300000000000000000000n
+lcm("0.04", "0.06");      // "0.12"
+```
+
+### `isPrime`
+- **Signature:** `isPrime(n: NumericInput): boolean`
+- **Summary:** Whether n is prime. A number never throws: NaN, Infinity, non-integers and anything below 2 are false. A bigint or numeric string is validated (malformed text throws) and may have up to 2048 bits. Below about 3.3 × 10²⁴ the answer is a proof (Miller-Rabin with 13 fixed bases); above that it is a strong probable-prime test over 20 bases, which a deliberately constructed composite can pass.
+- **Parameters:** `n: number | bigint | string` — The candidate. A string with a fraction ("7.5") is not prime.
+- **Returns:** boolean.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): n is a string or bigint input that is not numeric (never for a number); RangeError (`ERR_OUT_OF_RANGE`): n has more than 2048 bits
+```ts
+isPrime(97);                          // true
+isPrime(9007199254740881);            // true
+isPrime(NaN);                         // false
+isPrime(2n ** 127n - 1n);             // true
+isPrime(2n ** 128n + 1n);             // false
+isPrime("170141183460469231731687303715884105727"); // true
+isPrime("abc");                       // throws ERR_INVALID_NUMBER
+```
+
+---
+
+## Statistics and random
+
+> The number-array aggregates (sumValueInArray, averageValueInArray, median) return numbers. The Big variants accept numbers, bigints and numeric strings and always return an exact string, so the return type never depends on the contents of an empty array.
+
+### `median`
+- **Signature:** `median(values: number[]): number`
+- **Summary:** Median of the numbers. Averages the two middle values when the count is even, exactly: median([0.1, 0.2]) is 0.15. Returns 0 for an empty array and never reorders the input.
+- **Parameters:** `values: number[]` — Finite numbers.
+- **Returns:** number.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; TypeError: values is not an array
+```ts
+median([3, 1, 2]);      // 2
+median([4, 1, 3, 2]);   // 2.5
+median([0.1, 0.2]);     // 0.15
+median([]);             // 0
+```
+
+### `medianBig`
+- **Signature:** `medianBig(values: readonly NumericInput[]): string`
+- **Summary:** Exact median of numbers, bigints and numeric strings.
+- **Parameters:** `values: (number | bigint | string)[]` — Numeric values. Each is validated; the error names the index.
+- **Returns:** string, "0" for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+medianBig(["1e30", 3, 5n, "0.5"]); // "4"
+medianBig(["1", "2"]);             // "1.5"
+```
+
+### `minBig`
+- **Signature:** `minBig(values: readonly NumericInput[]): string | undefined`
+- **Summary:** Exact minimum of numbers, bigints and numeric strings without floating-point coercion.
+- **Parameters:** `values: readonly NumericInput[]` — Numeric values; sparse slots and invalid entries throw.
+- **Returns:** Canonical plain decimal string, or undefined for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+minBig([10, "9.99999999999999999999", 10n]); // "9.99999999999999999999"
+minBig([]);                                  // undefined
+```
+
+### `maxBig`
+- **Signature:** `maxBig(values: readonly NumericInput[]): string | undefined`
+- **Summary:** Exact maximum of numbers, bigints and numeric strings without floating-point coercion.
+- **Parameters:** `values: readonly NumericInput[]` — Numeric values; sparse slots and invalid entries throw.
+- **Returns:** Canonical plain decimal string, or undefined for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+maxBig(["100000000000000000000000000000", "1000000000000000000000000000001"]); // "1000000000000000000000000000001"
+maxBig([]);                                                                      // undefined
+```
+
+### `sumBig`
+- **Signature:** `sumBig(values: readonly NumericInput[]): string`
+- **Summary:** Exact sum of numbers, bigints and numeric strings. Intermediate totals never overflow. All-bigint input is added natively.
+- **Parameters:** `values: (number | bigint | string)[]` — Numeric values.
+- **Returns:** string, "0" for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the total is above about 1e300000
+```ts
+sumBig(["0.1", "0.2", 10n ** 30n]); // "1000000000000000000000000000000.3"
+sumBig(["1e30", "-1e30"]);           // "0"
+```
+
+### `averageBig`
+- **Signature:** `averageBig(values: readonly NumericInput[], options?: DivideOptions): string`
+- **Summary:** Exact mean of numbers, bigints and numeric strings. The sum is exact and the division keeps options.precision significant digits.
+- **Parameters:** `values: (number | bigint | string)[]` — Numeric values.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** string, "0" for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): options.precision is outside 1 to 10000
+```ts
+averageBig(["1", "2", "4"], { precision: 6 }); // "2.33333"
+averageBig([10n ** 30n, 10n ** 30n]);          // "1000000000000000000000000000000"
+```
+
+### `randomInt`
+- **Signature:** `randomInt(min: number, max: number, random?: () => number): number | randomInt(min: bigint, max: bigint, random?: () => number): bigint`
+- **Summary:** Random integer in the inclusive range [min, max]. Number bounds can span up to 2^53 values. Bigint bounds can be any size: spans up to 2^32 take one draw, larger spans combine 32-bit chunks by rejection sampling, so every value is equally likely. random defaults to Math.random, which is not cryptographically secure; inject a secure source when that matters.
+- **Parameters:** `min: number | bigint` — Smallest value that can be returned.; `max: number | bigint` — Largest value that can be returned. Must be the same kind as min.; `random: () => number` (default: Math.random) — Source of values in [0, 1). Pass a fixed function in tests.
+- **Returns:** number for number bounds, bigint for bigint bounds.
+- **Throws:** TypeError (`ERR_NOT_INTEGER`): a number bound is not an integer, or the bounds mix number and bigint; RangeError (`ERR_OUT_OF_RANGE`): min is greater than max, or a number range is wider than 2^53
+```ts
+randomInt(1, 6);                  // 1, 2, 3, 4, 5 or 6
+randomInt(1, 6, () => 0.999);     // 6
+randomInt(0n, 10n ** 40n);        // a uniform 41-digit bigint
+randomInt(-(2 ** 53), 2 ** 53);   // throws: pass bigint bounds
+```
+
+---
+
+## Number formatting
+
+> Every formatter accepts a number, a bigint or a numeric string, and bigints and strings keep every digit (Intl.NumberFormat v3: Node 20+ and current browsers; older runtimes accept a string only when it survives conversion to a double unchanged, otherwise ERR_PRECISION_LOSS). Output comes from the runtime's Intl data, so spacing, symbols and abbreviations can differ slightly between runtimes. Formatter instances are cached, so repeated calls with the same locale and options are fast.
+
+### `formatNumber`
+- **Signature:** `formatNumber(value: NumericInput, locale?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions): string`
+- **Summary:** Plain Intl.NumberFormat wrapper. A number is passed through untouched, so formatNumber(NaN) is "NaN" and formatNumber(Infinity) is "∞". Bigints and strings are validated.
+- **Parameters:** `value: number | bigint | string` — The number. Strings use plain or exponent notation.; `locale: Intl.LocalesArgument` (default: runtime default) — Language tag(s) or Intl.Locale. Omit for the runtime default.; `options: Intl.NumberFormatOptions` (default: {}) — Any Intl.NumberFormat option, e.g. maximumFractionDigits.
+- **Returns:** string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): a string or bigint input is malformed; RangeError (`ERR_OVERFLOW`): a string has an exponent beyond about 1e300000; RangeError: Intl rejects the locale or an option
+```ts
+formatNumber(1234567.891, "en-US");          // "1,234,567.891"
+formatNumber(1234567.89, "vi-VN");           // "1.234.567,89"
+formatNumber(10n ** 30n);                    // "1,000,000,000,000,000,000,000,000,000,000"
+formatNumber("123456789012345678901234567890.123456", "en-US", { maximumFractionDigits: 6 });
+// "123,456,789,012,345,678,901,234,567,890.123456"
+```
+
+### `formatCompactNumber`
+- **Signature:** `formatCompactNumber(value: NumericInput, locale?: Intl.LocalesArgument, options?: CompactNumberOptions): string`
+- **Summary:** Compact notation with at most 1 decimal by default. Accepts every Intl.NumberFormat option except notation. English compacts up to trillions, so larger values read as thousands of T.
+- **Parameters:** `value: number | bigint | string` — The number to format. NaN and Infinity throw.; `locale: Intl.LocalesArgument` (default: "en-US") — BCP 47 language tag, an array of tags, or an Intl.Locale.; `options: CompactNumberOptions` (default: { maximumFractionDigits: 1 }) — Intl.NumberFormat options except notation. maximumFractionDigits defaults to 1.
+- **Returns:** string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+formatCompactNumber(12500);                       // "12.5K"
+formatCompactNumber(1200000, "en-US", { compactDisplay: "long" }); // "1.2 million"
+formatCompactNumber("1234567890123");             // "1.2T"
+```
+
+### `formatPercent`
+- **Signature:** `formatPercent(value: NumericInput, locale?: Intl.LocalesArgument, options?: PercentFormatOptions): string`
+- **Summary:** Formats a ratio as a percentage, with at most 2 decimals by default. To compute a percentage from two numbers, use percentage.
+- **Parameters:** `value: number | bigint | string` — A ratio: 0.5 means 50%.; `locale: Intl.LocalesArgument` (default: "en-US") — BCP 47 language tag, an array of tags, or an Intl.Locale.; `options: PercentFormatOptions` (default: { maximumFractionDigits: 2 }) — Intl.NumberFormat options except style.
+- **Returns:** string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string
+```ts
+formatPercent(0.125);   // "12.5%"
+formatPercent(1n);      // "100%"
+formatPercent("0.123456789012345678901234567890", "en-US", { maximumFractionDigits: 20 });
+// "12.34567890123456789012%"
+```
+
+### `formatCurrency`
+- **Signature:** `formatCurrency(value: NumericInput, currency: string, locale?: Intl.LocalesArgument, options?: CurrencyFormatOptions): string`
+- **Summary:** Formats money for a three-letter currency code, using the currency's standard number of decimals. Any three letters are accepted, so custom or unassigned codes such as XYZ work; only the syntax is validated, and display or decimals for unknown codes depend on the runtime. Pass the amount as a string to keep cents exact beyond 2^53.
+- **Parameters:** `value: number | bigint | string` — The number to format. NaN and Infinity throw.; `currency: string` — Three-letter code (ISO 4217 or custom), case-insensitive.; `locale: Intl.LocalesArgument` (default: "en-US") — BCP 47 language tag, an array of tags, or an Intl.Locale.; `options: CurrencyFormatOptions` (default: {}) — Intl.NumberFormat options except style and currency, e.g. currencySign.
+- **Returns:** string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; TypeError: currency is not a string; RangeError: currency is not a three-letter code
+```ts
+formatCurrency(1234.5, "USD");                       // "$1,234.50"
+formatCurrency(1500, "JPY");                         // "¥1,500"
+formatCurrency("12345678901234567890.129", "USD");   // "$12,345,678,901,234,567,890.13"
+formatCurrency(-12, "USD", "en-US", { currencySign: "accounting" }); // "($12.00)"
+```
+
+### `formatUnit`
+- **Signature:** `formatUnit(value: NumericInput, unit: string, locale?: Intl.LocalesArgument, options?: UnitFormatOptions): string`
+- **Summary:** Formats a number with an Intl unit identifier such as "kilometer-per-hour" or "celsius".
+- **Parameters:** `value: number | bigint | string` — The number to format. NaN and Infinity throw.; `unit: string` — A sanctioned Intl unit, or a ratio of two with -per-.; `locale: Intl.LocalesArgument` (default: "en-US") — BCP 47 language tag, an array of tags, or an Intl.Locale.; `options: UnitFormatOptions` (default: {}) — Intl.NumberFormat options except style and unit, e.g. unitDisplay.
+- **Returns:** string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError: Intl does not know the unit
+```ts
+formatUnit(12, "kilometer-per-hour");   // "12 km/h"
+formatUnit(25, "celsius");              // "25°C"
+formatUnit("12345678901234567890", "meter"); // "12,345,678,901,234,567,890 m"
+```
+
+### `formatBytes`
+- **Signature:** `formatBytes(value: NumericInput, options?: BytesFormatOptions): string`
+- **Summary:** Human-readable size, from B up to QB (SI) or YiB (IEC). The value is scaled exactly, so a 30-digit byte count prints correctly, and a value that rounds up to the next unit is promoted (999999 is "1 MB").
+- **Parameters:** `value: number | bigint | string` — Byte count, 0 or more. Fractions are allowed.; `options.base: 1000 | 1024` (default: 1000) — 1000 gives kB, MB… (SI). 1024 gives KiB, MiB… (IEC).; `options.decimals: number` (default: 2) — Fraction digits to keep: an integer from 0 to 20. Trailing zeroes are dropped.; `options.locale: Intl.LocalesArgument` (default: "en-US") — Language tag(s) or Intl.Locale.
+- **Returns:** string such as "1.5 kB". SI units: B kB MB GB TB PB EB ZB YB RB QB. IEC units: B KiB MiB GiB TiB PiB EiB ZiB YiB.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): value is negative, base is not 1000 or 1024, or decimals is outside 0 to 20; TypeError (`ERR_NOT_INTEGER`): decimals is not an integer
+```ts
+formatBytes(1500);                              // "1.5 kB"
+formatBytes(1536, { base: 1024 });              // "1.5 KiB"
+formatBytes(999999);                            // "1 MB"
+formatBytes("1500000000000000000000000000000"); // "1.5 QB"
+formatBytes(2n ** 80n, { base: 1024 });         // "1 YiB"
+```
+
+### `parseBytes`
+- **Signature:** `parseBytes(text: string, options?: ParseBytesOptions): number | parseBytes(text: string, options: { bigint: true; base?: 1000 | 1024 }): bigint`
+- **Summary:** The inverse of formatBytes: turns "1.5 GB", "512 KiB" or "2tb" into a whole number of bytes. The value is computed exactly and rounded half-up to the nearest byte. Units are B, kB to QB (SI) and KiB to YiB (IEC), case-insensitive; a bare number is bytes.
+- **Parameters:** `text: string` — Size text such as "1.5 GB".; `options.base: 1000 | 1024` (default: 1000) — What a bare kB, MB or GB means. KiB, MiB and GiB are always 1024.; `options.bigint: boolean` (default: false) — Return a bigint, exact for any size up to QB or YiB. Without it the result must be a safe integer.
+- **Returns:** number of bytes, or a bigint when options.bigint is true.
+- **Throws:** TypeError (`ERR_INVALID_FORMAT`): text is not a string or cannot be read as a size; RangeError (`ERR_OVERFLOW`): the result exceeds Number.MAX_SAFE_INTEGER and bigint is not set; RangeError (`ERR_OUT_OF_RANGE`): base is not 1000 or 1024
+```ts
+parseBytes("1.5 GB");                      // 1500000000
+parseBytes("512 KiB");                     // 524288
+parseBytes("1 KB", { base: 1024 });        // 1024
+parseBytes("1.5 QB", { bigint: true });    // 1500000000000000000000000000000n
+parseBytes(formatBytes(1536, { base: 1024 }), { base: 1024 }); // 1536
+parseBytes("12 gigs");                     // throws: ERR_INVALID_FORMAT
+```
+
+---
+
+## Currency metadata
+
+> Country data is a bundled snapshot of Unicode CLDR 48.2.0; names and symbols come from the runtime's Intl data. This package does not fetch exchange rates or convert between currencies.
+
+### `getCountryCurrencies`
+- **Signature:** `getCountryCurrencies(countryCode: string): string[]`
+- **Summary:** Active legal-tender currency codes for a region. Returns [] for an unknown region and a fresh array each call. When there are several currencies, the order does not imply a preferred one.
+- **Parameters:** `countryCode: string` — Two-letter region code, case-insensitive.
+- **Returns:** string[] of ISO 4217 codes.
+- **Throws:** TypeError: countryCode is not a string; RangeError: countryCode is not two letters
+```ts
+getCountryCurrencies("VN"); // ["VND"]
+getCountryCurrencies("PA"); // ["PAB", "USD"]
+```
+
+### `getCurrencySymbol`
+- **Signature:** `getCurrencySymbol(currency: string, locale?: Intl.LocalesArgument, display?: "symbol" | "narrowSymbol"): string`
+- **Summary:** Localized currency symbol. Symbols are not unique, so use the currency code to identify a currency.
+- **Parameters:** `currency: string` — Three-letter ISO 4217 code.; `locale: Intl.LocalesArgument` (default: "en-US") — BCP 47 language tag, an array of tags, or an Intl.Locale.; `display: "symbol" | "narrowSymbol"` (default: "symbol") — narrowSymbol drops the country disambiguation: US$ becomes $.
+- **Returns:** string. Falls back to the code when the runtime has no symbol.
+- **Throws:** TypeError: currency is not a string; RangeError: currency is not a three-letter code
+```ts
+getCurrencySymbol("VND");                          // "₫"
+getCurrencySymbol("USD", "en-CA");                 // "US$"
+getCurrencySymbol("USD", "en-CA", "narrowSymbol"); // "$"
+```
+
+### `getCurrencyName`
+- **Signature:** `getCurrencyName(currency: string, locale?: Intl.LocalesArgument): string`
+- **Summary:** Localized currency name.
+- **Parameters:** `currency: string` — Three-letter ISO 4217 code.; `locale: Intl.LocalesArgument` (default: "en-US") — BCP 47 language tag, an array of tags, or an Intl.Locale.
+- **Returns:** string. Falls back to the code.
+- **Throws:** TypeError: currency is not a string; RangeError: currency is not a three-letter code
+```ts
+getCurrencyName("USD");       // "US Dollar"
+getCurrencyName("VND", "vi"); // "Đồng Việt Nam"
+```
+
+---
+
+## Text
+
+> Lengths count Unicode grapheme clusters (user-perceived characters), so emoji, flags and combining accents stay intact. Inputs must be strings; lengths must be non-negative integers. Violations throw TypeError or RangeError.
+
+### `truncateText`
+- **Signature:** `truncateText(text: string, maxLength: number, options?: TruncateTextOptions): string`
+- **Summary:** Cuts text to maxLength characters including the ellipsis. Text that already fits is returned unchanged.
+- **Parameters:** `text: string` — The text.; `maxLength: number` — Longest result in characters, ellipsis included. A non-negative safe integer.; `options.ellipsis: string` (default: "...") — Marker appended when text is cut.; `options.preserveWords: boolean` (default: false) — Avoid cutting the last word in half where possible.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string or maxLength is not a safe integer; RangeError: maxLength is negative
+```ts
+truncateText("Hello world", 8);                  // "Hello..."
+truncateText("Hello world", 8, { ellipsis: "…" }); // "Hello w…"
+truncateText("Hello beautiful world", 12, { preserveWords: true }); // "Hello..."
+```
+
+### `shortenString`
+- **Signature:** `shortenString(text: string, options?: ShortenStringOptions): string`
+- **Summary:** Keeps both ends of a long identifier such as a wallet address. Text that is already short enough is returned unchanged.
+- **Parameters:** `text: string` — The text.; `options.startLength: number` (default: 4) — Characters kept at the start.; `options.endLength: number` (default: 4) — Characters kept at the end.; `options.separator: string` (default: "...") — Placed between the two ends.
+- **Returns:** string.
+- **Throws:** TypeError: an argument has the wrong type; RangeError: a length is negative
+```ts
+shortenString("abcdefghijklxyzc"); // "abcd...xyzc"
+shortenString("0x71C7656EC7ab88b098defB751B7401B5f6d8976F", { startLength: 6 }); // "0x71C7...976F"
+```
+
+### `maskString`
+- **Signature:** `maskString(text: string, options?: MaskStringOptions): string`
+- **Summary:** Hides characters for display. This is not encryption or secure redaction.
+- **Parameters:** `text: string` — The text.; `options.visibleStart: number` (default: 0) — Characters left visible at the start.; `options.visibleEnd: number` (default: 4) — Characters left visible at the end.; `options.mask: string` (default: "*") — Replacement, exactly one character.
+- **Returns:** string of the same length in characters.
+- **Throws:** TypeError: an argument has the wrong type; RangeError: a length is negative or mask is not exactly one character
+```ts
+maskString("1234567890");  // "******7890"
+maskString("user@example.com", { visibleStart: 2, visibleEnd: 4 }); // "us**********.com"
+maskString("4111111111111111", { mask: "•" }); // "••••••••••••1111"
+```
+
+### `escapeRegExp`
+- **Signature:** `escapeRegExp(text: string): string`
+- **Summary:** Escapes every character that has a special meaning in a regular expression, so the text matches literally. The result is safe inside a character class and with the u flag.
+- **Parameters:** `text: string` — Text to match literally.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+escapeRegExp("1+1=2 (really?)");                                // "1\\+1=2 \\(really\\?\\)"
+"1+1=2".replace(new RegExp(escapeRegExp("1+1"), "g"), "two");   // "two=2"
+new RegExp(escapeRegExp("a.b")).test("axb");                    // false
+```
+
+### `normalizeWhitespace`
+- **Signature:** `normalizeWhitespace(text: string): string`
+- **Summary:** Trims the text and collapses every run of whitespace, including tabs, newlines and non-breaking spaces, into a single space.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+normalizeWhitespace("  hello   world \n"); // "hello world"
+```
+
+### `removeDiacritics`
+- **Signature:** `removeDiacritics(text: string): string`
+- **Summary:** Strips Latin, Greek and Cyrillic accents and transliterates letters that do not decompose: đ, ð, ø, ł, ħ, ı, ß, æ, œ and þ. Marks from other scripts (Devanagari, Thai, Arabic…) are vowel signs, not accents, so those scripts are left intact.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+removeDiacritics("Đặng Thị Tứ");   // "Dang Thi Tu"
+removeDiacritics("Straße Ørsted");  // "Strasse Orsted"
+removeDiacritics("हिन्दी");          // "हिन्दी"
+```
+
+### `slugify`
+- **Signature:** `slugify(text: string): string`
+- **Summary:** Lowercase slug without accents, joined by hyphens. Letters, marks and numbers from non-Latin scripts are kept. Does not guarantee uniqueness.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string, empty when nothing alphanumeric remains.
+- **Throws:** TypeError: text is not a string
+```ts
+slugify("Đặng Thị Tứ");      // "dang-thi-tu"
+slugify("  Hello, World! "); // "hello-world"
+slugify("Straße Ørsted");    // "strasse-orsted"
+```
+
+### `capitalize`
+- **Signature:** `capitalize(text: string, locale?: Intl.LocalesArgument): string`
+- **Summary:** Uppercases the first character and leaves the rest unchanged.
+- **Parameters:** `text: string` — The text.; `locale: Intl.LocalesArgument` (default: runtime default) — Language tag(s) for case mapping. Omit for the runtime locale.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+capitalize("hello world");    // "Hello world"
+capitalize("istanbul", "tr"); // "İstanbul"
+```
+
+### `camelCase`
+- **Signature:** `camelCase(text: string): string`
+- **Summary:** Splits on separators and on camelCase and acronym boundaries, then joins as camelCase. Unicode letters are kept.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+camelCase("hello world");     // "helloWorld"
+camelCase("Hello-World_foo"); // "helloWorldFoo"
+```
+
+### `pascalCase`
+- **Signature:** `pascalCase(text: string): string`
+- **Summary:** Same word splitting as camelCase, joined as PascalCase.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+pascalCase("hello world"); // "HelloWorld"
+```
+
+### `kebabCase`
+- **Signature:** `kebabCase(text: string): string`
+- **Summary:** Lowercase words joined with hyphens. Unlike slugify it keeps accents.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+kebabCase("helloWorld");      // "hello-world"
+kebabCase("XMLHttpRequest");  // "xml-http-request"
+```
+
+### `snakeCase`
+- **Signature:** `snakeCase(text: string): string`
+- **Summary:** Lowercase words joined with underscores.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+snakeCase("Hello World"); // "hello_world"
+```
+
+### `titleCase`
+- **Signature:** `titleCase(text: string): string`
+- **Summary:** Capitalizes every word and lowercases the rest, joined with single spaces.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+titleCase("hello-world FOO"); // "Hello World Foo"
+```
+
+### `escapeHtml`
+- **Signature:** `escapeHtml(text: string): string`
+- **Summary:** Escapes & < > " ' so text can be placed in HTML content or attributes.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+escapeHtml('<a href="x">Tom & Jerry</a>');
+// "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&lt;/a&gt;"
+```
+
+### `unescapeHtml`
+- **Signature:** `unescapeHtml(text: string): string`
+- **Summary:** Reverses escapeHtml in a single pass, so "&amp;lt;" becomes "&lt;", never "<".
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+unescapeHtml("&lt;b&gt; &amp;amp;"); // "<b> &amp;"
+```
+
+### `countWords`
+- **Signature:** `countWords(text: string): number`
+- **Summary:** Counts words using Unicode word boundaries, so punctuation and emoji are ignored.
+- **Parameters:** `text: string` — The text.
+- **Returns:** number.
+- **Throws:** TypeError: text is not a string
+```ts
+countWords("Hello, world!"); // 2
+countWords("  ");            // 0
+```
+
+### `reverseText`
+- **Signature:** `reverseText(text: string): string`
+- **Summary:** Reverses by user-perceived character, so emoji and combining accents stay intact.
+- **Parameters:** `text: string` — The text.
+- **Returns:** string.
+- **Throws:** TypeError: text is not a string
+```ts
+reverseText("abc"); // "cba"
+```
+
+---
+
+## Dates
+
+### `formatDate`
+- **Signature:** `formatDate(date: Date | string | number, format: string, options?: FormatDateOptions): string`
+- **Summary:** Formats a date with Unicode date tokens (yyyy-MM-dd HH:mm:ss, EEEE, MMM do, xxx). The fields are read in the local timezone, or in options.timeZone. Date-only strings such as "2026-01-15" are read as local dates, so the day never shifts with the timezone. Wrap literal text in single quotes. The tokens match date-fns, so existing format strings keep working, and no dependency is needed.
+- **Parameters:** `date: Date | string | number` — A Date, a millisecond timestamp or a date string.; `format: string` — Token pattern, e.g. "yyyy-MM-dd". An unquoted letter that is not a token throws.; `options.timeZone: string` (default: local zone) — IANA zone to read the fields in, e.g. "Asia/Ho_Chi_Minh".; `options.locale: string | Intl.Locale | date-fns Locale` (default: English) — Language for month, weekday and AM/PM names. A date-fns locale object (date-fns/locale) is used as given.; `options.weekStartsOn: 0 | 1 | … | 6` (default: from the locale) — First day of the week for w, e and c tokens (0 is Sunday).; `options.firstWeekContainsDate: 1 | 2 | … | 7` (default: from the locale) — Day of January that always belongs to week 1.; `options.useAdditionalWeekYearTokens: boolean` (default: false) — Allow YY and YYYY (week-numbering years), which are often a typo for yy and yyyy.; `options.useAdditionalDayOfYearTokens: boolean` (default: false) — Allow D and DD (day of year), which are often a typo for d and dd.
+- **Returns:** string.
+- **Throws:** TypeError: date is not a Date, string or number, or format is not a string; RangeError: the date is invalid, the time zone is unknown, or the pattern has an unquoted letter that is not a token
+```ts
+formatDate(new Date(2026, 0, 15, 9, 30), "dd/MM/yyyy HH:mm"); // "15/01/2026 09:30"
+formatDate("2026-01-15", "MMM d, yyyy");                      // "Jan 15, 2026"
+formatDate("2026-01-15", "EEEE, do MMMM yyyy");               // "Thursday, 15th January 2026"
+formatDate(new Date("2026-01-15T17:30:00Z"), "yyyy-MM-dd HH:mm xxx", { timeZone: "Asia/Ho_Chi_Minh" }); // "2026-01-16 00:30 +07:00"
+formatDate("2026-01-15", "'Q'Q yyyy");                        // "Q1 2026"
+formatDate("2026-01-15", "EEEE", { locale: "fr" });           // "jeudi"
+```
+
+### `parseISO`
+- **Signature:** `parseISO(value: string): Date`
+- **Summary:** Parses an ISO 8601 date or date-time. Unlike new Date("2026-10-03"), a string without an offset is read as local time. Accepts calendar (2026-10-03, 20261003), week (2026-W40-6) and ordinal (2026-276) dates, fractional seconds, 24:00, Z, +07:00 and +0700. Never throws: malformed text gives an Invalid Date (check with isValidDate).
+- **Parameters:** `value: string` — ISO 8601 text.
+- **Returns:** Date, or an Invalid Date when the text is malformed.
+```ts
+parseISO("2026-10-03T10:30:15.250+07:00").toISOString(); // "2026-10-03T03:30:15.250Z"
+parseISO("2026-W40-6T00:00Z").toISOString();             // "2026-10-03T00:00:00.000Z"
+parseISO("2026-276T00:00Z").toISOString();               // "2026-10-03T00:00:00.000Z"
+isValidDate(parseISO("2026-02-30"));                     // false
+```
+
+### `addDays`
+- **Signature:** `addDays(date: Date | string | number, amount: number): Date`
+- **Summary:** A new Date a whole number of calendar days later (earlier when negative) in the local timezone. The wall-clock time is kept across daylight-saving changes, so 09:30 stays 09:30. The input is never mutated.
+- **Parameters:** `date: Date | string | number` — Starting moment.; `amount: number` — Integer number of days.
+- **Returns:** Date.
+- **Throws:** TypeError (`ERR_NOT_INTEGER`): amount is not an integer; RangeError: the date is invalid or the result is outside the range of dates
+```ts
+formatDate(addDays(new Date(2026, 0, 31, 9, 30), 1), "yyyy-MM-dd HH:mm"); // "2026-02-01 09:30"
+formatDate(addDays("2026-03-01", -1), "yyyy-MM-dd");                       // "2026-02-28"
+```
+
+### `addMonths`
+- **Signature:** `addMonths(date: Date | string | number, amount: number): Date`
+- **Summary:** A new Date a whole number of calendar months later. When the target month is shorter the day is clamped to its last day, so one month after 31 January is 28 February (29 in a leap year).
+- **Parameters:** `date: Date | string | number` — Starting moment.; `amount: number` — Integer number of months, negative for earlier.
+- **Returns:** Date.
+- **Throws:** TypeError (`ERR_NOT_INTEGER`): amount is not an integer; RangeError: the date is invalid or the result is outside the range of dates
+```ts
+formatDate(addMonths("2026-01-31", 1), "yyyy-MM-dd");  // "2026-02-28"
+formatDate(addMonths("2024-01-31", 1), "yyyy-MM-dd");  // "2024-02-29"
+formatDate(addMonths("2026-03-31", -1), "yyyy-MM-dd"); // "2026-02-28"
+formatDate(addMonths("2026-06-15", 18), "yyyy-MM-dd"); // "2027-12-15"
+```
+
+### `startOfDay`
+- **Signature:** `startOfDay(date: Date | string | number): Date`
+- **Summary:** 00:00:00.000 of the local calendar day containing the date.
+- **Parameters:** `date: Date | string | number` — Any moment.
+- **Returns:** Date.
+- **Throws:** RangeError: the date is invalid
+```ts
+formatDate(startOfDay(new Date(2026, 9, 3, 12, 34, 56)), "yyyy-MM-dd HH:mm:ss"); // "2026-10-03 00:00:00"
+```
+
+### `endOfDay`
+- **Signature:** `endOfDay(date: Date | string | number): Date`
+- **Summary:** 23:59:59.999 of the local calendar day containing the date.
+- **Parameters:** `date: Date | string | number` — Any moment.
+- **Returns:** Date.
+- **Throws:** RangeError: the date is invalid
+```ts
+formatDate(endOfDay(new Date(2026, 9, 3, 12, 34)), "yyyy-MM-dd HH:mm:ss.SSS"); // "2026-10-03 23:59:59.999"
+```
+
+### `differenceInCalendarDays`
+- **Signature:** `differenceInCalendarDays(later: Date | string | number, earlier: Date | string | number): number`
+- **Summary:** Whole local calendar days from earlier to later. The time of day and daylight-saving shifts are ignored, so 23:59 on the 1st to 00:01 on the 2nd is 1. The result is negative when later is before earlier.
+- **Parameters:** `later: Date | string | number` — The end moment.; `earlier: Date | string | number` — The start moment.
+- **Returns:** number, a whole number of days.
+- **Throws:** RangeError: either date is invalid
+```ts
+differenceInCalendarDays(new Date(2026, 9, 2, 0, 1), new Date(2026, 9, 1, 23, 59)); // 1
+differenceInCalendarDays("2026-01-01", "2025-01-01");                               // 365
+differenceInCalendarDays("2026-01-01", "2026-01-10");                               // -9
+```
+
+### `formatRelativeTime`
+- **Signature:** `formatRelativeTime(date: Date | string | number, options?: RelativeTimeOptions): string`
+- **Summary:** Relative time such as "3 hours ago" or "in 2 days" through Intl.RelativeTimeFormat. Units are truncated, so 59.6 minutes reads as 59 minutes.
+- **Parameters:** `date: Date | string | number` — The moment to describe.; `options.locale: Intl.LocalesArgument` (default: "en-US") — Language tag(s).; `options.now: Date | string | number` (default: the current time) — Reference moment.; `options.numeric: "auto" | "always"` (default: "auto") — "auto" gives "yesterday"; "always" gives "1 day ago".
+- **Returns:** string.
+- **Throws:** TypeError: date or now has the wrong type; RangeError: date or now is invalid
+```ts
+const now = new Date(2026, 9, 5, 12, 0);
+formatRelativeTime(new Date(2026, 9, 5, 9, 0), { now }); // "3 hours ago"
+formatRelativeTime(new Date(2026, 9, 7, 12, 0), { now }); // "in 2 days"
+formatRelativeTime(new Date(2026, 9, 4, 12, 0), { now }); // "yesterday"
+```
+
+### `formatDuration`
+- **Signature:** `formatDuration(milliseconds: NumericInput, options?: DurationOptions): string`
+- **Summary:** Compact duration in days, hours, minutes and seconds; under one second it shows milliseconds. Fractions of a millisecond are dropped. Accepts bigints and strings, so a duration of any length is exact: days are never rolled into years.
+- **Parameters:** `milliseconds: number | bigint | string` — Duration, 0 or more.; `options.maxUnits: number` (default: all) — Keep only the N largest non-zero units: a positive integer.
+- **Returns:** string such as "1h 2m 3s".
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): milliseconds is negative or maxUnits is not a positive integer
+```ts
+formatDuration(3723000);                    // "1h 2m 3s"
+formatDuration(90061000, { maxUnits: 2 });  // "1d 1h"
+formatDuration(450);                        // "450ms"
+formatDuration(10n ** 20n);                 // "1157407407407d 9h 46m 40s"
+```
+
+### `parseDuration`
+- **Signature:** `parseDuration(text: string): number`
+- **Summary:** The inverse of formatDuration: turns text such as "1h 2m 3s", "1.5h" or "2 days, 4 hours" into whole milliseconds. Units are ms, s, m, h, d and w (and their long forms). A bare number is milliseconds. The sum is exact and a fraction of a millisecond is rounded half-up.
+- **Parameters:** `text: string` — Duration text. Negative values are not accepted.
+- **Returns:** number of milliseconds.
+- **Throws:** TypeError (`ERR_INVALID_FORMAT`): text is not a string or cannot be read as a duration; RangeError (`ERR_OVERFLOW`): the total exceeds Number.MAX_SAFE_INTEGER milliseconds
+```ts
+parseDuration("1h 2m 3s");                // 3723000
+parseDuration("1.5h");                    // 5400000
+parseDuration("2 days, 4 hours");         // 187200000
+parseDuration("500ms");                   // 500
+parseDuration("0.1s 0.2s");               // 300
+parseDuration(formatDuration(90061000));  // 90061000
+parseDuration("soon");                    // throws: ERR_INVALID_FORMAT
+```
+
+### `isValidDate`
+- **Signature:** `isValidDate(value: unknown): value is Date`
+- **Summary:** True for a Date instance that holds a real moment. Strings and numbers are false, and so is new Date("nope").
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isValidDate(new Date());       // true
+isValidDate(new Date("nope")); // false
+```
+
+---
+
+## Time zones
+
+> Timezone helpers use the runtime's Intl / IANA timezone data and always operate on an instant. getTimeZoneOffset defaults to the UTC convention (positive east of UTC), so Asia/Ho_Chi_Minh is +420 minutes / +7 hours and America/New_York is -300 in winter. It can also return seconds or match the opposite Date#getTimezoneOffset() sign. Results follow daylight-saving transitions at the supplied date.
+
+### `isTimeZone`
+- **Signature:** `isTimeZone(value: unknown): value is string`
+- **Summary:** True when value is an IANA timezone identifier recognized by the current runtime, including UTC. Never throws.
+- **Parameters:** `value: unknown` — Anything to test.
+- **Returns:** boolean.
+```ts
+isTimeZone("Asia/Ho_Chi_Minh"); // true
+isTimeZone("Not/A_Timezone");   // false
+```
+
+### `getTimeZoneOffset`
+- **Signature:** `getTimeZoneOffset(date?: DateInput, timeZone?: string, options?: TimeZoneOffsetOptions): number`
+- **Summary:** DST-aware offset at date. The default UTC convention is positive east of UTC. Choose seconds, minutes (default) or hours; direction: "native" uses the opposite sign returned by Date#getTimezoneOffset(). With no arguments it uses the local zone and current time.
+- **Parameters:** `date: DateInput` (default: the current time) — The instant to inspect.; `timeZone: string` (default: the runtime local timezone) — IANA timezone identifier, such as Asia/Ho_Chi_Minh.; `options.unit: "seconds" | "minutes" | "hours"` (default: "minutes") — Return unit.; `options.direction: "utc" | "native"` (default: "utc") — "utc" is positive east of UTC; "native" matches Date#getTimezoneOffset().
+- **Returns:** number in the requested unit. Zero is always 0, never -0.
+- **Throws:** TypeError: date is the wrong type or timeZone is not a string; RangeError: date, timeZone, unit or direction is invalid
+```ts
+getTimeZoneOffset(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh"); // 420
+getTimeZoneOffset(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh", { unit: "seconds" }); // 25200
+getTimeZoneOffset(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh", { unit: "hours" }); // 7
+getTimeZoneOffset(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh", { direction: "native" }); // -420
+getTimeZoneOffset(new Date("2026-07-15T12:00:00Z"), "America/New_York"); // -240
+```
+
+### `getTimeZoneName`
+- **Signature:** `getTimeZoneName(date: DateInput, timeZone: string, locale?: Intl.LocalesArgument, style?: TimeZoneNameStyle): string`
+- **Summary:** Returns the localized zone label at date: a short or long name, a generic name, or a GMT offset label. The availability of abbreviations depends on the runtime locale data.
+- **Parameters:** `date: DateInput` — The instant to inspect.; `timeZone: string` — IANA timezone identifier.; `locale: Intl.LocalesArgument` (default: "en-US") — Language used for the label.; `style: TimeZoneNameStyle` (default: "short") — "short", "long", "shortOffset", "longOffset", "shortGeneric" or "longGeneric".
+- **Returns:** string.
+- **Throws:** TypeError: date is the wrong type or timeZone is not a string; RangeError: date or timeZone is invalid
+```ts
+getTimeZoneName(new Date(), "Asia/Ho_Chi_Minh", "en-US", "shortOffset"); // e.g. "GMT+7"
+```
+
+### `formatInTimeZone`
+- **Signature:** `formatInTimeZone(date: DateInput, timeZone: string, locale?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions): string`
+- **Summary:** Formats an instant in timeZone with Intl.DateTimeFormat. It defaults to a medium date and time; pass any Intl options for a custom result. timeZone in options is ignored in favor of the required argument.
+- **Parameters:** `date: DateInput` — The instant to format.; `timeZone: string` — IANA timezone identifier.; `locale: Intl.LocalesArgument` (default: "en-US") — Language used for formatting.; `options: Intl.DateTimeFormatOptions` (default: { dateStyle: "medium", timeStyle: "medium" }) — Formatting options. Default: medium date and time.
+- **Returns:** string.
+- **Throws:** TypeError: date is the wrong type or timeZone is not a string; RangeError: date or timeZone is invalid
+```ts
+formatInTimeZone(new Date("2026-01-15T12:00:00Z"), "Asia/Ho_Chi_Minh", "en-GB", {
+  dateStyle: "short", timeStyle: "short", hourCycle: "h23",
+}); // 15/01/2026, 19:00
+```
+
+### `utcToZonedParts`
+- **Signature:** `utcToZonedParts(date: DateInput, timeZone: string): ZonedDateTimeParts`
+- **Summary:** Extracts exact Gregorian wall-clock components (year..millisecond) and UTC offset in seconds for an instant in an IANA time zone.
+- **Parameters:** `date: DateInput` — The instant to decompose.; `timeZone: string` — IANA timezone identifier.
+- **Returns:** { year, month, day, hour, minute, second, millisecond, offsetSeconds, timeZone }.
+- **Throws:** TypeError: date or timeZone has invalid type; RangeError: date or timeZone is invalid
+```ts
+utcToZonedParts("2026-01-15T17:30:00.250Z", "Asia/Ho_Chi_Minh").hour; // 0
+```
+
+### `zonedTimeToUtc`
+- **Signature:** `zonedTimeToUtc(input: ZonedWallTimeInput, timeZone: string, options?: ZonedTimeToUtcOptions): Date`
+- **Summary:** Converts a wall-clock date/time (object or offset-free ISO string) in an IANA time zone into a UTC Date with TC39 Temporal-compatible DST disambiguation (compatible, earlier, later, reject).
+- **Parameters:** `input: ZonedWallTimeInput` — Wall-clock parts object or offset-free ISO wall-time string.; `timeZone: string` — IANA timezone identifier.; `options: ZonedTimeToUtcOptions` (default: { disambiguation: "compatible" }) — DST disambiguation policy.
+- **Returns:** UTC Date instant.
+- **Throws:** TypeError: input or options has invalid type; RangeError (`ERR_AMBIGUOUS_TIME / ERR_NONEXISTENT_TIME`): date/timeZone is invalid or disambiguation is reject on a DST fold/gap
+```ts
+zonedTimeToUtc("2026-01-16T00:30:00", "Asia/Ho_Chi_Minh").toISOString(); // "2026-01-15T17:30:00.000Z"
+```
+
+### `startOfDayInTimeZone`
+- **Signature:** `startOfDayInTimeZone(date: DateInput, timeZone: string): Date`
+- **Summary:** Returns the UTC Date instant for 00:00:00.000 of date's civil calendar day in timeZone, handling midnight DST gaps cleanly.
+- **Parameters:** `date: DateInput` — Reference instant.; `timeZone: string` — IANA timezone identifier.
+- **Returns:** UTC Date instant.
+- **Throws:** TypeError: date or timeZone has invalid type; RangeError: date or timeZone is invalid
+```ts
+startOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString(); // "2026-01-15T17:00:00.000Z"
+```
+
+### `endOfDayInTimeZone`
+- **Signature:** `endOfDayInTimeZone(date: DateInput, timeZone: string): Date`
+- **Summary:** Returns the UTC Date instant for the final millisecond of date's civil calendar day in timeZone (1 ms before the start of the next civil day), guaranteeing contiguous non-overlapping day ranges across DST transitions.
+- **Parameters:** `date: DateInput` — Reference instant.; `timeZone: string` — IANA timezone identifier.
+- **Returns:** UTC Date instant.
+- **Throws:** TypeError: date or timeZone has invalid type; RangeError: date or timeZone is invalid
+```ts
+endOfDayInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh").toISOString(); // "2026-01-16T16:59:59.999Z"
+```
+
+### `toCalendarDateInTimeZone`
+- **Signature:** `toCalendarDateInTimeZone(date: DateInput, timeZone: string): string`
+- **Summary:** Formats an instant's civil calendar date in timeZone as a strict Gregorian YYYY-MM-DD string (years 0000–9999), bridging UTC instants to timezone-independent business and calendar date helpers.
+- **Parameters:** `date: DateInput` — Reference instant.; `timeZone: string` — IANA timezone identifier.
+- **Returns:** Gregorian YYYY-MM-DD string.
+- **Throws:** TypeError: date or timeZone has invalid type; RangeError: date, timeZone or resulting year is invalid
+```ts
+toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh"); // "2026-01-16"
+```
+
+---
+
+## Arrays
+
+> Every function returns a new value and throws a TypeError when the first argument is not an array or a callback is not a function.
+
+### `unique`
+- **Signature:** `unique<T>(arr: T[], keySelector?: KeySelector<T>): T[]`
+- **Summary:** Removes duplicates, keeping the first item of each. Compares with SameValueZero, so NaN equals NaN.
+- **Parameters:** `arr: T[]` — The array.; `keySelector: (item: T) => any` (default: undefined) — Compare items by this key instead of by value.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array or keySelector is not a function
+```ts
+const users = [
+  { id: 1, name: "An", role: "dev" },
+  { id: 2, name: "Binh", role: "qa" },
+  { id: 3, name: "Chi", role: "dev" },
+];
+
+unique([1, 2, 2, 3]);         // [1, 2, 3]
+unique(users, (u) => u.role).map((u) => u.name); // ["An", "Binh"]
+```
+
+### `filterBy`
+- **Signature:** `filterBy<T>(arr: T[], predicate: (item: T, index: number, array: T[]) => boolean): T[]`
+- **Summary:** Keeps the items for which the predicate returns true.
+- **Parameters:** `arr: T[]` — The array.; `predicate: (item, index, array) => boolean` — Return true to keep the item.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array or predicate is not a function
+```ts
+filterBy([1, 2, 3, 4], (x) => x > 2); // [3, 4]
+```
+
+### `sortBy`
+- **Signature:** `sortBy<T>(arr: T[], keySelector: KeySelector<T>, order?: "asc" | "desc"): T[]`
+- **Summary:** Stable sort by the selected key. Does not reorder the input.
+- **Parameters:** `arr: T[]` — The array.; `keySelector: (item: T) => any` — Returns the value to sort by.; `order: "asc" | "desc"` (default: "asc") — Sort direction.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array or keySelector is not a function; RangeError: order is not "asc" or "desc"
+```ts
+const users = [
+  { id: 1, name: "An", role: "dev" },
+  { id: 2, name: "Binh", role: "qa" },
+  { id: 3, name: "Chi", role: "dev" },
+];
+
+sortBy(users, (u) => u.name, "desc").map((u) => u.name); // ["Chi", "Binh", "An"]
+```
+
+### `groupBy`
+- **Signature:** `groupBy<T>(arr: T[], keySelector: KeySelector<T>): Record<string, T[]>`
+- **Summary:** Groups items into an object keyed by the selected value. Keys are converted to strings; the result has no prototype, so a key like "__proto__" is safe.
+- **Parameters:** `arr: T[]` — The array.; `keySelector: (item: T) => any` — Returns the group key.
+- **Returns:** Record<string, T[]>.
+- **Throws:** TypeError: arr is not an array or keySelector is not a function
+```ts
+const users = [
+  { id: 1, name: "An", role: "dev" },
+  { id: 2, name: "Binh", role: "qa" },
+  { id: 3, name: "Chi", role: "dev" },
+];
+
+Object.keys(groupBy(users, (u) => u.role)); // ["dev", "qa"]
+```
+
+### `chunk`
+- **Signature:** `chunk<T>(arr: T[], size: number): T[][]`
+- **Summary:** Splits an array into chunks of at most size items.
+- **Parameters:** `arr: T[]` — The array.; `size: number` — Items per chunk: a positive integer.
+- **Returns:** T[][].
+- **Throws:** TypeError (`ERR_NOT_INTEGER`): size is not an integer; RangeError (`ERR_OUT_OF_RANGE`): size is below 1
+```ts
+chunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
+```
+
+### `flatten`
+- **Signature:** `flatten<T>(arr: T[][]): T[]`
+- **Summary:** Flattens an array of arrays by one level.
+- **Parameters:** `arr: T[][]` — The array of arrays.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array
+```ts
+flatten([[1, 2], [3]]); // [1, 2, 3]
+```
+
+### `findIndexes`
+- **Signature:** `findIndexes<T>(arr: T[], predicate: (item: T, index: number, array: T[]) => boolean): number[]`
+- **Summary:** Returns the index of every item that matches the predicate.
+- **Parameters:** `arr: T[]` — The array.; `predicate: (item, index, array) => boolean` — Return true for a match.
+- **Returns:** number[].
+- **Throws:** TypeError: arr is not an array or predicate is not a function
+```ts
+findIndexes([1, 2, 2, 3], (x) => x === 2); // [1, 2]
+```
+
+### `sumValueInArray`
+- **Signature:** `sumValueInArray(arr: number[]): number`
+- **Summary:** Sum of the numbers, exact and free of floating-point drift. Whole numbers are added natively and the rest in decimal arithmetic, so intermediate totals never overflow: [1e308, 1e308, -1e308] is 1e308. For bigint or string items use sumBig.
+- **Parameters:** `arr: number[]` — Finite numbers.
+- **Returns:** number. 0 for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the total is above 1.797e308; use sumBig
+```ts
+sumValueInArray([0.1, 0.2, 0.3]);       // 0.6
+sumValueInArray([1e308, 1e308, -1e308]); // 1e+308
+sumValueInArray([1e308, 1e308]);         // throws ERR_OVERFLOW
+```
+
+### `averageValueInArray`
+- **Signature:** `averageValueInArray(arr: number[], options?: DivideOptions): number`
+- **Summary:** Mean of the numbers. The sum is exact and the division keeps options.precision significant digits before converting to a number. For bigint or string items use averageBig.
+- **Parameters:** `arr: number[]` — Finite numbers.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** number. 0 for an empty array.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): options.precision is outside 1 to 10000
+```ts
+averageValueInArray([1, 2, 3, 4]); // 2.5
+averageValueInArray([0.1, 0.2]);   // 0.15
+```
+
+### `findMin`
+- **Signature:** `findMin<T>(arr: T[], compareFn?: Comparator<T>): T | undefined`
+- **Summary:** Returns the smallest item, or undefined for an empty array. The default comparison orders numbers, bigints, strings and dates; it refuses NaN instead of returning an arbitrary answer.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive, like Array#sort. Needed for objects and numeric strings.
+- **Returns:** T | undefined.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): the default comparison meets NaN
+```ts
+findMin([3, 1, 2]);                       // 1
+findMin([10n ** 30n, 5n]);                // 5n
+findMin(["10", "9"], compareNumbers);     // "9"
+findMin([3, NaN, 1]);                     // throws ERR_INVALID_NUMBER
+```
+
+### `findMax`
+- **Signature:** `findMax<T>(arr: T[], compareFn?: Comparator<T>): T | undefined`
+- **Summary:** Returns the largest item, or undefined for an empty array. Same comparison rules as findMin.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive, like Array#sort.
+- **Returns:** T | undefined.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): the default comparison meets NaN
+```ts
+const users = [
+  { id: 1, name: "An", role: "dev" },
+  { id: 2, name: "Binh", role: "qa" },
+  { id: 3, name: "Chi", role: "dev" },
+];
+
+findMax([3, 1, 2]);                      // 3
+findMax(users, (a, b) => a.id - b.id).name; // "Chi"
+```
+
+### `compact`
+- **Signature:** `compact<T>(arr: T[]): Exclude<T, Falsy>[]`
+- **Summary:** Drops false, null, undefined, 0, "", NaN and 0n.
+- **Parameters:** `arr: T[]` — The array.
+- **Returns:** T[] without falsy items.
+- **Throws:** TypeError: arr is not an array
+```ts
+compact([0, 1, false, 2, "", 3, null, NaN]); // [1, 2, 3]
+```
+
+### `compactNullish`
+- **Signature:** `compactNullish<T>(arr: readonly T[]): NonNullable<T>[]`
+- **Summary:** Drops only null and undefined, so 0, false, "", NaN and 0n stay. Returns a new array in the original order and never changes arr.
+- **Parameters:** `arr: readonly T[]` — The array. A frozen or readonly array is fine.
+- **Returns:** NonNullable<T>[].
+- **Throws:** TypeError: arr is not an array
+```ts
+compactNullish([0, null, "", undefined, false, 1]); // [0, "", false, 1]
+compact([0, null, "", undefined, false, 1]);        // [1]
+```
+
+### `difference`
+- **Signature:** `difference<T>(arr: T[], values: T[]): T[]`
+- **Summary:** Items of arr that are not in values.
+- **Parameters:** `arr: T[]` — Items to keep from.; `values: T[]` — Items to remove.
+- **Returns:** T[].
+- **Throws:** TypeError: an argument is not an array
+```ts
+difference([1, 2, 3, 4], [2, 4]); // [1, 3]
+```
+
+### `intersection`
+- **Signature:** `intersection<T>(arr: T[], values: T[]): T[]`
+- **Summary:** Unique items present in both arrays, in the order of arr.
+- **Parameters:** `arr: T[]` — First array.; `values: T[]` — Second array.
+- **Returns:** T[].
+- **Throws:** TypeError: an argument is not an array
+```ts
+intersection([1, 2, 2, 3], [2, 3, 4]); // [2, 3]
+```
+
+### `union`
+- **Signature:** `union<T>(...arrays: T[][]): T[]`
+- **Summary:** Unique items across all arrays, in order of first appearance.
+- **Parameters:** `...arrays: T[][]` — Any number of arrays.
+- **Returns:** T[].
+- **Throws:** TypeError: an argument is not an array
+```ts
+union([1, 2], [2, 3], [3, 4]); // [1, 2, 3, 4]
+```
+
+### `partition`
+- **Signature:** `partition<T>(arr: T[], predicate: (item: T, index: number) => boolean): [T[], T[]]`
+- **Summary:** Splits an array into [matching, non-matching] in a single pass.
+- **Parameters:** `arr: T[]` — The array.; `predicate: (item, index) => boolean` — Return true for the first group.
+- **Returns:** [T[], T[]].
+- **Throws:** TypeError: arr is not an array or predicate is not a function
+```ts
+partition([1, 2, 3, 4], (x) => x % 2 === 0); // [[2, 4], [1, 3]]
+```
+
+### `countBy`
+- **Signature:** `countBy<T>(arr: T[], keySelector: KeySelector<T>): Record<string, number>`
+- **Summary:** Counts items per key. Keys are converted to strings.
+- **Parameters:** `arr: T[]` — The array.; `keySelector: (item: T) => any` — Returns the key to count.
+- **Returns:** Record<string, number>.
+- **Throws:** TypeError: arr is not an array or keySelector is not a function
+```ts
+countBy(["a", "b", "a"], (x) => x); // { a: 2, b: 1 }
+```
+
+### `keyBy`
+- **Signature:** `keyBy<T>(arr: T[], keySelector: KeySelector<T>): Record<string, T>`
+- **Summary:** Indexes items by key. When keys collide the later item wins.
+- **Parameters:** `arr: T[]` — The array.; `keySelector: (item: T) => any` — Returns the key.
+- **Returns:** Record<string, T>.
+- **Throws:** TypeError: arr is not an array or keySelector is not a function
+```ts
+const users = [
+  { id: 1, name: "An", role: "dev" },
+  { id: 2, name: "Binh", role: "qa" },
+  { id: 3, name: "Chi", role: "dev" },
+];
+
+keyBy(users, (u) => u.id)[2].name; // "Binh"
+```
+
+### `zip`
+- **Signature:** `zip<A, B>(a: A[], b: B[]): [A, B][]`
+- **Summary:** Pairs items by index. The result is as long as the shorter array.
+- **Parameters:** `a: A[]` — First array.; `b: B[]` — Second array.
+- **Returns:** [A, B][].
+- **Throws:** TypeError: an argument is not an array
+```ts
+zip([1, 2, 3], ["a", "b"]); // [[1, "a"], [2, "b"]]
+```
+
+### `range`
+- **Signature:** `range(start: number, end?: number, step?: number): number[]`
+- **Summary:** Numbers from start up to, but not including, end. With one argument it counts from 0. Fractional steps are computed exactly (range(0, 1, 0.1) ends at 0.9, never 0.30000000000000004). Builds at most 10,000,000 items.
+- **Parameters:** `start: number` — First value, or the exclusive end when end is omitted.; `end: number` (default: start, counting from 0) — Exclusive end.; `step: number` (default: 1, or -1 when end < start) — Increment. Not 0.
+- **Returns:** number[].
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): step is 0, a bound exceeds 2^53 - 1, or the range would exceed 10,000,000 items
+```ts
+range(3);              // [0, 1, 2]
+range(1, 4);           // [1, 2, 3]
+range(3, 0);           // [3, 2, 1]
+range(0, 1, 0.25);     // [0, 0.25, 0.5, 0.75]
+range(0, 1, 0.1)[3];   // 0.3
+range(0, 1e9);         // throws ERR_OUT_OF_RANGE
+```
+
+### `shuffle`
+- **Signature:** `shuffle<T>(arr: T[], random?: () => number): T[]`
+- **Summary:** Fisher-Yates shuffle into a new array.
+- **Parameters:** `arr: T[]` — The array.; `random: () => number` (default: Math.random) — Source of values in [0, 1). Pass a fixed function in tests.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array
+```ts
+shuffle([1, 2, 3], () => 0); // [2, 3, 1]
+```
+
+### `sample`
+- **Signature:** `sample<T>(arr: T[], random?: () => number): T | undefined`
+- **Summary:** A random item, or undefined for an empty array.
+- **Parameters:** `arr: T[]` — The array.; `random: () => number` (default: Math.random) — Source of values in [0, 1).
+- **Returns:** T | undefined.
+- **Throws:** TypeError: arr is not an array
+```ts
+sample(["a", "b", "c"], () => 0.99); // "c"
+```
+
+### `flattenDeep`
+- **Signature:** `flattenDeep(arr: unknown[], depth?: number): unknown[]`
+- **Summary:** Flattens any depth of nesting, or up to depth levels when given.
+- **Parameters:** `arr: unknown[]` — The array.; `depth: number` (default: Infinity) — Levels to flatten: an integer.
+- **Returns:** unknown[].
+- **Throws:** TypeError: arr is not an array or depth is not an integer
+```ts
+flattenDeep([1, [2, [3, [4]]]]);  // [1, 2, 3, 4]
+flattenDeep([1, [2, [3]]], 1);    // [1, 2, [3]]
+```
+
+---
+
+## Sorting
+
+> Every sort returns a new array and leaves the input untouched. Comparison sorts take an optional compareFn and default to ascending order for numbers, bigints, strings and dates; the default refuses NaN. For numeric strings pass compareNumbers.
+
+### `quickSort`
+- **Signature:** `quickSort<T>(arr: T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Quick sort with a middle pivot and three-way partition, so it stays fast on sorted or duplicate-heavy input.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+quickSort([5, 2, 9, 1]);                  // [1, 2, 5, 9]
+quickSort([5, 2, 9, 1], (a, b) => b - a); // [9, 5, 2, 1]
+quickSort(["10", "9", "100"], compareNumbers); // ["9", "10", "100"]
+```
+
+### `mergeSort`
+- **Signature:** `mergeSort<T>(arr: T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Merge sort. Keeps equal items in their original order.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+mergeSort([5, 2, 9, 1]); // [1, 2, 5, 9]
+```
+
+### `heapSort`
+- **Signature:** `heapSort<T>(arr: T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Heap sort.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+heapSort([5, 2, 9, 1]); // [1, 2, 5, 9]
+```
+
+### `insertionSort`
+- **Signature:** `insertionSort<T>(arr: T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Insertion sort. A good fit for small or nearly sorted arrays.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+insertionSort([5, 2, 9, 1]); // [1, 2, 5, 9]
+```
+
+### `selectionSort`
+- **Signature:** `selectionSort<T>(arr: T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Selection sort.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+selectionSort([5, 2, 9, 1]); // [1, 2, 5, 9]
+```
+
+### `bubbleSort`
+- **Signature:** `bubbleSort<T>(arr: T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Bubble sort with an early exit when no swap happens.
+- **Parameters:** `arr: T[]` — The array.; `compareFn: (a: T, b: T) => number` (default: ascending) — Negative, zero or positive.
+- **Returns:** T[].
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+bubbleSort([5, 2, 9, 1]); // [1, 2, 5, 9]
+```
+
+### `countingSort`
+- **Signature:** `countingSort(arr: number[]): number[]`
+- **Summary:** Counting sort for safe integers, negatives included. Allocates one counter per value in the range, so the difference between the largest and smallest value is limited to 10,000,000; use radixSort beyond that.
+- **Parameters:** `arr: number[]` — Safe integers (|n| ≤ 2^53 - 1).
+- **Returns:** number[].
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): an item is not a safe integer, or max - min exceeds 10,000,000
+```ts
+countingSort([5, 2, 9, 1]);        // [1, 2, 5, 9]
+countingSort([3, -1, 2, -5, 0]);   // [-5, -1, 0, 2, 3]
+countingSort([0, 100000000]);      // throws ERR_OUT_OF_RANGE
+```
+
+### `radixSort`
+- **Signature:** `radixSort(arr: readonly number[]): number[] | radixSort(arr: readonly bigint[]): bigint[]`
+- **Summary:** Radix sort for integers, negatives included. Numbers are sorted a byte at a time and bigints 16 bits at a time, so there is no range limit. The array must contain only numbers or only bigints.
+- **Parameters:** `arr: readonly number[] | readonly bigint[]` — Safe integers, or bigints of any size.
+- **Returns:** number[] or bigint[], matching the input.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OUT_OF_RANGE`): a number is not a safe integer
+```ts
+radixSort([170, -45, 75, -2]);                 // [-45, -2, 75, 170]
+radixSort([10n ** 30n, -5n, 3n, 0n]);          // [-5n, 0n, 3n, 1000000000000000000000000000000n]
+```
+
+---
+
+## Searching
+
+> Both functions return the index of the match, or -1 when the target is not found.
+
+### `binarySearch`
+- **Signature:** `binarySearch<T>(arr: readonly T[], target: T, compareFn?: Comparator<T>): number`
+- **Summary:** Binary search. The array must already be sorted in the order compareFn describes; with several equal items, any matching index may be returned.
+- **Parameters:** `arr: readonly T[]` — Sorted array.; `target: T` — Value to find.; `compareFn: (a: T, b: T) => number` (default: ascending) — Must match the order of arr.
+- **Returns:** index, or -1.
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+binarySearch([1, 3, 5, 7], 5); // 2
+binarySearch([1, 3, 5, 7], 4); // -1
+```
+
+### `linearSearch`
+- **Signature:** `linearSearch<T>(arr: readonly T[], target: T, compareFn?: Comparator<T>): number`
+- **Summary:** Linear search. Returns the first matching index and works on unsorted arrays.
+- **Parameters:** `arr: readonly T[]` — The array.; `target: T` — Value to find.; `compareFn: (a: T, b: T) => number` (default: ascending) — Equal when it returns 0.
+- **Returns:** index, or -1.
+- **Throws:** TypeError: arr is not an array, or the default comparison meets NaN
+```ts
+linearSearch(["a", "b"], "b"); // 1
+```
+
+---
+
+## Objects
+
+> Objects are never mutated. Merges and path reads ignore __proto__, constructor and prototype keys.
+
+### `deepClone`
+- **Signature:** `deepClone<T>(obj: T): T`
+- **Summary:** Deep copy built on structuredClone. Preserves Date, Map, Set, BigInt and circular references.
+- **Parameters:** `obj: T` — Any structured-cloneable value.
+- **Returns:** T, a deep copy.
+- **Throws:** DOMException (`DataCloneError`): the value contains a function or symbol
+```ts
+const original = { when: new Date(), nested: { list: [1] } };
+const copy = deepClone(original);
+copy.nested !== original.nested; // true
+copy.when instanceof Date;       // true
+```
+
+### `mergeObjects`
+- **Signature:** `mergeObjects<T extends object, U extends object>(target: T, source: U): T & U`
+- **Summary:** Shallow merge into a new object. Properties from source win on conflicts; nested objects are not merged.
+- **Parameters:** `target: object` — Base object.; `source: object` — Wins on conflicts.
+- **Returns:** T & U.
+- **Throws:** TypeError: an argument is null, not an object, or an array
+```ts
+mergeObjects({ a: 1, b: 1 }, { b: 2, c: 3 }); // { a: 1, b: 2, c: 3 }
+```
+
+### `deepMerge`
+- **Signature:** `deepMerge<T extends object, U extends object>(target: T, source: U): T & U`
+- **Summary:** Recursively merges plain objects into a new object. source wins and arrays are replaced, not concatenated. The keys __proto__, constructor and prototype are never copied, so untrusted JSON cannot pollute Object.prototype.
+- **Parameters:** `target: object` — Base object.; `source: object` — Wins on conflicts.
+- **Returns:** T & U.
+- **Throws:** TypeError: an argument is null, not an object, or an array
+```ts
+deepMerge({ x: { y: 1, z: 1 } }, { x: { z: 2 } }); // { x: { y: 1, z: 2 } }
+```
+
+### `deepEqual`
+- **Signature:** `deepEqual(a: unknown, b: unknown): boolean`
+- **Summary:** Structural equality. Primitives compare with SameValueZero, so NaN equals NaN. Handles arrays, plain objects, Date, RegExp, Map, Set and circular references.
+- **Parameters:** `a: unknown` — First value.; `b: unknown` — Second value.
+- **Returns:** boolean.
+```ts
+deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }); // true
+deepEqual(NaN, NaN);                                   // true
+deepEqual([1, 2], { 0: 1, 1: 2 });                     // false
+```
+
+### `pick`
+- **Signature:** `pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K>`
+- **Summary:** Copy of obj with only the listed own keys.
+- **Parameters:** `obj: T` — Source object.; `keys: K[]` — Keys to keep.
+- **Returns:** Pick<T, K>.
+- **Throws:** TypeError: obj is not an object or keys is not an array
+```ts
+pick({ id: 1, name: "An", role: "dev" }, ["id", "name"]); // { id: 1, name: "An" }
+```
+
+### `pickBy`
+- **Signature:** `pickBy<T extends object>(obj: T, predicate: (value: T[keyof T], key: string | symbol, obj: T) => unknown): Partial<T>`
+- **Summary:** Copy of obj with the own enumerable string and symbol properties for which the predicate is truthy. Keys follow Reflect.ownKeys order, so integer-like keys come first. Values are read the way Object.entries reads them, so own getters run once; the copy holds plain data properties. A type-guard predicate, declared or inferred by TypeScript 5.5 and later, narrows each property to T[K] & S.
+- **Parameters:** `obj: T extends object` — Source object. It is never mutated.; `predicate: (value, key, obj) => unknown` — Return a truthy value to keep the property. The key is a string or a symbol.
+- **Returns:** A new Partial<T> with a plain prototype.
+- **Throws:** TypeError: obj is not an object or predicate is not a function
+```ts
+pickBy({ a: 1, b: 2, c: 3 }, (value) => value > 1);          // { b: 2, c: 3 }
+pickBy({ id: 7, note: null, flag: false }, (value) => value !== null); // { id: 7, flag: false }
+pickBy({ id: 7, name: "An" }, (_value, key) => key === "name");  // { name: "An" }
+```
+
+### `omitBy`
+- **Signature:** `omitBy<T extends object>(obj: T, predicate: (value: T[keyof T], key: string | symbol, obj: T) => unknown): Partial<T>`
+- **Summary:** Copy of obj without the own enumerable string and symbol properties for which the predicate is truthy. It is the complement of pickBy and shares its key order, getter and prototype behavior. A type-guard predicate narrows each property to Exclude<T[K], S>.
+- **Parameters:** `obj: T extends object` — Source object. It is never mutated.; `predicate: (value, key, obj) => unknown` — Return a truthy value to drop the property. The key is a string or a symbol.
+- **Returns:** A new Partial<T> with a plain prototype.
+- **Throws:** TypeError: obj is not an object or predicate is not a function
+```ts
+omitBy({ a: 1, b: 2, c: 3 }, (value) => value > 1);          // { a: 1 }
+omitBy({ id: 7, note: null, flag: false }, (value) => value === null); // { id: 7, flag: false }
+omitBy({ id: 7, name: "An" }, (_value, key) => key === "name");  // { id: 7 }
+```
+
+### `omit`
+- **Signature:** `omit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K>`
+- **Summary:** Copy of obj without the listed keys.
+- **Parameters:** `obj: T` — Source object.; `keys: K[]` — Keys to drop.
+- **Returns:** Omit<T, K>.
+- **Throws:** TypeError: obj is not an object or keys is not an array
+```ts
+omit({ id: 1, name: "An", role: "dev" }, ["role"]); // { id: 1, name: "An" }
+```
+
+### `mapValues`
+- **Signature:** `mapValues<T, R>(obj: Record<string, T>, fn: (value: T, key: string) => R): Record<string, R>`
+- **Summary:** Same keys, transformed values.
+- **Parameters:** `obj: Record<string, T>` — Source object.; `fn: (value, key) => R` — Returns the new value.
+- **Returns:** Record<string, R>.
+- **Throws:** TypeError: obj is not an object or fn is not a function
+```ts
+mapValues({ a: 1, b: 2 }, (v) => v * 2); // { a: 2, b: 4 }
+```
+
+### `getByPath`
+- **Signature:** `getByPath(obj: unknown, path: string | readonly (string | number)[], defaultValue?: unknown): unknown`
+- **Summary:** Safe deep read with dot and bracket paths. Only own properties are followed, and defaultValue is returned for a missing or undefined result.
+- **Parameters:** `obj: unknown` — Object to read from.; `path: string | readonly (string | number)[]` — Path such as "a.b[0].c" or ["a", "b", 0, "c"].; `defaultValue: unknown` (default: undefined) — Returned when the path does not exist.
+- **Returns:** unknown.
+- **Throws:** TypeError: path is not a string or array
+```ts
+const data = { a: { b: [{ c: 5 }] } };
+getByPath(data, "a.b[0].c");       // 5
+getByPath(data, "a.x.y", "none");  // "none"
+```
+
+### `hasByPath`
+- **Signature:** `hasByPath(obj: unknown, path: string | readonly (string | number)[]): boolean`
+- **Summary:** True when every key of the path is an own property, so a property whose value is undefined counts and an inherited one does not. It uses the getByPath path syntax and never runs getters: an own accessor counts as present, but the path cannot continue through it. Primitives, null, array holes and empty paths give false.
+- **Parameters:** `obj: unknown` — Object or array to inspect.; `path: string | readonly (string | number)[]` — Path such as "a.b[0].c" or ["a", "b", 0, "c"].
+- **Returns:** boolean.
+- **Throws:** TypeError: path is not a string or array
+```ts
+const data = { a: { b: undefined, list: [{ id: 1 }] } };
+hasByPath(data, "a.b");           // true
+getByPath(data, "a.b");           // undefined
+hasByPath(data, "a.list[0].id");  // true
+hasByPath(data, "a.missing");     // false
+hasByPath({}, "toString");        // false
+```
+
+### `setByPath`
+- **Signature:** `setByPath<T extends object>(obj: T, path: string | readonly (string | number)[], value: unknown): T`
+- **Summary:** Immutable deep write: returns a copy with the value at the path and shares every branch it did not touch. Missing intermediates become arrays when the next key is an index, otherwise objects. Keys that reach Object.prototype (__proto__, constructor, prototype) throw, as does a path through a Map, Date or class instance.
+- **Parameters:** `obj: T extends object` — Plain object or array to copy from. It is never mutated.; `path: string | readonly (string | number)[]` — Path such as "a.b[0].c" or ["a", "b", 0, "c"].; `value: unknown` — Value to store.
+- **Returns:** A new object of the same type.
+- **Throws:** TypeError: obj is not an object, the path uses an unsafe key, or it crosses a non-plain object; RangeError: the path is empty
+```ts
+const state = { user: { name: "An", tags: ["a"] }, keep: { x: 1 } };
+const next = setByPath(state, "user.tags[1]", "b");
+next.user.tags;            // ["a", "b"]
+state.user.tags;           // ["a"]
+next.keep === state.keep;  // true
+setByPath({}, "a.b[0].c", 1); // { a: { b: [{ c: 1 }] } }
+setByPath({}, "__proto__.x", 1); // throws: unsafe key
+```
+
+### `deleteByPath`
+- **Signature:** `deleteByPath<T extends object>(obj: T, path: ObjectPath): T`
+- **Summary:** Immutable deep delete: returns a copy of obj with the property or array index at path removed, sharing untouched branches. Rejects __proto__, constructor and prototype keys with ERR_UNSAFE_KEY.
+- **Parameters:** `obj: T extends object` — Plain object or array to copy from. Never mutated.; `path: ObjectPath` — Dot/bracket path or key array such as "a.b" or ["list", 0].
+- **Returns:** A new object of the same type.
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE / ERR_UNSAFE_KEY`): obj is not an object, path uses an unsafe key or crosses a non-plain object; RangeError (`ERR_INVALID_ARG_VALUE`): path is empty
+```ts
+deleteByPath({ a: { b: 1, c: 2 } }, "a.b"); // { a: { c: 2 } }
+deleteByPath({ tags: ["a", "b", "c"] }, "tags[1]"); // { tags: ["a", "c"] }
+```
+
+### `flattenObject`
+- **Signature:** `flattenObject(obj: Record<string, unknown>, options?: FlattenObjectOptions): Record<string, unknown>`
+- **Summary:** Flattens a nested plain object into a single-level plain object with delimited keys. Skips unsafe keys, guards circular references and preserves empty nested objects.
+- **Parameters:** `obj: Record<string, unknown>` — Plain object to flatten.; `options: FlattenObjectOptions` (default: defaults) — Optional delimiter (.), maxDepth (32) and flattenArrays (false).
+- **Returns:** Flat plain object.
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): obj is not a plain object or options are invalid; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): delimiter/maxDepth is invalid or obj contains a cycle
+```ts
+flattenObject({ user: { name: "An", roles: ["dev"] } }); // { "user.name": "An", "user.roles": ["dev"] }
+```
+
+### `unflattenObject`
+- **Signature:** `unflattenObject(obj: Record<string, unknown>, options?: UnflattenObjectOptions): Record<string, unknown>`
+- **Summary:** Expands a flat object with delimited keys back into a nested plain object while rejecting unsafe segments with ERR_UNSAFE_KEY and conflicting primitive/object paths.
+- **Parameters:** `obj: Record<string, unknown>` — Flat plain object.; `options: UnflattenObjectOptions` (default: defaults) — Optional delimiter (.) and maxDepth (32).
+- **Returns:** Nested plain object.
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE / ERR_UNSAFE_KEY`): obj is not a plain object or a key contains an unsafe segment; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): paths conflict or exceed maxDepth
+```ts
+unflattenObject({ "user.name": "An" }); // { user: { name: "An" } }
+```
+
+### `diffObjects`
+- **Signature:** `diffObjects(before: Record<string, unknown>, after: Record<string, unknown>, options?: DiffObjectsOptions): ObjectDiffEntry[]`
+- **Summary:** Computes deterministic structural differences between two plain objects (added, removed, changed). Nested plain objects recurse; leaves compare using deepEqual.
+- **Parameters:** `before: Record<string, unknown>` — Original plain object.; `after: Record<string, unknown>` — Updated plain object.; `options: DiffObjectsOptions` (default: defaults) — Optional delimiter (.) and maxDepth (32).
+- **Returns:** Array of { path, kind, before?, after? } entries.
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): before, after or options are invalid; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): delimiter or maxDepth is invalid
+```ts
+diffObjects({ a: 1, b: 2 }, { a: 1, b: 3, c: 4 }); // [{ path: "b", kind: "changed", before: 2, after: 3 }, { path: "c", kind: "added", after: 4 }]
+```
+
+### `isPlainObject`
+- **Signature:** `isPlainObject(value: unknown): value is Record<string, unknown>`
+- **Summary:** True for object literals, Object.create(null) and new Object(). False for arrays, Dates, Maps and class instances.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isPlainObject({});         // true
+isPlainObject([]);         // false
+isPlainObject(new Date()); // false
+```
+
+### `isEmpty`
+- **Signature:** `isEmpty(value: unknown): boolean`
+- **Summary:** True for null, undefined, "", [], an empty Map or Set, and a plain object with no keys. Every other value, including 0, false and Date objects, is not empty.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isEmpty([]);       // true
+isEmpty({});       // true
+isEmpty({ a: 1 }); // false
+isEmpty(0);        // false
+```
+
+---
+
+## Functions
+
+> Helpers for timing, caching and resilience. Time arguments are in milliseconds and must be non-negative finite numbers; callbacks must be functions.
+
+### `debounce`
+- **Signature:** `debounce<F>(fn: F, wait: number, options?: DebounceOptions): Debounced<F>`
+- **Summary:** Delays fn until wait ms have passed without another call. The latest this and arguments are used. The returned function has cancel() to drop the pending call and flush() to run it now.
+- **Parameters:** `fn: Function` — The function to delay.; `wait: number` — Quiet period in milliseconds.; `options.leading: boolean` (default: false) — Call immediately on the first call of a burst.; `options.trailing: boolean` (default: true) — Call after the burst ends.
+- **Returns:** Debounced<F>: a function with cancel() and flush().
+- **Throws:** TypeError: fn is not a function or wait is not a finite number; RangeError: wait is negative
+```ts
+const save = debounce(saveDraft, 300);
+save(1); save(2); save(3); // saveDraft(3) runs once, 300 ms later
+save.cancel();             // or drop it
+```
+
+### `throttle`
+- **Signature:** `throttle<F>(fn: F, wait: number, options?: ThrottleOptions): Throttled<F>`
+- **Summary:** Calls fn at most once every wait ms. cancel() drops the pending call.
+- **Parameters:** `fn: Function` — The function to limit.; `wait: number` — Minimum gap between calls in milliseconds.; `options.leading: boolean` (default: true) — Run on the first call.; `options.trailing: boolean` (default: true) — Run once more with the latest arguments after the wait.
+- **Returns:** Throttled<F>: a function with cancel().
+- **Throws:** TypeError: fn is not a function or wait is not a finite number; RangeError: wait is negative
+```ts
+const onScroll = throttle(updatePosition, 100);
+window.addEventListener("scroll", onScroll);
+```
+
+### `memoize`
+- **Signature:** `memoize<F>(fn: F, options?: MemoizeOptions<F>): Memoized<F>`
+- **Summary:** Caches results. Without a resolver only the first argument is the cache key, so pass resolver for functions with several arguments. Exposes cache and clear().
+- **Parameters:** `fn: Function` — The function to cache.; `options.resolver: (...args) => unknown` (default: the first argument) — Computes the cache key from the arguments.; `options.maxSize: number` (default: unbounded) — Evict the oldest entry past this size: a positive integer.
+- **Returns:** Memoized<F>: fn plus cache and clear().
+- **Throws:** TypeError: fn or resolver is not a function; RangeError: maxSize is not a positive integer
+```ts
+const slowSquare = memoize((n: number) => n * n);
+slowSquare(9); slowSquare(9); // computed once
+
+const add = memoize((a: number, b: number) => a + b, {
+  resolver: (a, b) => `${a}:${b}`,
+});
+```
+
+### `once`
+- **Signature:** `once<F>(fn: F): (...args: Parameters<F>) => ReturnType<F>`
+- **Summary:** Runs fn on the first call only and returns that same result on every later call.
+- **Parameters:** `fn: Function` — The function to run once.
+- **Returns:** A function returning the first result.
+- **Throws:** TypeError: fn is not a function
+```ts
+const init = once(() => connect());
+init(); init(); // connect() runs once
+```
+
+### `getAbortError`
+- **Signature:** `getAbortError(signal?: AbortSignal): AbortErrorType`
+- **Summary:** Returns signal.reason when it is present; otherwise creates an Error named AbortError with the standard abort message.
+- **Parameters:** `signal: AbortSignal` (default: undefined) — An optional signal whose abort reason is preserved.
+- **Returns:** AbortErrorType.
+```ts
+const controller = new AbortController();
+controller.abort();
+getAbortError(controller.signal).name; // "AbortError"
+```
+
+### `isAbortError`
+- **Signature:** `isAbortError(error: unknown): error is AbortErrorType`
+- **Summary:** Type guard for errors whose name is AbortError.
+- **Parameters:** `error: unknown` — The caught value to inspect.
+- **Returns:** boolean; narrows to AbortErrorType when true.
+```ts
+try {
+  await fetch(url, { signal });
+} catch (error) {
+  if (isAbortError(error)) { /* cancellation is expected */ }
+}
+```
+
+### `wait`
+- **Signature:** `wait(time: number, options?: { signal?: AbortSignal }): Promise<void>`
+- **Summary:** Resolves after time milliseconds. If the signal aborts before then, clears its timer and rejects with the signal reason or an AbortError.
+- **Parameters:** `time: number` — Delay in milliseconds.; `options.signal: AbortSignal` (default: undefined) — Cancels the pending wait.
+- **Returns:** Promise<void>.
+```ts
+const controller = new AbortController();
+const pending = wait(1000, { signal: controller.signal });
+controller.abort(); // pending rejects with AbortError
+```
+
+### `withRetry`
+- **Signature:** `withRetry<T>(fn: () => Promise<T>, options?: WithRetryParameters): Promise<T>`
+- **Summary:** Retries a rejected async operation. It waits 100 ms and retries twice by default; an aborted signal or an AbortError stops immediately.
+- **Parameters:** `fn: () => Promise<T>` — The async operation to attempt.; `options.delay: number | ({ count, error }) => number` (default: 100) — Delay before each retry, or a callback that chooses it.; `options.retryCount: number` (default: 2) — Maximum retries after the first attempt.; `options.shouldRetry: ({ count, error }) => boolean | Promise<boolean>` (default: always retry) — Return false to stop and reject with the current error.; `options.signal: AbortSignal` (default: undefined) — Cancels a pending retry or prevents the next attempt.
+- **Returns:** Promise<T>, the first successful result.
+```ts
+const data = await withRetry(() => fetchJson(url), {
+  delay: ({ count }) => 200 * 2 ** count,
+  retryCount: 4,
+  signal: controller.signal,
+});
+```
+
+### `withTimeout`
+- **Signature:** `withTimeout<T>(promise: PromiseLike<T>, ms: number, optionsOrMessage?: string | WithTimeoutOptions): Promise<T>`
+- **Summary:** Rejects with an Error named "TimeoutError" when the promise is not settled within ms, or with an AbortError if options.signal aborts. Clears its timer and abort listener as soon as the promise settles. It does not cancel the underlying work. Node and browsers cap timer delays at 2147483647 ms (about 24.8 days): a larger ms fires almost immediately, so keep ms below that.
+- **Parameters:** `promise: PromiseLike<T>` — The operation to wait for.; `ms: number` — Time limit in milliseconds, 0 or more.; `optionsOrMessage: string | WithTimeoutOptions` (default: "Timed out after {ms}ms") — Custom timeout message or { message?, signal? }.
+- **Returns:** Promise<T>.
+- **Throws:** TypeError: ms is not a finite number or options is invalid; RangeError: ms is negative
+```ts
+try {
+  await withTimeout(fetch(url), 5000, { signal: controller.signal });
+} catch (error) {
+  if (error.name === "TimeoutError") { /* too slow */ }
+}
+```
+
+---
+
+## Validators
+
+> Type guards that return a boolean and never throw. They check syntax only: they cannot tell whether a mailbox or a URL actually exists.
+
+### `isEmail`
+- **Signature:** `isEmail(value: unknown): value is string`
+- **Summary:** Pragmatic syntax check for local@domain.tld, with a 254-character limit and a 64-character local part. It is not full RFC 5322; confirm an address by sending a message.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isEmail("user@example.com"); // true
+isEmail("a@b");              // false
+isEmail("a..b@c.com");       // false
+```
+
+### `isUrl`
+- **Signature:** `isUrl(value: unknown, options?: IsUrlOptions): value is string`
+- **Summary:** True when the value parses as an absolute URL with an allowed protocol, which by default rejects javascript: and data: URLs.
+- **Parameters:** `value: unknown` — Anything.; `options.protocols: string[]` (default: ["http:", "https:"]) — Accepted protocols, with the colon.
+- **Returns:** boolean.
+```ts
+isUrl("https://example.com/path?q=1");        // true
+isUrl("javascript:alert(1)");                 // false
+isUrl("ftp://host", { protocols: ["ftp:"] }); // true
+```
+
+### `isUuid`
+- **Signature:** `isUuid(value: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): value is string`
+- **Summary:** True for a UUID string (versions 1 to 8, case-insensitive).
+- **Parameters:** `value: unknown` — Anything.; `version: 1 | 2 | … | 8` (default: any) — Require a specific version.
+- **Returns:** boolean.
+```ts
+isUuid("123e4567-e89b-12d3-a456-426614174000");    // true
+isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false
+```
+
+---
+
+## Calendar helpers
+
+> These helpers operate in the runtime local calendar. They clone inputs, preserve local wall-clock semantics across DST, and reject invalid dates or fractional/non-finite offsets. Intervals include both endpoints.
+
+### `addWeeks`
+- **Signature:** `addWeeks(date: DateInput, amount: number): Date`
+- **Summary:** Returns a new date a whole number of local calendar weeks later.
+- **Parameters:** `date: DateInput` — Starting moment.; `amount: number` — Whole week offset.
+- **Returns:** Date.
+```ts
+formatDate(addWeeks("2026-01-01", 1), "yyyy-MM-dd"); // "2026-01-08"
+```
+
+### `subDays`
+- **Signature:** `subDays(date: DateInput, amount: number): Date`
+- **Summary:** Returns a new date a whole number of local calendar days earlier.
+- **Parameters:** `date: DateInput` — Starting moment.; `amount: number` — Whole day offset.
+- **Returns:** Date.
+```ts
+formatDate(subDays("2026-01-01", 1), "yyyy-MM-dd"); // "2025-12-31"
+```
+
+### `subWeeks`
+- **Signature:** `subWeeks(date: DateInput, amount: number): Date`
+- **Summary:** Returns a new date a whole number of local calendar weeks earlier.
+- **Parameters:** `date: DateInput` — Starting moment.; `amount: number` — Whole week offset.
+- **Returns:** Date.
+```ts
+subWeeks(new Date(), 2);
+```
+
+### `subMonths`
+- **Signature:** `subMonths(date: DateInput, amount: number): Date`
+- **Summary:** Returns a new date months earlier, clamping month-end dates.
+- **Parameters:** `date: DateInput` — Starting moment.; `amount: number` — Whole month offset.
+- **Returns:** Date.
+```ts
+formatDate(subMonths("2026-03-31", 1), "yyyy-MM-dd"); // "2026-02-28"
+```
+
+### `addYears`
+- **Signature:** `addYears(date: DateInput, amount: number): Date`
+- **Summary:** Returns a new date years later; leap day clamps to February 28 in a non-leap year.
+- **Parameters:** `date: DateInput` — Starting moment.; `amount: number` — Whole year offset.
+- **Returns:** Date.
+```ts
+formatDate(addYears("2024-02-29", 1), "yyyy-MM-dd"); // "2025-02-28"
+```
+
+### `subYears`
+- **Signature:** `subYears(date: DateInput, amount: number): Date`
+- **Summary:** Returns a new date years earlier.
+- **Parameters:** `date: DateInput` — Starting moment.; `amount: number` — Whole year offset.
+- **Returns:** Date.
+```ts
+subYears(new Date(), 1);
+```
+
+### `startOfWeek`
+- **Signature:** `startOfWeek(date: DateInput, options?: WeekOptions): Date`
+- **Summary:** Start of the local week; Sunday by default or options.weekStartsOn 0 through 6.
+- **Parameters:** `date: DateInput` — Any moment.; `options.weekStartsOn: 0 | … | 6` (default: 0) — First day of week.
+- **Returns:** Date.
+```ts
+startOfWeek(new Date(), { weekStartsOn: 1 });
+```
+
+### `endOfWeek`
+- **Signature:** `endOfWeek(date: DateInput, options?: WeekOptions): Date`
+- **Summary:** End of the local week at 23:59:59.999.
+- **Parameters:** `date: DateInput` — Any moment.; `options.weekStartsOn: 0 | … | 6` (default: 0) — First day of week.
+- **Returns:** Date.
+```ts
+endOfWeek(new Date());
+```
+
+### `startOfISOWeek`
+- **Signature:** `startOfISOWeek(date: DateInput): Date`
+- **Summary:** Start of the Monday-through-Sunday local ISO week.
+- **Parameters:** `date: DateInput` — Any moment.
+- **Returns:** Date.
+```ts
+startOfISOWeek(new Date());
+```
+
+### `endOfISOWeek`
+- **Signature:** `endOfISOWeek(date: DateInput): Date`
+- **Summary:** End of the Monday-through-Sunday local ISO week.
+- **Parameters:** `date: DateInput` — Any moment.
+- **Returns:** Date.
+```ts
+endOfISOWeek(new Date());
+```
+
+### `startOfMonth`
+- **Signature:** `startOfMonth(date: DateInput): Date`
+- **Summary:** First local moment of the containing month.
+- **Parameters:** `date: DateInput` — Any moment.
+- **Returns:** Date.
+```ts
+startOfMonth(new Date());
+```
+
+### `endOfMonth`
+- **Signature:** `endOfMonth(date: DateInput): Date`
+- **Summary:** Final local moment of the containing month.
+- **Parameters:** `date: DateInput` — Any moment.
+- **Returns:** Date.
+```ts
+endOfMonth(new Date());
+```
+
+### `startOfYear`
+- **Signature:** `startOfYear(date: DateInput): Date`
+- **Summary:** First local moment of the containing year.
+- **Parameters:** `date: DateInput` — Any moment.
+- **Returns:** Date.
+```ts
+startOfYear(new Date());
+```
+
+### `endOfYear`
+- **Signature:** `endOfYear(date: DateInput): Date`
+- **Summary:** Final local moment of the containing year.
+- **Parameters:** `date: DateInput` — Any moment.
+- **Returns:** Date.
+```ts
+endOfYear(new Date());
+```
+
+### `isBefore`
+- **Signature:** `isBefore(date: DateInput, dateToCompare: DateInput): boolean`
+- **Summary:** Compares instants, not calendar fields.
+- **Parameters:** `date: DateInput` — Candidate.; `dateToCompare: DateInput` — Later candidate.
+- **Returns:** boolean.
+```ts
+isBefore(1, 2); // true
+```
+
+### `isAfter`
+- **Signature:** `isAfter(date: DateInput, dateToCompare: DateInput): boolean`
+- **Summary:** Compares instants, not calendar fields.
+- **Parameters:** `date: DateInput` — Candidate.; `dateToCompare: DateInput` — Earlier candidate.
+- **Returns:** boolean.
+```ts
+isAfter(2, 1); // true
+```
+
+### `isEqualDate`
+- **Signature:** `isEqualDate(date: DateInput, dateToCompare: DateInput): boolean`
+- **Summary:** True only for the identical instant; use isSameDay for local calendar equality.
+- **Parameters:** `date: DateInput` — First instant.; `dateToCompare: DateInput` — Second instant.
+- **Returns:** boolean.
+```ts
+isEqualDate(1, new Date(1)); // true
+```
+
+### `isSameDay`
+- **Signature:** `isSameDay(dateLeft: DateInput, dateRight: DateInput): boolean`
+- **Summary:** Compares local year, month and day fields.
+- **Parameters:** `dateLeft: DateInput` — First date.; `dateRight: DateInput` — Second date.
+- **Returns:** boolean.
+```ts
+isSameDay(new Date(), new Date());
+```
+
+### `isSameMonth`
+- **Signature:** `isSameMonth(dateLeft: DateInput, dateRight: DateInput): boolean`
+- **Summary:** Compares local year and month fields.
+- **Parameters:** `dateLeft: DateInput` — First date.; `dateRight: DateInput` — Second date.
+- **Returns:** boolean.
+```ts
+isSameMonth(new Date(), new Date());
+```
+
+### `isSameYear`
+- **Signature:** `isSameYear(dateLeft: DateInput, dateRight: DateInput): boolean`
+- **Summary:** Compares local year fields.
+- **Parameters:** `dateLeft: DateInput` — First date.; `dateRight: DateInput` — Second date.
+- **Returns:** boolean.
+```ts
+isSameYear(new Date(), new Date());
+```
+
+### `isToday`
+- **Signature:** `isToday(date: DateInput, options?: DateNowOptions): boolean`
+- **Summary:** Same local calendar day as options.now or the current time.
+- **Parameters:** `date: DateInput` — Candidate.; `options.now: DateInput` (default: current time) — Injectable reference time.
+- **Returns:** boolean.
+```ts
+isToday(new Date(), { now: new Date() });
+```
+
+### `isYesterday`
+- **Signature:** `isYesterday(date: DateInput, options?: DateNowOptions): boolean`
+- **Summary:** Local calendar day before options.now or the current time.
+- **Parameters:** `date: DateInput` — Candidate.; `options.now: DateInput` (default: current time) — Injectable reference time.
+- **Returns:** boolean.
+```ts
+isYesterday(new Date(), { now: new Date() });
+```
+
+### `isTomorrow`
+- **Signature:** `isTomorrow(date: DateInput, options?: DateNowOptions): boolean`
+- **Summary:** Local calendar day after options.now or the current time.
+- **Parameters:** `date: DateInput` — Candidate.; `options.now: DateInput` (default: current time) — Injectable reference time.
+- **Returns:** boolean.
+```ts
+isTomorrow(new Date(), { now: new Date() });
+```
+
+### `isWithinInterval`
+- **Signature:** `isWithinInterval(date: DateInput, interval: DateInterval): boolean`
+- **Summary:** Tests the inclusive instant interval [start, end].
+- **Parameters:** `date: DateInput` — Candidate.; `interval: DateInterval` — Inclusive start and end.
+- **Returns:** boolean.
+```ts
+isWithinInterval(2, { start: 1, end: 2 }); // true
+```
+
+### `differenceInDays`
+- **Signature:** `differenceInDays(later: DateInput, earlier: DateInput): number`
+- **Summary:** Full local calendar-day periods elapsed, truncating a partial final day toward zero.
+- **Parameters:** `later: DateInput` — End.; `earlier: DateInput` — Start.
+- **Returns:** number.
+```ts
+differenceInDays(new Date(2026, 0, 2), new Date(2026, 0, 1)); // 1
+```
+
+### `differenceInCalendarMonths`
+- **Signature:** `differenceInCalendarMonths(later: DateInput, earlier: DateInput): number`
+- **Summary:** Local calendar-month boundaries crossed, ignoring day and time.
+- **Parameters:** `later: DateInput` — End.; `earlier: DateInput` — Start.
+- **Returns:** number.
+```ts
+differenceInCalendarMonths(new Date(2026, 2), new Date(2025, 11)); // 3
+```
+
+### `differenceInMonths`
+- **Signature:** `differenceInMonths(later: DateInput, earlier: DateInput): number`
+- **Summary:** Full local calendar-month periods elapsed, truncating a partial final month toward zero.
+- **Parameters:** `later: DateInput` — End.; `earlier: DateInput` — Start.
+- **Returns:** number.
+```ts
+differenceInMonths(new Date(), new Date());
+```
+
+### `differenceInYears`
+- **Signature:** `differenceInYears(later: DateInput, earlier: DateInput): number`
+- **Summary:** Full local calendar-year periods elapsed, truncating a partial final year toward zero.
+- **Parameters:** `later: DateInput` — End.; `earlier: DateInput` — Start.
+- **Returns:** number.
+```ts
+differenceInYears(new Date(), new Date());
+```
+
+### `getDaysInMonth`
+- **Signature:** `getDaysInMonth(date: DateInput): number`
+- **Summary:** Number of days in the local calendar month.
+- **Parameters:** `date: DateInput` — Any date.
+- **Returns:** number.
+```ts
+getDaysInMonth(new Date(2024, 1, 1)); // 29
+```
+
+### `getDayOfYear`
+- **Signature:** `getDayOfYear(date: DateInput): number`
+- **Summary:** One-based day of the local calendar year.
+- **Parameters:** `date: DateInput` — Any date.
+- **Returns:** number.
+```ts
+getDayOfYear(new Date(2024, 11, 31)); // 366
+```
+
+### `isLeapYear`
+- **Signature:** `isLeapYear(date: DateInput): boolean`
+- **Summary:** Tests the Gregorian year containing the local date.
+- **Parameters:** `date: DateInput` — Any date.
+- **Returns:** boolean.
+```ts
+isLeapYear(new Date(2000, 0, 1)); // true
+```
+
+### `areIntervalsOverlapping`
+- **Signature:** `areIntervalsOverlapping(left: DateInterval, right: DateInterval, options?: IntervalOverlapOptions): boolean`
+- **Summary:** True when two validated intervals overlap. Touching endpoints do not overlap unless options.inclusive is true.
+- **Parameters:** `left: DateInterval` — First interval.; `right: DateInterval` — Second interval.; `options: IntervalOverlapOptions` (default: { inclusive: false }) — Optional { inclusive?: boolean }.
+- **Returns:** boolean.
+```ts
+areIntervalsOverlapping({ start: 1, end: 5 }, { start: 5, end: 10 }); // false
+areIntervalsOverlapping({ start: 1, end: 5 }, { start: 5, end: 10 }, { inclusive: true }); // true
+```
+
+### `clampDate`
+- **Signature:** `clampDate(date: DateInput, interval: DateInterval): Date`
+- **Summary:** Clamps date to the inclusive bounds of interval, always returning a fresh Date.
+- **Parameters:** `date: DateInput` — Candidate date.; `interval: DateInterval` — Inclusive [start, end] bounds.
+- **Returns:** Date.
+```ts
+clampDate(10, { start: 2, end: 5 }).getTime(); // 5
+```
+
+### `eachDayOfInterval`
+- **Signature:** `eachDayOfInterval(interval: DateInterval, options?: EachDayOptions): Date[]`
+- **Summary:** Returns local startOfDay Dates for every calendar day within interval (inclusive), stepping by options.step days (DST-safe).
+- **Parameters:** `interval: DateInterval` — Inclusive [start, end] interval.; `options: EachDayOptions` (default: { step: 1 }) — Optional positive integer step.
+- **Returns:** Date[].
+```ts
+eachDayOfInterval({ start: new Date(2026, 0, 1), end: new Date(2026, 0, 3) }).length; // 3
+```
+
+---
+
+## Runtime detection
+
+> Runtime predicates read globals only when called. isClient means browser main thread or browser worker; isServer means Node.js or Bun. Edge runtimes with neither capability intentionally match neither label.
+
+### `isBrowser`
+- **Signature:** `isBrowser(): boolean`
+- **Summary:** True for a browser main thread with window and document.
+- **Returns:** boolean.
+```ts
+isBrowser();
+```
+
+### `isServer`
+- **Signature:** `isServer(): boolean`
+- **Summary:** True in Node.js or Bun, not merely where window is absent.
+- **Returns:** boolean.
+```ts
+isServer();
+```
+
+### `isClient`
+- **Signature:** `isClient(): boolean`
+- **Summary:** True for browser main thread or browser worker contexts.
+- **Returns:** boolean.
+```ts
+isClient();
+```
+
+### `isNode`
+- **Signature:** `isNode(): boolean`
+- **Summary:** True for Node.js without importing a Node-only module.
+- **Returns:** boolean.
+```ts
+isNode();
+```
+
+### `isWebWorker`
+- **Signature:** `isWebWorker(): boolean`
+- **Summary:** True for browser workers; false for Node worker_threads.
+- **Returns:** boolean.
+```ts
+isWebWorker();
+```
+
+### `hasDOM`
+- **Signature:** `hasDOM(): boolean`
+- **Summary:** True when document.createElement is available.
+- **Returns:** boolean.
+```ts
+hasDOM();
+```
+
+---
+
+## Collection and safe conversion
+
+> Collection helpers never mutate the input. sort uses native stable sort on a copy; sumBy uses the package exact-number result rules.
+
+### `sort`
+- **Signature:** `sort<T>(array: readonly T[], compareFn?: Comparator<T>): T[]`
+- **Summary:** Immutable stable ascending sort.
+- **Parameters:** `array: readonly T[]` — Items.; `compareFn: Comparator<T>` (default: ascending) — Optional comparator.
+- **Returns:** T[].
+```ts
+sort([5, 2, 9, 1]); // [1, 2, 5, 9]
+```
+
+### `enumerate`
+- **Signature:** `enumerate<T>(array: readonly T[], startIndex?: number): [number, T][]`
+- **Summary:** Pairs items with integer indexes.
+- **Parameters:** `array: readonly T[]` — Items.; `startIndex: number` (default: 0) — First index.
+- **Returns:** [number, T][].
+```ts
+enumerate(["a", "b"], 1); // [[1, "a"], [2, "b"]]
+```
+
+### `take`
+- **Signature:** `take<T>(array: readonly T[], count: number): T[]`
+- **Summary:** Copy of the first non-negative integer count items.
+- **Parameters:** `array: readonly T[]` — Items.; `count: number` — Non-negative integer.
+- **Returns:** T[].
+```ts
+take([1, 2, 3], 2); // [1, 2]
+```
+
+### `drop`
+- **Signature:** `drop<T>(array: readonly T[], count: number): T[]`
+- **Summary:** Copy without the first non-negative integer count items.
+- **Parameters:** `array: readonly T[]` — Items.; `count: number` — Non-negative integer.
+- **Returns:** T[].
+```ts
+drop([1, 2, 3], 2); // [3]
+```
+
+### `first`
+- **Signature:** `first<T>(array: readonly T[]): T | undefined`
+- **Summary:** First item or undefined.
+- **Parameters:** `array: readonly T[]` — Items.
+- **Returns:** T | undefined.
+```ts
+first(["a", "b"]); // "a"
+```
+
+### `last`
+- **Signature:** `last<T>(array: readonly T[]): T | undefined`
+- **Summary:** Last item or undefined.
+- **Parameters:** `array: readonly T[]` — Items.
+- **Returns:** T | undefined.
+```ts
+last(["a", "b"]); // "b"
+```
+
+### `minBy`
+- **Signature:** `minBy<T, R>(array: readonly T[], selector: (item: T, index: number) => R, compareFn?: Comparator<R>): T | undefined`
+- **Summary:** Item with lowest selected value; first wins ties.
+- **Parameters:** `array: readonly T[]` — Items.; `selector: Function` — Select a comparable value.
+- **Returns:** T | undefined.
+```ts
+minBy([{ n: 2 }, { n: 1 }], x => x.n);
+```
+
+### `maxBy`
+- **Signature:** `maxBy<T, R>(array: readonly T[], selector: (item: T, index: number) => R, compareFn?: Comparator<R>): T | undefined`
+- **Summary:** Item with highest selected value; first wins ties.
+- **Parameters:** `array: readonly T[]` — Items.; `selector: Function` — Select a comparable value.
+- **Returns:** T | undefined.
+```ts
+maxBy([{ n: 2 }, { n: 1 }], x => x.n);
+```
+
+### `sumBy`
+- **Signature:** `sumBy<T>(array: readonly T[], selector: (item: T, index: number) => NumericInput): NumericInput`
+- **Summary:** Exact sum of selected numeric values; empty array is 0.
+- **Parameters:** `array: readonly T[]` — Items.; `selector: Function` — Select a numeric value.
+- **Returns:** number, bigint or decimal string.
+```ts
+sumBy([{ price: 10 }, { price: 20 }], x => x.price); // 30
+```
+
+### `safeJsonParse`
+- **Signature:** `safeJsonParse(text: string, options?: SafeJsonParseOptions): SafeJsonResult<unknown>`
+- **Summary:** JSON parse result that preserves syntax and hardening failures instead of throwing. Optional options enforce maxBytes, maxDepth and protoPolicy ("preserve" | "strip" | "reject").
+- **Parameters:** `text: string` — JSON text.; `options: SafeJsonParseOptions` (default: preserve) — Optional { maxBytes?, maxDepth?, protoPolicy? }.
+- **Returns:** { ok: true, value } or { ok: false, error }.
+```ts
+safeJsonParse("{\"ok\":true}").ok; // true
+safeJsonParse('{"__proto__":{"a":1},"ok":true}', { protoPolicy: "strip" }); // { ok: true, value: { ok: true } }
+```
+
+### `safeJsonStringify`
+- **Signature:** `safeJsonStringify(value: unknown, options?: SafeJsonStringifyOptions): SafeJsonResult<string | undefined>`
+- **Summary:** JSON stringify result that preserves cycle, BigInt and maxBytes failures. Optional options support indentation space and UTF-8 maxBytes limits.
+- **Parameters:** `value: unknown` — Value to serialize.; `options: SafeJsonStringifyOptions` (default: defaults) — Optional { space?, maxBytes? }.
+- **Returns:** Result object.
+```ts
+safeJsonStringify({ ok: true }).value; // '{"ok":true}'
+safeJsonStringify({ a: 1 }, { maxBytes: 4 }).ok; // false
+```
+
+### `toString`
+- **Signature:** `toString(value: unknown): string`
+- **Summary:** Deterministic text for primitives, valid Dates, arrays and plain objects; cycles and nested BigInts throw.
+- **Parameters:** `value: unknown` — Supported value.
+- **Returns:** string.
+```ts
+toString({ a: 1 }); // '{"a":1}'
+```
+
+### `toNumber`
+- **Signature:** `toNumber(value: number | bigint | string): number`
+- **Summary:** Strict finite conversion that rejects unsafe integer text and BigInts.
+- **Parameters:** `value: number | bigint | string` — Finite numeric input.
+- **Returns:** number.
+```ts
+toNumber("1.5"); // 1.5
+```
+
+### `toBoolean`
+- **Signature:** `toBoolean(value: boolean | number | string): boolean`
+- **Summary:** Strict conversion for booleans, 0/1 and lowercase true/false only.
+- **Parameters:** `value: boolean | number | string` — Strict boolean input.
+- **Returns:** boolean.
+```ts
+toBoolean("true"); // true
+```
+
+### `toArray`
+- **Signature:** `toArray<T>(value: T | readonly T[] | null | undefined): T[]`
+- **Summary:** Copies arrays, maps nullish to [], otherwise wraps one item.
+- **Parameters:** `value: T | readonly T[] | null | undefined` — Value to normalize.
+- **Returns:** T[].
+```ts
+toArray("x"); // ["x"]
+```
+
+### `buildQueryString`
+- **Signature:** `buildQueryString(values: Record<string, QueryValue>): string`
+- **Summary:** URL-encodes a query without leading ?; arrays repeat keys and nullish values are omitted.
+- **Parameters:** `values: Record<string, QueryValue>` — Query fields.
+- **Returns:** string.
+```ts
+buildQueryString({ tag: ["a", "b"] }); // "tag=a&tag=b"
+```
+
+### `parseQueryString`
+- **Signature:** `parseQueryString(query: string): ParsedQuery`
+- **Summary:** Parses a query into a null-prototype object; repeated keys become arrays and unsafe keys throw.
+- **Parameters:** `query: string` — Query with optional leading ?.
+- **Returns:** ParsedQuery.
+```ts
+parseQueryString("?tag=a&tag=b").tag; // ["a", "b"]
+```
+
+### `trySync`
+- **Signature:** `trySync<T>(fn: () => T): TryResult<T>`
+- **Summary:** Runs a synchronous function and captures its return value or thrown error as { ok: true, value } | { ok: false, error }.
+- **Parameters:** `fn: () => T` — Synchronous function to execute.
+- **Returns:** TryResult<T>.
+```ts
+trySync(() => JSON.parse('{"a":1}')); // { ok: true, value: { a: 1 } }
+```
+
+### `tryAsync`
+- **Signature:** `tryAsync<T>(fnOrPromise: (() => PromiseLike<T> | T) | PromiseLike<T>): Promise<TryResult<T>>`
+- **Summary:** Awaits a promise or executes an async function and captures its outcome as { ok: true, value } | { ok: false, error }.
+- **Parameters:** `fnOrPromise: Function | PromiseLike<T>` — Async callback or promise.
+- **Returns:** Promise<TryResult<T>>.
+```ts
+const res = await tryAsync(async () => 42);
+```
+
+---
+
+## Type guards
+
+> Primitive guards do not coerce boxed values. isNumber accepts finite primitive numbers only, and isPromiseLike safely handles a throwing then getter.
+
+### `isNil`
+- **Signature:** `isNil(value: unknown): value is null | undefined`
+- **Summary:** True for null or undefined.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isNil(null); // true
+```
+
+### `isDefined`
+- **Signature:** `isDefined<T>(value: T | null | undefined): value is T`
+- **Summary:** True for any non-nullish value.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isDefined(0); // true
+```
+
+### `isString`
+- **Signature:** `isString(value: unknown): value is string`
+- **Summary:** True for primitive strings.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isString("x"); // true
+```
+
+### `isNumber`
+- **Signature:** `isNumber(value: unknown): value is number`
+- **Summary:** True for finite primitive numbers; NaN and infinity are false.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isNumber(NaN); // false
+```
+
+### `isBoolean`
+- **Signature:** `isBoolean(value: unknown): value is boolean`
+- **Summary:** True for primitive booleans.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isBoolean(false); // true
+```
+
+### `isFunction`
+- **Signature:** `isFunction(value: unknown): value is Function`
+- **Summary:** True for callable values.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isFunction(() => 1); // true
+```
+
+### `isPromiseLike`
+- **Signature:** `isPromiseLike(value: unknown): value is PromiseLike<unknown>`
+- **Summary:** True for an object or function with a callable then.
+- **Parameters:** `value: unknown` — Anything.
+- **Returns:** boolean.
+```ts
+isPromiseLike(Promise.resolve()); // true
+```
+
+### `hasErrorCode`
+- **Signature:** `hasErrorCode(error: unknown, code?: string): error is Error & { code: string }`
+- **Summary:** Cross-realm type guard checking whether an error carries a non-empty string code (and optionally matches an exact code). Never throws.
+- **Parameters:** `error: unknown` — Caught error value.; `code: string` — Optional exact error code to match.
+- **Returns:** boolean.
+```ts
+hasErrorCode(Object.assign(new RangeError("boom"), { code: "ERR_OVERFLOW" }), "ERR_OVERFLOW"); // true
+```
+
+---
+
+## Errors and error codes
+
+> Numeric, money, parsing and time-zone helpers throw errors with a stable string code: ERR_INVALID_NUMBER and ERR_NOT_INTEGER (TypeError); ERR_DIVISION_BY_ZERO, ERR_OVERFLOW, ERR_UNDERFLOW, ERR_OUT_OF_RANGE and ERR_PRECISION_LOSS (RangeError); ERR_INVALID_FORMAT (TypeError); ERR_AMBIGUOUS_TIME and ERR_NONEXISTENT_TIME (RangeError, DST fold or gap). Every other validation error thrown by PreciseKit carries ERR_INVALID_ARG_TYPE (TypeError), ERR_INVALID_ARG_VALUE or ERR_OUT_OF_RANGE (RangeError), ERR_UNSAFE_KEY (TypeError), ERR_TIMEOUT (the TimeoutError from withTimeout and pollUntil), or ERR_CIRCUIT_OPEN (the CircuitOpenError from createCircuitBreaker) while keeping its class, name and message. NumericTypeError and NumericRangeError also support cross-entry instanceof across root and subpath imports. When the message names an argument, error.argument holds that name (read it with getErrorArgument). Errors from Intl, your callbacks and abort reasons pass through without a code.
+
+### `NumericTypeError`
+- **Signature:** `class NumericTypeError extends TypeError { readonly code: NumericErrorCode }`
+- **Summary:** Thrown for a value of the wrong kind, for example ERR_INVALID_NUMBER, ERR_NOT_INTEGER or ERR_INVALID_FORMAT. Still passes instanceof TypeError.
+- **Parameters:** `code: NumericErrorCode` — Stable machine-readable reason.; `message: string` — Human-readable detail.
+- **Returns:** An error instance.
+```ts
+try { divide("x", 1); } catch (e) { e instanceof NumericTypeError && e.code; } // "ERR_INVALID_NUMBER"
+```
+
+### `getErrorCode`
+- **Signature:** `getErrorCode(error: unknown): string | undefined`
+- **Summary:** Machine-readable string error code on a PreciseKit or Node-style error, or undefined. Cross-realm safe and never throws.
+- **Parameters:** `error: unknown` — Caught error value.
+- **Returns:** string | undefined.
+```ts
+try { divide(1, 0); } catch (e) { getErrorCode(e); } // "ERR_DIVISION_BY_ZERO"
+```
+
+### `getErrorArgument`
+- **Signature:** `getErrorArgument(error: unknown): string | undefined`
+- **Summary:** Name of the argument a PreciseKit validation error is about, for example size for chunk([1], 0). Works across realms, never throws, and returns undefined for errors that do not name an argument (division by zero, Intl errors, your own errors, abort reasons).
+- **Parameters:** `error: unknown` — Caught error value.
+- **Returns:** string | undefined.
+```ts
+try { chunk([1], 0); } catch (e) { getErrorArgument(e); } // "size"
+```
+
+### `NumericRangeError`
+- **Signature:** `class NumericRangeError extends RangeError { readonly code: NumericErrorCode }`
+- **Summary:** Thrown for a value outside the supported range, for example ERR_DIVISION_BY_ZERO, ERR_OVERFLOW or ERR_OUT_OF_RANGE. Still passes instanceof RangeError.
+- **Parameters:** `code: NumericErrorCode` — Stable machine-readable reason.; `message: string` — Human-readable detail.
+- **Returns:** An error instance.
+```ts
+try { divide(1, 0); } catch (e) { hasErrorCode(e, "ERR_DIVISION_BY_ZERO"); } // true
+```
+
+### `serializeError`
+- **Signature:** `serializeError(error: unknown, options?: SerializeErrorOptions): SerializedError`
+- **Summary:** Converts any thrown value (Error, AggregateError, coded PreciseKit error, plain object, primitive) into a JSON-serializable plain object without throwing on cycles, BigInts or hostile getters. Stack traces are omitted by default.
+- **Parameters:** `error: unknown` — Caught error or thrown value.; `options: SerializeErrorOptions` (default: defaults) — Optional includeStack (false), maxDepth (5) and includeCustomProperties (true).
+- **Returns:** SerializedError plain object.
+```ts
+serializeError(new TypeError("bad input")); // { name: "TypeError", message: "bad input" }
+```

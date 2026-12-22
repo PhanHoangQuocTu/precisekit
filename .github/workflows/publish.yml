@@ -118,7 +118,7 @@ jobs:
       - run: npm run check
       - run: npm run docs:sync
       - name: Generated documentation must already be synchronized
-        run: git diff --exit-code -- docs README.md .github/repository-metadata.json
+        run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json
       - run: npm run test:package
       - run: npm run test:edge
       - run: npm run test:api-surface

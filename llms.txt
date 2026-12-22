@@ -1,0 +1,107 @@
+# PreciseKit (@fatdevcon/precisekit v1.1.0)
+
+> Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows. Zero runtime dependencies, `sideEffects: false`, ESM + CommonJS + bundled `.d.ts`/`.d.mts`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
+
+## Install
+
+```sh
+npm install @fatdevcon/precisekit
+```
+
+## Quick Facts for AI Assistants
+
+- **Zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles).
+- **290 immutable, input-validated public exports** across root and **15 curated subpaths** (full root: 43.7 kB gzip / 37.8 kB Brotli).
+- **15 stable `ERR_*` error codes**: check with `hasErrorCode(err, code)` or `getErrorCode(err)`; `NumericTypeError` / `NumericRangeError` also support cross-entry `instanceof`.
+- **Full API reference (Markdown):** https://phanhoangquoctu.github.io/precisekit/llms-full.txt
+- **Interactive docs & playground:** https://phanhoangquoctu.github.io/precisekit/
+- **Migration guide (0.10.x → 1.x):** https://github.com/PhanHoangQuocTu/precisekit/blob/master/docs/migration-v1.md
+
+## Curated Subpaths (Prefer Subpaths in Browser/Edge Bundles)
+
+- `@fatdevcon/precisekit/runtime` (0.3 kB Brotli)
+- `@fatdevcon/precisekit/validator` (0.5 kB Brotli)
+- `@fatdevcon/precisekit/errors` (1.6 kB Brotli)
+- `@fatdevcon/precisekit/object` (2.6 kB Brotli)
+- `@fatdevcon/precisekit/text` (2.2 kB Brotli)
+- `@fatdevcon/precisekit/timezone` (3.5 kB Brotli)
+- `@fatdevcon/precisekit/security` (4.6 kB Brotli)
+- `@fatdevcon/precisekit/async` (4.9 kB Brotli)
+- `@fatdevcon/precisekit/date` (7.9 kB Brotli)
+- `@fatdevcon/precisekit/normalization` (6.3 kB Brotli)
+- `@fatdevcon/precisekit/array` (6.0 kB Brotli)
+- `@fatdevcon/precisekit/locale` (6.2 kB Brotli)
+- `@fatdevcon/precisekit/money` (7.9 kB Brotli)
+- `@fatdevcon/precisekit/math` (7.3 kB Brotli)
+- `@fatdevcon/precisekit/formatter` (13.0 kB Brotli)
+
+## Problem → Subpath → Functions Routing
+
+| Need | Subpath | Primary Functions |
+| --- | --- | --- |
+| Exact money, billing, tax, discounts, splits | `@fatdevcon/precisekit/money` | `toMinorUnits`, `fromMinorUnits`, `addMoney`, `subtractMoney`, `sumMoney`, `multiplyMoney`, `convertMoney`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `percentToRate`, `rateToPercent`, `formatMoney`, `createMoneyHelper` |
+| Exact decimal / BigInt arithmetic (no `0.1 + 0.2` drift) | `@fatdevcon/precisekit/math` | `summary`, `subtract`, `multiply`, `divide`, `round`, `sqrt`, `power`, `clamp`, `compareNumbers`, `toDecimalString`, `percentToRate`, `rateToPercent`, `sumBig`, `medianBig` |
+| Strict localized number / currency / percent parsing | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent`, `getCurrencyScale`, `getCurrencySymbol` |
+| Civil calendar dates, ISO parsing & business days | `@fatdevcon/precisekit/date` | `parseISO`, `formatDate`, `formatRelativeTime`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `listBusinessDays`, `addCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears` |
+| IANA timezones & DST-safe conversions | `@fatdevcon/precisekit/timezone` | `utcToZonedParts`, `zonedTimeToUtc`, `formatInTimeZone`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `getTimeZoneOffset`, `isTimeZone` |
+| Untrusted input normalization & safe conversions | `@fatdevcon/precisekit/normalization` | `createRecordNormalizer`, `createArrayNormalizer`, `normalizeRecord`, `normalizeArray`, `safeToNumber`, `safeToInteger`, `safeToBigInt`, `safeToBoolean`, `safeToString`, `safeToDecimalString`, `safeToCalendarDate` |
+| Security, CSV injection, filenames, safe JSON, logs | `@fatdevcon/precisekit/security` | `safeJsonParse`, `safeJsonStringify`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow`, `constantTimeEqual`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
+| Resilient async workflows (Edge-safe, AbortSignal) | `@fatdevcon/precisekit/async` | `wait`, `withRetry`, `withTimeout`, `createBackoffDelay`, `createCircuitBreaker`, `createRateLimiter`, `createConcurrencyLimiter`, `dedupeAsync`, `memoizeAsync`, `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `pollUntil` |
+| Unicode-safe text, grapheme truncation, slugs | `@fatdevcon/precisekit/text` | `strip`, `truncateText`, `slugify`, `removeDiacritics`, `camelCase`, `kebabCase`, `pascalCase`, `title`, `escapeHtml`, `reverseText`, `maskString` |
+| Prototype-safe immutable objects & diffing | `@fatdevcon/precisekit/object` | `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `pick`, `omit`, `pickBy`, `omitBy`, `deepClone`, `deepMerge`, `deepEqual`, `flattenObject`, `unflattenObject`, `diffObjects` |
+| Structured error codes, Result wrappers & logging | `@fatdevcon/precisekit/errors` | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, `serializeError`, `NumericTypeError`, `NumericRangeError` |
+| Import-safe runtime capability detection | `@fatdevcon/precisekit/runtime` | `isBrowser`, `hasDOM`, `isWebWorker`, `isNode`, `isClient`, `isServer` |
+
+## Important API Nuances (Avoid Common Mistakes)
+
+- **Percentage vs rate:** `applyDiscount(amount, { type: "percentage", value: "10" }, { currency })` treats `"10"` as 10%. `calculateTax(amount, "0.0825", { currency, mode: "exclusive" })` treats `"0.0825"` as 8.25%. Use `percentToRate("8.25")` → `"0.0825"` and `rateToPercent(0.29)` → `"29"` to convert cleanly without float drift.
+- **Retry options:** `withRetry(fn, options)` uses `retryCount`, `delay` (number or `createBackoffDelay(...)`), `shouldRetry`, and `signal` (type `WithRetryOptions` / `WithRetryParameters`). Legacy `sleep` and `retry` were removed in `v1.0.0`.
+- **Circuit breaker:** `createCircuitBreaker({ failureThreshold, resetTimeoutMs, successThreshold, halfOpenMaxCalls })` is timer-free (Edge-safe), ignores `AbortError` by default, and rejects open calls with `ERR_CIRCUIT_OPEN`.
+- **Exact money inputs:** Pass decimal strings (`"12.34"`) or `bigint` minor units rather than IEEE-754 float arithmetic.
+- **Graceful shutdown:** `createConcurrencyLimiter` and `createRateLimiter` expose `.clear(reason?)`; `createCircuitBreaker` exposes `.reset()` and `.trip()`.
+
+## Copy-Paste Production Recipes
+
+### 1. Multi-Currency Checkout + Tax + Split + Timezone Due Date
+```ts
+import { parseLocalizedCurrency } from "@fatdevcon/precisekit/locale";
+import { applyDiscount, calculateTax, percentToRate, splitMoney, formatMoney } from "@fatdevcon/precisekit/money";
+import { toCalendarDateInTimeZone } from "@fatdevcon/precisekit/timezone";
+import { addBusinessDays } from "@fatdevcon/precisekit/date";
+
+const subtotal = parseLocalizedCurrency("1.234,56\u00a0€", { locale: "de-DE", currency: "EUR" });
+const afterDiscount = applyDiscount(subtotal, { type: "percentage", value: "10" }, { currency: "EUR" });
+const invoice = calculateTax(afterDiscount.final, percentToRate("8.25"), { currency: "EUR", mode: "exclusive" });
+const installments = splitMoney(invoice.total, 3, { currency: "EUR" });
+const dueDate = addBusinessDays(toCalendarDateInTimeZone(new Date(), "Asia/Ho_Chi_Minh"), 3);
+const display = formatMoney(invoice.total, { currency: "EUR", locale: "en-US" });
+```
+
+### 2. Resilient API Call (Circuit Breaker + Single-Flight + Retry + Timeout)
+```ts
+import { createCircuitBreaker, createBackoffDelay, dedupeAsync, withRetry, withTimeout } from "@fatdevcon/precisekit/async";
+import { hasErrorCode } from "@fatdevcon/precisekit/errors";
+
+const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
+const fetchUser = dedupeAsync(async (id: string) =>
+  breaker(() =>
+    withRetry(
+      () => withTimeout(fetch(`https://api.example.com/users/${id}`).then((r) => r.json()), 3000),
+      { retryCount: 2, delay: createBackoffDelay({ baseMs: 150, jitter: "equal" }) },
+    ),
+  ),
+);
+// Handle open circuit cleanly: hasErrorCode(err, "ERR_CIRCUIT_OPEN")
+```
+
+### 3. Untrusted Webhook Ingestion + Safe CSV Export
+```ts
+import { createRecordNormalizer, safeToInteger, safeToDecimalString } from "@fatdevcon/precisekit/normalization";
+import { safeJsonParse, sanitizeFilename, formatCsvRow } from "@fatdevcon/precisekit/security";
+import { strip } from "@fatdevcon/precisekit/text";
+
+const normalizeOrder = createRecordNormalizer({ customer: strip, qty: safeToInteger, total: safeToDecimalString });
+const parsed = safeJsonParse(rawBody, { protoPolicy: "strip", maxDepth: 10 });
+const safeFile = sanitizeFilename(uploadedName);
+const csvLine = formatCsvRow([userFormulaCell, customerName, total]);
+```

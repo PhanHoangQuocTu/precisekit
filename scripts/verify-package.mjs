@@ -168,6 +168,16 @@ for (const api of [esm, cjs]) {
   assert.equal(api.subCalendarYears("2024-02-29", 1), "2023-02-28");
   assert.equal(api.parseLocalizedCurrency("PTS\u00a01,234.56", { locale: "en-US", currency: "PTS", allowCustomCurrency: true }), "1234.56");
   assert.equal(api.safeJsonStringify({ a: 1 }, { space: 2, maxBytes: 100 }).ok, true);
+  // v1.1.0 APIs
+  assert.equal(api.percentToRate("8.25"), "0.0825");
+  assert.equal(api.rateToPercent(0.29), "29");
+  assert.equal(api.createMoneyHelper({ currency: "USD" }).convert("100.00", "25450", "VND"), "2545000");
+  const breaker = api.createCircuitBreaker({ failureThreshold: 1, resetTimeoutMs: 5000 });
+  assert.equal(await breaker(() => "ok"), "ok");
+  await assert.rejects(() => breaker(() => Promise.reject(new Error("boom"))), /boom/);
+  await assert.rejects(() => breaker(() => "blocked"), (err) => api.hasErrorCode(err, "ERR_CIRCUIT_OPEN"));
+  breaker.reset();
+  assert.equal(breaker.state, "closed");
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [
@@ -194,4 +204,16 @@ for (const [subpath, sampleExport] of subpaths) {
   assert.equal(typeof subCjs[sampleExport], "function", `${subpath} CJS missing ${sampleExport}`);
   assert.deepEqual(Object.keys(subEsm).filter(key => key !== "default").sort(), Object.keys(subCjs).sort(), `${subpath} ESM/CJS export mismatch`);
 }
-console.log(`Package exports verified (ESM + CommonJS + ${subpaths.length} subpaths) on ${globalThis.Bun ? "Bun " + Bun.version : "Node " + process.version}.`);
+// v1.1.0 cross-entry instanceof verification (root <-> subpath, ESM <-> CJS)
+const mathSubEsm = await import(`${metadata.name}/math`);
+const errorsSubEsm = await import(`${metadata.name}/errors`);
+const mathSubCjs = require(`${metadata.name}/math`);
+let subDivErr;
+try { mathSubEsm.divide(1, 0); } catch (e) { subDivErr = e; }
+assert.equal(subDivErr instanceof esm.NumericRangeError, true, "subpath error must match root ESM NumericRangeError");
+assert.equal(subDivErr instanceof cjs.NumericRangeError, true, "subpath error must match root CJS NumericRangeError");
+assert.equal(subDivErr instanceof errorsSubEsm.NumericRangeError, true, "subpath error must match errors subpath NumericRangeError");
+let subNaNErr;
+try { mathSubCjs.summary(Number.NaN, 1); } catch (e) { subNaNErr = e; }
+assert.equal(subNaNErr instanceof esm.NumericTypeError, true, "CJS subpath error must match root ESM NumericTypeError");
+console.log(`Package exports verified (ESM + CommonJS + ${subpaths.length} subpaths + cross-entry instanceof) on ${globalThis.Bun ? "Bun " + Bun.version : "Node " + process.version}.`);

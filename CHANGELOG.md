@@ -2,6 +2,24 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.1.0
+
+### Added
+
+- **Timer-free async circuit breaker (`@fatdevcon/precisekit`, `@fatdevcon/precisekit/async`):** added `createCircuitBreaker` (`closed` → `open` → `half-open`) with `ERR_CIRCUIT_OPEN` (`CircuitOpenError`), configurable `failureThreshold`, `resetTimeoutMs`, `successThreshold`, `halfOpenMaxCalls`, `shouldRecordFailure` (ignores `AbortError` by default), `onStateChange`, injectable `now` clock, `getSnapshot()`, `reset()`, and `trip()` — zero lingering timers for Edge/serverless runtimes.
+- **Exact percentage/rate bridges (`@fatdevcon/precisekit`, `@fatdevcon/precisekit/math`, `@fatdevcon/precisekit/money`):** added `percentToRate` (`"8.25"` → `"0.0825"`) and `rateToPercent` (`0.29` → `"29"`) using exact base-10 arithmetic with zero IEEE-754 drift, cleanly connecting percentage UI inputs and `applyDiscount` with `calculateTax`.
+- **Scoped currency conversion (`@fatdevcon/precisekit/money`):** added `convert(amount, rate, to, overrides?)` to `MoneyHelper` returned by `createMoneyHelper`, pre-binding source currency, custom `fractionDigits`, and default `roundingMode`.
+- **Type ergonomics (`@fatdevcon/precisekit`, `@fatdevcon/precisekit/async`):** exported `WithRetryOptions` as an alias for `WithRetryParameters` matching the `*Options` convention across the library.
+- **AI-first & search discoverability:** auto-generated `llms.txt` (published on GitHub Pages and included in the npm package) and `docs/llms-full.txt` (complete 290-function Markdown reference), added `context7.json` for Context7 MCP indexing, expanded `.github/repository-metadata.json` to 18 curated GitHub topics, sharpened `package.json` npm keywords, added a multi-package stack comparison table in `README.md`, and upgraded `docs/sitemap.xml` to include `llms.txt` and `llms-full.txt`.
+
+### Fixed
+
+- **Cross-entry `instanceof` for `NumericTypeError` and `NumericRangeError`:** tagged instances with non-enumerable `Symbol.for` markers and proxy-safe `Symbol.hasInstance`, so `err instanceof NumericRangeError` / `NumericTypeError` now returns `true` across root ↔ subpath imports, ESM ↔ CJS, multiple copies, and cross-realm VMs.
+
+### Compatibility
+
+- 100% backward compatible with `1.0.0`: purely additive (`287 → 290` root exports, `14 → 15` error codes), zero runtime dependencies, `sideEffects: false`, and zero bundler warnings.
+
 ## 1.0.0
 
 ### Highlights

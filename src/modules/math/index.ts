@@ -14,6 +14,8 @@ export {
   compareNumbers,
   isNumeric,
   toDecimalString,
+  percentToRate,
+  rateToPercent,
 } from "./arithmetic";
 export type { DivideOptions, RoundingMode } from "./arithmetic";
 export { factorial, fibonacci, gcd, lcm, isPrime } from "./integer";

@@ -309,6 +309,27 @@ export function toDecimalString(value: NumericInput): string {
   return decimalToString(toDecimal(value, "value"));
 }
 
+const ONE_PERCENT_FACTOR = /* @__PURE__ */ new ExactDecimal("0.01");
+
+/**
+ * Convert a percentage value to its exact decimal rate (`percent / 100`) as a canonical decimal string.
+ * Bridges percentage inputs (such as UI fields or `applyDiscount`) with rate-based helpers (such as `calculateTax` or `formatPercent`)
+ * without IEEE-754 floating-point drift.
+ * @example percentToRate("8.25") // "0.0825"
+ */
+export function percentToRate(percent: NumericInput): string {
+  return decimalToString(toDecimal(percent, "percent").mul(ONE_PERCENT_FACTOR));
+}
+
+/**
+ * Convert a decimal rate to its exact percentage (`rate * 100`) as a canonical decimal string.
+ * Avoids binary floating-point artifacts such as `0.29 * 100 === 28.999999999999996`.
+ * @example rateToPercent(0.29) // "29"
+ */
+export function rateToPercent(rate: NumericInput): string {
+  return decimalToString(toDecimal(rate, "rate").mul(100));
+}
+
 /**
  * Exact square root of a non-negative number, bigint or numeric string.
  * Returns `number` for a number input, otherwise a plain decimal string keeping `options.precision` significant digits (default 40).

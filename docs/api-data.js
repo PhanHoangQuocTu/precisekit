@@ -260,6 +260,20 @@ isNumeric(" 1");      // false` },
 toDecimalString("+0.50");   // "0.5"
 toDecimalString("-0.000");  // "0"
 toDecimalString(1e21);      // "1000000000000000000000"` },
+      { name: "percentToRate", sig: "percentToRate(percent: NumericInput): string",
+        desc: "Convert a percentage value to its exact decimal rate (percent / 100) without floating-point drift. Bridges percentage UI inputs or applyDiscount with rate-based helpers like calculateTax.",
+        params: [p("percent", NUM, "Percentage points (for example \"8.25\" for 8.25%).")], returns: "Canonical decimal string.",
+        throws: [E.invalid, E.overflow("the magnitude is above about 1e300000"), E.underflow("the magnitude is below about 1e-300000")],
+        ex: `percentToRate("8.25");  // "0.0825"
+percentToRate(15);      // "0.15"
+percentToRate(-0);      // "0"` },
+      { name: "rateToPercent", sig: "rateToPercent(rate: NumericInput): string",
+        desc: "Convert a decimal rate to its exact percentage (rate * 100) without IEEE-754 drift such as 0.29 * 100 === 28.999999999999996.",
+        params: [p("rate", NUM, "Decimal rate (for example \"0.0825\" or 0.29).")], returns: "Canonical decimal string.",
+        throws: [E.invalid, E.overflow("the magnitude is above about 1e300000"), E.underflow("the magnitude is below about 1e-300000")],
+        ex: `rateToPercent(0.29);     // "29"
+rateToPercent("0.0825"); // "8.25"
+rateToPercent(0.14);     // "14"` },
       { name: "sqrt", sig: "sqrt(value: number, options?: DivideOptions): number\nsqrt(value: NumericInput, options?: DivideOptions): string",
         desc: "Exact square root of a non-negative number, bigint or numeric string. Keeps options.precision significant digits (default 40), rounded half-up.",
         params: [p("value", NUM, "Non-negative numeric input."), PRECISION],
@@ -1197,7 +1211,7 @@ isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
   },
   {
     id: "errors", title: "Errors and error codes",
-    note: "Numeric, money, parsing and time-zone helpers throw errors with a stable string code: ERR_INVALID_NUMBER and ERR_NOT_INTEGER (TypeError); ERR_DIVISION_BY_ZERO, ERR_OVERFLOW, ERR_UNDERFLOW, ERR_OUT_OF_RANGE and ERR_PRECISION_LOSS (RangeError); ERR_INVALID_FORMAT (TypeError); ERR_AMBIGUOUS_TIME and ERR_NONEXISTENT_TIME (RangeError, DST fold or gap). Every other validation error thrown by PreciseKit carries ERR_INVALID_ARG_TYPE (TypeError), ERR_INVALID_ARG_VALUE or ERR_OUT_OF_RANGE (RangeError), or ERR_UNSAFE_KEY (TypeError), or ERR_TIMEOUT (the TimeoutError from withTimeout and pollUntil) while keeping its class, name and message. When the message names an argument, error.argument holds that name (read it with getErrorArgument). Errors from Intl, your callbacks and abort reasons pass through without a code.",
+    note: "Numeric, money, parsing and time-zone helpers throw errors with a stable string code: ERR_INVALID_NUMBER and ERR_NOT_INTEGER (TypeError); ERR_DIVISION_BY_ZERO, ERR_OVERFLOW, ERR_UNDERFLOW, ERR_OUT_OF_RANGE and ERR_PRECISION_LOSS (RangeError); ERR_INVALID_FORMAT (TypeError); ERR_AMBIGUOUS_TIME and ERR_NONEXISTENT_TIME (RangeError, DST fold or gap). Every other validation error thrown by PreciseKit carries ERR_INVALID_ARG_TYPE (TypeError), ERR_INVALID_ARG_VALUE or ERR_OUT_OF_RANGE (RangeError), ERR_UNSAFE_KEY (TypeError), ERR_TIMEOUT (the TimeoutError from withTimeout and pollUntil), or ERR_CIRCUIT_OPEN (the CircuitOpenError from createCircuitBreaker) while keeping its class, name and message. NumericTypeError and NumericRangeError also support cross-entry instanceof across root and subpath imports. When the message names an argument, error.argument holds that name (read it with getErrorArgument). Errors from Intl, your callbacks and abort reasons pass through without a code.",
     fns: [
       { name: "NumericTypeError", sig: "class NumericTypeError extends TypeError { readonly code: NumericErrorCode }", desc: "Thrown for a value of the wrong kind, for example ERR_INVALID_NUMBER, ERR_NOT_INTEGER or ERR_INVALID_FORMAT. Still passes instanceof TypeError.", params: [p("code", "NumericErrorCode", "Stable machine-readable reason."), p("message", "string", "Human-readable detail.")], returns: "An error instance.", ex: `try { divide("x", 1); } catch (e) { e instanceof NumericTypeError && e.code; } // "ERR_INVALID_NUMBER"` },
       { name: "getErrorCode", sig: "getErrorCode(error: unknown): string | undefined", desc: "Machine-readable string error code on a PreciseKit or Node-style error, or undefined. Cross-realm safe and never throws.", params: [p("error", "unknown", "Caught error value.")], returns: "string | undefined.", ex: `try { divide(1, 0); } catch (e) { getErrorCode(e); } // "ERR_DIVISION_BY_ZERO"` },

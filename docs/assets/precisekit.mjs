@@ -1,4 +1,14 @@
 // src/utils/errors.ts
+var NUMERIC_TYPE_ERROR_TAG = /* @__PURE__ */ Symbol.for("@fatdevcon/precisekit/NumericTypeError");
+var NUMERIC_RANGE_ERROR_TAG = /* @__PURE__ */ Symbol.for("@fatdevcon/precisekit/NumericRangeError");
+function hasErrorTag(value, tag) {
+  if (typeof value !== "object" || value === null) return false;
+  try {
+    return value[tag] === true;
+  } catch {
+    return false;
+  }
+}
 var ARGUMENT_PREFIX = /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*) (?:must|requires|needs)\b/;
 function argumentName(message) {
   return ARGUMENT_PREFIX.exec(message)?.[1];
@@ -10,6 +20,10 @@ var NumericTypeError = class extends TypeError {
     this.code = code;
     const argument = argumentName(message);
     if (argument !== void 0) this.argument = argument;
+    Object.defineProperty(this, NUMERIC_TYPE_ERROR_TAG, { value: true });
+  }
+  static [Symbol.hasInstance](value) {
+    return Function.prototype[Symbol.hasInstance].call(this, value) || hasErrorTag(value, NUMERIC_TYPE_ERROR_TAG);
   }
 };
 var NumericRangeError = class extends RangeError {
@@ -19,6 +33,10 @@ var NumericRangeError = class extends RangeError {
     this.code = code;
     const argument = argumentName(message);
     if (argument !== void 0) this.argument = argument;
+    Object.defineProperty(this, NUMERIC_RANGE_ERROR_TAG, { value: true });
+  }
+  static [Symbol.hasInstance](value) {
+    return Function.prototype[Symbol.hasInstance].call(this, value) || hasErrorTag(value, NUMERIC_RANGE_ERROR_TAG);
   }
 };
 function codedTypeError(code, message) {
@@ -1050,6 +1068,13 @@ function isNumeric(value) {
 }
 function toDecimalString(value) {
   return decimalToString(toDecimal(value, "value"));
+}
+var ONE_PERCENT_FACTOR = /* @__PURE__ */ new ExactDecimal("0.01");
+function percentToRate(percent) {
+  return decimalToString(toDecimal(percent, "percent").mul(ONE_PERCENT_FACTOR));
+}
+function rateToPercent(rate) {
+  return decimalToString(toDecimal(rate, "rate").mul(100));
 }
 function sqrt(value, options = {}) {
   const precision = resolveDivideOptions(options);
@@ -5981,6 +6006,13 @@ function createMoneyHelper(defaults) {
     isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
     isPositive: (amount, overrides) => isPositiveMoney(amount, mergeOpts(overrides)),
     isNegative: (amount, overrides) => isNegativeMoney(amount, mergeOpts(overrides)),
+    convert: (amount, rate, to, overrides) => convertMoney(amount, rate, {
+      from: currency,
+      fromFractionDigits: defaults.fractionDigits,
+      to,
+      toFractionDigits: overrides?.toFractionDigits,
+      roundingMode: overrides?.roundingMode ?? defaults.roundingMode
+    }),
     round: (amount, roundingMode) => {
       const mode = roundingMode ?? defaults.roundingMode;
       return roundMoney(amount, { ...base, roundingMode: mode });
@@ -7160,5 +7192,157 @@ async function pollUntil(fn, options = {}) {
     }
   }
 }
+function createCircuitOpenError(message = "Circuit breaker is open") {
+  const error2 = new Error(message);
+  error2.name = "CircuitOpenError";
+  error2.code = "ERR_CIRCUIT_OPEN";
+  return error2;
+}
+function createCircuitBreaker(options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const {
+    failureThreshold = 5,
+    resetTimeoutMs = 3e4,
+    successThreshold = 1,
+    halfOpenMaxCalls = 1,
+    shouldRecordFailure = (error2) => !isAbortError(error2),
+    onStateChange,
+    now = Date.now
+  } = options;
+  assertInteger(failureThreshold, "options.failureThreshold");
+  if (failureThreshold < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.failureThreshold must be a positive integer, received ${describeValue(failureThreshold)}`);
+  }
+  assertFiniteNumber(resetTimeoutMs, "options.resetTimeoutMs");
+  if (resetTimeoutMs <= 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.resetTimeoutMs must be greater than 0, received ${describeValue(resetTimeoutMs)}`);
+  }
+  assertInteger(successThreshold, "options.successThreshold");
+  if (successThreshold < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.successThreshold must be a positive integer, received ${describeValue(successThreshold)}`);
+  }
+  assertInteger(halfOpenMaxCalls, "options.halfOpenMaxCalls");
+  if (halfOpenMaxCalls < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.halfOpenMaxCalls must be a positive integer, received ${describeValue(halfOpenMaxCalls)}`);
+  }
+  assertFunction(shouldRecordFailure, "options.shouldRecordFailure");
+  if (onStateChange !== void 0) assertFunction(onStateChange, "options.onStateChange");
+  assertFunction(now, "options.now");
+  let state = "closed";
+  let failureCount = 0;
+  let successCount = 0;
+  let nextAttemptAt = null;
+  let halfOpenInFlight = 0;
+  let epoch = 0;
+  const readNow = () => {
+    const ts = now();
+    assertFiniteNumber(ts, "options.now()");
+    return ts;
+  };
+  const transition = (to, timestamp) => {
+    if (state === to) return;
+    const from = state;
+    state = to;
+    onStateChange?.({ from, to, timestamp });
+  };
+  const syncCooldown = (timestamp) => {
+    if (state === "open" && nextAttemptAt !== null && timestamp >= nextAttemptAt) {
+      nextAttemptAt = null;
+      successCount = 0;
+      halfOpenInFlight = 0;
+      transition("half-open", timestamp);
+    }
+  };
+  const openCircuit = (timestamp) => {
+    epoch++;
+    nextAttemptAt = timestamp + resetTimeoutMs;
+    successCount = 0;
+    halfOpenInFlight = 0;
+    transition("open", timestamp);
+  };
+  const closeCircuit = (timestamp) => {
+    epoch++;
+    failureCount = 0;
+    successCount = 0;
+    nextAttemptAt = null;
+    halfOpenInFlight = 0;
+    transition("closed", timestamp);
+  };
+  const execute = (async (fn, callOptions = {}) => {
+    assertFunction(fn, "fn");
+    if (!callOptions || typeof callOptions !== "object" || Array.isArray(callOptions)) {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
+    }
+    const { signal } = callOptions;
+    if (signal?.aborted) {
+      throw getAbortError(signal);
+    }
+    const startTs = readNow();
+    syncCooldown(startTs);
+    if (state === "open") {
+      throw createCircuitOpenError();
+    }
+    const isHalfOpenProbe = state === "half-open";
+    if (isHalfOpenProbe) {
+      if (halfOpenInFlight >= halfOpenMaxCalls) {
+        throw createCircuitOpenError("Circuit breaker half-open probe limit reached");
+      }
+      halfOpenInFlight++;
+    }
+    const callEpoch = epoch;
+    try {
+      const value = await Promise.resolve().then(() => fn());
+      if (callEpoch === epoch) {
+        if (isHalfOpenProbe) {
+          halfOpenInFlight = Math.max(0, halfOpenInFlight - 1);
+          successCount++;
+          if (successCount >= successThreshold) {
+            closeCircuit(readNow());
+          }
+        } else if (state === "closed") {
+          failureCount = 0;
+        }
+      }
+      return value;
+    } catch (error2) {
+      if (callEpoch === epoch) {
+        if (isHalfOpenProbe) {
+          halfOpenInFlight = Math.max(0, halfOpenInFlight - 1);
+        }
+        if (shouldRecordFailure(error2)) {
+          failureCount++;
+          if (isHalfOpenProbe || failureCount >= failureThreshold) {
+            openCircuit(readNow());
+          }
+        }
+      }
+      throw error2;
+    }
+  });
+  Object.defineProperty(execute, "state", {
+    get: () => {
+      syncCooldown(readNow());
+      return state;
+    },
+    enumerable: true
+  });
+  Object.defineProperty(execute, "failureCount", {
+    get: () => failureCount,
+    enumerable: true
+  });
+  execute.getSnapshot = () => {
+    syncCooldown(readNow());
+    return Object.freeze({ state, failureCount, successCount, nextAttemptAt });
+  };
+  execute.reset = () => {
+    closeCircuit(readNow());
+  };
+  execute.trip = () => {
+    openCircuit(readNow());
+  };
+  return execute;
+}
 
-export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, debounce, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, shortenString, shuffle, sign, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };
+export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, createArrayNormalizer, createBackoffDelay, createCircuitBreaker, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, debounce, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentToRate, percentage, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, rateToPercent, redactSensitiveFields, removeDiacritics, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, shortenString, shuffle, sign, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };

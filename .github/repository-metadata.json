@@ -4,9 +4,22 @@
   "homepage": "https://phanhoangquoctu.github.io/precisekit/",
   "topics": [
     "typescript",
-    "utilities",
-    "exact-arithmetic",
     "zero-dependency",
+    "exact-arithmetic",
+    "money",
+    "decimal",
+    "bigint",
+    "timezone",
+    "business-days",
+    "rate-limiter",
+    "circuit-breaker",
+    "single-flight",
+    "csv-injection",
+    "security",
+    "edge-runtime",
+    "cloudflare-workers",
+    "tree-shakeable",
+    "bun",
     "precisekit"
   ]
 }

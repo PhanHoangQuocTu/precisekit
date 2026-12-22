@@ -20,11 +20,12 @@
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
 [Playground](https://phanhoangquoctu.github.io/precisekit/#playground) ·
+[llms.txt](llms.txt) ·
 [Changelog](CHANGELOG.md)
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 1.0.0](#new-in-100) ·
+[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Workflows](#workflows) · [New in 1.1.0](#new-in-110) ·
 [Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -57,6 +58,19 @@ kinds and throw typed errors rather than silently overflowing or underflowing.
 No function can recover precision already lost before receiving a number.
 
 Try it without installing: [open the playground](https://phanhoangquoctu.github.io/precisekit/#playground).
+Using an AI coding assistant? Point it at [`llms.txt`](https://phanhoangquoctu.github.io/precisekit/llms.txt) (also shipped inside the npm package) or [`llms-full.txt`](https://phanhoangquoctu.github.io/precisekit/llms-full.txt).
+
+## Why PreciseKit?
+
+Replace a fragmented multi-package utility stack with **one audited, zero-dependency package** and small domain subpaths:
+
+| Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
+| --- | --- | --- |
+| Exact decimal math & minor-unit money (tax, splits, proration) | `decimal.js` + `dinero.js` + custom allocation | `@fatdevcon/precisekit/money` (7.9 kB Brotli) · `/math` (7.3 kB) |
+| IANA timezones, DST disambiguation & business calendars | `date-fns` + `date-fns-tz` + holiday helpers | `@fatdevcon/precisekit/timezone` (3.5 kB) · `/date` (7.9 kB) |
+| Retry, backoff, rate limiter, single-flight & circuit breaker | `p-retry` + `p-limit` + `opossum` + custom dedupe | `@fatdevcon/precisekit/async` (4.9 kB Brotli) |
+| CSV formula guard, safe filenames, prototype-safe JSON & redaction | Custom regexes + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (4.6 kB Brotli) |
+| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.2 kB) · `/object` (2.6 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
 
@@ -64,10 +78,10 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 
 | Need | APIs |
 | --- | --- |
-| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
+| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `percentToRate`, `rateToPercent`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
 | External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `getErrorCode`, `getErrorArgument`, `serializeError` |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withTimeout` |
+| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `createCircuitBreaker`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withRetry`, `withTimeout` |
 | Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
 | Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow` |
 | Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `flattenObject`, `unflattenObject`, `diffObjects`, `deepMerge` |
@@ -76,13 +90,14 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 1.0.0
+## New in 1.1.0
 
-- **Stable 1.0 API freeze:** removed `@deprecated` `sleep`/`retry` (use `wait`/`withRetry`), removed the 3 unvalidated internal sort helpers (`merge`, `countingSortByDigit`, `heapify`) so 100% of public APIs are immutable and input-validated, narrowed `KeySelector<T>` from `any` to `unknown` (with `sortBy` using `defaultCompare`), and raised minimum runtime to **Node.js 20 LTS** (`engines.node: ">=20.0.0"`).
-- **SemVer armor & Edge verification:** automated `api-surface.json` snapshot verification (`npm run test:api-surface`) locking all 287 root exports, 15 subpaths, 14 `ERR_*` codes, and 106 root types; WinterCG/Edge runtime smoke gate (`npm run test:edge`, zero Node/DOM globals); and reproducible `scripts/benchmark-baseline.json`.
-- **1.0 documentation:** added the `0.10.x → 1.0` [migration guide](docs/migration-v1.md), `1.x` stability & SemVer policy, and end-to-end production Cookbooks below.
+- **Timer-free async circuit breaker (`@fatdevcon/precisekit/async`):** added `createCircuitBreaker` (`closed → open → half-open`, `ERR_CIRCUIT_OPEN`, concurrent half-open probe capping, `AbortError`-safe default, injectable clock, zero lingering timers for Edge/serverless runtimes) plus the `WithRetryOptions` type alias.
+- **Exact percentage/rate bridges & money ergonomics (`@fatdevcon/precisekit/money`, `./math`):** added `percentToRate("8.25") → "0.0825"` and `rateToPercent(0.29) → "29"` (zero IEEE-754 drift) and `MoneyHelper.convert(...)` on `createMoneyHelper`.
+- **Cross-entry `instanceof` (`@fatdevcon/precisekit/errors`):** `NumericTypeError` and `NumericRangeError` now use global `Symbol.for` tags with proxy-safe `Symbol.hasInstance`, so `instanceof` works seamlessly across root ↔ subpath imports, ESM ↔ CJS, and realms.
+- **AI-first & search discoverability:** auto-generated `llms.txt` (shipped in the npm package and GitHub Pages), `docs/llms-full.txt`, `context7.json` for Context7 MCP indexing, sharper npm keywords, 18 curated GitHub topics, and multi-URL `sitemap.xml`.
 
-Earlier releases (including `0.10.0`, `0.9.4`, and `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including `1.0.0`, `0.10.0`, and `0.9.4`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -90,14 +105,14 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 
 | Subpath | Example import |
 | --- | --- |
-| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `isPositiveMoney`, `createMoneyHelper`, `convertMoney` |
-| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `factorial` |
+| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `percentToRate`, `isPositiveMoney`, `createMoneyHelper`, `convertMoney` |
+| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `percentToRate`, `rateToPercent`, `factorial` |
 | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
 | `@fatdevcon/precisekit/date` | `formatDate`, `isValidDate`, `parseISO`, `addBusinessDays`, `subCalendarMonths`, `addCalendarYears` |
 | `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `toCalendarDateInTimeZone` |
 | `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer`, `toNumber` |
 | `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `safeJsonParse`, `safeJsonStringify`, `buildQueryString`, `constantTimeEqual` |
-| `@fatdevcon/precisekit/async` | `dedupeAsync`, `createRateLimiter`, `createConcurrencyLimiter`, `memoizeAsync`, `pollUntil`, `tryAsync` |
+| `@fatdevcon/precisekit/async` | `createCircuitBreaker`, `dedupeAsync`, `createRateLimiter`, `createConcurrencyLimiter`, `memoizeAsync`, `pollUntil`, `tryAsync` |
 | `@fatdevcon/precisekit/object` | `deleteByPath`, `diffObjects`, `flattenObject`, `unflattenObject`, `pickBy`, `omitBy`, `deepMerge` |
 | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
 | `@fatdevcon/precisekit/formatter` | `formatDate`, `formatCurrency`, `formatBytes`, `formatDuration`, `parseBytes` |
@@ -336,7 +351,7 @@ independently.
 
 ## Error handling
 
-Errors thrown by PreciseKit's own validation carry a stable `code`. They are still plain `TypeError` or `RangeError` instances (numeric helpers throw `NumericTypeError` / `NumericRangeError`), with unchanged names and messages. Prefer `hasErrorCode` (or native `TypeError` / `RangeError`) over `instanceof NumericTypeError` / `NumericRangeError`, because `hasErrorCode` works reliably across realms and when mixing root and subpath imports.
+Errors thrown by PreciseKit's own validation carry a stable `code`. They are still plain `TypeError` or `RangeError` instances (numeric helpers throw `NumericTypeError` / `NumericRangeError`, which also support cross-entry `instanceof` across root and subpath imports since `v1.1.0`), with unchanged names and messages. Check the code with `hasErrorCode`, which works across realms for every error code.
 
 | Code | Class | Meaning |
 | --- | --- | --- |
@@ -351,6 +366,7 @@ Errors thrown by PreciseKit's own validation carry a stable `code`. They are sti
 | `ERR_INVALID_ARG_VALUE` | `RangeError` | Right type, unsupported value, for example an unknown time zone or a four-letter currency |
 | `ERR_UNSAFE_KEY` | `TypeError` | A key such as `__proto__` is refused |
 | `ERR_TIMEOUT` | `Error` named `TimeoutError` | `withTimeout` or `pollUntil` deadline passed |
+| `ERR_CIRCUIT_OPEN` | `Error` named `CircuitOpenError` | `createCircuitBreaker` rejected a call while open or at half-open probe limit |
 | `ERR_AMBIGUOUS_TIME` / `ERR_NONEXISTENT_TIME` | `RangeError` | Wall-clock time falls in a DST fold or gap |
 
 ```ts
@@ -378,7 +394,7 @@ Errors that PreciseKit does not create pass through without a code: `Intl` error
 
 Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](https://semver.org/):
 
-- **Frozen contract:** all 287 public runtime exports, 15 curated subpaths, TypeScript signatures, and `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
+- **Frozen contract:** all 290 public runtime exports, 15 curated subpaths, TypeScript signatures, and 15 `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
 - **Deprecations:** any future deprecation is marked with `@deprecated` JSDoc and announced in `CHANGELOG.md` for at least one minor release; nothing is removed before `2.0.0`.
 - **Prereleases:** release candidates (`X.Y.Z-rc.N`) publish under the npm `next` dist-tag without changing `latest`.
 

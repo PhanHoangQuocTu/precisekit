@@ -43,6 +43,12 @@ assert.deepEqual(jsonLd.find(entry => entry["@type"] === "FAQPage").mainEntity[0
 assert.ok(html.includes('\\u003c/script>'), "JSON-LD must not terminate its script element");
 const repositoryMetadata = JSON.parse(await readFile(join(fixture, ".github/repository-metadata.json"), "utf8"));
 assert.equal(repositoryMetadata.description, manifest.description);
+const llmsRoot = await readFile(join(fixture, "llms.txt"), "utf8");
+const llmsDocs = await readFile(join(fixture, "docs/llms.txt"), "utf8");
+const llmsFull = await readFile(join(fixture, "docs/llms-full.txt"), "utf8");
+assert.equal(llmsRoot, llmsDocs, "root llms.txt must mirror docs/llms.txt");
+assert.ok(llmsDocs.includes(`v${manifest.version}`), "llms.txt must update to the new version");
+assert.ok(llmsFull.includes(`v${manifest.version}`), "llms-full.txt must update to the new version");
 assert.ok(html.includes("<li>Release transition regression proof.</li>"));
 assert.ok(html.includes("utilities 0.4.2 to PreciseKit 0.5.0"), "migration history must stay fixed");
 assert.ok(html.includes("0.4.2, historical"), "comparison history must stay fixed");
