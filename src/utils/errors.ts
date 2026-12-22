@@ -122,6 +122,21 @@ export function hasErrorCode(error: unknown, code?: string): boolean {
 }
 
 /**
+ * Machine-readable error code attached to a PreciseKit (or Node-style) error, or `undefined`.
+ * Works across realms, never throws, and returns `undefined` when `code` is absent or empty.
+ * @example getErrorCode(caughtError) // "ERR_DIVISION_BY_ZERO"
+ */
+export function getErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  try {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === "string" && code.length > 0 ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Name of the argument a PreciseKit validation error is about, or `undefined`.
  * Works across realms, never throws, and returns `undefined` for errors that do not name an argument
  * (`Intl` errors, your own errors, abort reasons).

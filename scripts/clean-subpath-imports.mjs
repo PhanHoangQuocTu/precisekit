@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 const dir = new URL("../dist/subpaths/", import.meta.url);
 const files = readdirSync(dir).filter((name) => name.endsWith(".mjs"));
-const NAMED_IMPORT_RE = /^import\s+\{[^}]+\}\s+from\s+["']\.\/(chunk-[^"']+\.mjs)["'];?$/gm;
+const NAMED_IMPORT_RE = /^(?:import|export)\s+\{[^}]+\}\s+from\s+["']\.\/(chunk-[^"']+\.mjs)["'];?$/gm;
 const BARE_IMPORT_RE = /^import\s+["']\.\/(chunk-[^"']+\.mjs)["'];?\r?\n/gm;
 
 const namedGraph = new Map();

@@ -28,7 +28,7 @@ assert.equal(pack.version, manifest.version, "packed version must match the work
 const names = pack.files.map(file => file.path);
 const allowed = ["package.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md"];
 for (const name of ["dist/index.js", "dist/index.mjs", "dist/index.d.ts", "dist/index.d.mts", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]) assert.ok(names.includes(name), name);
-for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "validator"]) {
+for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "text", "validator", "errors", "runtime"]) {
   for (const ext of ["js", "mjs", "d.ts", "d.mts"]) {
     assert.ok(names.includes(`dist/subpaths/${subpath}.${ext}`), `missing dist/subpaths/${subpath}.${ext}`);
   }
@@ -305,7 +305,31 @@ const utcFromWall: Date = zonedTimeToUtc("2026-03-08T02:30:00", "America/New_Yor
 const errCheck: boolean = hasErrCode(new Error("x"), "ERR_OVERFLOW");
 void [addedMoney, convertedMoney, mathSum, locNum, nextMonth, businessList, validDate, tzFormatted, limited, delayMs, timed, eqSecret, safeParsed, patternRedacted, omittedObj, compactedArr, formattedMoney, emailOk, roundedMoney, formattedExactMoney, rootStr, rootNum, signVal, minVal, maxVal, zonedParts, utcFromWall, errCheck];
 `;
-for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture);
+const v0100Fixture = `
+import { getErrorCode as subErrCode, trySync as subTrySync, serializeError as subSerErr } from "@fatdevcon/precisekit/errors";
+import { slugify as subSlugify, strip as subStrip } from "@fatdevcon/precisekit/text";
+import { isNode as subIsNode, isServer as subIsServer } from "@fatdevcon/precisekit/runtime";
+import { formatDate as subFormatDate, isValidDate as subIsValidDate, subCalendarMonths, addCalendarYears, subCalendarYears } from "@fatdevcon/precisekit/date";
+import { toCalendarDateInTimeZone } from "@fatdevcon/precisekit/timezone";
+import { isPositiveMoney, isNegativeMoney } from "@fatdevcon/precisekit/money";
+import { parseLocalizedCurrency as subParseCurrency } from "@fatdevcon/precisekit/locale";
+import { safeJsonStringify as subSafeStringify, buildQueryString as subBuildQs } from "@fatdevcon/precisekit/security";
+const errCodeVal: string | undefined = subErrCode(new Error("x"));
+const tryVal = subTrySync(() => 1);
+const serErr = subSerErr(new Error("x"));
+const slugVal: string = subSlugify(subStrip(" Đặng Văn Lâm "));
+const nodeFlag: boolean = subIsNode() && subIsServer();
+const dateFmt: string = subFormatDate("2026-01-15", "yyyy-MM-dd");
+const dateValid: boolean = subIsValidDate(new Date());
+const calShift: string[] = [subCalendarMonths("2026-03-31", 1), addCalendarYears("2024-02-29", 1), subCalendarYears("2024-02-29", 1)];
+const calZoned: string = toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh");
+const posNeg: boolean = isPositiveMoney("1.00", { currency: "USD" }) && isNegativeMoney("-1.00", { currency: "USD" });
+const customCurParsed: string = subParseCurrency("PTS\\u00a01,234.56", { locale: "en-US", currency: "PTS", allowCustomCurrency: true });
+const jsonStrRes = subSafeStringify({ a: 1 }, { space: 2, maxBytes: 100 });
+const qsVal: string = subBuildQs({ a: "1" });
+void [errCodeVal, tryVal, serErr, slugVal, nodeFlag, dateFmt, dateValid, calShift, calZoned, posNeg, customCurParsed, jsonStrRes, qsVal];
+`;
+for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture + v0100Fixture);
 console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
   "--ignoreConfig", "--noEmit", "--strict", "--module", "NodeNext", "--moduleResolution", "NodeNext",
   "--target", "ES2020", "--skipLibCheck", "false", "consumer.mts", "consumer.cts"], consumer));

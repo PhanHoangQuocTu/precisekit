@@ -1,4 +1,4 @@
-import { codedTypeError, codedRangeError, hasErrorCode } from "../../utils/errors";
+import { codedTypeError, codedRangeError, getErrorArgument, getErrorCode, hasErrorCode } from "../../utils/errors";
 import { toValidDate } from "../../utils/date";
 import { describeValue } from "../../utils/validate";
 import type { DateInput } from "../../utils/date";
@@ -6,7 +6,7 @@ import type { PreciseKitErrorCode } from "../../utils/errors";
 import { getDateTimeFormat } from "../../utils/intl-cache";
 import { extractZonedParts, getOffsetFormatter, getOffsetSeconds, utcMsFromParts } from "../../utils/zone";
 
-export { hasErrorCode };
+export { hasErrorCode, getErrorCode, getErrorArgument };
 export type { PreciseKitErrorCode };
 
 export interface ZonedDateTimeParts {
@@ -314,4 +314,17 @@ export function endOfDayInTimeZone(date: DateInput, timeZone: string): Date {
     { disambiguation: "compatible" },
   );
   return new Date(nextStart.getTime() - 1);
+}
+
+/**
+ * Formats an instant's civil calendar date in `timeZone` as a strict Gregorian `YYYY-MM-DD` string
+ * (years 0000–9999), bridging instants to timezone-independent business/calendar date helpers.
+ * @example toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh") // "2026-01-16"
+ */
+export function toCalendarDateInTimeZone(date: DateInput, timeZone: string): string {
+  const parts = extractZonedParts(date, timeZone);
+  if (parts.year < 0 || parts.year > 9999) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }

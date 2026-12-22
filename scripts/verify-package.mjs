@@ -158,21 +158,34 @@ for (const api of [esm, cjs]) {
   assert.deepEqual(api.unflattenObject(api.flattenObject({ a: { b: 1 } })), { a: { b: 1 } });
   assert.equal(api.diffObjects({ a: 1 }, { a: 2 }).length, 1);
   assert.equal(await api.pollUntil(() => "ready", { intervalMs: 1 }), "ready");
+  // v0.10.0 APIs
+  assert.equal(api.getErrorCode(new api.NumericRangeError("ERR_OVERFLOW", "overflow")), "ERR_OVERFLOW");
+  assert.equal(api.isPositiveMoney("0.01", { currency: "USD" }), true);
+  assert.equal(api.isNegativeMoney("-0.01", { currency: "USD" }), true);
+  assert.equal(api.toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh"), "2026-01-16");
+  assert.equal(api.subCalendarMonths("2026-03-31", 1), "2026-02-28");
+  assert.equal(api.addCalendarYears("2024-02-29", 1), "2025-02-28");
+  assert.equal(api.subCalendarYears("2024-02-29", 1), "2023-02-28");
+  assert.equal(api.parseLocalizedCurrency("PTS\u00a01,234.56", { locale: "en-US", currency: "PTS", allowCustomCurrency: true }), "1234.56");
+  assert.equal(api.safeJsonStringify({ a: 1 }, { space: 2, maxBytes: 100 }).ok, true);
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [
-  ["money", "addMoney"],
+  ["money", "isPositiveMoney"],
   ["math", "summary"],
   ["locale", "parseLocalizedNumber"],
-  ["date", "addCalendarMonths"],
-  ["timezone", "formatInTimeZone"],
+  ["date", "formatDate"],
+  ["timezone", "toCalendarDateInTimeZone"],
   ["normalization", "createRecordNormalizer"],
-  ["security", "constantTimeEqual"],
+  ["security", "safeJsonStringify"],
   ["async", "createConcurrencyLimiter"],
   ["object", "omitBy"],
   ["array", "compactNullish"],
   ["formatter", "formatCurrency"],
+  ["text", "slugify"],
   ["validator", "isEmail"],
+  ["errors", "getErrorCode"],
+  ["runtime", "isNode"],
 ];
 for (const [subpath, sampleExport] of subpaths) {
   const subEsm = await import(`${metadata.name}/${subpath}`);
@@ -181,4 +194,4 @@ for (const [subpath, sampleExport] of subpaths) {
   assert.equal(typeof subCjs[sampleExport], "function", `${subpath} CJS missing ${sampleExport}`);
   assert.deepEqual(Object.keys(subEsm).filter(key => key !== "default").sort(), Object.keys(subCjs).sort(), `${subpath} ESM/CJS export mismatch`);
 }
-console.log(`Package exports verified (ESM + CommonJS + 12 subpaths) on ${globalThis.Bun ? "Bun " + Bun.version : "Node " + process.version}.`);
+console.log(`Package exports verified (ESM + CommonJS + ${subpaths.length} subpaths) on ${globalThis.Bun ? "Bun " + Bun.version : "Node " + process.version}.`);

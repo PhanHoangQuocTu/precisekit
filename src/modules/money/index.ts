@@ -1,14 +1,22 @@
-import { codedRangeError, codedTypeError, hasErrorCode } from "../../utils/errors";
+import {
+  codedRangeError,
+  codedTypeError,
+  getErrorArgument,
+  getErrorCode,
+  hasErrorCode,
+  NumericRangeError,
+  NumericTypeError,
+} from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
-import type { PreciseKitErrorCode } from "../../utils/errors";
+import type { NumericErrorCode, PreciseKitErrorCode } from "../../utils/errors";
 import { getNumberFormat, toCanonicalIntlNumber } from "../../utils/intl";
 import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 
-export { hasErrorCode };
-export type { PreciseKitErrorCode };
+export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorCode, getErrorArgument };
+export type { NumericErrorCode, PreciseKitErrorCode };
 
 /**
  * Currency scales depend on the runtime ICU/CLDR data; supported codes use the bundled active-tender snapshot.
@@ -505,6 +513,20 @@ export function isZeroMoney(amount: NumericInput, options: MoneyOptions): boolea
   return toMinorUnits(amount, options) === 0n;
 }
 
+/** True when the exact monetary amount is strictly greater than zero minor units.
+ * @example isPositiveMoney("0.01", { currency: "USD" }) // true
+ */
+export function isPositiveMoney(amount: NumericInput, options: MoneyOptions): boolean {
+  return toMinorUnits(amount, options) > 0n;
+}
+
+/** True when the exact monetary amount is strictly less than zero minor units.
+ * @example isNegativeMoney("-0.01", { currency: "USD" }) // true
+ */
+export function isNegativeMoney(amount: NumericInput, options: MoneyOptions): boolean {
+  return toMinorUnits(amount, options) < 0n;
+}
+
 /** Compute an exact percentage of a monetary amount (`percent` `"15"` means 15%), rounded to minor units (default: half-even).
  * @example percentageOfMoney("200.00", "15", { currency: "USD" }) // "30.00"
  */
@@ -536,6 +558,8 @@ export interface MoneyHelper {
   min(amounts: readonly NumericInput[], overrides?: Partial<MoneyOptions>): string;
   max(amounts: readonly NumericInput[], overrides?: Partial<MoneyOptions>): string;
   isZero(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
+  isPositive(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
+  isNegative(amount: NumericInput, overrides?: Partial<MoneyOptions>): boolean;
   round(amount: NumericInput, roundingMode?: RoundingMode): string;
   format(amount: NumericInput, overrides?: Partial<FormatMoneyOptions>): string;
 }
@@ -578,6 +602,8 @@ export function createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper {
     min: (amounts, overrides) => minMoney(amounts, mergeOpts(overrides)),
     max: (amounts, overrides) => maxMoney(amounts, mergeOpts(overrides)),
     isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
+    isPositive: (amount, overrides) => isPositiveMoney(amount, mergeOpts(overrides)),
+    isNegative: (amount, overrides) => isNegativeMoney(amount, mergeOpts(overrides)),
     round: (amount, roundingMode) => {
       const mode = roundingMode ?? defaults.roundingMode;
       return roundMoney(amount, { ...base, roundingMode: mode as RoundingMode });

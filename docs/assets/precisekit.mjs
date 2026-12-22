@@ -46,6 +46,15 @@ function hasErrorCode(error2, code) {
   if (typeof actual !== "string" || actual.length === 0) return false;
   return code === void 0 ? true : actual === code;
 }
+function getErrorCode(error2) {
+  if (typeof error2 !== "object" || error2 === null) return void 0;
+  try {
+    const code = error2.code;
+    return typeof code === "string" && code.length > 0 ? code : void 0;
+  } catch {
+    return void 0;
+  }
+}
 function getErrorArgument(error2) {
   if (typeof error2 !== "object" || error2 === null) return void 0;
   try {
@@ -2813,7 +2822,7 @@ var extractZonedParts = (date, timeZone) => {
 };
 var getOffsetSeconds = (date, timeZone) => extractZonedParts(date, timeZone).offsetSeconds;
 
-// src/modules/formatter/date.ts
+// src/modules/formatter/date-core.ts
 function isValidDate(value) {
   return value instanceof Date && !Number.isNaN(value.getTime());
 }
@@ -2848,6 +2857,8 @@ function formatRelativeTime(date, options = {}) {
   }
   return formatter.format(truncatedQuotient(diff, SECOND), "second");
 }
+
+// src/modules/formatter/date.ts
 function formatDuration(milliseconds, options = {}) {
   assertObject(options, "options");
   const parsed = toDecimal(milliseconds, "milliseconds");
@@ -3507,9 +3518,32 @@ function safeJsonParse(text, options) {
   }
   return { ok: true, value: parsed };
 }
-function safeJsonStringify(value) {
+function safeJsonStringify(value, options) {
+  let space;
+  let maxBytes;
+  if (options !== void 0) {
+    if (!options || typeof options !== "object" || Array.isArray(options)) {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+    }
+    if (options.space !== void 0) {
+      if (typeof options.space !== "string" && (typeof options.space !== "number" || !Number.isFinite(options.space))) {
+        throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.space must be a string or finite number, received ${describeValue(options.space)}`);
+      }
+      space = options.space;
+    }
+    if (options.maxBytes !== void 0) {
+      if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxBytes must be a positive safe integer, received ${describeValue(options.maxBytes)}`);
+      }
+      maxBytes = options.maxBytes;
+    }
+  }
   try {
-    return { ok: true, value: JSON.stringify(value) };
+    const serialized = JSON.stringify(value, void 0, space);
+    if (maxBytes !== void 0 && serialized !== void 0 && utf8ByteLength(serialized) > maxBytes) {
+      return { ok: false, error: codedRangeError("ERR_OUT_OF_RANGE", "JSON output exceeds maxBytes") };
+    }
+    return { ok: true, value: serialized };
   } catch (error2) {
     return { ok: false, error: error2 };
   }
@@ -3665,6 +3699,41 @@ function subCalendarDays(date, amount) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   }
   return addCalendarDays(date, -amount);
+}
+function subCalendarMonths(date, amount) {
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const negated = -amount;
+  if (!Number.isSafeInteger(negated)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return addCalendarMonths(date, negated);
+}
+function addCalendarYears(date, amount) {
+  parseDate(date);
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const year = +date.slice(0, 4);
+  const monthIndex = +date.slice(5, 7) - 1;
+  const day = +date.slice(8);
+  const targetYear = year + amount;
+  if (!Number.isSafeInteger(targetYear) || targetYear < 0 || targetYear > 9999) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, monthIndex));
+  return `${String(targetYear).padStart(4, "0")}-${String(monthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}
+function subCalendarYears(date, amount) {
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const negated = -amount;
+  if (!Number.isSafeInteger(negated)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return addCalendarYears(date, negated);
 }
 function differenceInCalendarDateDays(later, earlier) {
   const diff = parseDate(later) - parseDate(earlier);
@@ -5307,6 +5376,13 @@ function endOfDayInTimeZone(date, timeZone) {
   );
   return new Date(nextStart.getTime() - 1);
 }
+function toCalendarDateInTimeZone(date, timeZone) {
+  const parts = extractZonedParts(date, timeZone);
+  if (parts.year < 0 || parts.year > 9999) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+}
 
 // src/modules/date/index.ts
 var checked = (date, what) => {
@@ -5903,6 +5979,12 @@ function maxMoney(amounts, options) {
 function isZeroMoney(amount, options) {
   return toMinorUnits(amount, options) === 0n;
 }
+function isPositiveMoney(amount, options) {
+  return toMinorUnits(amount, options) > 0n;
+}
+function isNegativeMoney(amount, options) {
+  return toMinorUnits(amount, options) < 0n;
+}
 function percentageOfMoney(amount, percent, options) {
   const digits = scale2(options);
   const units = toMinorUnits(amount, options);
@@ -5942,6 +6024,8 @@ function createMoneyHelper(defaults) {
     min: (amounts, overrides) => minMoney(amounts, mergeOpts(overrides)),
     max: (amounts, overrides) => maxMoney(amounts, mergeOpts(overrides)),
     isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
+    isPositive: (amount, overrides) => isPositiveMoney(amount, mergeOpts(overrides)),
+    isNegative: (amount, overrides) => isNegativeMoney(amount, mergeOpts(overrides)),
     round: (amount, roundingMode) => {
       const mode = roundingMode ?? defaults.roundingMode;
       return roundMoney(amount, { ...base, roundingMode: mode });
@@ -5999,7 +6083,8 @@ function getLocaleProfile(locale, format) {
 }
 function parse(value, options, style, currencyOptions) {
   if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a string, received ${describeValue(value)}`);
-  const locale = options && options.locale;
+  assertObject(options, "options");
+  const locale = options.locale;
   if (typeof locale !== "string" || !locale) throw codedTypeError("ERR_INVALID_ARG_TYPE", `locale must be a nonempty string, received ${describeValue(locale)}`);
   if (value.length > MAX_EXPONENT2 * 2 + 100) throw outOfRange("Localized input is too long");
   let currency;
@@ -6008,8 +6093,17 @@ function parse(value, options, style, currencyOptions) {
   if (style === "currency") {
     const requestedCurrency = currencyOptions?.currency;
     if (!currencyOptions || typeof requestedCurrency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(requestedCurrency)}`);
+    const allowCustom = currencyOptions.allowCustomCurrency;
+    if (allowCustom !== void 0 && typeof allowCustom !== "boolean") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.allowCustomCurrency must be a boolean, received ${describeValue(allowCustom)}`);
+    }
     const code = requestedCurrency.toUpperCase();
-    if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(requestedCurrency)}`);
+    if (!isSupportedCurrency(code)) {
+      if (!allowCustom) throw outOfRange(`Unsupported currency: ${describeValue(requestedCurrency)}`);
+      if (!/^[A-Z]{3}$/.test(code)) {
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `currency must be a three-letter code, received ${describeValue(requestedCurrency)}`);
+      }
+    }
     currency = code;
     currencyDisplay = currencyOptions.currencyDisplay;
     if (currencyDisplay !== void 0 && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) {
@@ -6678,8 +6772,8 @@ function createConcurrencyLimiter(concurrency) {
   const queue = [];
   const next = () => {
     while (active < concurrency && queue.length > 0) {
-      const start = queue.shift();
-      start?.();
+      const entry = queue.shift();
+      entry?.run();
     }
   };
   const limiter = ((fn, options = {}) => {
@@ -6690,13 +6784,17 @@ function createConcurrencyLimiter(concurrency) {
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => signal?.removeEventListener("abort", onAbort);
-      const onAbort = () => {
+      const cancel = (reason) => {
         if (settled) return;
         settled = true;
-        const index = queue.indexOf(run);
-        if (index >= 0) queue.splice(index, 1);
         cleanup();
-        reject(signal?.reason);
+        reject(reason);
+      };
+      const onAbort = () => {
+        if (settled) return;
+        const index = queue.indexOf(entry);
+        if (index >= 0) queue.splice(index, 1);
+        cancel(signal?.reason);
       };
       const run = () => {
         if (settled) return;
@@ -6729,14 +6827,25 @@ function createConcurrencyLimiter(concurrency) {
           }
         );
       };
+      const entry = { run, cancel };
       if (active < concurrency) {
         run();
       } else {
         signal?.addEventListener("abort", onAbort, { once: true });
-        queue.push(run);
+        queue.push(entry);
       }
     });
   });
+  limiter.clear = (reason) => {
+    const count = queue.length;
+    if (count === 0) return 0;
+    const pending = queue.splice(0, count);
+    const error2 = reason !== void 0 ? reason : getAbortError();
+    for (let i = 0; i < pending.length; i++) {
+      pending[i].cancel(error2);
+    }
+    return count;
+  };
   Object.defineProperties(limiter, {
     activeCount: { get: () => active, enumerable: true },
     pendingCount: { get: () => queue.length, enumerable: true }
@@ -6839,7 +6948,7 @@ function createRateLimiter(options) {
       const nextTask = queue[qHead];
       queue[qHead] = void 0;
       qHead++;
-      nextTask();
+      nextTask.run();
     }
     compactQueue();
     if (pendingInQueue() === 0) {
@@ -6875,15 +6984,19 @@ function createRateLimiter(options) {
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => signal?.removeEventListener("abort", onAbort);
-      const onAbort = () => {
+      const cancel = (reason) => {
         if (settled) return;
         settled = true;
-        const idx = queue.indexOf(run, qHead);
+        cleanup();
+        reject(reason);
+      };
+      const onAbort = () => {
+        if (settled) return;
+        const idx = queue.indexOf(entry, qHead);
         if (idx >= qHead) queue.splice(idx, 1);
         compactQueue();
-        cleanup();
         if (pendingInQueue() === 0) clearTimer();
-        reject(getAbortError(signal));
+        cancel(getAbortError(signal));
       };
       const run = () => {
         if (settled) return;
@@ -6896,11 +7009,28 @@ function createRateLimiter(options) {
         timestamps.push(Date.now());
         Promise.resolve().then(fn).then(resolve, reject);
       };
+      const entry = { run, cancel };
       signal?.addEventListener("abort", onAbort, { once: true });
-      queue.push(run);
+      queue.push(entry);
       schedule2();
     });
   });
+  limiter.clear = (reason) => {
+    const count = pendingInQueue();
+    if (count === 0) {
+      clearTimer();
+      return 0;
+    }
+    const pending = queue.slice(qHead);
+    queue.length = 0;
+    qHead = 0;
+    clearTimer();
+    const error2 = reason !== void 0 ? reason : getAbortError();
+    for (let i = 0; i < pending.length; i++) {
+      pending[i]?.cancel(error2);
+    }
+    return count;
+  };
   Object.defineProperties(limiter, {
     pendingCount: { get: () => pendingInQueue(), enumerable: true },
     remainingCount: {
@@ -7076,4 +7206,4 @@ async function pollUntil(fn, options = {}) {
   }
 }
 
-export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, debounce, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, merge, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, shortenString, shuffle, sign, sleep, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };
+export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, countingSortByDigit, createArrayNormalizer, createBackoffDelay, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, debounce, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, heapify, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, merge, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentage, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, redactSensitiveFields, removeDiacritics, retry, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, shortenString, shuffle, sign, sleep, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, wait, withRetry, withTimeout, zip, zonedTimeToUtc };

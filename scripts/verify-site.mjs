@@ -153,7 +153,7 @@ const consumerKeys = {
   dedupeAsync: "dedupeAsync", createRateLimiter: "createRateLimiter",
   sanitizeFilename: "sanitizeFilename", escapeCsvCell: "escapeCsvCell", serializeError: "serializeError",
 };
-const subpathKeys = ["validator", "object", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
+const subpathKeys = ["runtime", "validator", "errors", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
 const consumerRows = [...marker("bundle-consumers").matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
 assert.ok(consumerRows.length > 0, "named-import sizes must be rendered");
 for (const [, label, gzip, brotli] of consumerRows) {

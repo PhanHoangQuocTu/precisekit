@@ -2,6 +2,28 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 0.10.0
+
+### Added
+
+- **Three new curated subpath exports (`12 → 15` total, zero bundler warnings):**
+  - `@fatdevcon/precisekit/text`: all 23 Unicode-safe text, case and cleaning helpers (`strip`, `title`, `truncateText`, `slugify`, `camelCase`, `escapeHtml`, `reverseText`, ...) in ~2.2 kB Brotli without pulling numeric, date or currency tables.
+  - `@fatdevcon/precisekit/errors`: `NumericTypeError`, `NumericRangeError`, `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, and `serializeError`.
+  - `@fatdevcon/precisekit/runtime`: import-safe runtime capability checks (`isBrowser`, `hasDOM`, `isWebWorker`, `isNode`, `isClient`, `isServer`).
+- **Civil date & timezone bridges (`@fatdevcon/precisekit/timezone`, `@fatdevcon/precisekit/date`):** `toCalendarDateInTimeZone` (UTC instant → Gregorian `YYYY-MM-DD` in an IANA zone), `subCalendarMonths`, `addCalendarYears`, and `subCalendarYears` (with month-end and leap-day clamping).
+- **Money & locale parity (`@fatdevcon/precisekit/money`, `@fatdevcon/precisekit/locale`):** `isPositiveMoney`, `isNegativeMoney` (and `isPositive`/`isNegative` on `createMoneyHelper`), plus opt-in `allowCustomCurrency?: boolean` on `parseLocalizedCurrency` for custom three-letter currency codes such as `"PTS"` or `"XYZ"`.
+- **Async graceful shutdown (`@fatdevcon/precisekit/async`):** `.clear(reason?: unknown): number` on `createConcurrencyLimiter` and `createRateLimiter` to cancel pending queued tasks, detach `AbortSignal` listeners, and clear internal timers while preserving active tasks and rate-limit windows.
+- **Error & JSON ergonomics (`@fatdevcon/precisekit/errors`, `@fatdevcon/precisekit/security`):** cross-realm `getErrorCode(error)` and optional `SafeJsonStringifyOptions` (`space`, `maxBytes`) on `safeJsonStringify`.
+
+### Changed
+
+- **Subpath export completeness:** expose `isValidDate`, `formatDate`, and `formatRelativeTime` from `@fatdevcon/precisekit/date` (split internally so `./date` stays free of `decimal.ts`), `safeJsonStringify` + `buildQueryString`/`parseQueryString` from `./security`, `tryAsync` from `./async`, strict converters (`toString`, `toNumber`, `toBoolean`, `toArray`) from `./normalization`, and consistent error classes/guards across domain subpaths.
+- **Packaging & verification:** generalize `scripts/clean-subpath-imports.mjs` to trace re-export chunks (`export { ... } from './chunk-*.mjs'`), verify all 15 subpaths across `measure-bundle.mjs`, `verify-package.mjs`, `verify-tarball.mjs`, `verify-docs.mjs`, and `verify-browser.mjs`, and add `src/__tests__/v0100-features.test.ts` (included in `npm run test:bun`).
+
+### Compatibility
+
+- 100% backward compatible with `0.9.4`: purely additive across root (`285 → 292` exports) and 15 subpaths, zero runtime dependencies, `sideEffects: false`, and zero bundler warnings.
+
 ## 0.9.4
 
 ### Fixed

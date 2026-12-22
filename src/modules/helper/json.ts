@@ -113,10 +113,46 @@ export function safeJsonParse(text: string, options?: SafeJsonParseOptions): Saf
   return { ok: true, value: parsed };
 }
 
+export interface SafeJsonStringifyOptions {
+  /** Indentation passed to `JSON.stringify` (string or finite number). */
+  space?: string | number;
+  /** Maximum allowed UTF-8 byte length of the serialized JSON output. */
+  maxBytes?: number;
+}
+
 /** Stringifies JSON without swallowing cycles, BigInt values or custom serialization failures. */
-export function safeJsonStringify(value: unknown): SafeJsonResult<string | undefined> {
+export function safeJsonStringify(
+  value: unknown,
+  options?: SafeJsonStringifyOptions,
+): SafeJsonResult<string | undefined> {
+  let space: string | number | undefined;
+  let maxBytes: number | undefined;
+  if (options !== undefined) {
+    if (!options || typeof options !== "object" || Array.isArray(options)) {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+    }
+    if (options.space !== undefined) {
+      if (
+        typeof options.space !== "string" &&
+        (typeof options.space !== "number" || !Number.isFinite(options.space))
+      ) {
+        throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.space must be a string or finite number, received ${describeValue(options.space)}`);
+      }
+      space = options.space;
+    }
+    if (options.maxBytes !== undefined) {
+      if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxBytes must be a positive safe integer, received ${describeValue(options.maxBytes)}`);
+      }
+      maxBytes = options.maxBytes;
+    }
+  }
   try {
-    return { ok: true, value: JSON.stringify(value) };
+    const serialized = JSON.stringify(value, undefined, space);
+    if (maxBytes !== undefined && serialized !== undefined && utf8ByteLength(serialized) > maxBytes) {
+      return { ok: false, error: codedRangeError("ERR_OUT_OF_RANGE", "JSON output exceeds maxBytes") };
+    }
+    return { ok: true, value: serialized };
   } catch (error) {
     return { ok: false, error };
   }

@@ -86,7 +86,7 @@ const CONSUMER_LABELS = [
   ["sanitizeFilename", "<code>sanitizeFilename</code>"], ["escapeCsvCell", "<code>escapeCsvCell</code>"], ["serializeError", "<code>serializeError</code>"],
 ];
 const SUBPATH_LABELS = [
-  "validator", "object", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
+  "runtime", "validator", "errors", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
 ];
 const consumerRows = [
   ...CONSUMER_LABELS.filter(([key]) => measurement.consumers[key]).map(([key, label]) => {

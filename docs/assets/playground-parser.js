@@ -17,7 +17,7 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "isBefore", "isAfter", "isEqualDate", "isSameDay", "isSameMonth", "isSameYear", "isWithinInterval",
   "areIntervalsOverlapping", "clampDate", "eachDayOfInterval",
   "isTimeZone", "getTimeZoneOffset", "getTimeZoneName", "formatInTimeZone",
-  "utcToZonedParts", "zonedTimeToUtc", "startOfDayInTimeZone", "endOfDayInTimeZone",
+  "utcToZonedParts", "zonedTimeToUtc", "startOfDayInTimeZone", "endOfDayInTimeZone", "toCalendarDateInTimeZone",
   "strip", "lstrip", "rstrip", "title", "firstChar", "lastChar",
   "safeToNumber", "safeToInteger", "safeToBigInt", "safeToBoolean", "safeToString", "safeToDecimalString", "safeToCalendarDate",
   "getByPath", "setByPath", "hasByPath", "deleteByPath", "flattenObject", "unflattenObject", "diffObjects",
@@ -29,12 +29,12 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "safeJsonParse", "safeJsonStringify", "buildQueryString", "parseQueryString",
   "toMinorUnits", "fromMinorUnits", "allocateMoney", "splitMoney", "prorateMoney", "percentageOfMoney",
   "calculateTax", "applyDiscount", "addMoney", "subtractMoney", "sumMoney", "compareMoney", "multiplyMoney",
-  "convertMoney", "roundMoney", "formatMoney", "absMoney", "negateMoney", "minMoney", "maxMoney", "isZeroMoney",
+  "convertMoney", "roundMoney", "formatMoney", "absMoney", "negateMoney", "minMoney", "maxMoney", "isZeroMoney", "isPositiveMoney", "isNegativeMoney",
   "parseLocalizedNumber", "parseLocalizedCurrency", "parseLocalizedPercent",
   "isBusinessDay", "addBusinessDays", "differenceInBusinessDays", "nextBusinessDay", "previousBusinessDay", "listBusinessDays",
-  "isValidCalendarDate", "compareCalendarDates", "addCalendarDays", "subCalendarDays", "addCalendarMonths", "differenceInCalendarDateDays",
+  "isValidCalendarDate", "compareCalendarDates", "addCalendarDays", "subCalendarDays", "addCalendarMonths", "subCalendarMonths", "addCalendarYears", "subCalendarYears", "differenceInCalendarDateDays",
   "isSafeRedirectUrl", "getSafeRedirectTarget", "redactSensitiveFields", "sanitizeUrlForLogging",
-  "constantTimeEqual", "sanitizeFilename", "isSafeRelativePath", "escapeCsvCell", "formatCsvRow", "serializeError",
+  "constantTimeEqual", "sanitizeFilename", "isSafeRelativePath", "escapeCsvCell", "formatCsvRow", "serializeError", "getErrorCode",
 ]);
 
 const MAX_SOURCE_LENGTH = 10_000;

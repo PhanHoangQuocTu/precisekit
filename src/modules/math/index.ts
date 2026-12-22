@@ -20,5 +20,5 @@ export { factorial, fibonacci, gcd, lcm, isPrime } from "./integer";
 export { median, medianBig, sumBig, averageBig, minBig, maxBig } from "./aggregate";
 export { randomInt } from "./random";
 export type { NumericInput } from "../../utils/numeric";
-export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorArgument } from "../../utils/errors";
+export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorCode, getErrorArgument } from "../../utils/errors";
 export type { NumericErrorCode, PreciseKitErrorCode } from "../../utils/errors";

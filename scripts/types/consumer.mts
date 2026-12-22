@@ -4,7 +4,15 @@ import {
   addMoney, binarySearch, chunk, clamp, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, heapify, mapConcurrent, median, omit, pick, quickSort, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique,
 } from "../../dist/index.mjs";
 import type { MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult } from "../../dist/index.mjs";
-import { toMinorUnits as toMinorUnitsFromSubpath } from "../../dist/subpaths/money.mjs";
+import { toMinorUnits as toMinorUnitsFromSubpath, isPositiveMoney, isNegativeMoney } from "../../dist/subpaths/money.mjs";
+import { slugify as textSlugify, strip as textStrip } from "../../dist/subpaths/text.mjs";
+import { getErrorCode as errGetCode, trySync as errTrySync } from "../../dist/subpaths/errors.mjs";
+import { isNode as rtIsNode, isServer as rtIsServer } from "../../dist/subpaths/runtime.mjs";
+import { formatDate as dateFormatDate, isValidDate as dateIsValidDate, subCalendarMonths, addCalendarYears, subCalendarYears } from "../../dist/subpaths/date.mjs";
+import { toCalendarDateInTimeZone } from "../../dist/subpaths/timezone.mjs";
+import { parseLocalizedCurrency } from "../../dist/subpaths/locale.mjs";
+import { safeJsonStringify, buildQueryString } from "../../dist/subpaths/security.mjs";
+import { createConcurrencyLimiter, createRateLimiter } from "../../dist/subpaths/async.mjs";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 const expectType = <T extends true>(): T | undefined => undefined;
@@ -91,6 +99,29 @@ expectType<Equal<typeof sumByNum, number>>();
 expectType<Equal<typeof sumByStr, number | bigint | string>>();
 void [roUnique, roChunks, roFiltered, mutFiltered, roSorted, roFound, roSum, roMed, roPicked, roOmitted];
 
+// v0.10.0 subpath & feature type contracts.
+const slugText: string = textSlugify(textStrip(" hi "));
+const errCode: string | undefined = errGetCode(caught);
+const errSync = errTrySync(() => 123);
+const isRt: boolean = rtIsNode() && rtIsServer();
+const fmtDate: string = dateFormatDate("2026-01-15", "yyyy-MM-dd");
+const validDateObj: boolean = dateIsValidDate(new Date());
+const calDates: string[] = [
+  subCalendarMonths("2026-03-31", 1),
+  addCalendarYears("2024-02-29", 1),
+  subCalendarYears("2024-02-29", 1),
+  toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh"),
+];
+const moneySign: boolean = isPositiveMoney("1.00", { currency: "USD" }) && isNegativeMoney("-1.00", { currency: "USD" });
+const customCurr: string = parseLocalizedCurrency("PTS\u00a01,234.56", { locale: "en-US", currency: "PTS", allowCustomCurrency: true });
+const jsonOut = safeJsonStringify({ ok: true }, { space: 2, maxBytes: 128 });
+const qsOut: string = buildQueryString({ a: "1" });
+const concLim = createConcurrencyLimiter(2);
+const concCleared: number = concLim.clear();
+const rateLim = createRateLimiter({ limit: 5, windowMs: 1000 });
+const rateCleared: number = rateLim.clear(new Error("stop"));
+void [slugText, errCode, errSync, isRt, fmtDate, validDateObj, calDates, moneySign, customCurr, jsonOut, qsOut, concCleared, rateCleared];
+
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);
@@ -119,3 +150,7 @@ diffObjects(123, {});
 trySync(42);
 // @ts-expect-error heapify mutates in place and must reject readonly arrays
 heapify(roNums, 3, 0, (a, b) => a - b);
+// @ts-expect-error allowCustomCurrency must be a boolean
+parseLocalizedCurrency("$1", { locale: "en-US", currency: "USD", allowCustomCurrency: "yes" });
+// @ts-expect-error maxBytes must be a number
+safeJsonStringify({}, { maxBytes: "10" });

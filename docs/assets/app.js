@@ -483,14 +483,14 @@ const GROUP_SUBPATHS = {
   concurrency: "async",
   "business-calendar": "date",
   security: "security",
-  cleaning: "formatter",
+  cleaning: "text",
   "safe-conversion": "normalization",
   arithmetic: "math",
   "number-theory": "math",
   statistics: "math",
   "number-formatting": "formatter",
   "currency-metadata": "formatter",
-  text: "formatter",
+  text: "text",
   dates: "date",
   "time-zones": "timezone",
   arrays: "array",
@@ -498,7 +498,9 @@ const GROUP_SUBPATHS = {
   functions: "async",
   validators: "validator",
   "calendar-v040": "date",
+  runtime: "runtime",
   "type-guards": "validator",
+  errors: "errors",
 };
 
 if (reference) {

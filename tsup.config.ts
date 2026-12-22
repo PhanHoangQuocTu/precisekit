@@ -12,7 +12,10 @@ const subpathEntries = {
   object: "src/modules/object/index.ts",
   array: "src/entries/array.ts",
   formatter: "src/modules/formatter/index.ts",
+  text: "src/entries/text.ts",
   validator: "src/modules/validator/index.ts",
+  errors: "src/entries/errors.ts",
+  runtime: "src/modules/runtime/index.ts",
 };
 
 // Ship readable, unminified output: it keeps stack traces useful, lets consumers and registry

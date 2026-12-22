@@ -53,7 +53,7 @@ const report = { name: manifest.name, version: manifest.version, node: process.v
 for (const name of ["index.mjs", "index.js", "index.d.ts", "index.d.mts"]) {
   report.artifacts[name] = sizes(await readFile(new URL(name, pathToFileURL(entry))));
 }
-for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "validator"]) {
+for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "text", "validator", "errors", "runtime"]) {
   const subEntry = resolve("dist/subpaths", `${subpath}.mjs`);
   try {
     const subBundle = await build({

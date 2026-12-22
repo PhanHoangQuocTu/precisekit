@@ -268,6 +268,62 @@ export function subCalendarDays(date: CalendarDateInput, amount: number): Calend
   return addCalendarDays(date, -amount);
 }
 
+/** Subtracts signed calendar months from a YYYY-MM-DD date with end-of-month clamping, independent of timezone and DST.
+ * @param date Starting Gregorian YYYY-MM-DD date.
+ * @param amount Signed safe integer month offset to subtract.
+ * @returns Resulting YYYY-MM-DD date.
+ * @example subCalendarMonths("2026-03-31", 1) // "2026-02-28"
+ */
+export function subCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult {
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const negated = -amount;
+  if (!Number.isSafeInteger(negated)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return addCalendarMonths(date, negated);
+}
+
+/** Adds signed calendar years to a YYYY-MM-DD date with leap-day clamping (Feb 29 -> Feb 28), independent of timezone and DST.
+ * @param date Starting Gregorian YYYY-MM-DD date.
+ * @param amount Signed safe integer year offset.
+ * @returns Resulting YYYY-MM-DD date.
+ * @example addCalendarYears("2024-02-29", 1) // "2025-02-28"
+ */
+export function addCalendarYears(date: CalendarDateInput, amount: number): CalendarDateResult {
+  parseDate(date);
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const year = +date.slice(0, 4);
+  const monthIndex = +date.slice(5, 7) - 1;
+  const day = +date.slice(8);
+  const targetYear = year + amount;
+  if (!Number.isSafeInteger(targetYear) || targetYear < 0 || targetYear > 9999) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, monthIndex));
+  return `${String(targetYear).padStart(4, "0")}-${String(monthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}
+
+/** Subtracts signed calendar years from a YYYY-MM-DD date with leap-day clamping, independent of timezone and DST.
+ * @param date Starting Gregorian YYYY-MM-DD date.
+ * @param amount Signed safe integer year offset to subtract.
+ * @returns Resulting YYYY-MM-DD date.
+ * @example subCalendarYears("2024-02-29", 1) // "2023-02-28"
+ */
+export function subCalendarYears(date: CalendarDateInput, amount: number): CalendarDateResult {
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const negated = -amount;
+  if (!Number.isSafeInteger(negated)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return addCalendarYears(date, negated);
+}
+
 /** Exact signed calendar day difference between two YYYY-MM-DD dates (`later - earlier`), independent of local timezone and DST.
  * @param later End Gregorian YYYY-MM-DD date.
  * @param earlier Start Gregorian YYYY-MM-DD date.

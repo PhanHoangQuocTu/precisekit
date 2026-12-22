@@ -1,7 +1,19 @@
-import { describeValue } from "../../utils/validate";
-import { codedTypeError } from "../../utils/errors";
+import { assertObject, describeValue } from "../../utils/validate";
+import {
+  codedRangeError,
+  codedTypeError,
+  getErrorArgument,
+  getErrorCode,
+  hasErrorCode,
+  NumericRangeError,
+  NumericTypeError,
+} from "../../utils/errors";
+import type { NumericErrorCode, PreciseKitErrorCode } from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
 import { decimalToString, MAX_EXPONENT, outOfRange, toDecimal } from "../../utils/numeric";
+
+export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorCode, getErrorArgument };
+export type { NumericErrorCode, PreciseKitErrorCode };
 
 /** Standard decimal notation only. Locale digits, grouping and affixes must match ICU data exactly. */
 export interface LocalizedNumberOptions { locale: string }
@@ -9,6 +21,8 @@ export interface LocalizedCurrencyOptions extends LocalizedNumberOptions {
   currency: string;
   currencyDisplay?: "symbol" | "code" | "narrowSymbol";
   currencySign?: "standard" | "accounting";
+  /** Allow custom three-letter ISO-style currency codes outside the bundled list (e.g. "PTS", "XYZ"). Default: false. */
+  allowCustomCurrency?: boolean;
 }
 export type LocalizedPercentOptions = LocalizedNumberOptions;
 
@@ -72,7 +86,8 @@ function getLocaleProfile(locale: string, format: Intl.NumberFormatOptions): Loc
 
 function parse(value: string, options: LocalizedNumberOptions, style: LocalizedStyle, currencyOptions?: LocalizedCurrencyOptions): string {
   if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `value must be a string, received ${describeValue(value)}`);
-  const locale = options && options.locale;
+  assertObject(options, "options");
+  const locale = options.locale;
   if (typeof locale !== "string" || !locale) throw codedTypeError("ERR_INVALID_ARG_TYPE", `locale must be a nonempty string, received ${describeValue(locale)}`);
   if (value.length > MAX_EXPONENT * 2 + 100) throw outOfRange("Localized input is too long");
   let currency: string | undefined;
@@ -81,8 +96,17 @@ function parse(value: string, options: LocalizedNumberOptions, style: LocalizedS
   if (style === "currency") {
     const requestedCurrency = currencyOptions?.currency;
     if (!currencyOptions || typeof requestedCurrency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(requestedCurrency)}`);
+    const allowCustom = currencyOptions.allowCustomCurrency;
+    if (allowCustom !== undefined && typeof allowCustom !== "boolean") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.allowCustomCurrency must be a boolean, received ${describeValue(allowCustom)}`);
+    }
     const code = requestedCurrency.toUpperCase();
-    if (!isSupportedCurrency(code)) throw outOfRange(`Unsupported currency: ${describeValue(requestedCurrency)}`);
+    if (!isSupportedCurrency(code)) {
+      if (!allowCustom) throw outOfRange(`Unsupported currency: ${describeValue(requestedCurrency)}`);
+      if (!/^[A-Z]{3}$/.test(code)) {
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `currency must be a three-letter code, received ${describeValue(requestedCurrency)}`);
+      }
+    }
     currency = code;
     currencyDisplay = currencyOptions.currencyDisplay;
     if (currencyDisplay !== undefined && !["symbol", "code", "narrowSymbol"].includes(currencyDisplay)) {

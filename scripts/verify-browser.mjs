@@ -42,6 +42,10 @@ const check = (name, run) => { try { const value = run(); out.checks.push({ name
 try {
   const k = await import("/dist/index.mjs");
   const money = await import("/dist/subpaths/money.mjs");
+  const textSub = await import("/dist/subpaths/text.mjs");
+  const errorsSub = await import("/dist/subpaths/errors.mjs");
+  const runtimeSub = await import("/dist/subpaths/runtime.mjs");
+  const dateSub = await import("/dist/subpaths/date.mjs");
   check("no Node globals", () => typeof process === "undefined" && typeof Buffer === "undefined");
   check("exact addition", () => k.summary(0.1, 0.2) === 0.3 && k.summary("0.1", "0.2") === "0.3");
   check("bigint stays bigint", () => k.summary(2n ** 70n, 1n) === 2n ** 70n + 1n);
@@ -72,6 +76,13 @@ try {
   const deduped = k.dedupeAsync(async (n) => n * 2);
   const [d1, d2] = await Promise.all([deduped(21), deduped(21)]);
   check("dedupeAsync in browser", () => d1 === 42 && d2 === 42);
+  check("v0.10.0 subpaths in browser", () =>
+    textSub.slugify("Đặng Văn Lâm") === "dang-van-lam" &&
+    errorsSub.getErrorCode(new errorsSub.NumericRangeError("ERR_OVERFLOW", "overflow")) === "ERR_OVERFLOW" &&
+    runtimeSub.isBrowser() === true && runtimeSub.isNode() === false &&
+    dateSub.formatDate("2026-01-15", "yyyy-MM-dd") === "2026-01-15" &&
+    k.toCalendarDateInTimeZone("2026-01-15T17:30:00Z", "Asia/Ho_Chi_Minh") === "2026-01-16"
+  );
 } catch (error) {
   out.checks.push({ name: "import dist/index.mjs", ok: false, value: String(error && error.message || error) });
 }

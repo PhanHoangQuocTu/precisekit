@@ -31,6 +31,10 @@ import type {
   SerializedError,
   TryResult,
 } from "../../dist/index.js";
+import { slugify as textSlugify } from "../../dist/subpaths/text.js";
+import { getErrorCode as errGetCode } from "../../dist/subpaths/errors.js";
+import { isNode as rtIsNode } from "../../dist/subpaths/runtime.js";
+import { formatDate as dateFormatDate } from "../../dist/subpaths/date.js";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 const expectType = <T extends true>(): T | undefined => undefined;
@@ -84,6 +88,14 @@ const pickedRo = pick({ a: 1, b: 2 }, ["a"] as const);
 const sumNum = sumBy(ro, (n) => n);
 expectType<Equal<typeof sumNum, number>>();
 void [uniqRo, sortedRo, filteredRo, pickedRo];
+
+// v0.10.0 CommonJS subpath contracts.
+const cjsText: string = textSlugify("hello");
+const cjsErr: string | undefined = errGetCode(new Error("x"));
+const cjsRt: boolean = rtIsNode();
+const cjsDate: string = dateFormatDate("2026-01-15", "yyyy-MM-dd");
+const cjsCleared: number = rate.clear();
+void [cjsText, cjsErr, cjsRt, cjsDate, cjsCleared];
 
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);

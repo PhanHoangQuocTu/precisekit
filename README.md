@@ -24,7 +24,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.9.4](#new-in-094) ·
+[Install](#install) · [Quick start](#quick-start) · [Workflows](#workflows) · [New in 0.10.0](#new-in-0100) ·
 [Examples](#money-without-hidden-rounding) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Security](#security) · [Migration](#migration) · [Contributing](#contributing-and-license)
 
@@ -64,11 +64,11 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 
 | Need | APIs |
 | --- | --- |
-| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `createMoneyHelper` |
-| External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `serializeError` |
+| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
+| External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `getErrorCode`, `getErrorArgument`, `serializeError` |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
 | Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withTimeout` |
-| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths` |
+| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
 | Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow` |
 | Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `flattenObject`, `unflattenObject`, `diffObjects`, `deepMerge` |
 | Existing utilities | Exact arithmetic, date/timezone formatting, Unicode text, immutable collections, retry, debounce and validators |
@@ -76,13 +76,13 @@ Try it without installing: [open the playground](https://phanhoangquoctu.github.
 The [API reference](https://phanhoangquoctu.github.io/precisekit/#api) documents
 each signature, default, return kind, error and example.
 
-## New in 0.9.4
+## New in 0.10.0
 
-- **Correctness fixes:** fixed `endOfDayInTimeZone` and proleptic Gregorian era extraction for historical years `0000–0099` (plus the `9999-12-31` boundary), validated and canonicalized single-element arrays in `sumBy` (with a sound `number` overload), guarded `deepMerge` against circular plain-object references while preserving DAG sharing, and aligned sparse-slot checks in `minMoney`/`maxMoney` with `sumMoney`.
-- **Consistent `options` validation & `readonly` ergonomics:** validated non-object `options` with coded `ERR_INVALID_ARG_TYPE` (`argument: "options"`) across `date`, `business`, `formatter`, `math`, and `async` helpers (while keeping `isUrl` non-throwing), and widened non-mutating array/key inputs across `array`, `object`, `math`, and `algorithms` to `readonly`.
-- **Documentation & verification hardening:** fixed the `./date` vs `./formatter` subpath table entry in this README with an automated CI check in `scripts/verify-docs.mjs`, removed legacy `tsconfig.json` `jsx`/`@/*` config, and expanded Bun test parity and branch coverage (`src/__tests__/v094-hardening.test.ts`).
+- **Complete 15-subpath architecture (`./text`, `./errors`, `./runtime` + synced domains):** added lightweight `@fatdevcon/precisekit/text` (~2.2 kB Brotli for Unicode string/case/cleaning without pulling numeric/date/currency tables), `@fatdevcon/precisekit/errors` (error classes, `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, `serializeError`), and `@fatdevcon/precisekit/runtime` (~0.4 kB Brotli); exposed `formatDate`, `isValidDate`, and `formatRelativeTime` from `@fatdevcon/precisekit/date` (without pulling `decimal.ts`), `safeJsonStringify` + query helpers from `./security`, and `tryAsync` from `./async`.
+- **Civil date ↔ timezone bridges & money/locale parity:** added `toCalendarDateInTimeZone`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `isPositiveMoney`, `isNegativeMoney` (plus `MoneyHelper#isPositive`/`isNegative`), and opt-in `allowCustomCurrency` on `parseLocalizedCurrency`.
+- **Async graceful shutdown & error/JSON ergonomics:** added `.clear(reason?)` to `createConcurrencyLimiter` and `createRateLimiter` (cancelling pending queues and clearing timers while preserving active tasks and rate-limit windows), `getErrorCode(error)`, and `space`/`maxBytes` options on `safeJsonStringify`.
 
-Earlier releases (including `0.9.3`, `0.9.2`, and the 31 utilities added in `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including `0.9.4`, `0.9.3`, and `0.9.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -90,18 +90,21 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 
 | Subpath | Example import |
 | --- | --- |
-| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `createMoneyHelper`, `convertMoney`, `calculateTax` |
+| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `isPositiveMoney`, `createMoneyHelper`, `convertMoney` |
 | `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `factorial` |
 | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| `@fatdevcon/precisekit/date` | `parseISO`, `addDays`, `addBusinessDays`, `areIntervalsOverlapping`, `differenceInCalendarDateDays` |
-| `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone` |
-| `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer` |
-| `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `serializeError`, `constantTimeEqual`, `safeJsonParse` |
-| `@fatdevcon/precisekit/async` | `dedupeAsync`, `createRateLimiter`, `memoizeAsync`, `pollUntil`, `mapConcurrent`, `withTimeout` |
+| `@fatdevcon/precisekit/date` | `formatDate`, `isValidDate`, `parseISO`, `addBusinessDays`, `subCalendarMonths`, `addCalendarYears` |
+| `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `toCalendarDateInTimeZone` |
+| `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer`, `toNumber` |
+| `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `safeJsonParse`, `safeJsonStringify`, `buildQueryString`, `constantTimeEqual` |
+| `@fatdevcon/precisekit/async` | `dedupeAsync`, `createRateLimiter`, `createConcurrencyLimiter`, `memoizeAsync`, `pollUntil`, `tryAsync` |
 | `@fatdevcon/precisekit/object` | `deleteByPath`, `diffObjects`, `flattenObject`, `unflattenObject`, `pickBy`, `omitBy`, `deepMerge` |
 | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
-| `@fatdevcon/precisekit/formatter` | `formatDate`, `formatCurrency`, `formatBytes`, `truncateText`, `slugify` |
+| `@fatdevcon/precisekit/formatter` | `formatDate`, `formatCurrency`, `formatBytes`, `formatDuration`, `parseBytes` |
+| `@fatdevcon/precisekit/text` | `strip`, `title`, `truncateText`, `slugify`, `camelCase`, `escapeHtml`, `reverseText` |
 | `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined` |
+| `@fatdevcon/precisekit/errors` | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, `serializeError` |
+| `@fatdevcon/precisekit/runtime` | `isBrowser`, `isNode`, `isServer`, `isClient`, `isWebWorker`, `hasDOM` |
 
 ### Object and array helpers
 
@@ -270,7 +273,7 @@ const { summary } = require("@fatdevcon/precisekit");
 | TypeScript | Bundled `.d.ts` / `.d.mts`, checked with strict NodeNext `.mts` and `.cts` consumers |
 | Dependencies | None at runtime. `decimal.js` and `date-fns` are dev-only test oracles |
 | Tree-shaking | `sideEffects: false`, named exports, no import-time work |
-| Package paths | Root export, 12 domain subpaths (`./money`, `./date`, `./security`, etc.) and `dist/*` |
+| Package paths | Root export, 15 domain subpaths (`./money`, `./date`, `./text`, `./errors`, `./runtime`, `./security`, etc.) and `dist/*` |
 
 Building this repository needs Node.js 22.18+ because of its toolchain; using the
 published package does not.

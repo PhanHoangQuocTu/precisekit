@@ -78,6 +78,8 @@ export type RateLimiter = (<T>(
   readonly pendingCount: number;
   /** Number of calls that can start immediately within the current window. */
   readonly remainingCount: number;
+  /** Cancel all pending queued tasks, clear any scheduled timer, and return the number cancelled. */
+  clear(reason?: unknown): number;
 };
 
 /**
@@ -106,7 +108,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
 
   const timestamps: number[] = [];
   let tsHead = 0;
-  const queue: Array<(() => void) | undefined> = [];
+  const queue: Array<{ run: () => void; cancel: (reason: unknown) => void } | undefined> = [];
   let qHead = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -156,7 +158,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
       const nextTask = queue[qHead]!;
       queue[qHead] = undefined;
       qHead++;
-      nextTask();
+      nextTask.run();
     }
     compactQueue();
     if (pendingInQueue() === 0) {
@@ -199,15 +201,19 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
     return new Promise<T>((resolve, reject) => {
       let settled = false;
       const cleanup = () => signal?.removeEventListener("abort", onAbort);
-      const onAbort = () => {
+      const cancel = (reason: unknown) => {
         if (settled) return;
         settled = true;
-        const idx = queue.indexOf(run, qHead);
+        cleanup();
+        reject(reason);
+      };
+      const onAbort = () => {
+        if (settled) return;
+        const idx = queue.indexOf(entry, qHead);
         if (idx >= qHead) queue.splice(idx, 1);
         compactQueue();
-        cleanup();
         if (pendingInQueue() === 0) clearTimer();
-        reject(getAbortError(signal));
+        cancel(getAbortError(signal));
       };
       const run = () => {
         if (settled) return;
@@ -221,11 +227,29 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
         Promise.resolve().then(fn).then(resolve, reject);
       };
 
+      const entry = { run, cancel };
       signal?.addEventListener("abort", onAbort, { once: true });
-      queue.push(run);
+      queue.push(entry);
       schedule();
     });
   }) as RateLimiter;
+
+  limiter.clear = (reason?: unknown): number => {
+    const count = pendingInQueue();
+    if (count === 0) {
+      clearTimer();
+      return 0;
+    }
+    const pending = queue.slice(qHead);
+    queue.length = 0;
+    qHead = 0;
+    clearTimer();
+    const error = reason !== undefined ? reason : getAbortError();
+    for (let i = 0; i < pending.length; i++) {
+      pending[i]?.cancel(error);
+    }
+    return count;
+  };
 
   Object.defineProperties(limiter, {
     pendingCount: { get: () => pendingInQueue(), enumerable: true },
