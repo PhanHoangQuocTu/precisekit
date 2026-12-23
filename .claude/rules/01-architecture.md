@@ -3,8 +3,8 @@
 ## Real repository layout
 
 - Discover the existing source modules under `src/modules/`, curated subpath entry barrels under `src/entries/`, internal shared utilities under `src/utils/`, and types under `src/types/`; prefer the current module names (`algorithms`, `array`, `date`, `formatter`, `function`, `helper`, `locale`, `math`, `money`, `normalization`, `object`, `runtime`, `security`, `timezone`, `validator`) over inventing an alternative project tree.
-- Treat `src/index.ts` and the 15 curated subpath entrypoints in `package.json` (`exports`) as an explicit **public API**, locked by `api-surface.json` under SemVer 2.0.0 (`1.x`). Keep module-internal helpers unexported by default.
-- `package.json` exposes root `.`, 15 curated subpaths (`./money`, `./math`, `./locale`, `./date`, `./timezone`, `./normalization`, `./security`, `./async`, `./object`, `./array`, `./formatter`, `./text`, `./validator`, `./errors`, `./runtime`), `./package.json`, and `./dist/*`. Treat all existing consumable paths as a **compatibility risk**; never remove or restructure them casually.
+- Treat `src/index.ts` and the 16 curated subpath entrypoints in `package.json` (`exports`) as an explicit **public API**, locked by `api-surface.json` under SemVer 2.0.0 (`1.x`). Keep module-internal helpers unexported by default.
+- `package.json` exposes root `.`, 16 curated subpaths (`./money`, `./math`, `./locale`, `./date`, `./timezone`, `./normalization`, `./security`, `./crypto`, `./async`, `./object`, `./array`, `./formatter`, `./text`, `./validator`, `./errors`, `./runtime`), `./package.json`, and `./dist/*`. Treat all existing consumable paths as a **compatibility risk**; never remove or restructure them casually.
 - Keep private code near its owner. Introduce a shared primitive only after real reuse; avoid generic `utils.ts` junk drawers and cyclic dependencies.
 - Preserve TS/JS consumer expectations when reorganizing files. Avoid unexpected barrel cascades that load unrelated numeric, locale or timezone tables.
 

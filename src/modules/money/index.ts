@@ -8,15 +8,26 @@ import {
   NumericTypeError,
 } from "../../utils/errors";
 import { isSupportedCurrency } from "../formatter/country-currencies";
-import { percentToRate, rateToPercent } from "../math/arithmetic";
+import { basisPointsToRate, percentToRate, rateToBasisPoints, rateToPercent } from "../math/arithmetic";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
 import type { NumericErrorCode, PreciseKitErrorCode } from "../../utils/errors";
 import { getNumberFormat, toCanonicalIntlNumber } from "../../utils/intl";
 import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
+import { Decimal as ExactDecimal } from "../../utils/decimal";
 
-export { NumericTypeError, NumericRangeError, hasErrorCode, getErrorCode, getErrorArgument, percentToRate, rateToPercent };
+export {
+  NumericTypeError,
+  NumericRangeError,
+  hasErrorCode,
+  getErrorCode,
+  getErrorArgument,
+  percentToRate,
+  rateToPercent,
+  basisPointsToRate,
+  rateToBasisPoints,
+};
 export type { NumericErrorCode, PreciseKitErrorCode };
 
 /**
@@ -536,6 +547,239 @@ export function percentageOfMoney(amount: NumericInput, percent: NumericInput, o
   const units = toMinorUnits(amount, options);
   const [n, d] = ratio(percent, "percent");
   return guardBigInt(() => render(rounded(units * n, d * 100n, options.roundingMode ?? "half-even"), digits));
+}
+
+export interface CompoundInterestOptions extends MoneyOptions {
+  /** Number of compounding periods per year (integer 1–366). Default: `1` (annual). */
+  compoundsPerYear?: number;
+}
+
+export interface CompoundInterestResult {
+  principal: string;
+  interest: string;
+  total: string;
+}
+
+export interface LoanScheduleEntry {
+  readonly period: number;
+  readonly payment: string;
+  readonly principal: string;
+  readonly interest: string;
+  readonly balance: string;
+}
+
+export interface LoanAmortizationResult {
+  readonly principal: string;
+  readonly monthlyPayment: string;
+  readonly totalPayment: string;
+  readonly totalInterest: string;
+  readonly schedule: readonly LoanScheduleEntry[];
+}
+
+const FIN_WORK_PRECISION = 60;
+const FIN_ONE = /* @__PURE__ */ new ExactDecimal("1");
+
+function powDecimalInt(base: ExactDecimal, exponent: number): ExactDecimal {
+  let result = FIN_ONE;
+  let factor = base;
+  let exp = exponent;
+  while (exp > 0) {
+    if ((exp & 1) === 1) {
+      result = result.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
+    }
+    exp >>>= 1;
+    if (exp > 0) {
+      factor = factor.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
+    }
+  }
+  return result;
+}
+
+/**
+ * Calculates exact currency-scale compound interest: `A = P * (1 + r / n)^(n * t)`.
+ * Guarantees `principal + interest === total` at exact currency minor-unit precision (default `half-even`).
+ * @example compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 })
+ */
+export function compoundInterest(
+  principal: NumericInput,
+  annualRate: NumericInput,
+  years: NumericInput,
+  options: CompoundInterestOptions,
+): CompoundInterestResult {
+  const digits = scale(options);
+  const mode = options.roundingMode ?? "half-even";
+  const compoundsPerYear = options.compoundsPerYear ?? 1;
+  if (typeof compoundsPerYear !== "number" || !Number.isFinite(compoundsPerYear)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.compoundsPerYear must be a finite integer, received ${describeValue(compoundsPerYear)}`);
+  }
+  if (!Number.isInteger(compoundsPerYear)) {
+    throw codedTypeError("ERR_NOT_INTEGER", `options.compoundsPerYear must be an integer, received ${describeValue(compoundsPerYear)}`);
+  }
+  if (compoundsPerYear < 1 || compoundsPerYear > 366) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.compoundsPerYear must be between 1 and 366, received ${describeValue(compoundsPerYear)}`);
+  }
+
+  const principalMinor = toMinorUnits(principal, options);
+  if (principalMinor < 0n) {
+    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
+  }
+  const rateDec = toDecimal(annualRate, "annualRate");
+  if (rateDec.isNeg() && !rateDec.isZero()) {
+    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
+  }
+  const yearsDec = toDecimal(years, "years");
+  if (yearsDec.isNeg() && !yearsDec.isZero()) {
+    throw outOfRange(`years must be non-negative, received ${describeValue(years)}`);
+  }
+
+  const periodsDec = yearsDec.mul(compoundsPerYear);
+  if (!periodsDec.isInteger()) {
+    throw codedTypeError("ERR_NOT_INTEGER", `years * compoundsPerYear must be an exact integer period count, received ${periodsDec.toFixed()}`);
+  }
+  const totalPeriodsBig = periodsDec.toBigInt();
+  if (totalPeriodsBig > 10_000n) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `total compounding periods must not exceed 10000, received ${totalPeriodsBig.toString()}`);
+  }
+  const totalPeriods = Number(totalPeriodsBig);
+
+  const principalText = render(principalMinor, digits);
+  if (totalPeriods === 0 || rateDec.isZero() || principalMinor === 0n) {
+    return { principal: principalText, interest: render(0n, digits), total: principalText };
+  }
+
+  const totalMinor = guardBigInt(() => {
+    const ratePerPeriod = rateDec.div(compoundsPerYear, FIN_WORK_PRECISION);
+    const growth = powDecimalInt(FIN_ONE.add(ratePerPeriod), totalPeriods);
+    const principalExact = toDecimal(principalText, "principal");
+    const totalExact = principalExact.mul(growth);
+    if (!growth.isFinite() || !totalExact.isFinite()) {
+      throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
+    }
+    const [n, d] = ratio(totalExact.toFixed(), "total");
+    return rounded(n * POW10_SCALE[digits]!, d, mode);
+  });
+
+  const interestMinor = totalMinor - principalMinor;
+  return {
+    principal: principalText,
+    interest: render(interestMinor, digits),
+    total: render(totalMinor, digits),
+  };
+}
+
+/**
+ * Generates an exact fixed-payment monthly loan amortization schedule in currency minor units.
+ * Supports both 0% installment plans (`annualRate = 0`) and interest-bearing loans (`months` 1–1200).
+ * Adjusts the final installment so the ending balance is strictly zero and `sum(principal) === principal`.
+ * @example amortizeLoan("1000.00", "0.06", 12, { currency: "USD" })
+ */
+export function amortizeLoan(
+  principal: NumericInput,
+  annualRate: NumericInput,
+  months: number,
+  options: MoneyOptions,
+): LoanAmortizationResult {
+  const digits = scale(options);
+  const mode = options.roundingMode ?? "half-even";
+  if (typeof months !== "number" || !Number.isFinite(months)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `months must be a finite integer, received ${describeValue(months)}`);
+  }
+  if (!Number.isInteger(months)) {
+    throw codedTypeError("ERR_NOT_INTEGER", `months must be an integer, received ${describeValue(months)}`);
+  }
+  if (months < 1 || months > 1200) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `months must be between 1 and 1200, received ${describeValue(months)}`);
+  }
+
+  const principalMinor = toMinorUnits(principal, options);
+  if (principalMinor < 0n) {
+    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
+  }
+  const rateDec = toDecimal(annualRate, "annualRate");
+  if (rateDec.isNeg() && !rateDec.isZero()) {
+    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
+  }
+
+  const zeroText = render(0n, digits);
+  if (principalMinor === 0n) {
+    const schedule: LoanScheduleEntry[] = Array.from({ length: months }, (_, i) => ({
+      period: i + 1,
+      payment: zeroText,
+      principal: zeroText,
+      interest: zeroText,
+      balance: zeroText,
+    }));
+    return { principal: zeroText, monthlyPayment: zeroText, totalPayment: zeroText, totalInterest: zeroText, schedule };
+  }
+
+  const [rateNum, rateDen] = ratio(annualRate, "annualRate");
+  const monthlyRateDen = rateDen * 12n;
+
+  let monthlyPaymentMinor: bigint;
+  if (rateDec.isZero()) {
+    monthlyPaymentMinor = rounded(principalMinor, BigInt(months), mode);
+  } else {
+    monthlyPaymentMinor = guardBigInt(() => {
+      const monthlyRate = rateDec.div(12, FIN_WORK_PRECISION);
+      const powN = powDecimalInt(FIN_ONE.add(monthlyRate), months);
+      const principalExact = toDecimal(render(principalMinor, digits), "principal");
+      const pmtExact = principalExact
+        .mul(monthlyRate)
+        .mul(powN)
+        .div(powN.sub(FIN_ONE), FIN_WORK_PRECISION);
+      if (!powN.isFinite() || !pmtExact.isFinite()) {
+        throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+      }
+      const [n, d] = ratio(pmtExact.toFixed(), "monthlyPayment");
+      return rounded(n * POW10_SCALE[digits]!, d, mode);
+    });
+  }
+
+  const schedule: LoanScheduleEntry[] = [];
+  let balance = principalMinor;
+  let totalPaymentMinor = 0n;
+  let totalInterestMinor = 0n;
+
+  for (let period = 1; period <= months; period++) {
+    const interestMinor = rateNum === 0n ? 0n : rounded(balance * rateNum, monthlyRateDen, mode);
+    let principalPaid: bigint;
+    let paymentMinor: bigint;
+
+    if (period === months || balance === 0n) {
+      principalPaid = balance;
+      paymentMinor = principalPaid + interestMinor;
+      balance = 0n;
+    } else {
+      const candidatePrincipal = monthlyPaymentMinor - interestMinor;
+      if (candidatePrincipal >= balance) {
+        principalPaid = balance;
+        paymentMinor = principalPaid + interestMinor;
+        balance = 0n;
+      } else {
+        principalPaid = candidatePrincipal > 0n ? candidatePrincipal : 0n;
+        paymentMinor = principalPaid + interestMinor;
+        balance -= principalPaid;
+      }
+    }
+
+    totalPaymentMinor += paymentMinor;
+    totalInterestMinor += interestMinor;
+    schedule.push({
+      period,
+      payment: render(paymentMinor, digits),
+      principal: render(principalPaid, digits),
+      interest: render(interestMinor, digits),
+      balance: render(balance, digits),
+    });
+  }
+
+  return {
+    principal: render(principalMinor, digits),
+    monthlyPayment: render(monthlyPaymentMinor, digits),
+    totalPayment: render(totalPaymentMinor, digits),
+    totalInterest: render(totalInterestMinor, digits),
+    schedule,
+  };
 }
 
 export interface MoneyHelper {

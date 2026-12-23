@@ -154,9 +154,12 @@ const consumerKeys = {
   deleteByPath: "deleteByPath", diffObjects: "diffObjects",
   dedupeAsync: "dedupeAsync", createRateLimiter: "createRateLimiter",
   createCircuitBreaker: "createCircuitBreaker", withFallback: "withFallback",
-  sanitizeFilename: "sanitizeFilename", escapeCsvCell: "escapeCsvCell", serializeError: "serializeError",
+  createTokenBucket: "createTokenBucket",
+  sanitizeFilename: "sanitizeFilename", escapeCsvCell: "escapeCsvCell",
+  parseCsv: "parseCsv", generateUuidV7: "generateUuidV7",
+  amortizeLoan: "amortizeLoan", serializeError: "serializeError",
 };
-const subpathKeys = ["runtime", "validator", "errors", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
+const subpathKeys = ["runtime", "validator", "errors", "crypto", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
 const consumerRows = [...marker("bundle-consumers").matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
 assert.ok(consumerRows.length > 0, "named-import sizes must be rendered");
 for (const [, label, gzip, brotli] of consumerRows) {
@@ -250,6 +253,14 @@ for (const snippet of [
   'addBusinessDays(toCalendarDateInTimeZone("2026-12-24T17:30:00Z", "Asia/Ho_Chi_Minh"), 2, { holidays: ["2026-12-25"] })',
   'formatCsvRow(["=SUM(A1:A9)", "Alice, Bob", -42.5])',
   'utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC")',
+  'generateUuidV7({ timestamp: 1700000000000 })',
+  'encodeBase64Url("PreciseKit v1.3")',
+  'basisPointsToRate(50)',
+  'percentageChange(100, 125)',
+  'amortizeLoan("100.00", "0", 3, { currency: "USD" })',
+  'isValidLuhn("79927398713")',
+  'parseCsv("name,amount\\nAlice,10.50", { headers: true })',
+  'formatIsoDuration(parseIsoDuration("P1DT2H30M"))',
 ]) {
   const outcomes = runPlayground(snippet, playgroundApi);
   assert.equal(outcomes.length, 1, `playground preset line must return 1 outcome: ${snippet}`);

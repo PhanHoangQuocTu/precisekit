@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { assertArray, assertInteger, describeValue } from "../../utils/validate";
-import { encodeUtf8 } from "../../utils/utf8";
+import { encodeUtf8, utf8ByteLength } from "../../utils/utf8";
 
 export interface SafeRedirectOptions { allowedOrigins?: readonly string[]; allowRelative?: boolean }
 export interface RedactionOptions {
@@ -355,4 +355,219 @@ export function formatCsvRow(values: readonly unknown[], options: CsvOptions = {
   assertArray(values, "values");
   const resolved = resolveCsvOptions(options);
   return values.map((cell) => escapeCsvCell(cell, resolved)).join(resolved.delimiter);
+}
+
+export interface ParseCsvOptions {
+  /** Single-character field delimiter. Defaults to `","`. */
+  delimiter?: string;
+  /** When `true`, uses the first row as keys and returns plain objects safely via `Object.defineProperty`. Defaults to `false`. */
+  headers?: boolean;
+  /** Strips a leading UTF-8 BOM (`\uFEFF`) if present. Defaults to `true`. */
+  stripBom?: boolean;
+  /** Skips unquoted blank lines. Defaults to `false`. */
+  skipEmptyLines?: boolean;
+  /** Maximum UTF-8 byte length accepted (DoS guard). Defaults to `1_048_576` (1 MiB). */
+  maxBytes?: number;
+  /** Maximum number of parsed rows accepted (including header row). Defaults to `100_000`. */
+  maxRows?: number;
+}
+
+const DEFAULT_CSV_MAX_BYTES = 1_048_576;
+const DEFAULT_CSV_MAX_ROWS = 100_000;
+
+/**
+ * Parses an RFC 4180 CSV string in a single O(n) pass with bounded memory/row DoS guards
+ * and prototype-pollution-safe header object mapping.
+ * @example parseCsv("name,amount\nAlice,10.50", { headers: true }) // [{ name: "Alice", amount: "10.50" }]
+ */
+export function parseCsv(input: string, options: ParseCsvOptions & { headers: true }): Record<string, string>[];
+export function parseCsv(input: string, options?: ParseCsvOptions & { headers?: false }): string[][];
+export function parseCsv(input: string, options?: ParseCsvOptions): string[][] | Record<string, string>[];
+export function parseCsv(input: string, options: ParseCsvOptions = {}): string[][] | Record<string, string>[] {
+  if (typeof input !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
+  }
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+
+  const {
+    delimiter = ",",
+    headers = false,
+    stripBom = true,
+    skipEmptyLines = false,
+    maxBytes = DEFAULT_CSV_MAX_BYTES,
+    maxRows = DEFAULT_CSV_MAX_ROWS,
+  } = options;
+
+  if (typeof delimiter !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.delimiter must be a string, received ${describeValue(delimiter)}`);
+  }
+  if (delimiter.length !== 1 || delimiter === "\n" || delimiter === "\r" || delimiter === '"') {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single non-quote, non-newline character, received ${describeValue(delimiter)}`);
+  }
+  if (typeof headers !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean, received ${describeValue(headers)}`);
+  }
+  if (typeof stripBom !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.stripBom must be a boolean, received ${describeValue(stripBom)}`);
+  }
+  if (typeof skipEmptyLines !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.skipEmptyLines must be a boolean, received ${describeValue(skipEmptyLines)}`);
+  }
+  assertInteger(maxBytes, "options.maxBytes");
+  if (maxBytes < 1 || maxBytes > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxBytes must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxBytes)}`);
+  }
+  assertInteger(maxRows, "options.maxRows");
+  if (maxRows < 1 || maxRows > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxRows must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxRows)}`);
+  }
+
+  const byteLength = utf8ByteLength(input);
+  if (byteLength > maxBytes) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
+  }
+
+  const text = stripBom && input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+  if (text.length === 0) {
+    return [];
+  }
+
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  let fieldQuoted = false;
+  let rowHadQuotes = false;
+  let afterClosingQuote = false;
+  let atFieldStart = true;
+
+  const pushRow = (): void => {
+    row.push(field);
+    const isEmptyLine = !rowHadQuotes && row.length === 1 && row[0] === "";
+    if (!skipEmptyLines || !isEmptyLine) {
+      if (rows.length >= maxRows) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxRows (${maxRows})`);
+      }
+      rows.push(row);
+    }
+    row = [];
+    field = "";
+    fieldQuoted = false;
+    rowHadQuotes = false;
+    afterClosingQuote = false;
+    atFieldStart = true;
+  };
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < text.length && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+          afterClosingQuote = true;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (afterClosingQuote) {
+      if (ch === delimiter) {
+        row.push(field);
+        field = "";
+        fieldQuoted = false;
+        afterClosingQuote = false;
+        atFieldStart = true;
+        continue;
+      }
+      if (ch === "\r") {
+        if (i + 1 < text.length && text[i + 1] === "\n") {
+          i++;
+        }
+        pushRow();
+        continue;
+      }
+      if (ch === "\n") {
+        pushRow();
+        continue;
+      }
+      throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected character ${JSON.stringify(ch)} after closing CSV quote at index ${i}`);
+    }
+
+    if (ch === '"') {
+      if (atFieldStart && !fieldQuoted) {
+        inQuotes = true;
+        fieldQuoted = true;
+        rowHadQuotes = true;
+        atFieldStart = false;
+        continue;
+      }
+      throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected quote inside unquoted CSV field at index ${i}`);
+    }
+
+    if (ch === delimiter) {
+      row.push(field);
+      field = "";
+      fieldQuoted = false;
+      atFieldStart = true;
+      continue;
+    }
+
+    if (ch === "\r") {
+      if (i + 1 < text.length && text[i + 1] === "\n") {
+        i++;
+      }
+      pushRow();
+      continue;
+    }
+
+    if (ch === "\n") {
+      pushRow();
+      continue;
+    }
+
+    field += ch;
+    atFieldStart = false;
+  }
+
+  if (inQuotes) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "Unterminated quoted CSV field");
+  }
+
+  // Push final row unless the input ended cleanly right after a line break.
+  if (row.length > 0 || field.length > 0 || fieldQuoted) {
+    pushRow();
+  }
+
+  if (!headers) {
+    return rows;
+  }
+
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const headerRow = rows[0]!;
+  const records: Record<string, string>[] = [];
+  for (let r = 1; r < rows.length; r++) {
+    const current = rows[r]!;
+    const record: Record<string, string> = {};
+    for (let c = 0; c < headerRow.length; c++) {
+      Object.defineProperty(record, headerRow[c]!, {
+        value: current[c] ?? "",
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    records.push(record);
+  }
+  return records;
 }

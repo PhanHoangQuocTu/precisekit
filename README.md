@@ -8,16 +8,16 @@
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
-  <img alt="Subpaths 0.3 to 7.3 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–7.3%20kB%20Brotli-0b5fff">
+  <img alt="Subpaths 0.3 to 8.1 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–8.1%20kB%20Brotli-0b5fff">
   <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
 
 <!-- package-metadata:description -->Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.<!-- /package-metadata:description -->
 
-- **Exact by default**: decimal and BigInt arithmetic (~1.8× faster than `decimal.js` on multiply/sqrt benchmarks), minor-unit money, and strict locale parsing.
-- **Safe at the boundary**: normalize untrusted records, redact logs, validate redirects, sanitize filenames (linear-time ReDoS-safe), neutralize CSV formula injection, serialize errors safely, and update objects without prototype pollution.
-- **Small, verified & auditable**: zero runtime dependencies, 15 domain subpaths (`0.3–7.3 kB` Brotli for core modules), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
+- **Exact by default**: decimal and BigInt arithmetic (~1.8× faster than `decimal.js` on multiply/sqrt benchmarks), minor-unit money, compound interest, loan amortization, basis points, and strict locale parsing.
+- **Edge-native Web Crypto & boundary security**: RFC 9562 UUIDv7, CSPRNG tokens, strict Base64URL, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse/escape, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
+- **Small, verified & auditable**: zero runtime dependencies, 16 domain subpaths (`0.3–8.1 kB` Brotli for core modules; `/crypto` is `2.4 kB`), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -27,7 +27,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.2](#new-in-12) ·
+[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.3](#new-in-13) ·
 [Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Author](#author-and-maintainer) · [Contributing](#contributing-and-license)
 
@@ -69,10 +69,11 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 
 | Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
 | --- | --- | --- |
-| Exact decimal math & minor-unit money (tax, splits, proration) | `decimal.js` + `dinero.js` + custom allocation | `@fatdevcon/precisekit/money` (7.3 kB Brotli) · `/math` (7.3 kB) |
-| IANA timezones, DST disambiguation & business calendars | `date-fns` + `date-fns-tz` + holiday helpers | `@fatdevcon/precisekit/timezone` (3.7 kB) · `/date` (8.2 kB) |
-| Retry, backoff, rate limiter, single-flight & circuit breaker | `p-retry` + `p-limit` + `opossum` + custom dedupe | `@fatdevcon/precisekit/async` (5.0 kB Brotli) |
-| CSV formula guard, safe filenames, prototype-safe JSON & redaction | Custom regexes + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (4.6 kB Brotli) |
+| Exact decimal math, minor-unit money, loans & basis points | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (8.1 kB Brotli) · `/math` (7.4 kB) |
+| Edge Web Crypto: UUIDv7, tokens, Base64URL & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (2.4 kB Brotli) |
+| IANA timezones, DST disambiguation, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (3.7 kB) · `/date` (9.0 kB) |
+| Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.3 kB Brotli) |
+| RFC 4180 CSV parse/escape, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (5.4 kB Brotli) |
 | Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.2 kB) · `/object` (2.6 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
@@ -81,12 +82,13 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 
 | Need | APIs |
 | --- | --- |
-| Exact money | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `percentToRate`, `rateToPercent`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
+| Exact money & fintech | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `compoundInterest`, `amortizeLoan`, `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, `percentToRate`, `rateToPercent`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
+| Web Crypto & IDs | `generateUuidV7`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
 | External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `getErrorCode`, `getErrorArgument`, `serializeError` |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| Bounded async work | `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withRetry`, `withTimeout` |
-| Business calendars | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
-| Safer URLs and logs | `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow` |
+| Async streaming & resilience | `mapAsyncIterable`, `batchAsyncIterable`, `createTokenBucket`, `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withRetry`, `withTimeout` |
+| Dates, ISO durations & business calendars | `parseIsoDuration`, `formatIsoDuration`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
+| CSV, URLs, filenames & logs | `parseCsv`, `escapeCsvCell`, `formatCsvRow`, `isValidLuhn`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath` |
 | Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `flattenObject`, `unflattenObject`, `diffObjects`, `deepMerge` |
 | Existing utilities | Exact arithmetic, date/timezone formatting, Unicode text, immutable collections, retry, debounce and validators |
 
@@ -103,15 +105,19 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 - [Prevent CSV Formula Injection, Path Traversal & Prototype Pollution](https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/)
 - [Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight & Retry](https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/)
 - [Cloudflare Workers, Hono, Next.js Edge & Zod Integration Recipes](https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/)
+- [Web Crypto UUIDv7, Base64URL & Webhook HMAC-SHA256 (Edge-Ready)](https://phanhoangquoctu.github.io/precisekit/guides/web-crypto-uuidv7-webhook-hmac-edge/)
+- [RFC 4180 CSV Parsing & ISO 8601 Durations in TypeScript](https://phanhoangquoctu.github.io/precisekit/guides/rfc4180-csv-parse-iso-duration-typescript/)
+- [Fintech Loan Amortization, Luhn & Async Stream Backpressure](https://phanhoangquoctu.github.io/precisekit/guides/fintech-loan-amortization-async-streaming/)
 
-## New in 1.2
+## New in 1.3
 
-- **6 static SEO & AI-discoverable topic guides:** auto-generated zero-JS static HTML guides under `docs/guides/` (with `TechArticle` + `BreadcrumbList` + `FAQPage` JSON-LD and Zod/Hono/Next.js Edge integration patterns), `WebSite` JSON-LD, and 9-URL `sitemap.xml` with deterministic `<lastmod>`.
-- **UTC & fixed-offset fast-path (`@fatdevcon/precisekit/timezone`):** pure-math fast-path for `UTC`, `GMT`, `Etc/GMT±N`, and ISO `±HH:MM` offsets across `utcToZonedParts`, `zonedTimeToUtc`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, and `getTimeZoneOffset` (>10x faster than `Intl.DateTimeFormat#formatToParts`, verified differentially against `Intl`).
-- **Graceful async fallbacks (`@fatdevcon/precisekit/async`):** added `withFallback(fn, fallback, options?)` (`WithFallbackOptions`) pairing with `createCircuitBreaker` and `withTimeout`, propagating `AbortError` by default.
-- **Security, quality & multi-runtime polish (`1.2.1`–`1.2.4`):** linear-time `O(n)` `sanitizeFilename` trimming (ReDoS-hardened, 0 Open CodeQL alerts), compact lazy CLDR currency tables, interactive Copy & theme toggle on all 6 SEO guides, Playground Cookbook presets, Deno CI & official JSR publishing (`jsr:@fatdevcon/precisekit`), CI benchmark comparison, and automated Policy-as-Code verification locks.
+- **Edge-native Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`, `2.4 kB` Brotli):** added subpath `#16` with `generateUuidV7` (RFC 9562 time-ordered IDs), `generateToken` (CSPRNG), strict RFC 4648 `encodeBase64Url` / `decodeBase64Url`, `sha256`, `hmacSha256`, and constant-time webhook `verifyHmacSha256` (`prefix: "sha256="`) — 100% Web Crypto, zero `node:*` or `Buffer` imports.
+- **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and linear-time `isValidLuhn`.
+- **RFC 4180 CSV parsing & ISO 8601 durations (`@fatdevcon/precisekit/security`, `/date`):** added single-pass `parseCsv` (BOM stripping, multiline quotes, `maxBytes`/`maxRows` DoS guards, prototype-safe `headers: true`) plus `parseIsoDuration` and `formatIsoDuration`.
+- **Async streaming backpressure & Token Bucket (`@fatdevcon/precisekit/async`):** added pull-based `mapAsyncIterable` (bounded concurrency, ordered/unordered, upstream `iterator.return()` cleanup), `batchAsyncIterable`, and burst-friendly `createTokenBucket`.
+- **9 static SEO guides & live Playground:** expanded static guides from `6 → 9` (`12` sitemap URLs) and added a live **`Crypto & Fintech`** Playground tab; `310` public exports locked across npm and JSR (`jsr:@fatdevcon/precisekit`).
 
-Earlier releases (including `1.1.0`, `1.0.0`, and `0.10.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (including `1.2.0`–`1.2.4`, `1.1.0`, and `1.0.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Subpath imports
 
@@ -119,19 +125,20 @@ Import domain modules directly in Node.js, Bun, CommonJS, ESM or TypeScript with
 
 | Subpath | Example import |
 | --- | --- |
-| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `percentToRate`, `isPositiveMoney`, `createMoneyHelper`, `convertMoney` |
-| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `percentToRate`, `rateToPercent`, `factorial` |
+| `@fatdevcon/precisekit/money` | `addMoney`, `splitMoney`, `prorateMoney`, `compoundInterest`, `amortizeLoan`, `basisPointsToRate`, `percentToRate`, `createMoneyHelper` |
+| `@fatdevcon/precisekit/math` | `summary`, `divide`, `round`, `sqrt`, `basisPointsToRate`, `percentageChange`, `percentToRate`, `factorial` |
+| `@fatdevcon/precisekit/crypto` | `generateUuidV7`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
 | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| `@fatdevcon/precisekit/date` | `formatDate`, `isValidDate`, `parseISO`, `addBusinessDays`, `subCalendarMonths`, `addCalendarYears` |
+| `@fatdevcon/precisekit/date` | `formatDate`, `isValidDate`, `parseISO`, `parseIsoDuration`, `formatIsoDuration`, `addBusinessDays`, `subCalendarMonths`, `addCalendarYears` |
 | `@fatdevcon/precisekit/timezone` | `formatInTimeZone`, `zonedTimeToUtc`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `toCalendarDateInTimeZone` |
 | `@fatdevcon/precisekit/normalization` | `normalizeRecord`, `createRecordNormalizer`, `createArrayNormalizer`, `toNumber` |
-| `@fatdevcon/precisekit/security` | `sanitizeFilename`, `escapeCsvCell`, `safeJsonParse`, `safeJsonStringify`, `buildQueryString`, `constantTimeEqual` |
-| `@fatdevcon/precisekit/async` | `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `createRateLimiter`, `createConcurrencyLimiter`, `memoizeAsync`, `pollUntil`, `tryAsync` |
+| `@fatdevcon/precisekit/security` | `parseCsv`, `escapeCsvCell`, `formatCsvRow`, `sanitizeFilename`, `isValidLuhn`, `safeJsonParse`, `safeJsonStringify`, `constantTimeEqual` |
+| `@fatdevcon/precisekit/async` | `mapAsyncIterable`, `batchAsyncIterable`, `createTokenBucket`, `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `createRateLimiter`, `memoizeAsync`, `pollUntil` |
 | `@fatdevcon/precisekit/object` | `deleteByPath`, `diffObjects`, `flattenObject`, `unflattenObject`, `pickBy`, `omitBy`, `deepMerge` |
 | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `chunk`, `unique` |
 | `@fatdevcon/precisekit/formatter` | `formatDate`, `formatCurrency`, `formatBytes`, `formatDuration`, `parseBytes` |
 | `@fatdevcon/precisekit/text` | `strip`, `title`, `truncateText`, `slugify`, `camelCase`, `escapeHtml`, `reverseText` |
-| `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined` |
+| `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isValidLuhn`, `isDefined` |
 | `@fatdevcon/precisekit/errors` | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, `serializeError` |
 | `@fatdevcon/precisekit/runtime` | `isBrowser`, `isNode`, `isServer`, `isClient`, `isWebWorker`, `hasDOM` |
 
@@ -380,8 +387,8 @@ const { summary } = require("@fatdevcon/precisekit");
 | TypeScript | Bundled `.d.ts` / `.d.mts`, checked with strict NodeNext `.mts` and `.cts` consumers |
 | Dependencies | None at runtime. `decimal.js` and `date-fns` are dev-only test oracles |
 | Tree-shaking | `sideEffects: false`, named exports, no import-time work |
-| Package paths | Root export, 15 domain subpaths (`./money`, `./date`, `./text`, `./errors`, `./runtime`, `./security`, etc.) and `dist/*` |
-| AI & JSR metadata | `llms.txt` (shipped in npm & docs), `docs/llms-full.txt`, 6 static guides, `context7.json`, and `jsr.json` |
+| Package paths | Root export, 16 domain subpaths (`./money`, `./crypto`, `./date`, `./text`, `./errors`, `./runtime`, `./security`, etc.) and `dist/*` |
+| AI & JSR metadata | `llms.txt` (shipped in npm & docs), `docs/llms-full.txt`, 9 static guides, `context7.json`, and `jsr.json` (`jsr:@fatdevcon/precisekit`) |
 
 Building this repository needs Node.js 22.18+ because of its toolchain; using the
 published package does not.
@@ -441,7 +448,7 @@ Errors that PreciseKit does not create pass through without a code: `Intl` error
 
 Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](https://semver.org/):
 
-- **Frozen contract:** all 291 public runtime exports, 15 curated subpaths, TypeScript signatures, and 15 `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
+- **Frozen contract:** all 310 public runtime exports, 16 curated subpaths, TypeScript signatures, and 15 `ERR_*` error codes are locked by an automated CI snapshot (`api-surface.json`).
 - **Deprecations:** any future deprecation is marked with `@deprecated` JSDoc and announced in `CHANGELOG.md` for at least one minor release; nothing is removed before `2.0.0`.
 - **Prereleases:** release candidates (`X.Y.Z-rc.N`) publish under the npm `next` dist-tag without changing `latest`.
 
@@ -449,7 +456,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 - Zero runtime dependencies and no install-time scripts.
 - `setByPath`, `deleteByPath`, `unflattenObject` and `deepMerge` refuse `__proto__`, `constructor` and `prototype` keys. `pick`, `omit`, `pickBy` and `hasByPath` treat an own `__proto__` key as plain data and never change a prototype. `hasByPath` never runs getters; `getByPath` and `pickBy` read values, so own getters run.
-- `sanitizeFilename` strips ASCII control and Unicode bidi spoofing characters, traversal separators and Windows reserved names; `isSafeRelativePath` rejects traversal, absolute paths and backslashes; `escapeCsvCell` / `formatCsvRow` neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) by default.
+- `sanitizeFilename` strips ASCII control and Unicode bidi spoofing characters, traversal separators and Windows reserved names; `isSafeRelativePath` rejects traversal, absolute paths and backslashes; `escapeCsvCell` / `formatCsvRow` neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) by default; `parseCsv` enforces `maxBytes`/`maxRows` DoS bounds and defines `headers: true` properties via `Object.defineProperty`; `verifyHmacSha256` compares Web Crypto HMAC tags in constant time via `constantTimeEqual`.
 - `serializeError` omits stack traces by default (`includeStack: false`), handles circular references, BigInts and hostile getters safely, and skips unsafe keys.
 - `isSafeRedirectUrl` is not SSRF protection; redaction rejects unsupported structures instead of guessing.
 - Report vulnerabilities privately using [SECURITY.md](SECURITY.md).

@@ -274,6 +274,25 @@ percentToRate(-0);      // "0"` },
         ex: `rateToPercent(0.29);     // "29"
 rateToPercent("0.0825"); // "8.25"
 rateToPercent(0.14);     // "14"` },
+      { name: "basisPointsToRate", sig: "basisPointsToRate(bps: NumericInput): string",
+        desc: "Convert basis points to an exact decimal rate (bps / 10000) without floating-point drift (50 bps -> \"0.005\").",
+        params: [p("bps", NUM, "Basis points (100 bps = 1% = 0.01).")], returns: "Canonical decimal string.",
+        throws: [E.invalid, E.overflow("the magnitude is above about 1e300000"), E.underflow("the magnitude is below about 1e-300000")],
+        ex: `basisPointsToRate(50);     // "0.005"
+basisPointsToRate("12.5"); // "0.00125"` },
+      { name: "rateToBasisPoints", sig: "rateToBasisPoints(rate: NumericInput): string",
+        desc: "Convert a decimal rate to exact basis points (rate * 10000) without IEEE-754 drift.",
+        params: [p("rate", NUM, "Decimal rate (e.g. 0.005 -> \"50\").")], returns: "Canonical decimal string.",
+        throws: [E.invalid, E.overflow("the magnitude is above about 1e300000"), E.underflow("the magnitude is below about 1e-300000")],
+        ex: `rateToBasisPoints(0.005);     // "50"
+rateToBasisPoints("0.00125"); // "12.5"` },
+      { name: "percentageChange", sig: "percentageChange(from: NumericInput, to: NumericInput, options?: DivideOptions): string",
+        desc: "Compute exact percentage change ((to - from) / |from|) * 100 in canonical decimal string form. Rejects from === 0 with ERR_DIVISION_BY_ZERO.",
+        params: [p("from", NUM, "Non-zero baseline value."), p("to", NUM, "New value."), PRECISION], returns: "Canonical decimal string representing percentage change.",
+        throws: [E.invalid, E.zero("from is 0"), E.range("options.precision is outside 1 to 10000")],
+        ex: `percentageChange(100, 125);  // "25"
+percentageChange(100, 75);   // "-25"
+percentageChange(-100, -50); // "50"` },
       { name: "sqrt", sig: "sqrt(value: number, options?: DivideOptions): number\nsqrt(value: NumericInput, options?: DivideOptions): string",
         desc: "Exact square root of a non-negative number, bigint or numeric string. Keeps options.precision significant digits (default 40), rounded half-up.",
         params: [p("value", NUM, "Non-negative numeric input."), PRECISION],
@@ -1116,6 +1135,12 @@ isUrl("ftp://host", { protocols: ["ftp:"] }); // true` },
         params: [p("value", "unknown", "Anything."), p("version", "1 | 2 | … | 8", "Require a specific version.", "any")], returns: "boolean.",
         ex: `isUuid("123e4567-e89b-12d3-a456-426614174000");    // true
 isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
+      { name: "isValidLuhn", sig: "isValidLuhn(value: unknown): boolean",
+        desc: "Non-throwing, O(n), ReDoS-free Luhn checksum validator for payment card numbers and numeric identifiers. Accepts ASCII digits optionally separated by spaces or hyphens (2–64 digits).",
+        params: [p("value", "unknown", "Candidate card number or identifier string.")], returns: "boolean.",
+        ex: `isValidLuhn("79927398713");           // true
+isValidLuhn("4532 0151 1283 0366");   // true
+isValidLuhn("79927398714");           // false` },
     ],
   },
   {
@@ -1156,6 +1181,8 @@ isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
       { name: "areIntervalsOverlapping", sig: "areIntervalsOverlapping(left: DateInterval, right: DateInterval, options?: IntervalOverlapOptions): boolean", desc: "True when two validated intervals overlap. Touching endpoints do not overlap unless options.inclusive is true.", params: [p("left", "DateInterval", "First interval."), p("right", "DateInterval", "Second interval."), p("options", "IntervalOverlapOptions", "Optional { inclusive?: boolean }.", "{ inclusive: false }")], returns: "boolean.", ex: `areIntervalsOverlapping({ start: 1, end: 5 }, { start: 5, end: 10 }); // false\nareIntervalsOverlapping({ start: 1, end: 5 }, { start: 5, end: 10 }, { inclusive: true }); // true` },
       { name: "clampDate", sig: "clampDate(date: DateInput, interval: DateInterval): Date", desc: "Clamps date to the inclusive bounds of interval, always returning a fresh Date.", params: [p("date", "DateInput", "Candidate date."), p("interval", "DateInterval", "Inclusive [start, end] bounds.")], returns: "Date.", ex: `clampDate(10, { start: 2, end: 5 }).getTime(); // 5` },
       { name: "eachDayOfInterval", sig: "eachDayOfInterval(interval: DateInterval, options?: EachDayOptions): Date[]", desc: "Returns local startOfDay Dates for every calendar day within interval (inclusive), stepping by options.step days (DST-safe).", params: [p("interval", "DateInterval", "Inclusive [start, end] interval."), p("options", "EachDayOptions", "Optional positive integer step.", "{ step: 1 }")], returns: "Date[].", ex: `eachDayOfInterval({ start: new Date(2026, 0, 1), end: new Date(2026, 0, 3) }).length; // 3` },
+      { name: "parseIsoDuration", sig: "parseIsoDuration(input: string): IsoDurationParts", desc: "Strictly parse an ISO 8601 duration string (±PnYnMnWnDTnHnMnS, supporting decimal . or , on the final component) into numeric parts without backtracking regexes.", params: [p("input", "string", "ISO 8601 duration such as \"P1Y2M3DT4H5M6S\" or \"-PT1H30M\".")], returns: "IsoDurationParts ({ sign, years, months, weeks, days, hours, minutes, seconds }).", throws: [e("TypeError", "ERR_INVALID_ARG_TYPE", "input is not a string"), e("TypeError", "ERR_INVALID_FORMAT", "input is not a valid ISO 8601 duration")], ex: `parseIsoDuration("P1DT2H30M"); // { sign: 1, years: 0, months: 0, weeks: 0, days: 1, hours: 2, minutes: 30, seconds: 0 }` },
+      { name: "formatIsoDuration", sig: "formatIsoDuration(parts: Partial<IsoDurationParts>): string", desc: "Format validated duration components into a canonical ISO 8601 duration string (all-zero formats as \"PT0S\").", params: [p("parts", "Partial<IsoDurationParts>", "Non-negative duration fields and optional sign (1 or -1).")], returns: "Canonical ISO 8601 duration string.", throws: [e("TypeError", "ERR_INVALID_ARG_TYPE", "parts is not an object"), e("RangeError", "ERR_INVALID_ARG_VALUE", "sign or any component is negative or non-finite")], ex: `formatIsoDuration({ hours: 1, minutes: 30 }); // "PT1H30M"\nformatIsoDuration({}); // "PT0S"` },
     ],
   },
   {

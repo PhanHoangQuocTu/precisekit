@@ -43,3 +43,35 @@ export function isUuid(value: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8):
   const match = UUID_PATTERN.exec(value);
   return match !== null && (version === undefined || Number(match[1]) === version);
 }
+
+/**
+ * Non-throwing, linear-time Luhn checksum validator (payment cards, IMEI, numeric IDs).
+ * Accepts ASCII digits optionally separated by spaces or hyphens (2 through 64 digits total).
+ * @example isValidLuhn("4532-0151-1283-0366") // true
+ */
+export function isValidLuhn(value: unknown): boolean {
+  if (typeof value !== "string" || value.length < 2 || value.length > 128) return false;
+  const digits: number[] = [];
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code >= 48 && code <= 57) {
+      digits.push(code - 48);
+      if (digits.length > 64) return false;
+    } else if (code !== 32 && code !== 45) {
+      return false;
+    }
+  }
+  if (digits.length < 2) return false;
+  let sum = 0;
+  let doubleNext = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = digits[i]!;
+    if (doubleNext) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    doubleNext = !doubleNext;
+  }
+  return sum % 10 === 0;
+}

@@ -108,10 +108,13 @@ const CONSUMER_LABELS = [
   ["deleteByPath", "<code>deleteByPath</code>"], ["diffObjects", "<code>diffObjects</code>"],
   ["dedupeAsync", "<code>dedupeAsync</code>"], ["createRateLimiter", "<code>createRateLimiter</code>"],
   ["createCircuitBreaker", "<code>createCircuitBreaker</code>"], ["withFallback", "<code>withFallback</code>"],
-  ["sanitizeFilename", "<code>sanitizeFilename</code>"], ["escapeCsvCell", "<code>escapeCsvCell</code>"], ["serializeError", "<code>serializeError</code>"],
+  ["createTokenBucket", "<code>createTokenBucket</code>"],
+  ["sanitizeFilename", "<code>sanitizeFilename</code>"], ["escapeCsvCell", "<code>escapeCsvCell</code>"],
+  ["parseCsv", "<code>parseCsv</code>"], ["generateUuidV7", "<code>generateUuidV7</code>"],
+  ["amortizeLoan", "<code>amortizeLoan</code>"], ["serializeError", "<code>serializeError</code>"],
 ];
 const SUBPATH_LABELS = [
-  "runtime", "validator", "errors", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
+  "runtime", "validator", "errors", "crypto", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
 ];
 const consumerRows = [
   ...CONSUMER_LABELS.filter(([key]) => measurement.consumers[key]).map(([key, label]) => {
@@ -270,7 +273,8 @@ await writeFile(new URL("../.github/repository-metadata.json", import.meta.url),
     "business-days",
     "rate-limiter",
     "circuit-breaker",
-    "single-flight",
+    "web-crypto",
+    "uuidv7",
     "csv-injection",
     "security",
     "edge-runtime",
@@ -279,7 +283,6 @@ await writeFile(new URL("../.github/repository-metadata.json", import.meta.url),
     "bun",
     "deno",
     "jsr",
-    "precisekit",
   ],
 }, null, 2) + "\n");
 
@@ -322,19 +325,20 @@ ${subpathSummaryLines.join("\n")}
 
 | Need | Subpath | Primary Functions |
 | --- | --- | --- |
-| Exact money, billing, tax, discounts, splits | \`${name}/money\` | \`toMinorUnits\`, \`fromMinorUnits\`, \`addMoney\`, \`subtractMoney\`, \`sumMoney\`, \`multiplyMoney\`, \`convertMoney\`, \`allocateMoney\`, \`splitMoney\`, \`prorateMoney\`, \`calculateTax\`, \`applyDiscount\`, \`percentToRate\`, \`rateToPercent\`, \`formatMoney\`, \`createMoneyHelper\` |
-| Exact decimal / BigInt arithmetic (no \`0.1 + 0.2\` drift) | \`${name}/math\` | \`summary\`, \`subtract\`, \`multiply\`, \`divide\`, \`round\`, \`sqrt\`, \`power\`, \`clamp\`, \`compareNumbers\`, \`toDecimalString\`, \`percentToRate\`, \`rateToPercent\`, \`sumBig\`, \`medianBig\` |
+| Exact money, billing, loans, tax, discounts, splits | \`${name}/money\` | \`toMinorUnits\`, \`fromMinorUnits\`, \`addMoney\`, \`subtractMoney\`, \`sumMoney\`, \`multiplyMoney\`, \`convertMoney\`, \`allocateMoney\`, \`splitMoney\`, \`prorateMoney\`, \`calculateTax\`, \`applyDiscount\`, \`compoundInterest\`, \`amortizeLoan\`, \`basisPointsToRate\`, \`rateToBasisPoints\`, \`percentToRate\`, \`rateToPercent\`, \`formatMoney\`, \`createMoneyHelper\` |
+| Exact decimal / BigInt arithmetic (no \`0.1 + 0.2\` drift) | \`${name}/math\` | \`summary\`, \`subtract\`, \`multiply\`, \`divide\`, \`round\`, \`sqrt\`, \`power\`, \`clamp\`, \`compareNumbers\`, \`toDecimalString\`, \`percentToRate\`, \`rateToPercent\`, \`basisPointsToRate\`, \`rateToBasisPoints\`, \`percentageChange\`, \`sumBig\`, \`medianBig\` |
+| Edge Web Crypto, UUIDv7, tokens, Base64URL, webhook HMAC | \`${name}/crypto\` | \`generateUuidV7\`, \`generateToken\`, \`encodeBase64Url\`, \`decodeBase64Url\`, \`sha256\`, \`hmacSha256\`, \`verifyHmacSha256\`, \`constantTimeEqual\` |
 | Strict localized number / currency / percent parsing | \`${name}/locale\` | \`parseLocalizedNumber\`, \`parseLocalizedCurrency\`, \`parseLocalizedPercent\` |
-| Civil calendar dates, ISO parsing & business days | \`${name}/date\` | \`parseISO\`, \`formatDate\`, \`formatRelativeTime\`, \`isBusinessDay\`, \`addBusinessDays\`, \`differenceInBusinessDays\`, \`nextBusinessDay\`, \`listBusinessDays\`, \`addCalendarDays\`, \`addCalendarMonths\`, \`subCalendarMonths\`, \`addCalendarYears\`, \`subCalendarYears\` |
+| Civil calendar dates, ISO parsing/durations & business days | \`${name}/date\` | \`parseISO\`, \`formatDate\`, \`formatRelativeTime\`, \`parseIsoDuration\`, \`formatIsoDuration\`, \`isBusinessDay\`, \`addBusinessDays\`, \`differenceInBusinessDays\`, \`nextBusinessDay\`, \`listBusinessDays\`, \`addCalendarDays\`, \`addCalendarMonths\`, \`subCalendarMonths\`, \`addCalendarYears\`, \`subCalendarYears\` |
 | IANA timezones & DST-safe conversions | \`${name}/timezone\` | \`utcToZonedParts\`, \`zonedTimeToUtc\`, \`formatInTimeZone\`, \`toCalendarDateInTimeZone\`, \`startOfDayInTimeZone\`, \`endOfDayInTimeZone\`, \`getTimeZoneOffset\`, \`isTimeZone\` |
 | Untrusted input normalization & safe conversions | \`${name}/normalization\` | \`createRecordNormalizer\`, \`createArrayNormalizer\`, \`normalizeRecord\`, \`normalizeArray\`, \`safeToNumber\`, \`safeToInteger\`, \`safeToBigInt\`, \`safeToBoolean\`, \`safeToString\`, \`safeToDecimalString\`, \`safeToCalendarDate\` |
-| Security, CSV injection, filenames, safe JSON, logs | \`${name}/security\` | \`safeJsonParse\`, \`safeJsonStringify\`, \`sanitizeFilename\`, \`isSafeRelativePath\`, \`escapeCsvCell\`, \`formatCsvRow\`, \`constantTimeEqual\`, \`isSafeRedirectUrl\`, \`getSafeRedirectTarget\`, \`redactSensitiveFields\`, \`sanitizeUrlForLogging\` |
-| Resilient async workflows (Edge-safe, AbortSignal) | \`${name}/async\` | \`wait\`, \`withRetry\`, \`withTimeout\`, \`withFallback\`, \`createBackoffDelay\`, \`createCircuitBreaker\`, \`createRateLimiter\`, \`createConcurrencyLimiter\`, \`dedupeAsync\`, \`memoizeAsync\`, \`mapConcurrent\`, \`mapSettledConcurrent\`, \`batchAsync\`, \`pollUntil\` |
+| Security, RFC 4180 CSV, filenames, Luhn, safe JSON, logs | \`${name}/security\` | \`parseCsv\`, \`escapeCsvCell\`, \`formatCsvRow\`, \`safeJsonParse\`, \`safeJsonStringify\`, \`sanitizeFilename\`, \`isSafeRelativePath\`, \`isValidLuhn\`, \`constantTimeEqual\`, \`isSafeRedirectUrl\`, \`getSafeRedirectTarget\`, \`redactSensitiveFields\`, \`sanitizeUrlForLogging\` |
+| Resilient async workflows, streaming & token bucket (Edge-safe) | \`${name}/async\` | \`mapAsyncIterable\`, \`batchAsyncIterable\`, \`createTokenBucket\`, \`wait\`, \`withRetry\`, \`withTimeout\`, \`withFallback\`, \`createBackoffDelay\`, \`createCircuitBreaker\`, \`createRateLimiter\`, \`createConcurrencyLimiter\`, \`dedupeAsync\`, \`memoizeAsync\`, \`mapConcurrent\`, \`mapSettledConcurrent\`, \`batchAsync\`, \`pollUntil\` |
 | Unicode-safe text, grapheme truncation, slugs | \`${name}/text\` | \`strip\`, \`truncateText\`, \`slugify\`, \`removeDiacritics\`, \`camelCase\`, \`kebabCase\`, \`pascalCase\`, \`title\`, \`escapeHtml\`, \`reverseText\`, \`maskString\` |
 | Prototype-safe immutable objects & diffing | \`${name}/object\` | \`getByPath\`, \`hasByPath\`, \`setByPath\`, \`deleteByPath\`, \`pick\`, \`omit\`, \`pickBy\`, \`omitBy\`, \`deepClone\`, \`deepMerge\`, \`deepEqual\`, \`flattenObject\`, \`unflattenObject\`, \`diffObjects\` |
 | Immutable array grouping, chunking & sorting | \`${name}/array\` | \`compactNullish\`, \`groupBy\`, \`keyBy\`, \`countBy\`, \`chunk\`, \`unique\`, \`sortBy\`, \`intersection\`, \`difference\`, \`union\`, \`partition\`, \`zip\` |
 | Locale-aware currency, number, byte & duration formatting | \`${name}/formatter\` | \`formatCurrency\`, \`formatNumber\`, \`formatPercent\`, \`formatUnit\`, \`formatCompactNumber\`, \`formatBytes\`, \`parseBytes\`, \`formatDuration\`, \`parseDuration\`, \`getCurrencySymbol\`, \`getCurrencyName\`, \`getCountryCurrencies\` |
-| Runtime type guards & format validators | \`${name}/validator\` | \`isEmail\`, \`isUrl\`, \`isUuid\`, \`isDefined\`, \`isNil\`, \`isString\`, \`isNumber\`, \`isBoolean\`, \`isFunction\`, \`isPromiseLike\` |
+| Runtime type guards & format validators | \`${name}/validator\` | \`isEmail\`, \`isUrl\`, \`isUuid\`, \`isValidLuhn\`, \`isDefined\`, \`isNil\`, \`isString\`, \`isNumber\`, \`isBoolean\`, \`isFunction\`, \`isPromiseLike\` |
 | Structured error codes, Result wrappers & logging | \`${name}/errors\` | \`hasErrorCode\`, \`getErrorCode\`, \`getErrorArgument\`, \`trySync\`, \`tryAsync\`, \`serializeError\`, \`NumericTypeError\`, \`NumericRangeError\` |
 | Import-safe runtime capability detection | \`${name}/runtime\` | \`isBrowser\`, \`hasDOM\`, \`isWebWorker\`, \`isNode\`, \`isClient\`, \`isServer\` |
 
@@ -398,14 +402,20 @@ const csvLine = formatCsvRow([userFormulaCell, customerName, total]);
 // Combine Zod schema validation with PreciseKit exact/security helpers (zero coupling):
 // const AmountSchema = z.string().transform((v) => safeToDecimalString(v)).refine((v) => v !== null);
 // const CalendarDateSchema = z.string().refine(isValidCalendarDate, "Expected YYYY-MM-DD");
-import { createCircuitBreaker, withFallback } from "${name}/async";
+import { createCircuitBreaker, createTokenBucket, withFallback } from "${name}/async";
+import { verifyHmacSha256, generateUuidV7 } from "${name}/crypto";
 import { hasErrorCode } from "${name}/errors";
 
 const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
-const safePrice = await withFallback(
-  () => breaker(() => fetch("https://api.example.com/price").then((r) => r.json())),
-  () => ({ price: "0.00", stale: true }),
-  { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+const bucket = createTokenBucket({ capacity: 10, refillTokens: 2, refillIntervalMs: 1000 });
+const verified = await verifyHmacSha256(webhookSecret, rawBody, signatureHeader, { prefix: "sha256=" });
+const eventId = generateUuidV7();
+const safePrice = await bucket(() =>
+  withFallback(
+    () => breaker(() => fetch("https://api.example.com/price").then((r) => r.json())),
+    () => ({ price: "0.00", stale: true }),
+    { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+  ),
 );
 \`\`\`
 

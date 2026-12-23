@@ -103,4 +103,23 @@ assert.equal(await k.withFallback(() => breaker(() => "live"), () => "fallback",
 assert.equal(k.utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC").hour, 17);
 assert.equal(k.zonedTimeToUtc("2026-01-16T00:30:00", "Etc/GMT-7").toISOString(), "2026-01-15T17:30:00.000Z");
 
-console.log("Edge / WinterCG smoke verified: 33 checks passed with zero Node/DOM globals.");
+// v1.3.0 checks inside Edge realm (Web Crypto, Fintech, CSV, ISO Duration, Streaming, Token Bucket)
+assert.match(k.generateUuidV7(), /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+assert.equal(k.generateToken(16, { encoding: "hex" }).length, 32);
+assert.equal(new TextDecoder().decode(k.decodeBase64Url(k.encodeBase64Url("Edge"))), "Edge");
+assert.equal(await k.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+const edgeSig = await k.hmacSha256("whsec", "body");
+assert.equal(await k.verifyHmacSha256("whsec", "body", `sha256=${edgeSig}`, { prefix: "sha256=" }), true);
+assert.equal(k.basisPointsToRate(50), "0.005");
+assert.equal(k.amortizeLoan("100.00", "0", 3, { currency: "USD" }).schedule[2].balance, "0.00");
+assert.equal(k.isValidLuhn("79927398713"), true);
+assert.deepEqual(structuredClone(k.parseCsv("a,b\n1,2")), [["a", "b"], ["1", "2"]]);
+assert.equal(k.formatIsoDuration(k.parseIsoDuration("PT1H30M")), "PT1H30M");
+const edgeStream = [];
+for await (const v of k.mapAsyncIterable([1, 2], async (x) => x * 3, { concurrency: 2 })) edgeStream.push(v);
+assert.deepEqual(edgeStream, [3, 6]);
+const edgeBucket = k.createTokenBucket({ capacity: 1, refillTokens: 1, refillIntervalMs: 1000 });
+assert.equal(edgeBucket.tryAcquire(), true);
+assert.equal(edgeBucket.tryAcquire(), false);
+
+console.log("Edge / WinterCG smoke verified: 46 checks passed with zero Node/DOM globals.");

@@ -2,6 +2,32 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.0
+
+### Added — Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`)
+
+- **New curated subpath `#16` (`@fatdevcon/precisekit/crypto`, `2.4 kB` Brotli):** 100% Web Crypto (`globalThis.crypto`) and pure-JS RFC 4648 Base64URL with zero `node:*` or `Buffer` imports across Node 20+, Bun, Deno, modern browsers, and WinterCG/Edge.
+- **`generateUuidV7`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`:** time-ordered RFC 9562 UUIDv7 generation, CSPRNG base64url/hex tokens, strict canonical RFC 4648 §5 Base64URL encoding/decoding, SHA-256 digests, and constant-time webhook HMAC-SHA256 verification (supporting optional prefixes like `sha256=`). Also re-exports `constantTimeEqual`, `hasErrorCode`, `getErrorCode`, and `getErrorArgument`.
+
+### Added — Fintech & Ledger Precision
+
+- **`basisPointsToRate`, `rateToBasisPoints`, `percentageChange` (`@fatdevcon/precisekit/math`, `/money`):** exact base-10 basis-point conversions and percentage change without IEEE-754 float drift.
+- **`compoundInterest`, `amortizeLoan` (`@fatdevcon/precisekit/money`):** exact currency-scale compound interest (`principal + interest === total`) and fixed-payment monthly loan amortization schedules (0% BNPL and interest-bearing loans, 1–1200 months) guaranteeing zero residual balance and `sum(principal) === principal`.
+- **`isValidLuhn` (`@fatdevcon/precisekit/validator`, `/security`):** non-throwing, `O(n)`, ReDoS-free Luhn checksum validator for payment cards and numeric identifiers.
+
+### Added — RFC 4180 CSV & ISO 8601 Durations
+
+- **`parseCsv` (`@fatdevcon/precisekit/security`):** single-pass `O(n)` RFC 4180 CSV parser pairing with `escapeCsvCell` / `formatCsvRow`, supporting UTF-8 BOM stripping, multiline quoted fields, `maxBytes` / `maxRows` DoS bounds, and prototype-pollution-safe `headers: true` object mapping via `Object.defineProperty`.
+- **`parseIsoDuration`, `formatIsoDuration` (`@fatdevcon/precisekit/date`):** strict linear-time ISO 8601 duration parser (`±PnYnMnWnDTnHnMnS`) and canonical formatter.
+
+### Added — Async Streaming & Token Bucket
+
+- **`mapAsyncIterable`, `batchAsyncIterable`, `createTokenBucket` (`@fatdevcon/precisekit/async`):** pull-based bounded-concurrency async iterable mapping with true backpressure and upstream `iterator.return()` cleanup on `break`/abort, lazy async stream batching, and a burst-friendly smooth-refill token-bucket rate limiter with `tryAcquire`, `AbortSignal`, and `clear()`.
+
+### Docs, SEO & Verification
+
+- **3 new static SEO guides & Playground upgrade:** added guides for Web Crypto/UUIDv7/HMAC, RFC 4180 CSV/ISO durations, and Fintech loans/async streaming (`9` guides total, `12` URLs in `docs/sitemap.xml`), added a live **`Crypto & Fintech`** Playground tab, expanded `api-surface.json` (`310` root exports, `16` curated subpaths, `15` `ERR_*` codes, `129` root types), and verified across Jest (`1,840` tests), Bun, Edge VM (`46` checks), TypeScript 7 + 6 (`noImplicitOverride`), and JSR staging.
+
 ## 1.2.4
 
 ### Fixed & Distribution

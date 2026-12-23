@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.2.4) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.3.0) — Full API Reference
 
-> Complete machine-readable API reference (291 functions) for @fatdevcon/precisekit@1.2.4. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (310 functions) for @fatdevcon/precisekit@1.3.0. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -237,6 +237,26 @@ isNegativeMoney("-0.01", { currency: "USD" }); // true
 percentageOfMoney("200.00", "15", { currency: "USD" }); // "30.00"
 ```
 
+### `compoundInterest`
+- **Signature:** `compoundInterest(principal: NumericInput, annualRate: NumericInput, years: NumericInput, options: CompoundInterestOptions): CompoundInterestResult`
+- **Summary:** Calculate exact currency-scale compound interest A = P * (1 + r / n)^(n * t) at high working precision and round once to currency minor units (default half-even), guaranteeing principal + interest === total.
+- **Parameters:** `principal: NumericInput` — Nonnegative principal amount.; `annualRate: NumericInput` — Nonnegative annual decimal rate (e.g. 0.05 for 5%).; `years: NumericInput` — Nonnegative duration in years such that years * compoundsPerYear is an integer <= 10000.; `options: CompoundInterestOptions` — Currency, optional compoundsPerYear (1..366, default 1) and roundingMode.
+- **Returns:** { principal, interest, total } fixed-scale strings.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 }).total; // "1104.94"
+```
+
+### `amortizeLoan`
+- **Signature:** `amortizeLoan(principal: NumericInput, annualRate: NumericInput, months: number, options: MoneyOptions): LoanAmortizationResult`
+- **Summary:** Generate an exact fixed-payment monthly loan amortization schedule in currency minor units for 0% installment plans or interest-bearing loans (1–1200 months). Adjusts the final installment so the ending balance is strictly zero and sum(principal) === principal.
+- **Parameters:** `principal: NumericInput` — Nonnegative loan principal.; `annualRate: NumericInput` — Nonnegative annual decimal interest rate (e.g. 0.06 for 6% APR, or 0 for 0% BNPL).; `months: number` — Integer term length from 1 to 1200 months.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** { principal, monthlyPayment, totalPayment, totalInterest, schedule }.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+amortizeLoan("100.00", "0", 3, { currency: "USD" }).schedule[2].balance; // "0.00"
+```
+
 ### `createMoneyHelper`
 - **Signature:** `createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper`
 - **Summary:** Create a frozen per-instance scoped money helper with pre-bound currency, scale, locale and rounding defaults (zero global state), including add, subtract, split, allocate, prorate, tax, discount, convert and format.
@@ -439,6 +459,36 @@ const load = memoizeAsync(async (id) => id * 2, { maxSize: 100, ttlMs: 5000 }); 
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
 ```ts
 const ready = await pollUntil(() => true, { intervalMs: 10, timeoutMs: 1000 });
+```
+
+### `mapAsyncIterable`
+- **Signature:** `mapAsyncIterable<T, R>(source: AsyncIterable<T> | Iterable<T>, mapper: (item: T, index: number) => R | PromiseLike<R>, options?: MapAsyncIterableOptions): AsyncGenerator<R, void, undefined>`
+- **Summary:** Pull-based async stream mapper with bounded concurrency and true backpressure. Supports ordered (default) or completion-order yielding and closes the upstream iterator via return() on abort, error, or early consumer break.
+- **Parameters:** `source: AsyncIterable<T> | Iterable<T>` — Input sync or async iterable stream.; `mapper: Function` — Sync or async item transform.; `options: MapAsyncIterableOptions` (default: defaults) — Optional concurrency (1), ordered (true), and signal.
+- **Returns:** AsyncGenerator yielding mapped values.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+for await (const x of mapAsyncIterable([1, 2], async (n) => n * 2, { concurrency: 2 })) { /* 2, 4 */ }
+```
+
+### `batchAsyncIterable`
+- **Signature:** `batchAsyncIterable<T>(source: AsyncIterable<T> | Iterable<T>, options: BatchAsyncIterableOptions): AsyncGenerator<T[], void, undefined>`
+- **Summary:** Stream sync or async iterables in contiguous batches of batchSize, flushing any partial trailing batch and closing the upstream iterator on AbortSignal or early break.
+- **Parameters:** `source: AsyncIterable<T> | Iterable<T>` — Input sync or async iterable.; `options: BatchAsyncIterableOptions` — Required positive integer batchSize and optional signal.
+- **Returns:** AsyncGenerator yielding T[] batches.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+for await (const batch of batchAsyncIterable([1, 2, 3], { batchSize: 2 })) { /* [1, 2], [3] */ }
+```
+
+### `createTokenBucket`
+- **Signature:** `createTokenBucket(options: TokenBucketOptions): TokenBucket`
+- **Summary:** Create a burst-friendly smooth-refill token-bucket rate limiter exposing callable bucket(fn, { cost?, signal? }), synchronous tryAcquire(cost?), availableTokens, pendingCount, and clear(reason?) with leak-free timer cleanup.
+- **Parameters:** `options: TokenBucketOptions` — Required capacity, refillTokens, refillIntervalMs; optional initialTokens, maxQueue, and injectable now clock.
+- **Returns:** Callable TokenBucket instance.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const bucket = createTokenBucket({ capacity: 10, refillTokens: 2, refillIntervalMs: 1000 }); bucket.tryAcquire(1); // true
 ```
 
 ---
@@ -689,6 +739,92 @@ escapeCsvCell(-42.5); // "-42.5"
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
 ```ts
 formatCsvRow(["Alice", -42.5, "=SUM(A1)"]); // "Alice,-42.5,'=SUM(A1)"
+```
+
+### `parseCsv`
+- **Signature:** `parseCsv(input: string, options?: ParseCsvOptions): string[][] | Record<string, string>[]`
+- **Summary:** Parse an RFC 4180 CSV string in a single O(n) pass with bounded maxBytes/maxRows DoS guards, UTF-8 BOM stripping, multiline quoted cell support, and prototype-pollution-safe headers mapping via Object.defineProperty.
+- **Parameters:** `input: string` — Raw RFC 4180 CSV text.; `options: ParseCsvOptions` (default: defaults) — Optional delimiter (,), headers (false), stripBom (true), skipEmptyLines (false), maxBytes (1 MiB), and maxRows (100000).
+- **Returns:** Array of string[] rows or Record<string, string>[] when headers is true.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+parseCsv("name,amount\nAlice,10.50", { headers: true }); // [{ name: "Alice", amount: "10.50" }]
+```
+
+---
+
+## Web Crypto & Identifiers
+
+> 100% Web Crypto (globalThis.crypto) and pure-JS Base64URL with zero node:* or Buffer imports. Runs identically across Node.js 20+, Bun, Deno, modern browsers, and Cloudflare Workers / Vercel Edge.
+
+### `generateUuidV7`
+- **Signature:** `generateUuidV7(options?: UuidV7Options): string`
+- **Summary:** Generate a time-ordered RFC 9562 UUIDv7 combining a 48-bit Unix millisecond timestamp with 74 bits of CSPRNG randomness for B-tree-friendly database keys.
+- **Parameters:** `options: UuidV7Options` (default: Date.now()) — Optional { timestamp?: number | Date } (default Date.now(), range 0 to 2^48 - 1).
+- **Returns:** Canonical lowercase UUIDv7 string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+generateUuidV7({ timestamp: 1700000000000 }).slice(0, 15); // "018bcfe5-6800-7"
+```
+
+### `generateToken`
+- **Signature:** `generateToken(byteLength?: number, options?: GenerateTokenOptions): string`
+- **Summary:** Generate a cryptographically secure random token from globalThis.crypto.getRandomValues encoded as unpadded base64url (default) or lowercase hex.
+- **Parameters:** `byteLength: number` (default: 32) — Random bytes to generate (integer 1..1024).; `options: GenerateTokenOptions` (default: "base64url") — Optional { encoding?: "base64url" | "hex" }.
+- **Returns:** Encoded random token string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+generateToken(16, { encoding: "hex" }).length; // 32
+```
+
+### `encodeBase64Url`
+- **Signature:** `encodeBase64Url(input: string | Uint8Array): string`
+- **Summary:** Encode UTF-8 text or raw bytes to unpadded RFC 4648 §5 base64url without Buffer or btoa stack limits.
+- **Parameters:** `input: string | Uint8Array` — String (UTF-8 encoded) or binary bytes.
+- **Returns:** Unpadded base64url string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+encodeBase64Url("PreciseKit"); // "UHJlY2lzZUtpdA"
+```
+
+### `decodeBase64Url`
+- **Signature:** `decodeBase64Url(input: string): Uint8Array`
+- **Summary:** Strictly decode unpadded RFC 4648 §5 base64url to Uint8Array, rejecting whitespace, padding, invalid characters, invalid lengths, and non-zero trailing canonical bits with ERR_INVALID_FORMAT.
+- **Parameters:** `input: string` — Canonical unpadded base64url text.
+- **Returns:** Decoded Uint8Array.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+decodeBase64Url("Zm9v").length; // 3
+```
+
+### `sha256`
+- **Signature:** `sha256(input: string | Uint8Array, options?: DigestOptions): Promise<string>`
+- **Summary:** Compute a SHA-256 digest via Web Crypto SubtleCrypto, returning lowercase hex (default) or unpadded base64url.
+- **Parameters:** `input: string | Uint8Array` — Message text or bytes.; `options: DigestOptions` (default: "hex") — Optional { encoding?: "hex" | "base64url" }.
+- **Returns:** Promise resolving to digest string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const digest = await sha256("abc");
+```
+
+### `hmacSha256`
+- **Signature:** `hmacSha256(secret: string | Uint8Array, message: string | Uint8Array, options?: DigestOptions): Promise<string>`
+- **Summary:** Compute an HMAC-SHA256 authentication tag via Web Crypto SubtleCrypto for API and webhook signing (Stripe, GitHub, Shopify, VNPay, MoMo). Rejects empty secrets.
+- **Parameters:** `secret: string | Uint8Array` — Non-empty signing secret.; `message: string | Uint8Array` — Raw payload text or bytes.; `options: DigestOptions` (default: "hex") — Optional { encoding?: "hex" | "base64url" }.
+- **Returns:** Promise resolving to HMAC signature string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const sig = await hmacSha256("whsec_live", payload);
+```
+
+### `verifyHmacSha256`
+- **Signature:** `verifyHmacSha256(secret: string | Uint8Array, message: string | Uint8Array, signature: string, options?: VerifyHmacOptions): Promise<boolean>`
+- **Summary:** Verify an HMAC-SHA256 webhook signature in constant time using constantTimeEqual. Supports optional signature prefix stripping (e.g. prefix: "sha256=") and hex/base64url encodings without leaking timing.
+- **Parameters:** `secret: string | Uint8Array` — Non-empty signing secret.; `message: string | Uint8Array` — Raw payload text or bytes.; `signature: string` — Candidate signature header value.; `options: VerifyHmacOptions` (default: "hex") — Optional { encoding?: "hex" | "base64url", prefix?: string }.
+- **Returns:** Promise<boolean>.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const ok = await verifyHmacSha256(secret, body, header, { prefix: "sha256=" });
 ```
 
 ---
@@ -1050,6 +1186,40 @@ percentToRate(-0);      // "0"
 rateToPercent(0.29);     // "29"
 rateToPercent("0.0825"); // "8.25"
 rateToPercent(0.14);     // "14"
+```
+
+### `basisPointsToRate`
+- **Signature:** `basisPointsToRate(bps: NumericInput): string`
+- **Summary:** Convert basis points to an exact decimal rate (bps / 10000) without floating-point drift (50 bps -> "0.005").
+- **Parameters:** `bps: number | bigint | string` — Basis points (100 bps = 1% = 0.01).
+- **Returns:** Canonical decimal string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the magnitude is above about 1e300000; RangeError (`ERR_UNDERFLOW`): the magnitude is below about 1e-300000
+```ts
+basisPointsToRate(50);     // "0.005"
+basisPointsToRate("12.5"); // "0.00125"
+```
+
+### `rateToBasisPoints`
+- **Signature:** `rateToBasisPoints(rate: NumericInput): string`
+- **Summary:** Convert a decimal rate to exact basis points (rate * 10000) without IEEE-754 drift.
+- **Parameters:** `rate: number | bigint | string` — Decimal rate (e.g. 0.005 -> "50").
+- **Returns:** Canonical decimal string.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_OVERFLOW`): the magnitude is above about 1e300000; RangeError (`ERR_UNDERFLOW`): the magnitude is below about 1e-300000
+```ts
+rateToBasisPoints(0.005);     // "50"
+rateToBasisPoints("0.00125"); // "12.5"
+```
+
+### `percentageChange`
+- **Signature:** `percentageChange(from: NumericInput, to: NumericInput, options?: DivideOptions): string`
+- **Summary:** Compute exact percentage change ((to - from) / |from|) * 100 in canonical decimal string form. Rejects from === 0 with ERR_DIVISION_BY_ZERO.
+- **Parameters:** `from: number | bigint | string` — Non-zero baseline value.; `to: number | bigint | string` — New value.; `options.precision: number` (default: 40) — Significant digits kept when a quotient does not terminate: an integer from 1 to 10000.
+- **Returns:** Canonical decimal string representing percentage change.
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): an argument is NaN, Infinity or not a number, bigint or numeric string; RangeError (`ERR_DIVISION_BY_ZERO`): from is 0; RangeError (`ERR_OUT_OF_RANGE`): options.precision is outside 1 to 10000
+```ts
+percentageChange(100, 125);  // "25"
+percentageChange(100, 75);   // "-25"
+percentageChange(-100, -50); // "50"
 ```
 
 ### `sqrt`
@@ -2586,6 +2756,17 @@ isUuid("123e4567-e89b-12d3-a456-426614174000");    // true
 isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false
 ```
 
+### `isValidLuhn`
+- **Signature:** `isValidLuhn(value: unknown): boolean`
+- **Summary:** Non-throwing, O(n), ReDoS-free Luhn checksum validator for payment card numbers and numeric identifiers. Accepts ASCII digits optionally separated by spaces or hyphens (2–64 digits).
+- **Parameters:** `value: unknown` — Candidate card number or identifier string.
+- **Returns:** boolean.
+```ts
+isValidLuhn("79927398713");           // true
+isValidLuhn("4532 0151 1283 0366");   // true
+isValidLuhn("79927398714");           // false
+```
+
 ---
 
 ## Calendar helpers
@@ -2897,6 +3078,27 @@ clampDate(10, { start: 2, end: 5 }).getTime(); // 5
 - **Returns:** Date[].
 ```ts
 eachDayOfInterval({ start: new Date(2026, 0, 1), end: new Date(2026, 0, 3) }).length; // 3
+```
+
+### `parseIsoDuration`
+- **Signature:** `parseIsoDuration(input: string): IsoDurationParts`
+- **Summary:** Strictly parse an ISO 8601 duration string (±PnYnMnWnDTnHnMnS, supporting decimal . or , on the final component) into numeric parts without backtracking regexes.
+- **Parameters:** `input: string` — ISO 8601 duration such as "P1Y2M3DT4H5M6S" or "-PT1H30M".
+- **Returns:** IsoDurationParts ({ sign, years, months, weeks, days, hours, minutes, seconds }).
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): input is not a string; TypeError (`ERR_INVALID_FORMAT`): input is not a valid ISO 8601 duration
+```ts
+parseIsoDuration("P1DT2H30M"); // { sign: 1, years: 0, months: 0, weeks: 0, days: 1, hours: 2, minutes: 30, seconds: 0 }
+```
+
+### `formatIsoDuration`
+- **Signature:** `formatIsoDuration(parts: Partial<IsoDurationParts>): string`
+- **Summary:** Format validated duration components into a canonical ISO 8601 duration string (all-zero formats as "PT0S").
+- **Parameters:** `parts: Partial<IsoDurationParts>` — Non-negative duration fields and optional sign (1 or -1).
+- **Returns:** Canonical ISO 8601 duration string.
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): parts is not an object; RangeError (`ERR_INVALID_ARG_VALUE`): sign or any component is negative or non-finite
+```ts
+formatIsoDuration({ hours: 1, minutes: 30 }); // "PT1H30M"
+formatIsoDuration({}); // "PT0S"
 ```
 
 ---

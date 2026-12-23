@@ -4,9 +4,9 @@ Treat the **installed consumer experience** as the product. Raw output bytes, ta
 
 ## Actual build topology (reconfirm locally)
 
-- `tsup.config.ts`: two-pass ES2020 ESM + CommonJS build, `minify: false`, `treeshake: true` by deliberate design. Pass 1 builds standalone `dist/index.{mjs,js}` (`splitting: false`) for the playground bundle and `./dist/*` consumers; Pass 2 builds the 15 curated domain subpath entrypoints under `dist/subpaths/` (`splitting: true` with shared internal chunks), followed by `scripts/clean-subpath-imports.mjs` to guarantee zero esbuild/bundler warnings. Avoid changing these simply because a generic bundling guide says so.
-- `rollup.config.mjs` generates `dist/index.d.{ts,mts}` and `dist/subpaths/<name>.d.{ts,mts}` for all 15 subpaths; inspect actual emissions before declaring success.
-- `package.json` exposes the root `.`, 15 curated domain subpaths (`./money`, `./math`, `./locale`, `./date`, `./timezone`, `./normalization`, `./security`, `./async`, `./object`, `./array`, `./formatter`, `./text`, `./validator`, `./errors`, `./runtime`), `./package.json`, and `./dist/*`; preserve published package paths unless compatibility migration is approved.
+- `tsup.config.ts`: two-pass ES2020 ESM + CommonJS build, `minify: false`, `treeshake: true` by deliberate design. Pass 1 builds standalone `dist/index.{mjs,js}` (`splitting: false`) for the playground bundle and `./dist/*` consumers; Pass 2 builds the 16 curated domain subpath entrypoints under `dist/subpaths/` (`splitting: true` with shared internal chunks), followed by `scripts/clean-subpath-imports.mjs` to guarantee zero esbuild/bundler warnings. Avoid changing these simply because a generic bundling guide says so.
+- `rollup.config.mjs` generates `dist/index.d.{ts,mts}` and `dist/subpaths/<name>.d.{ts,mts}` for all 16 subpaths; inspect actual emissions before declaring success.
+- `package.json` exposes the root `.`, 16 curated domain subpaths (`./money`, `./math`, `./locale`, `./date`, `./timezone`, `./normalization`, `./security`, `./crypto`, `./async`, `./object`, `./array`, `./formatter`, `./text`, `./validator`, `./errors`, `./runtime`), `./package.json`, and `./dist/*`; preserve published package paths unless compatibility migration is approved.
 - The package enforces **zero runtime dependencies** and `sideEffects: false` as product invariants, not decoration. Dev-only `decimal.js`/`date-fns` must not leak into built JS or installation dependencies.
 
 ## Tree-shaking and performance
@@ -14,7 +14,7 @@ Treat the **installed consumer experience** as the product. Raw output bytes, ta
 - Avoid import-time computation, mutation, environment reads, Node polyfills, optional feature eager imports, cycles and heavyweight shared barrel patterns.
 - Adding a public function must not force unrelated large Intl datasets, numeric algorithms or date implementations into a consumer bundle when tree-shaking should remove them.
 - Preserve readable, auditable non-minified distribution unless there is explicit agreement to change it; consumers can minify downstream. Never equate enabling tsup `minify` with verified application-size improvement.
-- Compare consumer bundle impact using `npm run test:bundle` (`scripts/measure-bundle.mjs`, persisted to `docs/bundle-data.json`), which measures full-root, selected named imports and all 15 curated subpaths (raw/minified, gzip, Brotli) with esbuild; record numbers only when actually measured.
+- Compare consumer bundle impact using `npm run test:bundle` (`scripts/measure-bundle.mjs`, persisted to `docs/bundle-data.json`), which measures full-root, selected named imports and all 16 curated subpaths (raw/minified, gzip, Brotli) with esbuild; record numbers only when actually measured.
 - If baseline or tooling is missing, say *not measured*; do not install a benchmark suite, make up a budget or promise zero bundle growth.
 - Optimize algorithms only where a correctness-preserving change has measured payoff; test worst cases and memory for large BigInt/decimal input when relevant.
 

@@ -1,4 +1,5 @@
 export * from "../modules/security";
+export { isValidLuhn } from "../modules/validator/index";
 export { safeJsonParse, safeJsonStringify } from "../modules/helper/json";
 export type { SafeJsonParseOptions, SafeJsonStringifyOptions, SafeJsonResult } from "../modules/helper/json";
 export { buildQueryString, parseQueryString } from "../modules/helper/query";

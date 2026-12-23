@@ -8,6 +8,7 @@ const subpathEntries = {
   timezone: "src/modules/timezone/index.ts",
   normalization: "src/entries/normalization.ts",
   security: "src/entries/security.ts",
+  crypto: "src/modules/crypto/index.ts",
   async: "src/entries/async.ts",
   object: "src/modules/object/index.ts",
   array: "src/entries/array.ts",

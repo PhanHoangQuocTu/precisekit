@@ -13,7 +13,8 @@
     "business-days",
     "rate-limiter",
     "circuit-breaker",
-    "single-flight",
+    "web-crypto",
+    "uuidv7",
     "csv-injection",
     "security",
     "edge-runtime",
@@ -21,7 +22,6 @@
     "tree-shakeable",
     "bun",
     "deno",
-    "jsr",
-    "precisekit"
+    "jsr"
   ]
 }

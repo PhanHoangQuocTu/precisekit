@@ -1,9 +1,10 @@
 // Type-level contract for the published declarations. Compiled by `npm run test:types` against `dist`,
 // the same files a consumer receives, under NodeNext as an ES module.
 import {
-  addMoney, binarySearch, chunk, clamp, createCircuitBreaker, createMoneyHelper, dedupeAsync, diffObjects, divide, filterBy, formatMoney, hasErrorCode, mapConcurrent, median, omit, percentToRate, pick, quickSort, rateToPercent, roundMoney, round, serializeError, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique, withFallback, withRetry,
+  addMoney, amortizeLoan, basisPointsToRate, batchAsyncIterable, binarySearch, chunk, clamp, compoundInterest, createCircuitBreaker, createMoneyHelper, createTokenBucket, decodeBase64Url, dedupeAsync, diffObjects, divide, encodeBase64Url, filterBy, formatIsoDuration, formatMoney, generateToken, generateUuidV7, hasErrorCode, hmacSha256, isValidLuhn, mapAsyncIterable, mapConcurrent, median, omit, parseCsv, parseIsoDuration, percentToRate, percentageChange, pick, quickSort, rateToBasisPoints, rateToPercent, roundMoney, round, serializeError, sha256, splitMoney, sumBy, sumValueInArray, summary, toMinorUnits, trySync, unique, verifyHmacSha256, withFallback, withRetry,
 } from "../../dist/index.mjs";
-import type { CircuitBreaker, CircuitBreakerOptions, CircuitBreakerSnapshot, CircuitBreakerState, KeySelector, MoneyHelper, MoneyOptions, ObjectDiffEntry, PreciseKitErrorCode, SerializedError, TryResult, WithFallbackOptions, WithRetryOptions, WithRetryParameters } from "../../dist/index.mjs";
+import type { CircuitBreaker, CircuitBreakerOptions, CircuitBreakerSnapshot, CircuitBreakerState, CompoundInterestOptions, CompoundInterestResult, IsoDurationParts, KeySelector, LoanAmortizationResult, MoneyHelper, MoneyOptions, ObjectDiffEntry, ParseCsvOptions, PreciseKitErrorCode, SerializedError, TokenBucket, TokenBucketOptions, TryResult, VerifyHmacOptions, WithFallbackOptions, WithRetryOptions, WithRetryParameters } from "../../dist/index.mjs";
+import { generateUuidV7 as cryptoUuidV7, hmacSha256 as cryptoHmacSha256, verifyHmacSha256 as cryptoVerifyHmac } from "../../dist/subpaths/crypto.mjs";
 import { toMinorUnits as toMinorUnitsFromSubpath, isPositiveMoney, isNegativeMoney, percentToRate as moneyPercentToRate, rateToPercent as moneyRateToPercent } from "../../dist/subpaths/money.mjs";
 import { slugify as textSlugify, strip as textStrip } from "../../dist/subpaths/text.mjs";
 import { getErrorCode as errGetCode, trySync as errTrySync } from "../../dist/subpaths/errors.mjs";
@@ -151,6 +152,39 @@ const fbSubVal = subWithFallback(async () => "live", () => "cached", fbSubOpts);
 expectType<Equal<typeof fbVal, Promise<number | string>>>();
 expectType<Equal<typeof fbSubVal, Promise<string>>>();
 void [fbVal, fbSubVal];
+
+// v1.3.0 contracts: crypto subpath, fintech, csv, iso duration, streaming & token bucket.
+const uuid7: string = generateUuidV7();
+const subUuid7: string = cryptoUuidV7();
+const tokStr: string = generateToken(32, { encoding: "hex" });
+const b64Str: string = encodeBase64Url("hello");
+const b64Bytes: Uint8Array = decodeBase64Url(b64Str);
+const digestP: Promise<string> = sha256("hello");
+const hmacP: Promise<string> = hmacSha256("sec", "msg");
+const subHmacP: Promise<string> = cryptoHmacSha256("sec", "msg");
+const verifyOpts: VerifyHmacOptions = { prefix: "sha256=" };
+const verifyP: Promise<boolean> = verifyHmacSha256("sec", "msg", "sha256=00", verifyOpts);
+const subVerifyP: Promise<boolean> = cryptoVerifyHmac("sec", "msg", "00");
+const bpsRate: string = basisPointsToRate(50);
+const rateBps: string = rateToBasisPoints("0.005");
+const pctDelta: string = percentageChange(100, 125);
+const ciOpts: CompoundInterestOptions = { currency: "USD", compoundsPerYear: 12 };
+const ciRes: CompoundInterestResult = compoundInterest("1000", "0.05", 2, ciOpts);
+const loanRes: LoanAmortizationResult = amortizeLoan("10000", "0.06", 12, { currency: "USD" });
+const luhnOk: boolean = isValidLuhn("79927398713");
+const csvRows = parseCsv("a,b\n1,2");
+const csvObjs = parseCsv("a,b\n1,2", { headers: true });
+const csvOpts: ParseCsvOptions = { delimiter: ";", skipEmptyLines: true };
+expectType<Equal<typeof csvRows, string[][]>>();
+expectType<Equal<typeof csvObjs, Record<string, string>[]>>();
+const isoParts: IsoDurationParts = parseIsoDuration("PT1H30M");
+const isoStr: string = formatIsoDuration(isoParts);
+const mappedStream = mapAsyncIterable([1, 2], async (x) => String(x), { concurrency: 2 });
+const batchedStream = batchAsyncIterable([1, 2, 3], { batchSize: 2 });
+const tbOpts: TokenBucketOptions = { capacity: 10, refillTokens: 2, refillIntervalMs: 1000 };
+const tb: TokenBucket = createTokenBucket(tbOpts);
+const tbTry: boolean = tb.tryAcquire(1);
+void [uuid7, subUuid7, tokStr, b64Bytes, digestP, hmacP, subHmacP, verifyP, subVerifyP, bpsRate, rateBps, pctDelta, ciRes, loanRes, luhnOk, csvOpts, isoStr, mappedStream, batchedStream, tbTry];
 
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput

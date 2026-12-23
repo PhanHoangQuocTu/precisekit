@@ -1,22 +1,40 @@
 // CommonJS consumer: the `require` condition must resolve `.d.ts` with the same overloads.
 import {
+  amortizeLoan,
+  basisPointsToRate,
+  batchAsyncIterable,
+  compoundInterest,
   createCircuitBreaker,
   createMoneyHelper,
   createRateLimiter,
+  createTokenBucket,
+  decodeBase64Url,
   dedupeAsync,
   deleteByPath,
   diffObjects,
+  encodeBase64Url,
   escapeCsvCell,
   filterBy,
+  formatIsoDuration,
+  generateToken,
+  generateUuidV7,
+  hmacSha256,
+  isValidLuhn,
+  mapAsyncIterable,
   memoizeAsync,
+  parseCsv,
+  parseIsoDuration,
   percentToRate,
+  percentageChange,
   pick,
   pollUntil,
   prorateMoney,
   quickSort,
+  rateToBasisPoints,
   rateToPercent,
   sanitizeFilename,
   serializeError,
+  sha256,
   splitMoney,
   startOfDayInTimeZone,
   sumBy,
@@ -25,19 +43,25 @@ import {
   tryAsync,
   trySync,
   unique,
+  verifyHmacSha256,
   withFallback,
 } from "../../dist/index.js";
 import type {
   CircuitBreaker,
+  CompoundInterestResult,
+  IsoDurationParts,
+  LoanAmortizationResult,
   MoneyHelper,
   ObjectDiffEntry,
   PreciseKitErrorCode,
   RateLimiter,
   SerializedError,
+  TokenBucket,
   TryResult,
   WithFallbackOptions,
   WithRetryOptions,
 } from "../../dist/index.js";
+import { generateUuidV7 as cjsCryptoUuidV7 } from "../../dist/subpaths/crypto.js";
 import { slugify as textSlugify } from "../../dist/subpaths/text.js";
 import { getErrorCode as errGetCode } from "../../dist/subpaths/errors.js";
 import { isNode as rtIsNode } from "../../dist/subpaths/runtime.js";
@@ -114,6 +138,23 @@ const cjsConverted: string = usd.convert("10.00", "25450", "VND");
 const cjsFbOpts: WithFallbackOptions = { shouldFallback: () => true };
 const cjsFb: Promise<string> = withFallback(async () => "ok", "backup", cjsFbOpts);
 void [cjsBreaker, cjsCircuitCode, cjsRetryOpts, cjsRate, cjsPct, cjsConverted, cjsFb];
+
+// v1.3.0 CommonJS contracts.
+const cjsUuid: string = generateUuidV7() + cjsCryptoUuidV7();
+const cjsTok: string = generateToken(16);
+const cjsB64: Uint8Array = decodeBase64Url(encodeBase64Url("hi"));
+const cjsHashes: [Promise<string>, Promise<string>, Promise<boolean>] = [sha256("hi"), hmacSha256("k", "v"), verifyHmacSha256("k", "v", "00")];
+const cjsBps: string = basisPointsToRate(25) + rateToBasisPoints(0.01) + percentageChange(10, 15);
+const cjsComp: CompoundInterestResult = compoundInterest("100", "0.05", 1, { currency: "USD" });
+const cjsLoan: LoanAmortizationResult = amortizeLoan("100", "0", 2, { currency: "USD" });
+const cjsLuhn: boolean = isValidLuhn("79927398713");
+const cjsCsv: string[][] = parseCsv("a,b\n1,2");
+const cjsCsvObj: Record<string, string>[] = parseCsv("a,b\n1,2", { headers: true });
+const cjsIso: IsoDurationParts = parseIsoDuration(formatIsoDuration({ minutes: 5 }));
+const cjsStream = mapAsyncIterable([1], (x) => x);
+const cjsBatches = batchAsyncIterable([1, 2], { batchSize: 1 });
+const cjsBucket: TokenBucket = createTokenBucket({ capacity: 2, refillTokens: 1, refillIntervalMs: 100 });
+void [cjsUuid, cjsTok, cjsB64, cjsHashes, cjsBps, cjsComp, cjsLoan, cjsLuhn, cjsCsv, cjsCsvObj, cjsIso, cjsStream, cjsBatches, cjsBucket];
 
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);

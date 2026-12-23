@@ -182,6 +182,30 @@ for (const api of [esm, cjs]) {
   assert.equal(await api.withFallback(() => Promise.reject(new Error("down")), () => "cached"), "cached");
   assert.equal(api.utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC").hour, 17);
   assert.equal(api.zonedTimeToUtc("2026-01-16T00:30:00", "+07:00").toISOString(), "2026-01-15T17:30:00.000Z");
+  // v1.3.0 APIs
+  assert.match(api.generateUuidV7(), /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(api.generateToken(16, { encoding: "hex" }).length, 32);
+  assert.equal(new TextDecoder().decode(api.decodeBase64Url(api.encodeBase64Url("PreciseKit"))), "PreciseKit");
+  assert.equal(await api.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  const sig = await api.hmacSha256("secret", "payload");
+  assert.equal(await api.verifyHmacSha256("secret", "payload", `sha256=${sig}`, { prefix: "sha256=" }), true);
+  assert.equal(api.basisPointsToRate(50), "0.005");
+  assert.equal(api.rateToBasisPoints("0.005"), "50");
+  assert.equal(api.percentageChange(100, 125), "25");
+  assert.equal(api.compoundInterest("1000", "0.05", 2, { currency: "USD", compoundsPerYear: 12 }).total, "1104.94");
+  assert.equal(api.amortizeLoan("100.00", "0", 3, { currency: "USD" }).schedule[2].balance, "0.00");
+  assert.equal(api.isValidLuhn("79927398713"), true);
+  assert.deepEqual(api.parseCsv("a,b\n1,2", { headers: true }), [{ a: "1", b: "2" }]);
+  assert.equal(api.formatIsoDuration(api.parseIsoDuration("PT1H30M")), "PT1H30M");
+  const streamed = [];
+  for await (const x of api.mapAsyncIterable([1, 2, 3], async (n) => n * 2, { concurrency: 2 })) streamed.push(x);
+  assert.deepEqual(streamed, [2, 4, 6]);
+  const batches = [];
+  for await (const b of api.batchAsyncIterable([1, 2, 3], { batchSize: 2 })) batches.push(b);
+  assert.deepEqual(batches, [[1, 2], [3]]);
+  const bucket = api.createTokenBucket({ capacity: 2, refillTokens: 1, refillIntervalMs: 1000 });
+  assert.equal(bucket.tryAcquire(2), true);
+  assert.equal(bucket.tryAcquire(1), false);
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [
@@ -192,6 +216,7 @@ const subpaths = [
   ["timezone", "toCalendarDateInTimeZone"],
   ["normalization", "createRecordNormalizer"],
   ["security", "safeJsonStringify"],
+  ["crypto", "generateUuidV7"],
   ["async", "createConcurrencyLimiter"],
   ["object", "omitBy"],
   ["array", "compactNullish"],

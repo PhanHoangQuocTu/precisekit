@@ -310,6 +310,7 @@ export function toDecimalString(value: NumericInput): string {
 }
 
 const ONE_PERCENT_FACTOR = /* @__PURE__ */ new ExactDecimal("0.01");
+const ONE_BPS_FACTOR = /* @__PURE__ */ new ExactDecimal("0.0001");
 
 /**
  * Convert a percentage value to its exact decimal rate (`percent / 100`) as a canonical decimal string.
@@ -328,6 +329,39 @@ export function percentToRate(percent: NumericInput): string {
  */
 export function rateToPercent(rate: NumericInput): string {
   return decimalToString(toDecimal(rate, "rate").mul(100));
+}
+
+/**
+ * Convert financial basis points (`bps`) to an exact decimal rate (`bps / 10000`) as a canonical decimal string.
+ * @example basisPointsToRate(50) // "0.005"
+ */
+export function basisPointsToRate(bps: NumericInput): string {
+  return decimalToString(toDecimal(bps, "bps").mul(ONE_BPS_FACTOR));
+}
+
+/**
+ * Convert a decimal rate to exact financial basis points (`rate * 10000`) as a canonical decimal string.
+ * @example rateToBasisPoints("0.005") // "50"
+ */
+export function rateToBasisPoints(rate: NumericInput): string {
+  return decimalToString(toDecimal(rate, "rate").mul(10000));
+}
+
+/**
+ * Exact percentage change from `from` to `to`: `((to - from) / |from|) * 100` as a canonical decimal string.
+ * Throws `NumericRangeError("ERR_DIVISION_BY_ZERO")` when `from` is zero.
+ * @example percentageChange(100, 125) // "25"
+ */
+export function percentageChange(from: NumericInput, to: NumericInput, options: DivideOptions = {}): string {
+  const precision = resolveDivideOptions(options);
+  const start = toDecimal(from, "from");
+  const end = toDecimal(to, "to");
+  if (start.isZero()) {
+    throw divisionByZero("from must not be zero for percentageChange");
+  }
+  return decimalToString(
+    guardBigInt(() => end.sub(start).mul(100).div(start.abs(), precision)),
+  );
 }
 
 /**

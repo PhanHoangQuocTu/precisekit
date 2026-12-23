@@ -14,14 +14,14 @@
 | `npm run test:edge` | WinterCG / Edge VM smoke check (zero Node/DOM globals) |
 | `npm run check` | `typecheck` + `lint` + Jest + build + `test:types` + `test:api-surface` + `test:edge` |
 | `npm run test:coverage` | Jest coverage where useful |
-| `npm run test:package` | Built package ESM/CJS root + 15 subpaths, cross-entry `instanceof` and export parity |
+| `npm run test:package` | Built package ESM/CJS root + 16 subpaths, cross-entry `instanceof` and export parity |
 | `npm run test:bun` | Bun runtime test suite |
-| `npm run test:deno` | Deno runtime ESM root + 15 subpaths smoke check (requires Deno) |
+| `npm run test:deno` | Deno runtime ESM root + 16 subpaths smoke check (requires Deno) |
 | `npm run test:browser` | Headless Chromium verification of docs/playground (requires Chrome/Chromium) |
-| `npm run docs:sync` | Sync `docs/assets/precisekit.mjs`, `docs/index.html`, `docs/bundle-data.json`, 6 SEO guides, `llms.txt`, `docs/llms-full.txt`, `sitemap.xml`, `README.md` markers, and `.github/repository-metadata.json` |
+| `npm run docs:sync` | Sync `docs/assets/precisekit.mjs`, `docs/index.html`, `docs/bundle-data.json`, 9 SEO guides, `llms.txt`, `docs/llms-full.txt`, `sitemap.xml`, `README.md` markers, and `.github/repository-metadata.json` |
 | `npm run test:docs` | Verify documentation API examples/data consistency and docs-sync release transition |
-| `npm run test:site` | Site metadata, 6 SEO guides, `llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, anchors, crawlers, version and synced playground |
-| `npm run test:bundle` | Measure full-root, named imports and 15 subpaths via esbuild (`scripts/measure-bundle.mjs`) |
+| `npm run test:site` | Site metadata, 9 SEO guides, `llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, anchors, crawlers, version and synced playground |
+| `npm run test:bundle` | Measure full-root, named imports and 16 subpaths via esbuild (`scripts/measure-bundle.mjs`) |
 | `npm run bench` | Performance benchmarks with optional `--max-regression <percent>` guard against `scripts/benchmark-baseline.json` |
 | `npm run audit` | Zero-vulnerability audit of production dependencies (`--omit=dev`) |
 | `npm run test:tarball` | Packed install across npm, Yarn, pnpm, Bun + `.mts`/`.cts` consumer contract checks (requires Bun) |

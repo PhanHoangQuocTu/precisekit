@@ -4,9 +4,9 @@ This repository is a **published, zero-runtime-dependency TypeScript utility lib
 
 ## Project context (verify against local working tree)
 
-- Public entry `src/index.ts`; implementation under `src/modules/`; curated subpath barrels under `src/entries/` (15 domain subpaths); tests under `src/__tests__/`.
+- Public entry `src/index.ts`; implementation under `src/modules/`; curated subpath barrels under `src/entries/` (16 domain subpaths); tests under `src/__tests__/`.
 - JS builds: **tsup** (two-pass ESM/CJS, `minify: false`, `treeshake: true`); declarations: **Rollup DTS**; tests: **Jest** (+ Bun, Edge VM, Deno, Chromium); checks: TypeScript (`typescript-native` TS 7 + TS 6) + ESLint + `api-surface.json` SemVer lock + CodeQL.
-- Release artifacts include npm package metadata, `jsr.json`, `CHANGELOG.md`, `README.md`, `llms.txt`, `context7.json`, static `docs/` (site, playground bundle, 6 SEO guides, `humans.txt`, `llms-full.txt`, `sitemap.xml`, `bundle-data.json`).
+- Release artifacts include npm package metadata, `jsr.json`, `CHANGELOG.md`, `README.md`, `llms.txt`, `context7.json`, static `docs/` (site, playground bundle, 9 SEO guides, `humans.txt`, `llms-full.txt`, `sitemap.xml`, `bundle-data.json`).
 - Supported runtimes: **Node.js >=20**, Bun, Deno, modern browsers through bundlers, and WinterCG/Edge under strict **SemVer 2.0.0 (`1.x`)**.
 - Invariant: **zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles). Always read local `package.json` for authoritative metadata.
 
@@ -14,8 +14,8 @@ This repository is a **published, zero-runtime-dependency TypeScript utility lib
 
 Scale effort to risk so small tasks stay fast and token-efficient:
 - **Tier 0 (Read-only / Audit / Q&A):** inspect & report only; no file edits or version bump.
-- **Tier 1 (Patch `1.2.x`):** targeted audit → concise inline plan → implement → verify & self-review → zero-stale-info gate.
-- **Tier 2 (Minor/Major `1.3.0+`):** full 6-stage lifecycle with `plans/vX.Y.Z/design.md` approved before editing code.
+- **Tier 1 (Patch `1.3.x`):** targeted audit → concise inline plan → implement → verify & self-review → zero-stale-info gate.
+- **Tier 2 (Minor/Major `1.4.0+`):** full 6-stage lifecycle with `plans/vX.Y.Z/design.md` approved before editing code.
 
 Six stages for code/release tasks:
 1. **Audit & review** relevant source, tests, exports, security/bundle signals, and active docs.

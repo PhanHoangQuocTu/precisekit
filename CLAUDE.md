@@ -5,7 +5,7 @@
 ## Project facts — verify against the working tree
 
 - **Package & layout:** `@fatdevcon/precisekit`; public entry `src/index.ts`; modules under `src/modules/`; curated subpath barrels under `src/entries/`; shared internals under `src/utils/`; types under `src/types/`; tests under `src/__tests__/`.
-- **Stack & build:** TypeScript (TS 7 native + TS 6), `tsup` two-pass ESM/CJS (`minify: false`, `treeshake: true`; Pass 1 standalone `dist/index.*` with `splitting: false`, Pass 2 15 subpaths `dist/subpaths/*` with `splitting: true`), Rollup DTS, Jest, Bun, Deno, Chromium, Edge VM, ESLint, npm, CodeQL, GitHub Actions, static `docs/` site/playground/guides, and AI/registry metadata (`llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, `api-surface.json`).
+- **Stack & build:** TypeScript (TS 7 native + TS 6), `tsup` two-pass ESM/CJS (`minify: false`, `treeshake: true`; Pass 1 standalone `dist/index.*` with `splitting: false`, Pass 2 16 subpaths `dist/subpaths/*` with `splitting: true`), Rollup DTS, Jest, Bun, Deno, Chromium, Edge VM, ESLint, npm, CodeQL, GitHub Actions, static `docs/` site/playground/guides, and AI/registry metadata (`llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, `api-surface.json`).
 - **Invariants:** **zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles), `sideEffects: false`, readable unminified dist (never flip `minify` to shrink `dist`; measure real consumer bundles via `npm run test:bundle`), Node.js `>=20.0.0`, Bun, Deno, modern browsers, WinterCG/Edge, and strict **SemVer 2.0.0 (`1.x`)** locked by `api-surface.json`.
 - Always read local `package.json` for authoritative version, scripts, exports, and engines.
 
@@ -14,8 +14,8 @@
 | Tier | Scope | Required workflow |
 | --- | --- | --- |
 | **Tier 0 — Read-only** | Audits, reviews, analysis, Q&A | Read & report only. Do **not** edit files or bump version. |
-| **Tier 1 — Patch (`1.2.x`)** | Bug/security fixes, test/docs/tooling hardening | Targeted Audit → concise inline plan → Implement → Verify & Self-Review → Zero Stale Info Gate (`docs:sync` + `test:site`). |
-| **Tier 2 — Minor/Major (`1.3.0+`)** | New public APIs, subpaths, architectural or SEO upgrades | Full 6-Stage Lifecycle + formal `plans/vX.Y.Z/design.md` approved before editing code. |
+| **Tier 1 — Patch (`1.3.x`)** | Bug/security fixes, test/docs/tooling hardening | Targeted Audit → concise inline plan → Implement → Verify & Self-Review → Zero Stale Info Gate (`docs:sync` + `test:site`). |
+| **Tier 2 — Minor/Major (`1.4.0+`)** | New public APIs, subpaths, architectural or SEO upgrades | Full 6-Stage Lifecycle + formal `plans/vX.Y.Z/design.md` approved before editing code. |
 
 ## Six-stage release lifecycle
 

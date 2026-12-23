@@ -389,6 +389,172 @@ export async function handleCheckout(rawBody: string, signature: string, secret:
       },
     ],
   },
+  {
+    slug: "web-crypto-uuidv7-webhook-hmac-edge",
+    title: "Web Crypto UUIDv7, Base64URL & Webhook HMAC-SHA256 in TypeScript (Edge-Ready)",
+    shortTitle: "Web Crypto, UUIDv7 & HMAC",
+    description:
+      "Generate time-ordered RFC 9562 UUIDv7 keys, CSPRNG tokens, strict RFC 4648 Base64URL, SHA-256 digests, and constant-time HMAC-SHA256 webhook verification with zero Node dependencies.",
+    keywords:
+      "uuidv7 typescript, web crypto hmac sha256, verify webhook signature cloudflare workers, base64url typescript zero dependency, csprng token generator, edge crypto utilities",
+    subpaths: ["crypto", "security"],
+    intro:
+      "Verifying Stripe, GitHub, Shopify, VNPay, or MoMo webhooks on Cloudflare Workers, Vercel Edge, Deno, and Node.js often breaks when libraries import node:crypto or Buffer. @fatdevcon/precisekit/crypto uses 100% Web Crypto (globalThis.crypto) and pure-JS RFC 4648 Base64URL in ~2.4 kB Brotli.",
+    highlights: [
+      ["RFC 9562 UUIDv7", "generateUuidV7 embeds a 48-bit Unix millisecond timestamp plus 74 bits of CSPRNG entropy for lexicographically sortable, B-tree-friendly primary keys."],
+      ["Constant-time webhook HMAC", "hmacSha256 and verifyHmacSha256 support hex/base64url and optional header prefixes like sha256=, comparing tags via constantTimeEqual without leaking timing."],
+      ["Strict RFC 4648 Base64URL", "encodeBase64Url and decodeBase64Url handle arbitrary UTF-8 strings and Uint8Arrays without Buffer/btoa limits, rejecting padding, whitespace, and non-canonical trailing bits."],
+      ["CSPRNG random tokens", "generateToken(32) returns unpadded base64url or hex API keys, CSRF nonces, and session IDs directly from crypto.getRandomValues."],
+    ],
+    codeTitle: "Edge webhook verification & UUIDv7 event ID (TypeScript)",
+    code: `import {
+  generateUuidV7,
+  generateToken,
+  encodeBase64Url,
+  decodeBase64Url,
+  hmacSha256,
+  verifyHmacSha256,
+} from "@fatdevcon/precisekit/crypto";
+
+export async function handleWebhook(rawBody: string, headerSig: string, secret: string) {
+  const authentic = await verifyHmacSha256(secret, rawBody, headerSig, {
+    prefix: "sha256=",
+  });
+  if (!authentic) return { status: 401 };
+
+  const eventId = generateUuidV7();
+  const nonce = generateToken(24, { encoding: "base64url" });
+  const encoded = encodeBase64Url(eventId);
+  const rawBytes = decodeBase64Url(encoded);
+  const tag = await hmacSha256(secret, rawBytes, { encoding: "base64url" });
+  return { status: 200, eventId, nonce, tag };
+}`,
+    apis: [
+      ["generateUuidV7, generateToken", "RFC 9562 time-ordered UUIDv7 IDs and CSPRNG base64url/hex tokens."],
+      ["encodeBase64Url, decodeBase64Url", "Strict pure-JS RFC 4648 §5 Base64URL encoder and canonical decoder."],
+      ["sha256, hmacSha256, verifyHmacSha256", "Web Crypto SubtleCrypto SHA-256 digests and constant-time HMAC webhook verification."],
+      ["constantTimeEqual", "Re-exported in /crypto for timing-safe secret comparisons."],
+    ],
+    faq: [
+      {
+        q: "Does @fatdevcon/precisekit/crypto work on Cloudflare Workers, Deno, Bun, and browsers?",
+        a: "Yes. It relies solely on standard globalThis.crypto (getRandomValues and crypto.subtle) plus pure-JS UTF-8/Base64URL with zero node:crypto or Buffer imports.",
+      },
+      {
+        q: "Why reject non-canonical Base64URL trailing bits?",
+        a: "Lax decoders accept multiple Base64URL encodings for the same bytes, which can cause signature or cache-key confusion. decodeBase64Url enforces strict RFC 4648 §3.5 canonical bit checks.",
+      },
+    ],
+  },
+  {
+    slug: "rfc4180-csv-parse-iso-duration-typescript",
+    title: "RFC 4180 CSV Parsing & ISO 8601 Durations in TypeScript (Zero Dependencies)",
+    shortTitle: "RFC 4180 CSV & ISO Durations",
+    description:
+      "Parse untrusted RFC 4180 CSV uploads safely with DoS/prototype-pollution guards and parse/format ISO 8601 durations (P1DT2H30M) in TypeScript with zero runtime dependencies.",
+    keywords:
+      "rfc 4180 csv parser typescript, safe csv parse javascript, proto pollution csv headers, parse iso 8601 duration typescript, format iso duration pt1h30m, zero dependency csv parser",
+    subpaths: ["security", "date"],
+    intro:
+      "Untrusted CSV imports routinely trigger memory exhaustion, broken multiline quotes, or __proto__ header pollution, while APIs exchanging ISO 8601 durations (PT1H30M, P2W) often rely on brittle regexes. PreciseKit provides single-pass O(n) parsers for both with strict DoS and format bounds.",
+    highlights: [
+      ["Single-pass RFC 4180 CSV", "parseCsv handles UTF-8 BOM, CRLF/LF/CR, multiline quoted cells, escaped quotes, custom delimiters, and pairs cleanly with escapeCsvCell and formatCsvRow."],
+      ["Prototype & DoS guards", "headers: true defines properties via Object.defineProperty so __proto__ column names cannot pollute Object.prototype; maxBytes (1 MiB) and maxRows (100,000) prevent memory floods."],
+      ["Strict ISO 8601 durations", "parseIsoDuration parses ±PnYnMnWnDTnHnMnS (including fractional last components with . or ,) in linear time with zero catastrophic backtracking."],
+      ["Canonical duration formatting", "formatIsoDuration validates numeric components and renders canonical ISO 8601 strings (all-zero formats as PT0S)."],
+    ],
+    codeTitle: "Safe CSV import + ISO 8601 duration round-trip (TypeScript)",
+    code: `import { parseCsv, formatCsvRow } from "@fatdevcon/precisekit/security";
+import { parseIsoDuration, formatIsoDuration } from "@fatdevcon/precisekit/date";
+
+const records = parseCsv("sku,sla,price\\nPRO-1,PT4H30M,49.00", {
+  headers: true,
+  maxBytes: 256_000,
+  maxRows: 5_000,
+});
+// [{ sku: "PRO-1", sla: "PT4H30M", price: "49.00" }]
+
+const sla = parseIsoDuration(records[0].sla);
+// { sign: 1, years: 0, months: 0, weeks: 0, days: 0, hours: 4, minutes: 30, seconds: 0 }
+
+const normalizedSla = formatIsoDuration({ hours: sla.hours, minutes: sla.minutes });
+// "PT4H30M"
+
+const safeExportLine = formatCsvRow([records[0].sku, normalizedSla, "=SUM(A1)"]);
+// "PRO-1,PT4H30M,'=SUM(A1)"`,
+    apis: [
+      ["parseCsv", "Single-pass RFC 4180 CSV parser with maxBytes/maxRows guards and prototype-safe header objects."],
+      ["escapeCsvCell, formatCsvRow", "RFC 4180 CSV serialization with spreadsheet formula-injection neutralization."],
+      ["parseIsoDuration, formatIsoDuration", "Strict ISO 8601 duration parser and canonical formatter."],
+    ],
+    faq: [
+      {
+        q: "How does parseCsv prevent prototype pollution when headers: true?",
+        a: "Every mapped row object assigns columns with Object.defineProperty instead of bracket assignment, so hostile column headers like __proto__, constructor, or prototype stay harmless own data properties.",
+      },
+      {
+        q: "Does parseIsoDuration accept malformed strings like P or PT?",
+        a: "No. Empty designators (P, PT), out-of-order units (P1D2Y), and fractions on non-final units throw ERR_INVALID_FORMAT.",
+      },
+    ],
+  },
+  {
+    slug: "fintech-loan-amortization-async-streaming",
+    title: "Fintech Loan Amortization, Luhn & Async Stream Backpressure in TypeScript",
+    shortTitle: "Fintech Loans & Async Streams",
+    description:
+      "Compute exact compound interest, zero-residual loan amortization schedules, basis points, Luhn checks, token-bucket rate limits, and bounded async iterable streaming in TypeScript.",
+    keywords:
+      "loan amortization typescript, compound interest exact decimal, basis points to rate, luhn checksum typescript, map async iterable concurrency backpressure, token bucket rate limiter typescript",
+    subpaths: ["money", "math", "validator", "async"],
+    intro:
+      "Fintech ledgers require penny-exact loan schedules and basis-point conversions, while high-throughput ingestion pipelines need true async-stream backpressure and burst-tolerant token buckets. PreciseKit v1.3 brings both together with zero runtime dependencies.",
+    highlights: [
+      ["Exact loan amortization", "amortizeLoan supports 0% BNPL installments and interest-bearing loans (1–1200 months), adjusting the final installment so ending balance is strictly 0.00 and sum(principal) === principal."],
+      ["Compound interest & basis points", "compoundInterest guarantees principal + interest === total; basisPointsToRate, rateToBasisPoints, and percentageChange eliminate IEEE-754 rate drift."],
+      ["Linear-time Luhn validator", "isValidLuhn checks payment card and numeric ID checksums in O(n) time without throwing or regex backtracking."],
+      ["Backpressure streams & token bucket", "mapAsyncIterable and batchAsyncIterable pull lazily with bounded concurrency and close upstream iterators on break/abort; createTokenBucket handles smooth-refill API bursts."],
+    ],
+    codeTitle: "Loan schedule + Luhn check + bounded async stream with token bucket",
+    code: `import { amortizeLoan, compoundInterest, basisPointsToRate } from "@fatdevcon/precisekit/money";
+import { percentageChange } from "@fatdevcon/precisekit/math";
+import { isValidLuhn } from "@fatdevcon/precisekit/validator";
+import { createTokenBucket, mapAsyncIterable, batchAsyncIterable } from "@fatdevcon/precisekit/async";
+
+const apr = basisPointsToRate(600); // "0.06"
+const loan = amortizeLoan("10000.00", apr, 12, { currency: "USD" });
+// loan.monthlyPayment === "860.66", loan.schedule[11].balance === "0.00"
+
+const savings = compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 });
+const growthPct = percentageChange(savings.principal, savings.total); // "10.494"
+const cardValid = isValidLuhn("4532 0151 1283 0366"); // true
+
+const bucket = createTokenBucket({ capacity: 5, refillTokens: 2, refillIntervalMs: 1000 });
+export async function processPayments(stream: AsyncIterable<string>) {
+  const results: string[][] = [];
+  const processed = mapAsyncIterable(stream, (id) => bucket(() => id.toUpperCase()), { concurrency: 3 });
+  for await (const batch of batchAsyncIterable(processed, { batchSize: 50 })) {
+    results.push(batch);
+  }
+  return { loan, growthPct, cardValid, results };
+}`,
+    apis: [
+      ["amortizeLoan, compoundInterest", "Exact currency-scale loan amortization schedules and compound interest."],
+      ["basisPointsToRate, rateToBasisPoints, percentageChange", "Exact decimal rate, basis-point, and percentage-change arithmetic."],
+      ["isValidLuhn", "Non-throwing O(n) Luhn checksum validator for payment cards and IDs."],
+      ["mapAsyncIterable, batchAsyncIterable, createTokenBucket", "Pull-based bounded-concurrency async streaming and burst-friendly token bucket."],
+    ],
+    faq: [
+      {
+        q: "Does amortizeLoan ever leave a penny residual on the final payment?",
+        a: "No. Every period is tracked in exact BigInt minor units and the final installment absorbs any rounding residual so the ending balance is always strictly zero and principal payments sum exactly to the original principal.",
+      },
+      {
+        q: "When should I use createTokenBucket vs createRateLimiter?",
+        a: "Use createRateLimiter for strict sliding-window caps (at most N calls in any rolling windowMs). Use createTokenBucket when burst traffic up to capacity is allowed while sustaining a steady average refill rate.",
+      },
+    ],
+  },
 ];
 
 export function renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner, releaseDate = "2026-12-23" }) {

@@ -8,15 +8,19 @@ import { performance } from "node:perf_hooks";
 import Decimal from "decimal.js";
 import {
   addBusinessDays,
+  amortizeLoan,
   constantTimeEqual,
   createCircuitBreaker,
   createRecordNormalizer,
   diffObjects,
+  encodeBase64Url,
   escapeCsvCell,
   formatMoney,
   getCurrencyName,
   isBusinessDay,
+  isValidLuhn,
   multiply,
+  parseCsv,
   reverseText,
   safeJsonParse,
   safeToInteger,
@@ -71,6 +75,10 @@ const rows = [
   bench("diffObjects (shared immutable branch)", 20_000, () => diffObjects(stateBefore, stateAfter)),
   bench("sanitizeFilename (untrusted upload)", 20_000, () => sanitizeFilename("../invoice:2026*.pdf")),
   bench("escapeCsvCell (formula guard)", 50_000, () => escapeCsvCell("=SUM(A1:A10)")),
+  bench("parseCsv (RFC 4180 headers)", 20_000, () => parseCsv("name,amount\nAlice,10.50\nBob,20.00", { headers: true })),
+  bench("encodeBase64Url (32-byte UTF-8)", 50_000, () => encodeBase64Url("precisekit_v130_edge_web_crypto!")),
+  bench("amortizeLoan (12-month USD)", 2_000, () => amortizeLoan("10000.00", "0.06", 12, { currency: "USD" })),
+  bench("isValidLuhn (16-digit card)", 50_000, () => isValidLuhn("4532 0151 1283 0366")),
   bench("truncateText + reverseText (ASCII fast)", 50_000, () => reverseText(truncateText("PreciseKit exact TypeScript utilities", 20))),
 ];
 

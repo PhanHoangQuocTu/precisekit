@@ -292,6 +292,17 @@ splitMoney("1202.77", 3, { currency: "EUR" })
 formatMoney("1202.77", { currency: "EUR", locale: "en-US" })
 convertMoney("1202.77", "27500", { from: "EUR", to: "VND" })
 addBusinessDays(toCalendarDateInTimeZone("2026-12-24T17:30:00Z", "Asia/Ho_Chi_Minh"), 2, { holidays: ["2026-12-25"] })`,
+  "Crypto & Fintech": `// v1.3.0 Web Crypto, RFC 4180 CSV, ISO 8601 Durations & Fintech math.
+generateUuidV7({ timestamp: 1700000000000 })
+generateToken(16, { encoding: "hex" })
+encodeBase64Url("PreciseKit v1.3")
+basisPointsToRate(50)
+percentageChange(100, 125)
+compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 })
+amortizeLoan("100.00", "0", 3, { currency: "USD" })
+isValidLuhn("79927398713")
+parseCsv("name,amount\\nAlice,10.50\\nBob,20.00", { headers: true })
+formatIsoDuration(parseIsoDuration("P1DT2H30M"))`,
   "Webhook & CSV": `// Harden untrusted webhook payloads, filenames & CSV exports.
 safeJsonParse("{\\"__proto__\\":{\\"admin\\":true},\\"orderId\\":42}", { protoPolicy: "strip", maxDepth: 8 })
 sanitizeFilename("../../invoice\u202Eexe.pdf")

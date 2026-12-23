@@ -1,4 +1,4 @@
-// Deno runtime verification against the built ESM root and all 15 curated subpaths.
+// Deno runtime verification against the built ESM root and all 16 curated subpaths.
 // Run via: deno run --allow-read scripts/verify-deno.mjs
 import * as root from "../dist/index.mjs";
 import * as money from "../dist/subpaths/money.mjs";
@@ -8,6 +8,7 @@ import * as date from "../dist/subpaths/date.mjs";
 import * as timezone from "../dist/subpaths/timezone.mjs";
 import * as normalization from "../dist/subpaths/normalization.mjs";
 import * as security from "../dist/subpaths/security.mjs";
+import * as cryptoMod from "../dist/subpaths/crypto.mjs";
 import * as asyncMod from "../dist/subpaths/async.mjs";
 import * as objectMod from "../dist/subpaths/object.mjs";
 import * as arrayMod from "../dist/subpaths/array.mjs";
@@ -24,10 +25,10 @@ function eq(actual, expected, msg = "") {
 }
 
 const subpaths = {
-  money, math, locale, date, timezone, normalization, security,
+  money, math, locale, date, timezone, normalization, security, crypto: cryptoMod,
   async: asyncMod, object: objectMod, array: arrayMod, formatter, text, validator, errors, runtime,
 };
-eq(Object.keys(subpaths).length, 15, "subpath count");
+eq(Object.keys(subpaths).length, 16, "subpath count");
 for (const [name, mod] of Object.entries(subpaths)) {
   if (Object.keys(mod).length === 0) throw new Error(`Empty subpath: ${name}`);
 }
@@ -73,5 +74,16 @@ const fallbackVal = await asyncMod.withFallback(
 );
 eq(fallbackVal, "cached", "withFallback on ERR_CIRCUIT_OPEN");
 
+// v1.3.0 Web Crypto, Fintech, CSV, ISO Duration & Streaming checks in Deno
+eq(await cryptoMod.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256");
+const denoSig = await cryptoMod.hmacSha256("k", "v");
+eq(await cryptoMod.verifyHmacSha256("k", "v", denoSig), true, "verifyHmacSha256");
+eq(money.amortizeLoan("100.00", "0", 3, { currency: "USD" }).schedule[2].balance, "0.00", "amortizeLoan");
+eq(validator.isValidLuhn("79927398713"), true, "isValidLuhn");
+eq(security.parseCsv("a,b\n1,2", { headers: true })[0].b, "2", "parseCsv");
+eq(date.formatIsoDuration(date.parseIsoDuration("PT1H30M")), "PT1H30M", "isoDuration");
+const denoBucket = asyncMod.createTokenBucket({ capacity: 1, refillTokens: 1, refillIntervalMs: 1000 });
+eq(denoBucket.tryAcquire(), true, "createTokenBucket");
+
 const version = globalThis.Deno?.version?.deno ?? "unknown";
-console.log(`Deno ${version} verified: ${Object.keys(root).length} root exports, 15 subpaths, cross-entry instanceof, UTC fast-path, circuit breaker and withFallback.`);
+console.log(`Deno ${version} verified: ${Object.keys(root).length} root exports, 16 subpaths, cross-entry instanceof, Web Crypto, fintech, CSV, ISO duration, and async streaming.`);

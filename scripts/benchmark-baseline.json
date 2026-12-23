@@ -1,161 +1,189 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.2.4",
+  "version": "1.3.0",
   "node": "v26.15.0",
   "rows": [
     {
       "name": "precisekit summary(0.1, 0.2)",
       "iterations": 50000,
-      "elapsedMs": 23.37,
-      "opsPerSec": 2139420,
-      "usPerOp": 0.467
+      "elapsedMs": 23.87,
+      "opsPerSec": 2094952,
+      "usPerOp": 0.477
     },
     {
       "name": "decimal.js add(0.1, 0.2)",
       "iterations": 50000,
-      "elapsedMs": 33.23,
-      "opsPerSec": 1504540,
-      "usPerOp": 0.665
+      "elapsedMs": 32.79,
+      "opsPerSec": 1524697,
+      "usPerOp": 0.656
     },
     {
       "name": "precisekit multiply('12345.6789', '9876.54321')",
       "iterations": 20000,
-      "elapsedMs": 10.71,
-      "opsPerSec": 1868036,
-      "usPerOp": 0.535
+      "elapsedMs": 10.51,
+      "opsPerSec": 1902765,
+      "usPerOp": 0.526
     },
     {
       "name": "decimal.js mul('12345.6789', '9876.54321')",
       "iterations": 20000,
-      "elapsedMs": 18.08,
-      "opsPerSec": 1106405,
-      "usPerOp": 0.904
+      "elapsedMs": 18.47,
+      "opsPerSec": 1082705,
+      "usPerOp": 0.924
     },
     {
       "name": "precisekit sqrt('2', { precision: 40 })",
       "iterations": 5000,
-      "elapsedMs": 12.71,
-      "opsPerSec": 393458,
-      "usPerOp": 2.542
+      "elapsedMs": 12.77,
+      "opsPerSec": 391626,
+      "usPerOp": 2.553
     },
     {
       "name": "decimal.js sqrt('2') (40 digits)",
       "iterations": 5000,
-      "elapsedMs": 40.36,
-      "opsPerSec": 123894,
-      "usPerOp": 8.071
+      "elapsedMs": 22.85,
+      "opsPerSec": 218781,
+      "usPerOp": 4.571
     },
     {
       "name": "isBusinessDay (default fast path)",
       "iterations": 50000,
-      "elapsedMs": 16.1,
-      "opsPerSec": 3104896,
-      "usPerOp": 0.322
+      "elapsedMs": 15.03,
+      "opsPerSec": 3325854,
+      "usPerOp": 0.301
     },
     {
       "name": "addBusinessDays (default fast path)",
       "iterations": 20000,
-      "elapsedMs": 33.81,
-      "opsPerSec": 591504,
-      "usPerOp": 1.691
+      "elapsedMs": 29.56,
+      "opsPerSec": 676483,
+      "usPerOp": 1.478
     },
     {
       "name": "formatMoney (cached Intl)",
       "iterations": 20000,
-      "elapsedMs": 20.48,
-      "opsPerSec": 976754,
-      "usPerOp": 1.024
+      "elapsedMs": 16.54,
+      "opsPerSec": 1208941,
+      "usPerOp": 0.827
     },
     {
       "name": "getCurrencyName (cached DisplayNames)",
       "iterations": 20000,
-      "elapsedMs": 28.95,
-      "opsPerSec": 690728,
-      "usPerOp": 1.448
+      "elapsedMs": 26.24,
+      "opsPerSec": 762056,
+      "usPerOp": 1.312
     },
     {
       "name": "utcToZonedParts (cached zone LRU)",
       "iterations": 20000,
-      "elapsedMs": 70.62,
-      "opsPerSec": 283200,
-      "usPerOp": 3.531
+      "elapsedMs": 66.01,
+      "opsPerSec": 303002,
+      "usPerOp": 3.3
     },
     {
       "name": "utcToZonedParts (UTC fast path)",
       "iterations": 50000,
-      "elapsedMs": 7,
-      "opsPerSec": 7144213,
-      "usPerOp": 0.14
+      "elapsedMs": 6.92,
+      "opsPerSec": 7222855,
+      "usPerOp": 0.138
     },
     {
       "name": "createCircuitBreaker (state snapshot)",
       "iterations": 50000,
-      "elapsedMs": 3.46,
-      "opsPerSec": 14431885,
-      "usPerOp": 0.069
+      "elapsedMs": 3.08,
+      "opsPerSec": 16224690,
+      "usPerOp": 0.062
     },
     {
       "name": "createRecordNormalizer (hot call)",
       "iterations": 50000,
-      "elapsedMs": 40.72,
-      "opsPerSec": 1227805,
-      "usPerOp": 0.814
+      "elapsedMs": 28.28,
+      "opsPerSec": 1767905,
+      "usPerOp": 0.566
     },
     {
       "name": "safeJsonParse (protoPolicy: strip)",
       "iterations": 20000,
-      "elapsedMs": 11.77,
-      "opsPerSec": 1698858,
-      "usPerOp": 0.589
+      "elapsedMs": 11.84,
+      "opsPerSec": 1688738,
+      "usPerOp": 0.592
     },
     {
       "name": "constantTimeEqual (32-char token)",
       "iterations": 50000,
-      "elapsedMs": 10.28,
-      "opsPerSec": 4862785,
-      "usPerOp": 0.206
+      "elapsedMs": 8.72,
+      "opsPerSec": 5733721,
+      "usPerOp": 0.174
     },
     {
       "name": "toMinorUnits('1234.50', USD)",
       "iterations": 50000,
-      "elapsedMs": 9.62,
-      "opsPerSec": 5196388,
-      "usPerOp": 0.192
+      "elapsedMs": 6.02,
+      "opsPerSec": 8299608,
+      "usPerOp": 0.12
     },
     {
       "name": "splitMoney('100.00', 3, USD)",
       "iterations": 20000,
-      "elapsedMs": 9.16,
-      "opsPerSec": 2182938,
-      "usPerOp": 0.458
+      "elapsedMs": 8.22,
+      "opsPerSec": 2432899,
+      "usPerOp": 0.411
     },
     {
       "name": "diffObjects (shared immutable branch)",
       "iterations": 20000,
-      "elapsedMs": 21.27,
-      "opsPerSec": 940398,
-      "usPerOp": 1.063
+      "elapsedMs": 17.55,
+      "opsPerSec": 1139806,
+      "usPerOp": 0.877
     },
     {
       "name": "sanitizeFilename (untrusted upload)",
       "iterations": 20000,
-      "elapsedMs": 9.3,
-      "opsPerSec": 2150324,
-      "usPerOp": 0.465
+      "elapsedMs": 8.32,
+      "opsPerSec": 2404152,
+      "usPerOp": 0.416
     },
     {
       "name": "escapeCsvCell (formula guard)",
       "iterations": 50000,
-      "elapsedMs": 4.35,
-      "opsPerSec": 11482266,
-      "usPerOp": 0.087
+      "elapsedMs": 3.89,
+      "opsPerSec": 12853761,
+      "usPerOp": 0.078
+    },
+    {
+      "name": "parseCsv (RFC 4180 headers)",
+      "iterations": 20000,
+      "elapsedMs": 29.99,
+      "opsPerSec": 666968,
+      "usPerOp": 1.499
+    },
+    {
+      "name": "encodeBase64Url (32-byte UTF-8)",
+      "iterations": 50000,
+      "elapsedMs": 16.41,
+      "opsPerSec": 3046805,
+      "usPerOp": 0.328
+    },
+    {
+      "name": "amortizeLoan (12-month USD)",
+      "iterations": 2000,
+      "elapsedMs": 33.08,
+      "opsPerSec": 60468,
+      "usPerOp": 16.538
+    },
+    {
+      "name": "isValidLuhn (16-digit card)",
+      "iterations": 50000,
+      "elapsedMs": 3.97,
+      "opsPerSec": 12589676,
+      "usPerOp": 0.079
     },
     {
       "name": "truncateText + reverseText (ASCII fast)",
       "iterations": 50000,
-      "elapsedMs": 26.49,
-      "opsPerSec": 1887487,
-      "usPerOp": 0.53
+      "elapsedMs": 24.17,
+      "opsPerSec": 2068403,
+      "usPerOp": 0.483
     }
   ]
 }

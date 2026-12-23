@@ -46,6 +46,7 @@ try {
   const errorsSub = await import("/dist/subpaths/errors.mjs");
   const runtimeSub = await import("/dist/subpaths/runtime.mjs");
   const dateSub = await import("/dist/subpaths/date.mjs");
+  const cryptoSub = await import("/dist/subpaths/crypto.mjs");
   check("no Node globals", () => typeof process === "undefined" && typeof Buffer === "undefined");
   check("exact addition", () => k.summary(0.1, 0.2) === 0.3 && k.summary("0.1", "0.2") === "0.3");
   check("bigint stays bigint", () => k.summary(2n ** 70n, 1n) === 2n ** 70n + 1n);
@@ -104,6 +105,19 @@ try {
     browserFallback === "cached" &&
     k.utcToZonedParts("2026-01-15T17:30:00.250Z", "UTC").hour === 17 &&
     k.zonedTimeToUtc("2026-01-16T00:30:00", "+07:00").toISOString() === "2026-01-15T17:30:00.000Z"
+  );
+  const browserHmac = await cryptoSub.hmacSha256("secret", "msg");
+  const browserVerified = await cryptoSub.verifyHmacSha256("secret", "msg", "sha256=" + browserHmac, { prefix: "sha256=" });
+  const browserStreamed = [];
+  for await (const v of k.mapAsyncIterable([1, 2], async (x) => x * 10, { concurrency: 2 })) browserStreamed.push(v);
+  check("v1.3.0 Web Crypto, fintech, CSV, ISO duration and streaming", () =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(cryptoSub.generateUuidV7()) &&
+    browserVerified === true &&
+    k.amortizeLoan("100.00", "0", 3, { currency: "USD" }).schedule[2].balance === "0.00" &&
+    k.isValidLuhn("79927398713") === true &&
+    k.parseCsv("a,b\\n1,2", { headers: true })[0].b === "2" &&
+    k.formatIsoDuration(k.parseIsoDuration("PT1H30M")) === "PT1H30M" &&
+    browserStreamed.join() === "10,20"
   );
 } catch (error) {
   out.checks.push({ name: "import dist/index.mjs", ok: false, value: String(error && error.message || error) });

@@ -1070,11 +1070,29 @@ function toDecimalString(value) {
   return decimalToString(toDecimal(value, "value"));
 }
 var ONE_PERCENT_FACTOR = /* @__PURE__ */ new ExactDecimal("0.01");
+var ONE_BPS_FACTOR = /* @__PURE__ */ new ExactDecimal("0.0001");
 function percentToRate(percent) {
   return decimalToString(toDecimal(percent, "percent").mul(ONE_PERCENT_FACTOR));
 }
 function rateToPercent(rate) {
   return decimalToString(toDecimal(rate, "rate").mul(100));
+}
+function basisPointsToRate(bps) {
+  return decimalToString(toDecimal(bps, "bps").mul(ONE_BPS_FACTOR));
+}
+function rateToBasisPoints(rate) {
+  return decimalToString(toDecimal(rate, "rate").mul(1e4));
+}
+function percentageChange(from, to, options = {}) {
+  const precision = resolveDivideOptions(options);
+  const start = toDecimal(from, "from");
+  const end = toDecimal(to, "to");
+  if (start.isZero()) {
+    throw divisionByZero("from must not be zero for percentageChange");
+  }
+  return decimalToString(
+    guardBigInt(() => end.sub(start).mul(100).div(start.abs(), precision))
+  );
 }
 function sqrt(value, options = {}) {
   const precision = resolveDivideOptions(options);
@@ -4475,6 +4493,32 @@ function isUuid(value, version) {
   const match = UUID_PATTERN.exec(value);
   return match !== null && (version === void 0 || Number(match[1]) === version);
 }
+function isValidLuhn(value) {
+  if (typeof value !== "string" || value.length < 2 || value.length > 128) return false;
+  const digits = [];
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code >= 48 && code <= 57) {
+      digits.push(code - 48);
+      if (digits.length > 64) return false;
+    } else if (code !== 32 && code !== 45) {
+      return false;
+    }
+  }
+  if (digits.length < 2) return false;
+  let sum = 0;
+  let doubleNext = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = digits[i];
+    if (doubleNext) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    doubleNext = !doubleNext;
+  }
+  return sum % 10 === 0;
+}
 
 // src/modules/timezone/index.ts
 var WALL_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/;
@@ -5265,6 +5309,170 @@ function percentageOfMoney(amount, percent, options) {
   const [n, d] = ratio(percent, "percent");
   return guardBigInt(() => render(rounded(units * n, d * 100n, options.roundingMode ?? "half-even"), digits));
 }
+var FIN_WORK_PRECISION = 60;
+var FIN_ONE = /* @__PURE__ */ new Decimal("1");
+function powDecimalInt(base, exponent) {
+  let result = FIN_ONE;
+  let factor = base;
+  let exp = exponent;
+  while (exp > 0) {
+    if ((exp & 1) === 1) {
+      result = result.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
+    }
+    exp >>>= 1;
+    if (exp > 0) {
+      factor = factor.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
+    }
+  }
+  return result;
+}
+function compoundInterest(principal, annualRate, years, options) {
+  const digits = scale2(options);
+  const mode = options.roundingMode ?? "half-even";
+  const compoundsPerYear = options.compoundsPerYear ?? 1;
+  if (typeof compoundsPerYear !== "number" || !Number.isFinite(compoundsPerYear)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.compoundsPerYear must be a finite integer, received ${describeValue(compoundsPerYear)}`);
+  }
+  if (!Number.isInteger(compoundsPerYear)) {
+    throw codedTypeError("ERR_NOT_INTEGER", `options.compoundsPerYear must be an integer, received ${describeValue(compoundsPerYear)}`);
+  }
+  if (compoundsPerYear < 1 || compoundsPerYear > 366) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.compoundsPerYear must be between 1 and 366, received ${describeValue(compoundsPerYear)}`);
+  }
+  const principalMinor = toMinorUnits(principal, options);
+  if (principalMinor < 0n) {
+    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
+  }
+  const rateDec = toDecimal(annualRate, "annualRate");
+  if (rateDec.isNeg() && !rateDec.isZero()) {
+    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
+  }
+  const yearsDec = toDecimal(years, "years");
+  if (yearsDec.isNeg() && !yearsDec.isZero()) {
+    throw outOfRange(`years must be non-negative, received ${describeValue(years)}`);
+  }
+  const periodsDec = yearsDec.mul(compoundsPerYear);
+  if (!periodsDec.isInteger()) {
+    throw codedTypeError("ERR_NOT_INTEGER", `years * compoundsPerYear must be an exact integer period count, received ${periodsDec.toFixed()}`);
+  }
+  const totalPeriodsBig = periodsDec.toBigInt();
+  if (totalPeriodsBig > 10000n) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `total compounding periods must not exceed 10000, received ${totalPeriodsBig.toString()}`);
+  }
+  const totalPeriods = Number(totalPeriodsBig);
+  const principalText = render(principalMinor, digits);
+  if (totalPeriods === 0 || rateDec.isZero() || principalMinor === 0n) {
+    return { principal: principalText, interest: render(0n, digits), total: principalText };
+  }
+  const totalMinor = guardBigInt(() => {
+    const ratePerPeriod = rateDec.div(compoundsPerYear, FIN_WORK_PRECISION);
+    const growth = powDecimalInt(FIN_ONE.add(ratePerPeriod), totalPeriods);
+    const principalExact = toDecimal(principalText, "principal");
+    const totalExact = principalExact.mul(growth);
+    if (!growth.isFinite() || !totalExact.isFinite()) {
+      throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
+    }
+    const [n, d] = ratio(totalExact.toFixed(), "total");
+    return rounded(n * POW10_SCALE[digits], d, mode);
+  });
+  const interestMinor = totalMinor - principalMinor;
+  return {
+    principal: principalText,
+    interest: render(interestMinor, digits),
+    total: render(totalMinor, digits)
+  };
+}
+function amortizeLoan(principal, annualRate, months, options) {
+  const digits = scale2(options);
+  const mode = options.roundingMode ?? "half-even";
+  if (typeof months !== "number" || !Number.isFinite(months)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `months must be a finite integer, received ${describeValue(months)}`);
+  }
+  if (!Number.isInteger(months)) {
+    throw codedTypeError("ERR_NOT_INTEGER", `months must be an integer, received ${describeValue(months)}`);
+  }
+  if (months < 1 || months > 1200) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `months must be between 1 and 1200, received ${describeValue(months)}`);
+  }
+  const principalMinor = toMinorUnits(principal, options);
+  if (principalMinor < 0n) {
+    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
+  }
+  const rateDec = toDecimal(annualRate, "annualRate");
+  if (rateDec.isNeg() && !rateDec.isZero()) {
+    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
+  }
+  const zeroText = render(0n, digits);
+  if (principalMinor === 0n) {
+    const schedule3 = Array.from({ length: months }, (_, i) => ({
+      period: i + 1,
+      payment: zeroText,
+      principal: zeroText,
+      interest: zeroText,
+      balance: zeroText
+    }));
+    return { principal: zeroText, monthlyPayment: zeroText, totalPayment: zeroText, totalInterest: zeroText, schedule: schedule3 };
+  }
+  const [rateNum, rateDen] = ratio(annualRate, "annualRate");
+  const monthlyRateDen = rateDen * 12n;
+  let monthlyPaymentMinor;
+  if (rateDec.isZero()) {
+    monthlyPaymentMinor = rounded(principalMinor, BigInt(months), mode);
+  } else {
+    monthlyPaymentMinor = guardBigInt(() => {
+      const monthlyRate = rateDec.div(12, FIN_WORK_PRECISION);
+      const powN = powDecimalInt(FIN_ONE.add(monthlyRate), months);
+      const principalExact = toDecimal(render(principalMinor, digits), "principal");
+      const pmtExact = principalExact.mul(monthlyRate).mul(powN).div(powN.sub(FIN_ONE), FIN_WORK_PRECISION);
+      if (!powN.isFinite() || !pmtExact.isFinite()) {
+        throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+      }
+      const [n, d] = ratio(pmtExact.toFixed(), "monthlyPayment");
+      return rounded(n * POW10_SCALE[digits], d, mode);
+    });
+  }
+  const schedule2 = [];
+  let balance = principalMinor;
+  let totalPaymentMinor = 0n;
+  let totalInterestMinor = 0n;
+  for (let period = 1; period <= months; period++) {
+    const interestMinor = rateNum === 0n ? 0n : rounded(balance * rateNum, monthlyRateDen, mode);
+    let principalPaid;
+    let paymentMinor;
+    if (period === months || balance === 0n) {
+      principalPaid = balance;
+      paymentMinor = principalPaid + interestMinor;
+      balance = 0n;
+    } else {
+      const candidatePrincipal = monthlyPaymentMinor - interestMinor;
+      if (candidatePrincipal >= balance) {
+        principalPaid = balance;
+        paymentMinor = principalPaid + interestMinor;
+        balance = 0n;
+      } else {
+        principalPaid = candidatePrincipal > 0n ? candidatePrincipal : 0n;
+        paymentMinor = principalPaid + interestMinor;
+        balance -= principalPaid;
+      }
+    }
+    totalPaymentMinor += paymentMinor;
+    totalInterestMinor += interestMinor;
+    schedule2.push({
+      period,
+      payment: render(paymentMinor, digits),
+      principal: render(principalPaid, digits),
+      interest: render(interestMinor, digits),
+      balance: render(balance, digits)
+    });
+  }
+  return {
+    principal: render(principalMinor, digits),
+    monthlyPayment: render(monthlyPaymentMinor, digits),
+    totalPayment: render(totalPaymentMinor, digits),
+    totalInterest: render(totalInterestMinor, digits),
+    schedule: schedule2
+  };
+}
 function createMoneyHelper(defaults) {
   if (!defaults || typeof defaults !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `defaults must be an object, received ${describeValue(defaults)}`);
@@ -5961,6 +6169,406 @@ function formatCsvRow(values, options = {}) {
   assertArray(values, "values");
   const resolved = resolveCsvOptions(options);
   return values.map((cell) => escapeCsvCell(cell, resolved)).join(resolved.delimiter);
+}
+var DEFAULT_CSV_MAX_BYTES = 1048576;
+var DEFAULT_CSV_MAX_ROWS = 1e5;
+function parseCsv(input, options = {}) {
+  if (typeof input !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
+  }
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const {
+    delimiter = ",",
+    headers = false,
+    stripBom = true,
+    skipEmptyLines = false,
+    maxBytes = DEFAULT_CSV_MAX_BYTES,
+    maxRows = DEFAULT_CSV_MAX_ROWS
+  } = options;
+  if (typeof delimiter !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.delimiter must be a string, received ${describeValue(delimiter)}`);
+  }
+  if (delimiter.length !== 1 || delimiter === "\n" || delimiter === "\r" || delimiter === '"') {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single non-quote, non-newline character, received ${describeValue(delimiter)}`);
+  }
+  if (typeof headers !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean, received ${describeValue(headers)}`);
+  }
+  if (typeof stripBom !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.stripBom must be a boolean, received ${describeValue(stripBom)}`);
+  }
+  if (typeof skipEmptyLines !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.skipEmptyLines must be a boolean, received ${describeValue(skipEmptyLines)}`);
+  }
+  assertInteger(maxBytes, "options.maxBytes");
+  if (maxBytes < 1 || maxBytes > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxBytes must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxBytes)}`);
+  }
+  assertInteger(maxRows, "options.maxRows");
+  if (maxRows < 1 || maxRows > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxRows must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxRows)}`);
+  }
+  const byteLength = utf8ByteLength(input);
+  if (byteLength > maxBytes) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
+  }
+  const text = stripBom && input.charCodeAt(0) === 65279 ? input.slice(1) : input;
+  if (text.length === 0) {
+    return [];
+  }
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  let fieldQuoted = false;
+  let rowHadQuotes = false;
+  let afterClosingQuote = false;
+  let atFieldStart = true;
+  const pushRow = () => {
+    row.push(field);
+    const isEmptyLine = !rowHadQuotes && row.length === 1 && row[0] === "";
+    if (!skipEmptyLines || !isEmptyLine) {
+      if (rows.length >= maxRows) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxRows (${maxRows})`);
+      }
+      rows.push(row);
+    }
+    row = [];
+    field = "";
+    fieldQuoted = false;
+    rowHadQuotes = false;
+    afterClosingQuote = false;
+    atFieldStart = true;
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < text.length && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+          afterClosingQuote = true;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+    if (afterClosingQuote) {
+      if (ch === delimiter) {
+        row.push(field);
+        field = "";
+        fieldQuoted = false;
+        afterClosingQuote = false;
+        atFieldStart = true;
+        continue;
+      }
+      if (ch === "\r") {
+        if (i + 1 < text.length && text[i + 1] === "\n") {
+          i++;
+        }
+        pushRow();
+        continue;
+      }
+      if (ch === "\n") {
+        pushRow();
+        continue;
+      }
+      throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected character ${JSON.stringify(ch)} after closing CSV quote at index ${i}`);
+    }
+    if (ch === '"') {
+      if (atFieldStart && !fieldQuoted) {
+        inQuotes = true;
+        fieldQuoted = true;
+        rowHadQuotes = true;
+        atFieldStart = false;
+        continue;
+      }
+      throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected quote inside unquoted CSV field at index ${i}`);
+    }
+    if (ch === delimiter) {
+      row.push(field);
+      field = "";
+      fieldQuoted = false;
+      atFieldStart = true;
+      continue;
+    }
+    if (ch === "\r") {
+      if (i + 1 < text.length && text[i + 1] === "\n") {
+        i++;
+      }
+      pushRow();
+      continue;
+    }
+    if (ch === "\n") {
+      pushRow();
+      continue;
+    }
+    field += ch;
+    atFieldStart = false;
+  }
+  if (inQuotes) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "Unterminated quoted CSV field");
+  }
+  if (row.length > 0 || field.length > 0 || fieldQuoted) {
+    pushRow();
+  }
+  if (!headers) {
+    return rows;
+  }
+  if (rows.length === 0) {
+    return [];
+  }
+  const headerRow = rows[0];
+  const records = [];
+  for (let r = 1; r < rows.length; r++) {
+    const current = rows[r];
+    const record = {};
+    for (let c = 0; c < headerRow.length; c++) {
+      Object.defineProperty(record, headerRow[c], {
+        value: current[c] ?? "",
+        enumerable: true,
+        writable: true,
+        configurable: true
+      });
+    }
+    records.push(record);
+  }
+  return records;
+}
+
+// src/modules/crypto/index.ts
+var MAX_UUIDV7_TIMESTAMP = 281474976710655;
+var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var BASE64URL_DECODE = /* @__PURE__ */ (() => {
+  const table = new Int8Array(128).fill(-1);
+  for (let i = 0; i < BASE64URL_ALPHABET.length; i++) {
+    table[BASE64URL_ALPHABET.charCodeAt(i)] = i;
+  }
+  return table;
+})();
+var HEX_DIGITS = "0123456789abcdef";
+function toOwnedBytes(input, argName) {
+  if (typeof input === "string") {
+    const encoded = encodeUtf8(input);
+    const copy = new Uint8Array(encoded.byteLength);
+    copy.set(encoded);
+    return copy;
+  }
+  if (input instanceof Uint8Array) {
+    const copy = new Uint8Array(input.byteLength);
+    copy.set(input);
+    return copy;
+  }
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `${argName} must be a string or Uint8Array, received ${describeValue(input)}`);
+}
+function toLowerAscii(value) {
+  let out = "";
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i];
+  }
+  return out;
+}
+function bytesToHex(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    out += HEX_DIGITS[b >>> 4] + HEX_DIGITS[b & 15];
+  }
+  return out;
+}
+function resolveEncoding(encoding, defaultEncoding) {
+  const value = encoding === void 0 ? defaultEncoding : encoding;
+  if (value !== "hex" && value !== "base64url") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.encoding must be "hex" or "base64url", received ${describeValue(value)}`);
+  }
+  return value;
+}
+function getWebCrypto() {
+  const webCrypto = globalThis.crypto;
+  if (!webCrypto || typeof webCrypto.getRandomValues !== "function") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto API (globalThis.crypto) is unavailable in this runtime");
+  }
+  return webCrypto;
+}
+function getSubtleCrypto() {
+  const webCrypto = getWebCrypto();
+  if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto SubtleCrypto (globalThis.crypto.subtle) is unavailable in this runtime");
+  }
+  return webCrypto.subtle;
+}
+function encodeBase64Url(input) {
+  const bytes = typeof input === "string" ? encodeUtf8(input) : input instanceof Uint8Array ? input : (() => {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string or Uint8Array, received ${describeValue(input)}`);
+  })();
+  const len = bytes.length;
+  if (len === 0) return "";
+  let out = "";
+  let i = 0;
+  for (; i + 2 < len; i += 3) {
+    const n = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2];
+    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63] + BASE64URL_ALPHABET[n >>> 6 & 63] + BASE64URL_ALPHABET[n & 63];
+  }
+  const rem = len - i;
+  if (rem === 1) {
+    const n = bytes[i] << 16;
+    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63];
+  } else if (rem === 2) {
+    const n = bytes[i] << 16 | bytes[i + 1] << 8;
+    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63] + BASE64URL_ALPHABET[n >>> 6 & 63];
+  }
+  return out;
+}
+function decodeBase64Url(input) {
+  if (typeof input !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
+  }
+  const len = input.length;
+  if (len === 0) return new Uint8Array(0);
+  const rem = len & 3;
+  if (rem === 1) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "input is not valid unpadded base64url text (invalid length)");
+  }
+  const outLen = (len >>> 2) * 3 + (rem === 2 ? 1 : rem === 3 ? 2 : 0);
+  const out = new Uint8Array(outLen);
+  let outPos = 0;
+  const decodeChar = (index) => {
+    const code = input.charCodeAt(index);
+    const val = code < 128 ? BASE64URL_DECODE[code] : -1;
+    if (val < 0) {
+      throw codedTypeError("ERR_INVALID_FORMAT", `input contains invalid base64url character at index ${index}`);
+    }
+    return val;
+  };
+  let i = 0;
+  const fullLimit = len - rem;
+  for (; i < fullLimit; i += 4) {
+    const n = decodeChar(i) << 18 | decodeChar(i + 1) << 12 | decodeChar(i + 2) << 6 | decodeChar(i + 3);
+    out[outPos++] = n >>> 16 & 255;
+    out[outPos++] = n >>> 8 & 255;
+    out[outPos++] = n & 255;
+  }
+  if (rem === 2) {
+    const c0 = decodeChar(i);
+    const c1 = decodeChar(i + 1);
+    if ((c1 & 15) !== 0) {
+      throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
+    }
+    out[outPos] = c0 << 2 | c1 >>> 4;
+  } else if (rem === 3) {
+    const c0 = decodeChar(i);
+    const c1 = decodeChar(i + 1);
+    const c2 = decodeChar(i + 2);
+    if ((c2 & 3) !== 0) {
+      throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
+    }
+    out[outPos++] = c0 << 2 | c1 >>> 4;
+    out[outPos] = (c1 & 15) << 4 | c2 >>> 2;
+  }
+  return out;
+}
+function generateUuidV7(options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  let ms;
+  if (options.timestamp === void 0) {
+    ms = Date.now();
+  } else if (options.timestamp instanceof Date) {
+    ms = options.timestamp.getTime();
+    if (!Number.isFinite(ms)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.timestamp must be a valid Date");
+    }
+  } else if (typeof options.timestamp === "number") {
+    if (!Number.isInteger(options.timestamp)) {
+      throw codedTypeError("ERR_NOT_INTEGER", `options.timestamp must be an integer millisecond timestamp, received ${describeValue(options.timestamp)}`);
+    }
+    ms = options.timestamp;
+  } else {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.timestamp must be a number or Date, received ${describeValue(options.timestamp)}`);
+  }
+  if (ms < 0 || ms > MAX_UUIDV7_TIMESTAMP) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_UUIDV7_TIMESTAMP}, received ${describeValue(ms)}`);
+  }
+  const bytes = new Uint8Array(16);
+  getWebCrypto().getRandomValues(bytes);
+  const ts = BigInt(ms);
+  bytes[0] = Number(ts >> 40n & 0xffn);
+  bytes[1] = Number(ts >> 32n & 0xffn);
+  bytes[2] = Number(ts >> 24n & 0xffn);
+  bytes[3] = Number(ts >> 16n & 0xffn);
+  bytes[4] = Number(ts >> 8n & 0xffn);
+  bytes[5] = Number(ts & 0xffn);
+  bytes[6] = bytes[6] & 15 | 112;
+  bytes[8] = bytes[8] & 63 | 128;
+  const hex = bytesToHex(bytes);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+function generateToken(byteLength = 32, options = {}) {
+  if (typeof byteLength !== "number" || !Number.isFinite(byteLength)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `byteLength must be a finite integer, received ${describeValue(byteLength)}`);
+  }
+  if (!Number.isInteger(byteLength)) {
+    throw codedTypeError("ERR_NOT_INTEGER", `byteLength must be an integer, received ${describeValue(byteLength)}`);
+  }
+  if (byteLength < 1 || byteLength > 1024) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `byteLength must be between 1 and 1024, received ${describeValue(byteLength)}`);
+  }
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const encoding = resolveEncoding(options.encoding, "base64url");
+  const bytes = new Uint8Array(byteLength);
+  getWebCrypto().getRandomValues(bytes);
+  return encoding === "hex" ? bytesToHex(bytes) : encodeBase64Url(bytes);
+}
+async function sha256(input, options = {}) {
+  const bytes = toOwnedBytes(input, "input");
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const encoding = resolveEncoding(options.encoding, "hex");
+  const digestBuffer = await getSubtleCrypto().digest("SHA-256", bytes);
+  const digest = new Uint8Array(digestBuffer);
+  return encoding === "hex" ? bytesToHex(digest) : encodeBase64Url(digest);
+}
+async function hmacSha256(secret, message, options = {}) {
+  const keyBytes = toOwnedBytes(secret, "secret");
+  if (keyBytes.byteLength === 0) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "secret must not be empty");
+  }
+  const msgBytes = toOwnedBytes(message, "message");
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const encoding = resolveEncoding(options.encoding, "hex");
+  const subtle = getSubtleCrypto();
+  const key = await subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signatureBuffer = await subtle.sign("HMAC", key, msgBytes);
+  const signature = new Uint8Array(signatureBuffer);
+  return encoding === "hex" ? bytesToHex(signature) : encodeBase64Url(signature);
+}
+async function verifyHmacSha256(secret, message, signature, options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const encoding = resolveEncoding(options.encoding, "hex");
+  const prefix = options.prefix ?? "";
+  if (typeof prefix !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.prefix must be a string, received ${describeValue(prefix)}`);
+  }
+  const expected = await hmacSha256(secret, message, { encoding });
+  if (typeof signature !== "string") return false;
+  if (prefix.length > 0 && !signature.startsWith(prefix)) return false;
+  const candidate = prefix.length > 0 ? signature.slice(prefix.length) : signature;
+  const normalizedCandidate = encoding === "hex" ? toLowerAscii(candidate) : candidate;
+  return constantTimeEqual(expected, normalizedCandidate);
 }
 
 // src/modules/function/concurrent.ts
@@ -6675,4 +7283,561 @@ async function withFallback(fn, fallback, options = {}) {
   }
 }
 
-export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, batchAsync, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, constantTimeEqual, convertMoney, countBy, countWords, countingSort, createArrayNormalizer, createBackoffDelay, createCircuitBreaker, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, debounce, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseDuration, parseISO, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentToRate, percentage, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, rateToPercent, redactSensitiveFields, removeDiacritics, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, shortenString, shuffle, sign, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, wait, withFallback, withRetry, withTimeout, zip, zonedTimeToUtc };
+// src/modules/function/stream.ts
+function getAsyncOrSyncIterator(source) {
+  if (source === null || typeof source !== "object" && typeof source !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
+  }
+  const asyncMethod = source[Symbol.asyncIterator];
+  if (typeof asyncMethod === "function") return asyncMethod.call(source);
+  const syncMethod = source[Symbol.iterator];
+  if (typeof syncMethod === "function") return syncMethod.call(source);
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
+}
+function validateSignal(signal) {
+  if (signal === void 0) return void 0;
+  if (!signal || typeof signal !== "object" || typeof signal.aborted !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
+  }
+  return signal;
+}
+function mapAsyncIterable(source, mapper, options = {}) {
+  const iterator = getAsyncOrSyncIterator(source);
+  assertFunction(mapper, "mapper");
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { concurrency = 1, ordered = true } = options;
+  assertInteger(concurrency, "options.concurrency");
+  if (concurrency < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.concurrency must be a positive integer, received ${describeValue(concurrency)}`);
+  }
+  if (typeof ordered !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.ordered must be a boolean, received ${describeValue(ordered)}`);
+  }
+  const signal = validateSignal(options.signal);
+  return (async function* () {
+    if (signal?.aborted) {
+      await iterator.return?.();
+      throw signal.reason ?? getAbortError();
+    }
+    let sourceDone = false;
+    let closed = false;
+    let pulling = false;
+    let nextInputIndex = 0;
+    let nextYieldIndex = 0;
+    let inFlight = 0;
+    let fatalError;
+    const orderedBuffer = /* @__PURE__ */ new Map();
+    const unorderedQueue = [];
+    let notifyWaiter;
+    const wake = () => {
+      const fn = notifyWaiter;
+      notifyWaiter = void 0;
+      fn?.();
+    };
+    const waitForEvent = () => new Promise((resolve) => {
+      notifyWaiter = resolve;
+    });
+    const onAbort = () => {
+      if (!fatalError) fatalError = { value: signal?.reason ?? getAbortError() };
+      wake();
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const pump = () => {
+      if (closed || pulling || sourceDone || fatalError) return;
+      if (inFlight + orderedBuffer.size + unorderedQueue.length >= concurrency) return;
+      pulling = true;
+      void (async () => {
+        try {
+          while (!closed && !sourceDone && !fatalError && inFlight + orderedBuffer.size + unorderedQueue.length < concurrency) {
+            const step = await iterator.next();
+            if (closed || fatalError) break;
+            if (step.done) {
+              sourceDone = true;
+              wake();
+              break;
+            }
+            const idx = nextInputIndex++;
+            inFlight++;
+            Promise.resolve().then(() => mapper(step.value, idx)).then(
+              (result) => {
+                inFlight--;
+                if (!closed && !fatalError) {
+                  if (ordered) orderedBuffer.set(idx, result);
+                  else unorderedQueue.push(result);
+                }
+                wake();
+              },
+              (err) => {
+                inFlight--;
+                if (!closed && !fatalError) fatalError = { value: err };
+                wake();
+              }
+            );
+          }
+        } catch (err) {
+          if (!closed && !fatalError) fatalError = { value: err };
+          wake();
+        } finally {
+          pulling = false;
+          if (!closed && !sourceDone && !fatalError && inFlight + orderedBuffer.size + unorderedQueue.length < concurrency) {
+            pump();
+          }
+        }
+      })();
+    };
+    try {
+      while (true) {
+        if (fatalError) throw fatalError.value;
+        pump();
+        if (ordered && orderedBuffer.has(nextYieldIndex)) {
+          const val = orderedBuffer.get(nextYieldIndex);
+          orderedBuffer.delete(nextYieldIndex);
+          nextYieldIndex++;
+          yield val;
+          continue;
+        }
+        if (!ordered && unorderedQueue.length > 0) {
+          yield unorderedQueue.shift();
+          continue;
+        }
+        if (sourceDone && inFlight === 0 && !pulling) {
+          break;
+        }
+        await waitForEvent();
+      }
+    } finally {
+      closed = true;
+      signal?.removeEventListener("abort", onAbort);
+      if (!sourceDone && typeof iterator.return === "function") {
+        if (signal?.aborted) {
+          Promise.resolve().then(() => iterator.return()).catch(() => {
+          });
+        } else {
+          try {
+            await iterator.return();
+          } catch {
+          }
+        }
+      }
+    }
+  })();
+}
+function batchAsyncIterable(source, options) {
+  const iterator = getAsyncOrSyncIterator(source);
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { batchSize } = options;
+  assertInteger(batchSize, "options.batchSize");
+  if (batchSize < 1) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.batchSize must be a positive integer, received ${describeValue(batchSize)}`);
+  }
+  const signal = validateSignal(options.signal);
+  return (async function* () {
+    if (signal?.aborted) {
+      await iterator.return?.();
+      throw signal.reason ?? getAbortError();
+    }
+    let done = false;
+    let batch = [];
+    let abortReject;
+    const onAbort = () => {
+      abortReject?.(signal?.reason ?? getAbortError());
+    };
+    const abortPromise = signal ? new Promise((_resolve, reject) => {
+      abortReject = reject;
+      signal.addEventListener("abort", onAbort, { once: true });
+    }) : void 0;
+    abortPromise?.catch(() => {
+    });
+    try {
+      while (true) {
+        if (signal?.aborted) throw signal.reason ?? getAbortError();
+        const nextPromise = Promise.resolve(iterator.next());
+        const step = abortPromise ? await Promise.race([nextPromise, abortPromise]) : await nextPromise;
+        if (signal?.aborted) throw signal.reason ?? getAbortError();
+        if (step.done) {
+          done = true;
+          break;
+        }
+        batch.push(step.value);
+        if (batch.length >= batchSize) {
+          const ready = batch;
+          batch = [];
+          yield ready;
+        }
+      }
+      if (batch.length > 0) {
+        const finalBatch = batch;
+        batch = [];
+        yield finalBatch;
+      }
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+      if (!done && typeof iterator.return === "function") {
+        if (signal?.aborted) {
+          Promise.resolve().then(() => iterator.return()).catch(() => {
+          });
+        } else {
+          try {
+            await iterator.return();
+          } catch {
+          }
+        }
+      }
+    }
+  })();
+}
+function createTokenBucket(options) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const {
+    capacity,
+    refillTokens,
+    refillIntervalMs,
+    initialTokens = capacity,
+    maxQueue = Infinity,
+    now = Date.now
+  } = options;
+  assertFiniteNumber(capacity, "options.capacity");
+  if (capacity <= 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.capacity must be greater than 0, received ${describeValue(capacity)}`);
+  }
+  assertFiniteNumber(refillTokens, "options.refillTokens");
+  if (refillTokens <= 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.refillTokens must be greater than 0, received ${describeValue(refillTokens)}`);
+  }
+  assertFiniteNumber(refillIntervalMs, "options.refillIntervalMs");
+  if (refillIntervalMs <= 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.refillIntervalMs must be greater than 0, received ${describeValue(refillIntervalMs)}`);
+  }
+  assertFiniteNumber(initialTokens, "options.initialTokens");
+  if (initialTokens < 0 || initialTokens > capacity) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.initialTokens must be between 0 and options.capacity, received ${describeValue(initialTokens)}`);
+  }
+  if (maxQueue !== Infinity) {
+    assertInteger(maxQueue, "options.maxQueue");
+    if (maxQueue < 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxQueue must be a non-negative integer, received ${describeValue(maxQueue)}`);
+    }
+  }
+  assertFunction(now, "options.now");
+  const readNow = () => {
+    const ts = now();
+    assertFiniteNumber(ts, "options.now()");
+    return ts;
+  };
+  let tokens = initialTokens;
+  let lastRefillAt = readNow();
+  let timer;
+  const queue = [];
+  let qHead = 0;
+  const pendingInQueue = () => queue.length - qHead;
+  const refill = () => {
+    const current = readNow();
+    const elapsed = current - lastRefillAt;
+    if (elapsed > 0) {
+      tokens = Math.min(capacity, tokens + elapsed / refillIntervalMs * refillTokens);
+      lastRefillAt = current;
+    }
+  };
+  const clearTimer = () => {
+    if (timer !== void 0) {
+      clearTimeout(timer);
+      timer = void 0;
+    }
+  };
+  const validateCost = (cost) => {
+    const value = cost === void 0 ? 1 : cost;
+    assertFiniteNumber(value, "cost");
+    const num = value;
+    if (num <= 0 || num > capacity) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `cost must be greater than 0 and at most capacity (${capacity}), received ${describeValue(num)}`);
+    }
+    return num;
+  };
+  const schedule2 = () => {
+    clearTimer();
+    refill();
+    while (qHead < queue.length) {
+      const nextEntry = queue[qHead];
+      if (tokens + 1e-12 < nextEntry.cost) break;
+      tokens = Math.max(0, tokens - nextEntry.cost);
+      qHead++;
+      if (qHead === queue.length) {
+        queue.length = 0;
+        qHead = 0;
+      } else if (qHead > 64 && qHead * 2 >= queue.length) {
+        queue.splice(0, qHead);
+        qHead = 0;
+      }
+      nextEntry.run();
+    }
+    if (qHead < queue.length) {
+      const needed = queue[qHead].cost - tokens;
+      const waitMs = Math.min(Math.max(1, Math.ceil(needed / refillTokens * refillIntervalMs)), 2147483647);
+      timer = setTimeout(() => {
+        timer = void 0;
+        schedule2();
+      }, waitMs);
+    }
+  };
+  const bucket = ((fn, callOptions = {}) => {
+    assertFunction(fn, "fn");
+    if (!callOptions || typeof callOptions !== "object" || Array.isArray(callOptions)) {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
+    }
+    const cost = validateCost(callOptions.cost);
+    const signal = validateSignal(callOptions.signal);
+    if (signal?.aborted) {
+      return Promise.reject(signal.reason ?? getAbortError());
+    }
+    refill();
+    if (pendingInQueue() === 0 && tokens + 1e-12 >= cost) {
+      tokens = Math.max(0, tokens - cost);
+      return Promise.resolve().then(() => fn());
+    }
+    if (pendingInQueue() >= maxQueue) {
+      return Promise.reject(
+        codedRangeError("ERR_OUT_OF_RANGE", `Token bucket queue is full (maxQueue: ${maxQueue})`)
+      );
+    }
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const cancel = (reason) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(reason);
+      };
+      const onAbort = () => {
+        if (settled) return;
+        const idx = queue.indexOf(entry, qHead);
+        if (idx >= 0) {
+          queue.splice(idx, 1);
+          if (pendingInQueue() === 0) {
+            queue.length = 0;
+            qHead = 0;
+            clearTimer();
+          } else {
+            schedule2();
+          }
+        }
+        cancel(signal?.reason ?? getAbortError());
+      };
+      const run = () => {
+        if (settled) return;
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        settled = true;
+        cleanup();
+        Promise.resolve().then(() => fn()).then(resolve, reject);
+      };
+      const entry = { cost, run, cancel };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      queue.push(entry);
+      schedule2();
+    });
+  });
+  bucket.tryAcquire = (cost = 1) => {
+    const validCost = validateCost(cost);
+    refill();
+    if (pendingInQueue() > 0 || tokens + 1e-12 < validCost) return false;
+    tokens = Math.max(0, tokens - validCost);
+    return true;
+  };
+  bucket.clear = (reason) => {
+    const count = pendingInQueue();
+    if (count === 0) {
+      clearTimer();
+      return 0;
+    }
+    const pending = queue.slice(qHead);
+    queue.length = 0;
+    qHead = 0;
+    clearTimer();
+    const error2 = reason !== void 0 ? reason : getAbortError();
+    for (let i = 0; i < pending.length; i++) {
+      pending[i]?.cancel(error2);
+    }
+    return count;
+  };
+  Object.defineProperties(bucket, {
+    availableTokens: {
+      get: () => {
+        refill();
+        return tokens;
+      },
+      enumerable: true
+    },
+    pendingCount: {
+      get: () => pendingInQueue(),
+      enumerable: true
+    }
+  });
+  return bucket;
+}
+
+// src/modules/date/iso-duration.ts
+var DATE_UNIT_ORDER = ["Y", "M", "W", "D"];
+var TIME_UNIT_ORDER = ["H", "M", "S"];
+function parseIsoDuration(input) {
+  if (typeof input !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
+  }
+  if (input.length < 2) {
+    throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration: ${describeValue(input)}`);
+  }
+  let i = 0;
+  let sign3 = 1;
+  if (input[0] === "-") {
+    sign3 = -1;
+    i = 1;
+  } else if (input[0] === "+") {
+    i = 1;
+  }
+  if (input[i] !== "P") {
+    throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration: ${describeValue(input)}`);
+  }
+  i++;
+  const result = {
+    sign: sign3,
+    years: 0,
+    months: 0,
+    weeks: 0,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0
+  };
+  let inTime = false;
+  let lastDateIndex = -1;
+  let lastTimeIndex = -1;
+  let componentCount = 0;
+  let sawFraction = false;
+  while (i < input.length) {
+    if (input[i] === "T") {
+      if (inTime || sawFraction) {
+        throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration: ${describeValue(input)}`);
+      }
+      inTime = true;
+      i++;
+      if (i >= input.length) {
+        throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration: ${describeValue(input)}`);
+      }
+      continue;
+    }
+    if (sawFraction) {
+      throw codedTypeError("ERR_INVALID_FORMAT", `Only the final ISO 8601 duration unit may be fractional: ${describeValue(input)}`);
+    }
+    const numStart = i;
+    let digitsBefore = 0;
+    let digitsAfter = 0;
+    let dotSeen = false;
+    while (i < input.length) {
+      const code = input.charCodeAt(i);
+      if (code >= 48 && code <= 57) {
+        if (dotSeen) digitsAfter++;
+        else digitsBefore++;
+        i++;
+      } else if ((code === 46 || code === 44) && !dotSeen) {
+        dotSeen = true;
+        i++;
+      } else {
+        break;
+      }
+    }
+    if (digitsBefore === 0 || dotSeen && digitsAfter === 0 || i >= input.length) {
+      throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration: ${describeValue(input)}`);
+    }
+    const rawNum = dotSeen ? input.slice(numStart, i).replace(",", ".") : input.slice(numStart, i);
+    const value = Number(rawNum);
+    if (!Number.isFinite(value)) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `ISO 8601 duration component out of finite range: ${describeValue(input)}`);
+    }
+    const unit2 = input[i];
+    i++;
+    componentCount++;
+    if (dotSeen) sawFraction = true;
+    if (!inTime) {
+      const unitIndex = DATE_UNIT_ORDER.indexOf(unit2);
+      if (unitIndex < 0 || unitIndex <= lastDateIndex) {
+        throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration date unit "${unit2}": ${describeValue(input)}`);
+      }
+      lastDateIndex = unitIndex;
+      if (unit2 === "Y") result.years = value;
+      else if (unit2 === "M") result.months = value;
+      else if (unit2 === "W") result.weeks = value;
+      else result.days = value;
+    } else {
+      const unitIndex = TIME_UNIT_ORDER.indexOf(unit2);
+      if (unitIndex < 0 || unitIndex <= lastTimeIndex) {
+        throw codedTypeError("ERR_INVALID_FORMAT", `Invalid ISO 8601 duration time unit "${unit2}": ${describeValue(input)}`);
+      }
+      lastTimeIndex = unitIndex;
+      if (unit2 === "H") result.hours = value;
+      else if (unit2 === "M") result.minutes = value;
+      else result.seconds = value;
+    }
+  }
+  if (componentCount === 0) {
+    throw codedTypeError("ERR_INVALID_FORMAT", `ISO 8601 duration must contain at least one unit: ${describeValue(input)}`);
+  }
+  return result;
+}
+var FORMAT_FIELDS = [
+  ["years", "Y", false],
+  ["months", "M", false],
+  ["weeks", "W", false],
+  ["days", "D", false],
+  ["hours", "H", true],
+  ["minutes", "M", true],
+  ["seconds", "S", true]
+];
+function formatIsoDuration(parts) {
+  if (!parts || typeof parts !== "object" || Array.isArray(parts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `parts must be an object, received ${describeValue(parts)}`);
+  }
+  const sign3 = parts.sign ?? 1;
+  if (sign3 !== 1 && sign3 !== -1) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `parts.sign must be 1 or -1, received ${describeValue(sign3)}`);
+  }
+  const nonZero = [];
+  for (const [key, unit2, isTime] of FORMAT_FIELDS) {
+    const raw = parts[key];
+    if (raw === void 0) continue;
+    if (typeof raw !== "number" || !Number.isFinite(raw)) {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `parts.${key} must be a finite number, received ${describeValue(raw)}`);
+    }
+    if (raw < 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `parts.${key} must be non-negative, received ${describeValue(raw)}`);
+    }
+    if (raw !== 0) {
+      nonZero.push({ value: raw, unit: unit2, isTime, key });
+    }
+  }
+  if (nonZero.length === 0) return "PT0S";
+  for (let idx = 0; idx < nonZero.length - 1; idx++) {
+    const entry = nonZero[idx];
+    if (!Number.isInteger(entry.value)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", `Only the final non-zero duration component may be fractional; parts.${entry.key} is ${entry.value}`);
+    }
+  }
+  let datePart = "";
+  let timePart = "";
+  for (const entry of nonZero) {
+    const token = `${entry.value}${entry.unit}`;
+    if (entry.isTime) timePart += token;
+    else datePart += token;
+  }
+  const prefix = sign3 === -1 ? "-P" : "P";
+  return timePart.length > 0 ? `${prefix}${datePart}T${timePart}` : `${prefix}${datePart}`;
+}
+
+export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, amortizeLoan, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, basisPointsToRate, batchAsync, batchAsyncIterable, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, compoundInterest, constantTimeEqual, convertMoney, countBy, countWords, countingSort, createArrayNormalizer, createBackoffDelay, createCircuitBreaker, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, createTokenBucket, debounce, decodeBase64Url, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, encodeBase64Url, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatIsoDuration, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, generateToken, generateUuidV7, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, hmacSha256, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isValidLuhn, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapAsyncIterable, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseCsv, parseDuration, parseISO, parseIsoDuration, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentToRate, percentage, percentageChange, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, rateToBasisPoints, rateToPercent, redactSensitiveFields, removeDiacritics, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, sha256, shortenString, shuffle, sign, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, verifyHmacSha256, wait, withFallback, withRetry, withTimeout, zip, zonedTimeToUtc };

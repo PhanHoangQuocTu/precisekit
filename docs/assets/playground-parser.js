@@ -3,7 +3,7 @@
 // User-provided text is parsed as data and is never dynamically executed.
 
 export const PLAYGROUND_FUNCTIONS = new Set([
-  "summary", "subtract", "multiply", "divide", "modulo", "power", "abs", "percentage", "round", "clamp", "compareNumbers", "isNumeric", "toDecimalString", "percentToRate", "rateToPercent", "sqrt", "sign",
+  "summary", "subtract", "multiply", "divide", "modulo", "power", "abs", "percentage", "round", "clamp", "compareNumbers", "isNumeric", "toDecimalString", "percentToRate", "rateToPercent", "basisPointsToRate", "rateToBasisPoints", "percentageChange", "sqrt", "sign",
   "factorial", "fibonacci", "gcd", "lcm", "isPrime",
   "median", "medianBig", "minBig", "maxBig", "sumBig", "averageBig",
   "formatNumber", "formatCompactNumber", "formatPercent", "formatCurrency", "formatUnit", "formatBytes", "parseBytes",
@@ -13,7 +13,7 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "formatDate", "parseISO", "addDays", "addWeeks", "addMonths", "addYears", "subDays", "subWeeks", "subMonths", "subYears",
   "startOfDay", "endOfDay", "startOfMonth", "endOfMonth", "startOfYear", "endOfYear",
   "differenceInDays", "differenceInCalendarDays", "differenceInMonths", "differenceInYears",
-  "formatDuration", "parseDuration", "isValidDate", "isLeapYear", "getDaysInMonth", "getDayOfYear",
+  "formatDuration", "parseDuration", "parseIsoDuration", "formatIsoDuration", "isValidDate", "isLeapYear", "getDaysInMonth", "getDayOfYear",
   "isBefore", "isAfter", "isEqualDate", "isSameDay", "isSameMonth", "isSameYear", "isWithinInterval",
   "areIntervalsOverlapping", "clampDate", "eachDayOfInterval",
   "isTimeZone", "getTimeZoneOffset", "getTimeZoneName", "formatInTimeZone",
@@ -25,16 +25,17 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "unique", "chunk", "flatten", "flattenDeep", "sumValueInArray", "averageValueInArray", "findMin", "findMax",
   "compact", "compactNullish", "difference", "intersection", "union", "zip", "range", "sort", "enumerate", "take", "drop", "first", "last",
   "quickSort", "mergeSort", "heapSort", "binarySearch", "linearSearch",
-  "isEmail", "isUrl", "isUuid", "isNil", "isDefined", "isString", "isNumber", "isBoolean",
+  "isEmail", "isUrl", "isUuid", "isValidLuhn", "isNil", "isDefined", "isString", "isNumber", "isBoolean",
   "safeJsonParse", "safeJsonStringify", "buildQueryString", "parseQueryString",
-  "toMinorUnits", "fromMinorUnits", "allocateMoney", "splitMoney", "prorateMoney", "percentageOfMoney",
+  "toMinorUnits", "fromMinorUnits", "allocateMoney", "splitMoney", "prorateMoney", "percentageOfMoney", "compoundInterest", "amortizeLoan",
   "calculateTax", "applyDiscount", "addMoney", "subtractMoney", "sumMoney", "compareMoney", "multiplyMoney",
   "convertMoney", "roundMoney", "formatMoney", "absMoney", "negateMoney", "minMoney", "maxMoney", "isZeroMoney", "isPositiveMoney", "isNegativeMoney",
   "parseLocalizedNumber", "parseLocalizedCurrency", "parseLocalizedPercent",
   "isBusinessDay", "addBusinessDays", "differenceInBusinessDays", "nextBusinessDay", "previousBusinessDay", "listBusinessDays",
   "isValidCalendarDate", "compareCalendarDates", "addCalendarDays", "subCalendarDays", "addCalendarMonths", "subCalendarMonths", "addCalendarYears", "subCalendarYears", "differenceInCalendarDateDays",
   "isSafeRedirectUrl", "getSafeRedirectTarget", "redactSensitiveFields", "sanitizeUrlForLogging",
-  "constantTimeEqual", "sanitizeFilename", "isSafeRelativePath", "escapeCsvCell", "formatCsvRow", "serializeError", "getErrorCode",
+  "constantTimeEqual", "sanitizeFilename", "isSafeRelativePath", "escapeCsvCell", "formatCsvRow", "parseCsv", "serializeError", "getErrorCode",
+  "generateUuidV7", "generateToken", "encodeBase64Url", "decodeBase64Url",
 ]);
 
 const MAX_SOURCE_LENGTH = 10_000;

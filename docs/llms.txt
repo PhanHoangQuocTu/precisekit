@@ -1,4 +1,4 @@
-# PreciseKit (@fatdevcon/precisekit v1.2.4)
+# PreciseKit (@fatdevcon/precisekit v1.3.0)
 
 > Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows. Zero runtime dependencies, `sideEffects: false`, ESM + CommonJS + bundled `.d.ts`/`.d.mts`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
 
@@ -11,7 +11,7 @@ npm install @fatdevcon/precisekit
 ## Quick Facts for AI Assistants
 
 - **Zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles).
-- **291 immutable, input-validated public exports** across root and **15 curated subpaths** (full root: 44.8 kB gzip / 38.5 kB Brotli).
+- **310 immutable, input-validated public exports** across root and **16 curated subpaths** (full root: 50.8 kB gzip / 43.5 kB Brotli).
 - **15 stable `ERR_*` error codes**: check with `hasErrorCode(err, code)` or `getErrorCode(err)`; `NumericTypeError` / `NumericRangeError` also support cross-entry `instanceof`.
 - **Full API reference (Markdown):** https://phanhoangquoctu.github.io/precisekit/llms-full.txt
 - **Interactive docs & playground:** https://phanhoangquoctu.github.io/precisekit/
@@ -28,38 +28,40 @@ npm install @fatdevcon/precisekit
 ## Curated Subpaths (Prefer Subpaths in Browser/Edge Bundles)
 
 - `@fatdevcon/precisekit/runtime` (0.3 kB Brotli)
-- `@fatdevcon/precisekit/validator` (0.5 kB Brotli)
+- `@fatdevcon/precisekit/validator` (0.7 kB Brotli)
 - `@fatdevcon/precisekit/errors` (1.6 kB Brotli)
+- `@fatdevcon/precisekit/crypto` (2.4 kB Brotli)
 - `@fatdevcon/precisekit/object` (2.6 kB Brotli)
 - `@fatdevcon/precisekit/text` (2.2 kB Brotli)
 - `@fatdevcon/precisekit/timezone` (3.7 kB Brotli)
-- `@fatdevcon/precisekit/security` (4.7 kB Brotli)
-- `@fatdevcon/precisekit/async` (5.0 kB Brotli)
-- `@fatdevcon/precisekit/date` (8.2 kB Brotli)
+- `@fatdevcon/precisekit/security` (5.4 kB Brotli)
+- `@fatdevcon/precisekit/async` (6.4 kB Brotli)
+- `@fatdevcon/precisekit/date` (9.0 kB Brotli)
 - `@fatdevcon/precisekit/normalization` (6.3 kB Brotli)
 - `@fatdevcon/precisekit/array` (6.0 kB Brotli)
 - `@fatdevcon/precisekit/locale` (5.6 kB Brotli)
-- `@fatdevcon/precisekit/money` (7.3 kB Brotli)
-- `@fatdevcon/precisekit/math` (7.3 kB Brotli)
+- `@fatdevcon/precisekit/money` (8.1 kB Brotli)
+- `@fatdevcon/precisekit/math` (7.4 kB Brotli)
 - `@fatdevcon/precisekit/formatter` (13.3 kB Brotli)
 
 ## Problem → Subpath → Functions Routing
 
 | Need | Subpath | Primary Functions |
 | --- | --- | --- |
-| Exact money, billing, tax, discounts, splits | `@fatdevcon/precisekit/money` | `toMinorUnits`, `fromMinorUnits`, `addMoney`, `subtractMoney`, `sumMoney`, `multiplyMoney`, `convertMoney`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `percentToRate`, `rateToPercent`, `formatMoney`, `createMoneyHelper` |
-| Exact decimal / BigInt arithmetic (no `0.1 + 0.2` drift) | `@fatdevcon/precisekit/math` | `summary`, `subtract`, `multiply`, `divide`, `round`, `sqrt`, `power`, `clamp`, `compareNumbers`, `toDecimalString`, `percentToRate`, `rateToPercent`, `sumBig`, `medianBig` |
+| Exact money, billing, loans, tax, discounts, splits | `@fatdevcon/precisekit/money` | `toMinorUnits`, `fromMinorUnits`, `addMoney`, `subtractMoney`, `sumMoney`, `multiplyMoney`, `convertMoney`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `compoundInterest`, `amortizeLoan`, `basisPointsToRate`, `rateToBasisPoints`, `percentToRate`, `rateToPercent`, `formatMoney`, `createMoneyHelper` |
+| Exact decimal / BigInt arithmetic (no `0.1 + 0.2` drift) | `@fatdevcon/precisekit/math` | `summary`, `subtract`, `multiply`, `divide`, `round`, `sqrt`, `power`, `clamp`, `compareNumbers`, `toDecimalString`, `percentToRate`, `rateToPercent`, `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, `sumBig`, `medianBig` |
+| Edge Web Crypto, UUIDv7, tokens, Base64URL, webhook HMAC | `@fatdevcon/precisekit/crypto` | `generateUuidV7`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
 | Strict localized number / currency / percent parsing | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
-| Civil calendar dates, ISO parsing & business days | `@fatdevcon/precisekit/date` | `parseISO`, `formatDate`, `formatRelativeTime`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `listBusinessDays`, `addCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears` |
+| Civil calendar dates, ISO parsing/durations & business days | `@fatdevcon/precisekit/date` | `parseISO`, `formatDate`, `formatRelativeTime`, `parseIsoDuration`, `formatIsoDuration`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `listBusinessDays`, `addCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears` |
 | IANA timezones & DST-safe conversions | `@fatdevcon/precisekit/timezone` | `utcToZonedParts`, `zonedTimeToUtc`, `formatInTimeZone`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `getTimeZoneOffset`, `isTimeZone` |
 | Untrusted input normalization & safe conversions | `@fatdevcon/precisekit/normalization` | `createRecordNormalizer`, `createArrayNormalizer`, `normalizeRecord`, `normalizeArray`, `safeToNumber`, `safeToInteger`, `safeToBigInt`, `safeToBoolean`, `safeToString`, `safeToDecimalString`, `safeToCalendarDate` |
-| Security, CSV injection, filenames, safe JSON, logs | `@fatdevcon/precisekit/security` | `safeJsonParse`, `safeJsonStringify`, `sanitizeFilename`, `isSafeRelativePath`, `escapeCsvCell`, `formatCsvRow`, `constantTimeEqual`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
-| Resilient async workflows (Edge-safe, AbortSignal) | `@fatdevcon/precisekit/async` | `wait`, `withRetry`, `withTimeout`, `withFallback`, `createBackoffDelay`, `createCircuitBreaker`, `createRateLimiter`, `createConcurrencyLimiter`, `dedupeAsync`, `memoizeAsync`, `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `pollUntil` |
+| Security, RFC 4180 CSV, filenames, Luhn, safe JSON, logs | `@fatdevcon/precisekit/security` | `parseCsv`, `escapeCsvCell`, `formatCsvRow`, `safeJsonParse`, `safeJsonStringify`, `sanitizeFilename`, `isSafeRelativePath`, `isValidLuhn`, `constantTimeEqual`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
+| Resilient async workflows, streaming & token bucket (Edge-safe) | `@fatdevcon/precisekit/async` | `mapAsyncIterable`, `batchAsyncIterable`, `createTokenBucket`, `wait`, `withRetry`, `withTimeout`, `withFallback`, `createBackoffDelay`, `createCircuitBreaker`, `createRateLimiter`, `createConcurrencyLimiter`, `dedupeAsync`, `memoizeAsync`, `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `pollUntil` |
 | Unicode-safe text, grapheme truncation, slugs | `@fatdevcon/precisekit/text` | `strip`, `truncateText`, `slugify`, `removeDiacritics`, `camelCase`, `kebabCase`, `pascalCase`, `title`, `escapeHtml`, `reverseText`, `maskString` |
 | Prototype-safe immutable objects & diffing | `@fatdevcon/precisekit/object` | `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `pick`, `omit`, `pickBy`, `omitBy`, `deepClone`, `deepMerge`, `deepEqual`, `flattenObject`, `unflattenObject`, `diffObjects` |
 | Immutable array grouping, chunking & sorting | `@fatdevcon/precisekit/array` | `compactNullish`, `groupBy`, `keyBy`, `countBy`, `chunk`, `unique`, `sortBy`, `intersection`, `difference`, `union`, `partition`, `zip` |
 | Locale-aware currency, number, byte & duration formatting | `@fatdevcon/precisekit/formatter` | `formatCurrency`, `formatNumber`, `formatPercent`, `formatUnit`, `formatCompactNumber`, `formatBytes`, `parseBytes`, `formatDuration`, `parseDuration`, `getCurrencySymbol`, `getCurrencyName`, `getCountryCurrencies` |
-| Runtime type guards & format validators | `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isDefined`, `isNil`, `isString`, `isNumber`, `isBoolean`, `isFunction`, `isPromiseLike` |
+| Runtime type guards & format validators | `@fatdevcon/precisekit/validator` | `isEmail`, `isUrl`, `isUuid`, `isValidLuhn`, `isDefined`, `isNil`, `isString`, `isNumber`, `isBoolean`, `isFunction`, `isPromiseLike` |
 | Structured error codes, Result wrappers & logging | `@fatdevcon/precisekit/errors` | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `trySync`, `tryAsync`, `serializeError`, `NumericTypeError`, `NumericRangeError` |
 | Import-safe runtime capability detection | `@fatdevcon/precisekit/runtime` | `isBrowser`, `hasDOM`, `isWebWorker`, `isNode`, `isClient`, `isServer` |
 
@@ -123,14 +125,20 @@ const csvLine = formatCsvRow([userFormulaCell, customerName, total]);
 // Combine Zod schema validation with PreciseKit exact/security helpers (zero coupling):
 // const AmountSchema = z.string().transform((v) => safeToDecimalString(v)).refine((v) => v !== null);
 // const CalendarDateSchema = z.string().refine(isValidCalendarDate, "Expected YYYY-MM-DD");
-import { createCircuitBreaker, withFallback } from "@fatdevcon/precisekit/async";
+import { createCircuitBreaker, createTokenBucket, withFallback } from "@fatdevcon/precisekit/async";
+import { verifyHmacSha256, generateUuidV7 } from "@fatdevcon/precisekit/crypto";
 import { hasErrorCode } from "@fatdevcon/precisekit/errors";
 
 const breaker = createCircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 15_000 });
-const safePrice = await withFallback(
-  () => breaker(() => fetch("https://api.example.com/price").then((r) => r.json())),
-  () => ({ price: "0.00", stale: true }),
-  { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+const bucket = createTokenBucket({ capacity: 10, refillTokens: 2, refillIntervalMs: 1000 });
+const verified = await verifyHmacSha256(webhookSecret, rawBody, signatureHeader, { prefix: "sha256=" });
+const eventId = generateUuidV7();
+const safePrice = await bucket(() =>
+  withFallback(
+    () => breaker(() => fetch("https://api.example.com/price").then((r) => r.json())),
+    () => ({ price: "0.00", stale: true }),
+    { shouldFallback: (err) => hasErrorCode(err, "ERR_CIRCUIT_OPEN") || hasErrorCode(err, "ERR_TIMEOUT") },
+  ),
 );
 ```
 
@@ -142,3 +150,6 @@ const safePrice = await withFallback(
 - [Prevent CSV Formula Injection, Path Traversal & Prototype Pollution in TypeScript](https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/)
 - [Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe & Retry](https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/)
 - [Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge & Zod](https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/)
+- [Web Crypto UUIDv7, Base64URL & Webhook HMAC-SHA256 in TypeScript (Edge-Ready)](https://phanhoangquoctu.github.io/precisekit/guides/web-crypto-uuidv7-webhook-hmac-edge/)
+- [RFC 4180 CSV Parsing & ISO 8601 Durations in TypeScript (Zero Dependencies)](https://phanhoangquoctu.github.io/precisekit/guides/rfc4180-csv-parse-iso-duration-typescript/)
+- [Fintech Loan Amortization, Luhn & Async Stream Backpressure in TypeScript](https://phanhoangquoctu.github.io/precisekit/guides/fintech-loan-amortization-async-streaming/)
