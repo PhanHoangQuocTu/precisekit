@@ -80,7 +80,7 @@ export class NumericTypeError extends TypeError {
     if (argument !== undefined) this.argument = argument;
     Object.defineProperty(this, NUMERIC_TYPE_ERROR_TAG, { value: true });
   }
-  static [Symbol.hasInstance](value: unknown): boolean {
+  static override [Symbol.hasInstance](value: unknown): boolean {
     return Function.prototype[Symbol.hasInstance].call(this, value) || hasErrorTag(value, NUMERIC_TYPE_ERROR_TAG);
   }
 }
@@ -98,7 +98,7 @@ export class NumericRangeError extends RangeError {
     if (argument !== undefined) this.argument = argument;
     Object.defineProperty(this, NUMERIC_RANGE_ERROR_TAG, { value: true });
   }
-  static [Symbol.hasInstance](value: unknown): boolean {
+  static override [Symbol.hasInstance](value: unknown): boolean {
     return Function.prototype[Symbol.hasInstance].call(this, value) || hasErrorTag(value, NUMERIC_RANGE_ERROR_TAG);
   }
 }

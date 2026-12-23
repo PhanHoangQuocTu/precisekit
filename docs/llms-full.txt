@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.2.3) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.2.4) — Full API Reference
 
-> Complete machine-readable API reference (291 functions) for @fatdevcon/precisekit@1.2.3. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (291 functions) for @fatdevcon/precisekit@1.2.4. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money

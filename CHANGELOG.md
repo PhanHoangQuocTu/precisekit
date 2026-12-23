@@ -2,6 +2,12 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.2.4
+
+### Fixed & Distribution
+
+- **Deno / JSR strict override compatibility (`src/utils/errors.ts`, `tsconfig.json`):** added explicit `override` modifiers to `NumericTypeError[Symbol.hasInstance]` and `NumericRangeError[Symbol.hasInstance]` and enabled `noImplicitOverride: true` in `tsconfig.json`, resolving Deno 2 / JSR `TS4114` checks and enabling official JSR publishing (`jsr:@fatdevcon/precisekit`).
+
 ## 1.2.3
 
 ### Performance & Bundle Size

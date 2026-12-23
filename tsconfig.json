@@ -8,6 +8,7 @@
       "ES2022.Intl"
     ],
     "strict": true,
+    "noImplicitOverride": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,

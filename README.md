@@ -36,7 +36,7 @@
 ```sh
 npm install @fatdevcon/precisekit
 # pnpm add @fatdevcon/precisekit · yarn add @fatdevcon/precisekit · bun add @fatdevcon/precisekit
-# Deno: import { summary } from "npm:@fatdevcon/precisekit";
+# Deno / JSR: deno add jsr:@fatdevcon/precisekit
 ```
 
 Requires Node.js 20+, Bun, Deno, a modern browser through a bundler, or a WinterCG/Edge runtime. Locale behavior
@@ -109,7 +109,7 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 - **6 static SEO & AI-discoverable topic guides:** auto-generated zero-JS static HTML guides under `docs/guides/` (with `TechArticle` + `BreadcrumbList` + `FAQPage` JSON-LD and Zod/Hono/Next.js Edge integration patterns), `WebSite` JSON-LD, and 9-URL `sitemap.xml` with deterministic `<lastmod>`.
 - **UTC & fixed-offset fast-path (`@fatdevcon/precisekit/timezone`):** pure-math fast-path for `UTC`, `GMT`, `Etc/GMT±N`, and ISO `±HH:MM` offsets across `utcToZonedParts`, `zonedTimeToUtc`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, and `getTimeZoneOffset` (>10x faster than `Intl.DateTimeFormat#formatToParts`, verified differentially against `Intl`).
 - **Graceful async fallbacks (`@fatdevcon/precisekit/async`):** added `withFallback(fn, fallback, options?)` (`WithFallbackOptions`) pairing with `createCircuitBreaker` and `withTimeout`, propagating `AbortError` by default.
-- **Security, quality & multi-runtime polish (`1.2.1`–`1.2.3`):** linear-time `O(n)` `sanitizeFilename` trimming (ReDoS-hardened, 0 Open CodeQL alerts), compact lazy CLDR currency tables, interactive Copy & theme toggle on all 6 SEO guides, Playground Cookbook presets, Deno CI & JSR OIDC workflow, CI benchmark comparison, and automated Policy-as-Code verification locks.
+- **Security, quality & multi-runtime polish (`1.2.1`–`1.2.4`):** linear-time `O(n)` `sanitizeFilename` trimming (ReDoS-hardened, 0 Open CodeQL alerts), compact lazy CLDR currency tables, interactive Copy & theme toggle on all 6 SEO guides, Playground Cookbook presets, Deno CI & official JSR publishing (`jsr:@fatdevcon/precisekit`), CI benchmark comparison, and automated Policy-as-Code verification locks.
 
 Earlier releases (including `1.1.0`, `1.0.0`, and `0.10.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
