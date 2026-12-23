@@ -1,161 +1,161 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "node": "v26.15.0",
   "rows": [
     {
       "name": "precisekit summary(0.1, 0.2)",
       "iterations": 50000,
-      "elapsedMs": 23.81,
-      "opsPerSec": 2100252,
-      "usPerOp": 0.476
+      "elapsedMs": 24.13,
+      "opsPerSec": 2072268,
+      "usPerOp": 0.483
     },
     {
       "name": "decimal.js add(0.1, 0.2)",
       "iterations": 50000,
-      "elapsedMs": 34.82,
-      "opsPerSec": 1435987,
-      "usPerOp": 0.696
+      "elapsedMs": 33.41,
+      "opsPerSec": 1496680,
+      "usPerOp": 0.668
     },
     {
       "name": "precisekit multiply('12345.6789', '9876.54321')",
       "iterations": 20000,
-      "elapsedMs": 11.44,
-      "opsPerSec": 1748779,
-      "usPerOp": 0.572
+      "elapsedMs": 10.76,
+      "opsPerSec": 1858438,
+      "usPerOp": 0.538
     },
     {
       "name": "decimal.js mul('12345.6789', '9876.54321')",
       "iterations": 20000,
-      "elapsedMs": 19.4,
-      "opsPerSec": 1030859,
-      "usPerOp": 0.97
+      "elapsedMs": 19.17,
+      "opsPerSec": 1043102,
+      "usPerOp": 0.959
     },
     {
       "name": "precisekit sqrt('2', { precision: 40 })",
       "iterations": 5000,
-      "elapsedMs": 12.73,
-      "opsPerSec": 392739,
-      "usPerOp": 2.546
+      "elapsedMs": 13.49,
+      "opsPerSec": 370589,
+      "usPerOp": 2.698
     },
     {
       "name": "decimal.js sqrt('2') (40 digits)",
       "iterations": 5000,
-      "elapsedMs": 23.61,
-      "opsPerSec": 211808,
-      "usPerOp": 4.721
+      "elapsedMs": 23.3,
+      "opsPerSec": 214579,
+      "usPerOp": 4.66
     },
     {
       "name": "isBusinessDay (default fast path)",
       "iterations": 50000,
-      "elapsedMs": 15.94,
-      "opsPerSec": 3135899,
-      "usPerOp": 0.319
+      "elapsedMs": 15.42,
+      "opsPerSec": 3241813,
+      "usPerOp": 0.308
     },
     {
       "name": "addBusinessDays (default fast path)",
       "iterations": 20000,
-      "elapsedMs": 30.04,
-      "opsPerSec": 665852,
-      "usPerOp": 1.502
+      "elapsedMs": 30.14,
+      "opsPerSec": 663664,
+      "usPerOp": 1.507
     },
     {
       "name": "formatMoney (cached Intl)",
       "iterations": 20000,
-      "elapsedMs": 16.48,
-      "opsPerSec": 1213785,
-      "usPerOp": 0.824
+      "elapsedMs": 17.19,
+      "opsPerSec": 1163561,
+      "usPerOp": 0.859
     },
     {
       "name": "getCurrencyName (cached DisplayNames)",
       "iterations": 20000,
-      "elapsedMs": 26.95,
-      "opsPerSec": 742039,
-      "usPerOp": 1.348
+      "elapsedMs": 25.81,
+      "opsPerSec": 774960,
+      "usPerOp": 1.29
     },
     {
       "name": "utcToZonedParts (cached zone LRU)",
       "iterations": 20000,
-      "elapsedMs": 64.86,
-      "opsPerSec": 308372,
-      "usPerOp": 3.243
+      "elapsedMs": 65.76,
+      "opsPerSec": 304158,
+      "usPerOp": 3.288
     },
     {
       "name": "utcToZonedParts (UTC fast path)",
       "iterations": 50000,
-      "elapsedMs": 6.93,
-      "opsPerSec": 7210672,
-      "usPerOp": 0.139
+      "elapsedMs": 6.9,
+      "opsPerSec": 7247530,
+      "usPerOp": 0.138
     },
     {
       "name": "createCircuitBreaker (state snapshot)",
       "iterations": 50000,
-      "elapsedMs": 3.04,
-      "opsPerSec": 16438468,
-      "usPerOp": 0.061
+      "elapsedMs": 3.13,
+      "opsPerSec": 15964041,
+      "usPerOp": 0.063
     },
     {
       "name": "createRecordNormalizer (hot call)",
       "iterations": 50000,
-      "elapsedMs": 28.71,
-      "opsPerSec": 1741325,
-      "usPerOp": 0.574
+      "elapsedMs": 27.66,
+      "opsPerSec": 1807959,
+      "usPerOp": 0.553
     },
     {
       "name": "safeJsonParse (protoPolicy: strip)",
       "iterations": 20000,
-      "elapsedMs": 11.86,
-      "opsPerSec": 1686225,
-      "usPerOp": 0.593
+      "elapsedMs": 11.18,
+      "opsPerSec": 1789419,
+      "usPerOp": 0.559
     },
     {
       "name": "constantTimeEqual (32-char token)",
       "iterations": 50000,
-      "elapsedMs": 9.14,
-      "opsPerSec": 5469284,
-      "usPerOp": 0.183
+      "elapsedMs": 9,
+      "opsPerSec": 5556944,
+      "usPerOp": 0.18
     },
     {
       "name": "toMinorUnits('1234.50', USD)",
       "iterations": 50000,
-      "elapsedMs": 6.41,
-      "opsPerSec": 7799712,
+      "elapsedMs": 6.39,
+      "opsPerSec": 7826841,
       "usPerOp": 0.128
     },
     {
       "name": "splitMoney('100.00', 3, USD)",
       "iterations": 20000,
-      "elapsedMs": 7.32,
-      "opsPerSec": 2732162,
-      "usPerOp": 0.366
+      "elapsedMs": 7.65,
+      "opsPerSec": 2614112,
+      "usPerOp": 0.383
     },
     {
       "name": "diffObjects (shared immutable branch)",
       "iterations": 20000,
-      "elapsedMs": 17.53,
-      "opsPerSec": 1140620,
-      "usPerOp": 0.877
+      "elapsedMs": 17.94,
+      "opsPerSec": 1115107,
+      "usPerOp": 0.897
     },
     {
       "name": "sanitizeFilename (untrusted upload)",
       "iterations": 20000,
-      "elapsedMs": 9.04,
-      "opsPerSec": 2212534,
-      "usPerOp": 0.452
+      "elapsedMs": 8.5,
+      "opsPerSec": 2351605,
+      "usPerOp": 0.425
     },
     {
       "name": "escapeCsvCell (formula guard)",
       "iterations": 50000,
-      "elapsedMs": 4.06,
-      "opsPerSec": 12306244,
-      "usPerOp": 0.081
+      "elapsedMs": 3.89,
+      "opsPerSec": 12848638,
+      "usPerOp": 0.078
     },
     {
       "name": "truncateText + reverseText (ASCII fast)",
       "iterations": 50000,
-      "elapsedMs": 24.66,
-      "opsPerSec": 2027381,
-      "usPerOp": 0.493
+      "elapsedMs": 23.65,
+      "opsPerSec": 2113752,
+      "usPerOp": 0.473
     }
   ]
 }

@@ -14,6 +14,7 @@ for (const entry of ["sync-docs.mjs", "measure-bundle.mjs", "docs-text.mjs", "se
 await symlink(join(root, "node_modules"), join(fixture, "node_modules"), "dir");
 const manifest = JSON.parse(await readFile(join(fixture, "package.json"), "utf8"));
 manifest.version = "0.5.1-test.1";
+manifest.releaseDate = "2027-01-15";
 manifest.description = "Future </script> description regression proof.";
 manifest.branding = { displayName: "PreciseKit Next", tagline: "Exact & tested", seoTitle: "Next & safe", seoDescription: "Future SEO description" };
 await writeFile(join(fixture, "package.json"), JSON.stringify(manifest));
@@ -37,6 +38,7 @@ assert.ok(html.includes('"name":"PreciseKit Next"'));
 assert.ok((await readFile(join(fixture, "README.md"), "utf8")).includes("Future &lt;/script&gt; description regression proof."));
 const jsonLd = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
 assert.equal(jsonLd.find(entry => entry["@type"] === "SoftwareSourceCode").description, manifest.description);
+assert.equal(jsonLd.find(entry => entry["@type"] === "WebSite").name, manifest.branding.displayName);
 assert.deepEqual(jsonLd.find(entry => entry["@type"] === "FAQPage").mainEntity[0], {
   "@type": "Question", name: "Multiline &lt;title&gt;", acceptedAnswer: { "@type": "Answer", text: "Literal </script> text." },
 });
@@ -51,6 +53,10 @@ assert.ok(llmsDocs.includes(`v${manifest.version}`), "llms.txt must update to th
 assert.ok(llmsFull.includes(`v${manifest.version}`), "llms-full.txt must update to the new version");
 const guideHtml = await readFile(join(fixture, "docs/guides/exact-money-typescript/index.html"), "utf8");
 assert.ok(guideHtml.includes(`Version ${manifest.version}`), "generated SEO guides must update to the new version");
+assert.ok(guideHtml.includes(`"dateModified":"${manifest.releaseDate}"`), "generated SEO guides must update dateModified");
+assert.ok(guideHtml.includes('"@type":"BreadcrumbList"'), "generated SEO guides must include BreadcrumbList JSON-LD");
+const sitemapXml = await readFile(join(fixture, "docs/sitemap.xml"), "utf8");
+assert.ok(sitemapXml.includes(`<lastmod>${manifest.releaseDate}</lastmod>`), "sitemap.xml must update lastmod to releaseDate");
 assert.ok(html.includes("<li>Release transition regression proof.</li>"));
 assert.ok(html.includes("utilities 0.4.2 to PreciseKit 0.5.0"), "migration history must stay fixed");
 assert.ok(html.includes("0.4.2, historical"), "comparison history must stay fixed");

@@ -21,15 +21,21 @@ The maintainer requires a **single version bump per completed logical repository
 - Treat `package.json` description/branding as the source for current positioning. Run `docs:sync` to update README, visible site copy, SEO/social metadata, JSON-LD and the reviewable `.github/repository-metadata.json` About proposal. This never changes remote GitHub settings. Keep historical migration versions fixed and current bundle claims tied to `docs/bundle-data.json` and its build hash.
 - Keep `THIRD_PARTY_NOTICES.md` and copyright/license attributions accurate when changing bundled data sources or licensing requirements.
 
-## Avoid the hard-coded version trap
+## Zero stale info gate (policy-as-code)
 
-- `scripts/verify-package.mjs` validates package version dynamically (SemVer format + manifest consistency) rather than comparing to a literal version constant. Keep all verification scripts dynamic and consistent with `package.json`.
-- Inspect `jsr.json`, `docs/index.html`, `llms.txt`, `docs/llms-full.txt`, `docs/guides/`, `README.md`, and `scripts/verify-site.mjs` for any stale active release references. Avoid changing historical changelog versions, `docs/bundle-history.json`, `docs/migration-from-utilities.md`, or legitimately pinned dependency versions.
-- Version claims must match the public package, the built artifact and the release docs. A working-tree version being higher than npm published version is normal until explicit publishing.
+- `scripts/verify-package.mjs` validates package version dynamically against `package.json`, and `scripts/verify-site.mjs` enforces version freshness across active manifests and docs automatically.
+- Before finalizing any version update, confirm **zero stale versions, export counts, runtime floors, or broken import names** across all **active** files:
+  - `package.json`, `package-lock.json`, `jsr.json`, `CHANGELOG.md`, `README.md`, `api-surface.json`
+  - `docs/index.html`, `docs/bundle-data.json`, `docs/guides/*/index.html`, `docs/sitemap.xml`, `docs/humans.txt`, `llms.txt`, `docs/llms.txt`, `docs/llms-full.txt`
+  - `context7.json`, `scripts/benchmark-baseline.json`, `.github/repository-metadata.json`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `CLAUDE.md`, `AGENTS.md`, `.claude/rules/*`
+- **Never rewrite historical records:** leave past `CHANGELOG.md` entries, `docs/bundle-history.json`, `docs/migration-from-utilities.md`, `changelog/`, and past `plans/` untouched.
 
-## Final release gate
+## Final release gate & post-release verification
 
-- Run the actual `prepublishOnly` equivalent: `npm run check`, `npm run docs:sync`, `npm run test:package`, `npm run test:docs`, `npm run test:site`.
-- For full release confidence run `npm run test:bun`, `npm run test:tarball` (when Bun is installed), `npm run test:deno` (when Deno is installed), `npm run audit`, and inspect `npm pack --dry-run --json` and `exports`/typings/package contents.
-- Report failing/blocked checks and compatibility/bundle risks. Never claim "published" or "ready" without evidence.
-- Do **not** execute `npm publish`, `npm unpublish`, push, commit, create git tags/GitHub releases or deploy docs without explicit authorization.
+- **Pre-release gate:** run `npm run check`, `npm run docs:sync`, `npm run test:package`, `npm run test:docs`, `npm run test:site`, `npm run test:bun`, `npm run audit`, `npm run bench -- --compare scripts/benchmark-baseline.json`, and `npm run test:tarball` (when Bun is installed); inspect `git diff --check` and `npm pack --dry-run --json`.
+- Do **not** execute `npm publish`, `npm unpublish`, push, commit, create git tags/GitHub releases, or deploy docs without explicit authorization.
+- **Post-release verification (after authorized release):** verify all 4 live surfaces before closing the release:
+  1. GitHub Actions (`CI` incl. Node 20–26, Bun, Deno, Chromium, Edge, Tarball; `Publish`; `pages-build-deployment`) all green.
+  2. GitHub Code Scanning (CodeQL) reports **`0` Open alerts**.
+  3. `npm view @fatdevcon/precisekit version dist-tags author` confirms the new `latest` version, author metadata, and SLSA provenance.
+  4. GitHub Pages live URLs (`/`, `sitemap.xml`, `llms.txt`, `humans.txt`, guides) return `HTTP 200`.

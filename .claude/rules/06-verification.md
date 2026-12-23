@@ -45,10 +45,18 @@
 - **Async:** aborted timers, cancellation races, rejection propagation, retry bounds, cleanup and throttling/debouncing timing.
 - **Packaging:** import/require parity, `.d.ts`/`.d.mts` inference and negative type tests, tested minimal consumer import, license and notices, no runtime dependencies.
 
-## Verification honesty and discipline
+## Self-review gate (mandatory before reporting completion)
+
+Before proposing a release or marking a task complete, inspect `git diff` critically as an independent reviewer:
+
+1. **Correctness & edge cases:** verify invalid inputs, boundary values, return kinds, immutability, error `.code` + `.argument` diagnostics, and cleanup/abort paths.
+2. **Security & CodeQL parity:** check new regexes for polynomial backtracking (ReDoS — avoid unanchored `[...]+$` suffixes), avoid untyped `.includes(url)` checks (prefer `assert.deepEqual` / exact sets), and confirm zero prototype-pollution vectors.
+3. **Docs & UI semantics:** verify generated HTML uses existing CSS classes and semantic landmarks (e.g. `.foot nav`), valid JSON-LD, zero broken links/imports, and truthful claims.
+4. **Immediate fix loop:** if any issue is found during self-review, fix it immediately and re-run the affected verification gates before reporting.
+
+## Verification honesty and stop/escalate discipline
 
 - Review `git diff --check`, `git diff` and `git status` for unrequested edits and generated churn.
-- Do not delete/weaken failing tests, suppress TypeScript errors, or label skipped/blocked checks as success.
-- `npm run test:tarball` may require a Bun binary and npm access; clearly state what could not run and why. Beware repeated heavy `npm pack` hooks; choose meaningful verification frequency.
-- If a check fails, reproduce, isolate the cause and fix newly introduced regressions. Explain pre-existing failures based on evidence only.
-- State command-by-command **pass / fail / not run**, plus measured/not-measured bundle impact. `npm run check` does not automatically prove browser tree-shaking or published tarball install works.
+- **Stop & escalate:** if any gate fails, a SemVer break is detected, or bundle size regresses unexpectedly, stop immediately and report real evidence. Never delete/weaken failing tests, suppress TypeScript/ESLint/CodeQL errors, or label skipped/blocked checks as success.
+- `npm run test:tarball` requires Bun; `test:browser` requires Chrome/Chromium; `test:deno` requires Deno. Clearly report missing local runtimes as `NOT RUN (CI)` instead of `PASS`.
+- State command-by-command **pass / fail / not run**, plus measured/not-measured bundle impact. `npm run check` alone does not prove browser execution, Deno execution, or tarball installation.

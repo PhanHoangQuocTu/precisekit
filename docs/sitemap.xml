@@ -2,29 +2,38 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/llms.txt</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/llms-full.txt</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/guides/exact-money-typescript/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/guides/decimal-math-javascript/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/guides/iana-timezone-dst-business-days/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/guides/csv-injection-filename-security/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

@@ -197,12 +197,19 @@ assert.equal(software.author?.["@id"], `${metadata.author?.url}#person`, "Softwa
 assert.equal(software.creator?.["@id"], `${metadata.author?.url}#person`, "SoftwareSourceCode creator must carry a stable @id");
 assert.equal(software.author?.name, metadata.author?.name, "SoftwareSourceCode author name must match package.json");
 assert.equal(software.author?.email, `mailto:${metadata.author?.email}`, "SoftwareSourceCode author email must match package.json");
+assert.equal(typeof software.author?.jobTitle, "string", "SoftwareSourceCode author should declare jobTitle");
+assert.ok(Array.isArray(software.author?.knowsAbout) && software.author.knowsAbout.length >= 3, "SoftwareSourceCode author should declare knowsAbout");
 const expectedOwnerProfiles = [
   metadata.author?.url,
   "https://www.linkedin.com/in/phanhoangquoctu/",
   "https://www.facebook.com/phanhoangquoctu",
 ];
 assert.deepEqual(software.author?.sameAs, expectedOwnerProfiles, "SoftwareSourceCode author sameAs must match official profiles");
+const websiteLd = structuredData.find((entry) => entry["@type"] === "WebSite");
+assert.ok(websiteLd, "site must include WebSite structured data");
+assert.equal(websiteLd.name, branding.displayName, "WebSite name must match displayName");
+assert.equal(websiteLd.url, url, "WebSite url must match homepage");
+assert.equal(websiteLd.author?.["@id"], `${metadata.author?.url}#person`, "WebSite author @id must match owner entity");
 
 const faqSection = site.match(/<section class="block" id="faq">[\s\S]*?<\/section>/)?.[0] ?? "";
 const visibleFaq = [...faqSection.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map(([, question, answer]) => ({
@@ -279,6 +286,9 @@ assert.match(robots, new RegExp(`Sitemap: ${url}sitemap\\.xml`));
 assert.match(sitemap, new RegExp(`<loc>${url}</loc>`));
 assert.match(sitemap, new RegExp(`<loc>${url}llms\\.txt</loc>`));
 assert.match(sitemap, new RegExp(`<loc>${url}llms-full\\.txt</loc>`));
+const releaseDate = metadata.releaseDate;
+assert.match(releaseDate ?? "", /^\d{4}-\d{2}-\d{2}$/, "package.json must declare a YYYY-MM-DD releaseDate");
+assert.ok(sitemap.includes(`<lastmod>${releaseDate}</lastmod>`), "sitemap.xml must carry deterministic lastmod matching package.json releaseDate");
 for (const guide of SEO_GUIDES) {
   assert.match(sitemap, new RegExp(`<loc>${url}guides/${guide.slug}/</loc>`), `sitemap missing guide ${guide.slug}`);
   const guideHtml = await read(`../docs/guides/${guide.slug}/index.html`);
@@ -291,7 +301,10 @@ for (const guide of SEO_GUIDES) {
   assert.ok(techArticle, `guide ${guide.slug} needs TechArticle JSON-LD`);
   assert.equal(techArticle.author?.["@id"], `${metadata.author?.url}#person`, `guide ${guide.slug} author @id mismatch`);
   assert.equal(techArticle.author?.name, metadata.author?.name, `guide ${guide.slug} author name mismatch`);
-  assert.ok(Array.isArray(techArticle.author?.sameAs) && techArticle.author.sameAs.length >= 3, `guide ${guide.slug} author sameAs missing`);
+  assert.equal(techArticle.dateModified, releaseDate, `guide ${guide.slug} dateModified must match releaseDate`);
+  assert.deepEqual(techArticle.author?.sameAs, expectedOwnerProfiles, `guide ${guide.slug} author sameAs mismatch`);
+  const breadcrumb = guideLd.find((entry) => entry["@type"] === "BreadcrumbList");
+  assert.ok(breadcrumb && Array.isArray(breadcrumb.itemListElement) && breadcrumb.itemListElement.length === 3, `guide ${guide.slug} needs 3-level BreadcrumbList JSON-LD`);
   assert.ok(guideHtml.includes('<nav aria-label="Project links">'), `guide ${guide.slug} footer must use semantic nav`);
   assert.ok(guideHtml.includes('<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">'), `guide ${guide.slug} missing article:author meta`);
   assert.ok(guideLd.some((entry) => entry["@type"] === "FAQPage"), `guide ${guide.slug} needs FAQPage JSON-LD`);
@@ -326,4 +339,37 @@ const context7 = JSON.parse(context7Raw);
 assert.ok(typeof context7.projectTitle === "string" && context7.projectTitle.length > 0, "context7.json needs projectTitle");
 assert.ok(Array.isArray(context7.rules) && context7.rules.length > 0, "context7.json needs rules");
 assert.ok(Array.isArray(repositoryMetadata.topics) && repositoryMetadata.topics.length >= 15, "repository-metadata.json should carry curated GitHub topics");
-console.log("Site markup, structured data, live-demo bundle, llms.txt, context7.json, anchors and crawl directives verified.");
+
+// Policy-as-Code Zero-Stale-Info Lock: active templates, benchmark baseline, and every doc import snippet.
+const [bugTemplate, benchBaselineRaw, apiSurfaceRaw] = await Promise.all([
+  read("../.github/ISSUE_TEMPLATE/bug_report.yml"),
+  read("../scripts/benchmark-baseline.json"),
+  read("../api-surface.json"),
+]);
+assert.ok(bugTemplate.includes(`placeholder: "${version}"`), `.github/ISSUE_TEMPLATE/bug_report.yml version placeholder must match ${version}`);
+const benchBaseline = JSON.parse(benchBaselineRaw);
+assert.equal(benchBaseline.version, version, `scripts/benchmark-baseline.json version must match ${version}`);
+const apiSurface = JSON.parse(apiSurfaceRaw);
+const rootSymbolSet = new Set([...Object.keys(apiSurface.rootExports), ...apiSurface.rootTypes]);
+const docSources = [
+  ["README.md", readme],
+  ["llms.txt", rootLlms],
+  ["docs/index.html", site],
+  ...(await Promise.all(
+    SEO_GUIDES.map(async (guide) => [`docs/guides/${guide.slug}/index.html`, await read(`../docs/guides/${guide.slug}/index.html`)]),
+  )),
+];
+for (const [docLabel, docContent] of docSources) {
+  for (const match of docContent.matchAll(/import\s+\{([^}]+)\}\s+from\s+["']@fatdevcon\/precisekit(?:\/([a-z]+))?["']/g)) {
+    const sub = match[2];
+    const allowed = sub
+      ? new Set([...Object.keys(apiSurface.subpaths[sub] ?? {}), ...(apiSurface.subpathTypes[sub] ?? [])])
+      : rootSymbolSet;
+    for (const rawSpec of match[1].split(",")) {
+      const symbol = rawSpec.replace(/\btype\s+/, "").replace(/\s+as\s+\S+/, "").trim();
+      if (!symbol) continue;
+      assert.ok(allowed.has(symbol), `${docLabel} imports unknown symbol "${symbol}" from ${sub ? `@fatdevcon/precisekit/${sub}` : "@fatdevcon/precisekit"}`);
+    }
+  }
+}
+console.log("Site markup, structured data, live-demo bundle, llms.txt, context7.json, doc imports, zero-stale locks and crawl directives verified.");

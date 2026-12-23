@@ -391,7 +391,7 @@ export async function handleCheckout(rawBody: string, signature: string, secret:
   },
 ];
 
-export function renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner }) {
+export function renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner, releaseDate = "2026-12-23" }) {
   const canonical = `${homepage}guides/${guide.slug}/`;
   const socialImage = `${homepage}assets/og-image.png`;
   const kb = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
@@ -405,6 +405,8 @@ export function renderGuidePage(guide, { name, version, homepage, repository, br
     "@id": `${owner.github}#person`,
     name: owner.name,
     alternateName: owner.handle,
+    jobTitle: "Software Engineer & Open Source Author",
+    knowsAbout: ["TypeScript", "JavaScript", "Financial Software", "Web Security", "Edge Computing"],
     url: owner.github,
     email: `mailto:${owner.email}`,
     sameAs: owner.sameAs,
@@ -416,6 +418,8 @@ export function renderGuidePage(guide, { name, version, homepage, repository, br
     headline: guide.title,
     description: guide.description,
     url: canonical,
+    datePublished: "2026-12-22",
+    dateModified: releaseDate,
     mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
     image: socialImage,
     author: authorEntity,
@@ -428,6 +432,16 @@ export function renderGuidePage(guide, { name, version, homepage, repository, br
       codeRepository: repository,
       author: authorEntity,
     },
+  };
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: branding.displayName, item: homepage },
+      { "@type": "ListItem", position: 2, name: "Guides", item: `${homepage}#guides` },
+      { "@type": "ListItem", position: 3, name: guide.shortTitle, item: canonical },
+    ],
   };
 
   const faqLd = {
@@ -479,6 +493,7 @@ ${owner.sameAs.map((profileUrl) => `<link rel="me" href="${escapeHtml(profileUrl
 <script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/style.css">
 <script type="application/ld+json">${scriptJson(articleLd)}</script>
+<script type="application/ld+json">${scriptJson(breadcrumbLd)}</script>
 <script type="application/ld+json">${scriptJson(faqLd)}</script>
 </head>
 <body>

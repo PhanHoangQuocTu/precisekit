@@ -2,6 +2,18 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.2.2
+
+### Quality & Engineering Workflow
+
+- **Standardized AI agent lifecycle & rules (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/*`):** codified a 3-tier risk model (`Tier 0 / 1 / 2`), 6-stage release discipline (Audit → Plan → Implement → Verify & Self-Review → Zero Stale Info → Growth/SEO/Owner + Post-Release Verification), Stop/Escalate rules, and added `.claude/rules/11-growth-seo-and-attribution.md`.
+- **Branch coverage & Policy-as-Code verification locks:** added `src/__tests__/v122-hardening.test.ts` raising branch coverage across `formatter/currency.ts`, `function/concurrent.ts`, and `normalization/index.ts`; added automated Zero-Stale-Info and doc-import verification against `api-surface.json` in `scripts/verify-site.mjs`; refreshed `scripts/benchmark-baseline.json` and wired benchmark comparison into `.github/workflows/ci.yml`.
+
+### SEO, npmjs.com & Owner Attribution
+
+- **Richer Technical SEO & Owner Knowledge Graph:** added `WebSite` JSON-LD on `docs/index.html`, 3-level `BreadcrumbList` + `datePublished`/`dateModified` JSON-LD across all 6 static SEO guides, deterministic `<lastmod>` in `docs/sitemap.xml` (driven by `package.json#releaseDate`), and enriched Schema.org `Person` (`jobTitle`, `knowsAbout`, `@id`, `sameAs`) for owner `Phan Hoàng Quốc Tú`.
+- **Enhanced `npmjs.com` discoverability:** upgraded `README.md` above-the-fold badges and quick value summary (downloads, measured subpath weights, benchmark throughput vs `decimal.js`, multi-runtime & provenance highlights), refined `package.json` keywords, and synced `.github/repository-metadata.json` topics (`deno`, `jsr`).
+
 ## 1.2.1
 
 ### Security

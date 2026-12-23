@@ -21,6 +21,7 @@
     "tree-shakeable",
     "bun",
     "deno",
+    "jsr",
     "precisekit"
   ]
 }

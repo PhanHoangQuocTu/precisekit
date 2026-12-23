@@ -1,4 +1,4 @@
-# PreciseKit (@fatdevcon/precisekit v1.2.1)
+# PreciseKit (@fatdevcon/precisekit v1.2.2)
 
 > Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows. Zero runtime dependencies, `sideEffects: false`, ESM + CommonJS + bundled `.d.ts`/`.d.mts`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
 

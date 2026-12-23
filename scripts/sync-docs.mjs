@@ -32,10 +32,15 @@ const ownerPersonLd = {
   "@id": `${owner.github}#person`,
   name: owner.name,
   alternateName: owner.handle,
+  jobTitle: "Software Engineer & Open Source Author",
+  knowsAbout: ["TypeScript", "JavaScript", "Financial Software", "Web Security", "Edge Computing"],
   url: owner.github,
   email: `mailto:${owner.email}`,
   sameAs: owner.sameAs,
 };
+const releaseDate = typeof metadata.releaseDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(metadata.releaseDate)
+  ? metadata.releaseDate
+  : "2026-12-23";
 const bundleName = `${name.split("/").at(-1)}.mjs`;
 const target = new URL(`../docs/assets/${bundleName}`, import.meta.url);
 const [scope, packageBase] = name.split("/");
@@ -219,6 +224,18 @@ site = replaceOne(site, /<script type="application\/ld\+json">({"@context":"http
   });
   return `<script type="application/ld+json">${scriptJson(software)}</script>`;
 }, "SoftwareSourceCode structured data");
+site = replaceOne(site, /<script type="application\/ld\+json">({"@context":"https:\/\/schema\.org","@type":"WebSite"[\s\S]*?})<\/script>/, () => {
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: branding.displayName,
+    alternateName: name,
+    url: homepage,
+    description: metadata.description,
+    author: ownerPersonLd,
+  };
+  return `<script type="application/ld+json">${scriptJson(website)}</script>`;
+}, "WebSite structured data");
 // FAQ structured data must describe the visible answers, not a second editorial copy.
 
 const faqSection = site.match(/<section class="block" id="faq">[\s\S]*?<\/section>/)?.[0] ?? "";
@@ -261,6 +278,7 @@ await writeFile(new URL("../.github/repository-metadata.json", import.meta.url),
     "tree-shakeable",
     "bun",
     "deno",
+    "jsr",
     "precisekit",
   ],
 }, null, 2) + "\n");
@@ -454,7 +472,7 @@ for (const guide of SEO_GUIDES) {
   await mkdir(guideDir, { recursive: true });
   await writeFile(
     new URL("index.html", guideDir),
-    renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner }),
+    renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner, releaseDate }),
   );
 }
 
@@ -464,7 +482,7 @@ const sitemapUrls = [
   `${homepage}llms-full.txt`,
   ...SEO_GUIDES.map((guide) => `${homepage}guides/${guide.slug}/`),
 ];
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`).join("\n")}\n</urlset>\n`;
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((loc) => `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${releaseDate}</lastmod>\n  </url>`).join("\n")}\n</urlset>\n`;
 await writeFile(new URL("../docs/sitemap.xml", import.meta.url), sitemap);
 
 await mkdir(new URL("../docs/assets/", import.meta.url), { recursive: true });

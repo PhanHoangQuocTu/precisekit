@@ -4,18 +4,20 @@
 
 <p>
   <a href="https://www.npmjs.com/package/@fatdevcon/precisekit"><img alt="npm version" src="https://img.shields.io/npm/v/@fatdevcon/precisekit?color=0b5fff&label=npm"></a>
+  <a href="https://www.npmjs.com/package/@fatdevcon/precisekit"><img alt="npm monthly downloads" src="https://img.shields.io/npm/dm/@fatdevcon/precisekit?color=0b5fff&label=downloads"></a>
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
+  <img alt="Subpaths 0.3 to 7.9 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–7.9%20kB%20Brotli-0b5fff">
   <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
 
 <!-- package-metadata:description -->Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.<!-- /package-metadata:description -->
 
-- **Exact by default**: decimal and BigInt arithmetic, minor-unit money, strict locale parsing.
-- **Safe at the boundary**: normalize untrusted records, redact logs, validate redirects, sanitize filenames, neutralize CSV formula injection, serialize errors safely, and update objects without prototype pollution.
-- **Small and auditable**: no runtime dependencies, named exports, `sideEffects: false`, readable unminified ESM/CommonJS and bundled `.d.ts`/`.d.mts`.
+- **Exact by default**: decimal and BigInt arithmetic (~1.8× faster than `decimal.js` on multiply/sqrt benchmarks), minor-unit money, and strict locale parsing.
+- **Safe at the boundary**: normalize untrusted records, redact logs, validate redirects, sanitize filenames (linear-time ReDoS-safe), neutralize CSV formula injection, serialize errors safely, and update objects without prototype pollution.
+- **Small, verified & auditable**: zero runtime dependencies, 15 domain subpaths (`0.3–7.9 kB` Brotli for core modules), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -25,7 +27,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.2.0](#new-in-120) ·
+[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.2](#new-in-12) ·
 [Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Author](#author-and-maintainer) · [Contributing](#contributing-and-license)
 
@@ -102,12 +104,12 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 - [Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight & Retry](https://phanhoangquoctu.github.io/precisekit/guides/async-rate-limiter-circuit-breaker/)
 - [Cloudflare Workers, Hono, Next.js Edge & Zod Integration Recipes](https://phanhoangquoctu.github.io/precisekit/guides/edge-cloudflare-workers-utilities/)
 
-## New in 1.2.0
+## New in 1.2
 
-- **6 static SEO & AI-discoverable topic guides:** auto-generated static HTML guides under `docs/guides/` (with `TechArticle` + `FAQPage` JSON-LD and Zod/Hono/Next.js Edge integration patterns), expanding `sitemap.xml` from 3 to 9 URLs.
+- **6 static SEO & AI-discoverable topic guides:** auto-generated zero-JS static HTML guides under `docs/guides/` (with `TechArticle` + `BreadcrumbList` + `FAQPage` JSON-LD and Zod/Hono/Next.js Edge integration patterns), `WebSite` JSON-LD, and 9-URL `sitemap.xml` with deterministic `<lastmod>`.
 - **UTC & fixed-offset fast-path (`@fatdevcon/precisekit/timezone`):** pure-math fast-path for `UTC`, `GMT`, `Etc/GMT±N`, and ISO `±HH:MM` offsets across `utcToZonedParts`, `zonedTimeToUtc`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, and `getTimeZoneOffset` (>10x faster than `Intl.DateTimeFormat#formatToParts`, verified differentially against `Intl`).
 - **Graceful async fallbacks (`@fatdevcon/precisekit/async`):** added `withFallback(fn, fallback, options?)` (`WithFallbackOptions`) pairing with `createCircuitBreaker` and `withTimeout`, propagating `AbortError` by default.
-- **Playground Cookbook presets, Deno CI & JSR readiness:** added `Checkout`, `Webhook & CSV`, and `Timezone & DST` live presets to the Playground, added `--max-regression` to `scripts/benchmark.mjs`, added a `deno` CI verification job (`scripts/verify-deno.mjs`), and added `jsr.json` for JSR distribution.
+- **Security, quality & multi-runtime polish (`1.2.1`–`1.2.2`):** linear-time `O(n)` `sanitizeFilename` trimming (ReDoS-hardened, 0 Open CodeQL alerts), Playground Cookbook presets, Deno CI & `jsr.json`, CI benchmark comparison, and automated Policy-as-Code verification locks.
 
 Earlier releases (including `1.1.0`, `1.0.0`, and `0.10.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
