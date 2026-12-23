@@ -5,11 +5,13 @@ import { getAbortError, isAbortError, wait } from "./index";
 
 const NO_ARG_KEY = Symbol("precisekit.noArgKey");
 
+/** Options for {@link dedupeAsync}. */
 export interface DedupeAsyncOptions<Args extends unknown[]> {
   /** Derive the deduplication key from call arguments. Defaults to the first argument. */
   key?: (...args: Args) => unknown;
 }
 
+/** Single-flight deduplicated async function returned by {@link dedupeAsync}. */
 export type DedupedAsync<Args extends unknown[], R> = ((...args: Args) => Promise<R>) & {
   /** Number of currently pending in-flight calls tracked by this wrapper. */
   readonly inFlightCount: number;
@@ -56,6 +58,7 @@ export function dedupeAsync<Args extends unknown[], R>(
   return wrapped;
 }
 
+/** Options for {@link createRateLimiter}. */
 export interface RateLimiterOptions {
   /** Maximum number of executions allowed per sliding window. Must be a positive integer. */
   limit: number;
@@ -65,11 +68,13 @@ export interface RateLimiterOptions {
   maxQueue?: number;
 }
 
+/** Per-call options for a {@link RateLimiter}. */
 export interface RateLimitCallOptions {
   /** Optional AbortSignal to cancel waiting in the queue before execution starts. */
   signal?: AbortSignal;
 }
 
+/** Callable sliding-window rate limiter returned by {@link createRateLimiter}. */
 export type RateLimiter = (<T>(
   fn: () => T | PromiseLike<T>,
   options?: RateLimitCallOptions,
@@ -265,6 +270,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
   return limiter;
 }
 
+/** Options for {@link memoizeAsync}. */
 export interface MemoizeAsyncOptions<Args extends unknown[]> {
   /** Cache key derived from call arguments. Defaults to the first argument. */
   resolver?: (...args: Args) => unknown;
@@ -274,6 +280,7 @@ export interface MemoizeAsyncOptions<Args extends unknown[]> {
   ttlMs?: number;
 }
 
+/** LRU + TTL memoized async function returned by {@link memoizeAsync}. */
 export type MemoizedAsync<Args extends unknown[], R> = ((...args: Args) => Promise<R>) & {
   /** Current number of entries in the cache. */
   readonly size: number;
@@ -347,6 +354,7 @@ export function memoizeAsync<Args extends unknown[], R>(
   return wrapped;
 }
 
+/** Attempt metadata passed to the {@link pollUntil} callback. */
 export interface PollContext {
   /** Zero-based attempt number (0 for the first call). */
   attempt: number;
@@ -354,6 +362,7 @@ export interface PollContext {
   signal?: AbortSignal;
 }
 
+/** Options for {@link pollUntil}. */
 export interface PollUntilOptions<T> {
   /** Predicate deciding whether a returned value satisfies the condition. Default: `Boolean`. */
   validate?: (value: T) => boolean;
@@ -495,8 +504,10 @@ export async function pollUntil<T>(
   }
 }
 
+/** Lifecycle state of a {@link CircuitBreaker}. */
 export type CircuitBreakerState = "closed" | "open" | "half-open";
 
+/** Configuration options for {@link createCircuitBreaker}. */
 export interface CircuitBreakerOptions {
   /** Consecutive recorded failures required to open the circuit. Must be a positive integer. Default: 5. */
   failureThreshold?: number;
@@ -514,11 +525,13 @@ export interface CircuitBreakerOptions {
   now?: () => number;
 }
 
+/** Per-call options for a {@link CircuitBreaker}. */
 export interface CircuitBreakerCallOptions {
   /** Optional AbortSignal. If already aborted before execution starts, rejects with AbortError without recording a failure. */
   signal?: AbortSignal;
 }
 
+/** Immutable point-in-time state snapshot returned by `CircuitBreaker.getSnapshot()`. */
 export interface CircuitBreakerSnapshot {
   readonly state: CircuitBreakerState;
   readonly failureCount: number;
@@ -526,6 +539,7 @@ export interface CircuitBreakerSnapshot {
   readonly nextAttemptAt: number | null;
 }
 
+/** Callable timer-free circuit breaker returned by {@link createCircuitBreaker}. */
 export type CircuitBreaker = (<T>(
   fn: () => T | PromiseLike<T>,
   options?: CircuitBreakerCallOptions,
@@ -724,6 +738,7 @@ export function createCircuitBreaker(options: CircuitBreakerOptions = {}): Circu
   return execute;
 }
 
+/** Options for {@link withFallback}. */
 export interface WithFallbackOptions {
   /** Decide whether an error should trigger the fallback. Defaults to all non-AbortError errors so caller cancellations propagate. */
   shouldFallback?: (error: unknown) => boolean;

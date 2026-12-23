@@ -1,6 +1,8 @@
 import { describeValue } from "../../utils/validate";
 import { codedTypeError } from "../../utils/errors";
+/** Supported field value types accepted by {@link buildQueryString}. */
 export type QueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];
+/** Null-prototype record returned by {@link parseQueryString}. */
 export type ParsedQuery = Record<string, string | string[]>;
 
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);

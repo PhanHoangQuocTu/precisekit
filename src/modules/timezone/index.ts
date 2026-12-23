@@ -1,3 +1,9 @@
+/**
+ * IANA timezone conversions with TC39 Temporal DST disambiguation (`earlier`/`later`/`compatible`/`reject`),
+ * high-speed UTC and fixed-offset fast-paths, and timezone day boundaries.
+ *
+ * @module timezone
+ */
 import { codedTypeError, codedRangeError, getErrorArgument, getErrorCode, hasErrorCode } from "../../utils/errors";
 import { toValidDate } from "../../utils/date";
 import { describeValue } from "../../utils/validate";
@@ -9,6 +15,7 @@ import { extractZonedParts, getOffsetFormatter, getOffsetSeconds, resolveFixedOf
 export { hasErrorCode, getErrorCode, getErrorArgument };
 export type { PreciseKitErrorCode };
 
+/** Decomposed wall-clock date/time fields and UTC offset in a specific IANA timezone. */
 export interface ZonedDateTimeParts {
   year: number;
   month: number;
@@ -22,6 +29,7 @@ export interface ZonedDateTimeParts {
   timeZone: string;
 }
 
+/** Wall-clock date and optional time components in a target timezone. */
 export interface ZonedWallTimeParts {
   year: number;
   month: number;
@@ -32,9 +40,12 @@ export interface ZonedWallTimeParts {
   millisecond?: number;
 }
 
+/** Input accepted by {@link zonedTimeToUtc}: structured parts or an ISO wall-clock string. */
 export type ZonedWallTimeInput = ZonedWallTimeParts | string;
+/** Strategy used to resolve ambiguous (fold) or skipped (gap) DST wall-clock times. */
 export type TimeZoneDisambiguation = "compatible" | "earlier" | "later" | "reject";
 
+/** Options for {@link zonedTimeToUtc}. */
 export interface ZonedTimeToUtcOptions {
   /** DST fold/gap resolution strategy (TC39 Temporal semantics). Default: "compatible". */
   disambiguation?: TimeZoneDisambiguation;
@@ -198,6 +209,7 @@ export function zonedTimeToUtc(
   return new Date(wallMs - (disambiguation === "earlier" ? offAfter : offBefore) * 1000);
 }
 
+/** Display style for {@link getTimeZoneName}. */
 export type TimeZoneNameStyle =
   | "short"
   | "long"
@@ -206,9 +218,12 @@ export type TimeZoneNameStyle =
   | "shortGeneric"
   | "longGeneric";
 
+/** Unit of measurement returned by {@link getTimeZoneOffset}. */
 export type TimeZoneOffsetUnit = "seconds" | "minutes" | "hours";
+/** Sign convention for {@link getTimeZoneOffset} (`"utc"` east-positive or `"native"` JS `getTimezoneOffset`). */
 export type TimeZoneOffsetDirection = "utc" | "native";
 
+/** Options for {@link getTimeZoneOffset}. */
 export interface TimeZoneOffsetOptions {
   /** Unit of the returned offset. Default: "minutes". */
   unit?: TimeZoneOffsetUnit;

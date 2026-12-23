@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { GROUPS } from "../docs/api-data.js";
-import { PLAYGROUND_FUNCTIONS, runPlayground } from "../docs/assets/playground-parser.js";
+import { PLAYGROUND_ASYNC_FUNCTIONS, PLAYGROUND_FUNCTIONS, runPlayground, runPlaygroundAsync } from "../docs/assets/playground-parser.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const metadata = JSON.parse(await read("../package.json"));
@@ -226,6 +226,7 @@ assert.ok(/^import |await import\(/m.test(script), "app.js must be an ES module"
 for (const [manager, command] of Object.entries({ npm: "npm install", pnpm: "pnpm add", yarn: "yarn add", bun: "bun add" })) {
   assert.ok(script.includes(`${manager}: "${command} ${name}"`), `${manager} install command must match package metadata`);
 }
+assert.ok(script.includes(`deno: "deno add jsr:${name}"`), "deno install command must match JSR specifier");
 assert.ok(script.includes(`await import("./${bundleName}")`), "playground import must match the package-derived bundle name");
 // Dark mode is declared once with light-dark() under color-scheme: light dark, with data-theme overrides.
 assert.ok(/:focus-visible/.test(style) && /prefers-reduced-motion/.test(style), "styles must keep focus and motion handling");
@@ -240,12 +241,21 @@ assert.ok(/class="skip" href="#content"/.test(site) && /<main id="content"/.test
 assert.doesNotMatch(`${script}\n${guideScript}\n${parser}`, /\b(?:eval|new\s+Function)\b/, "documentation must not dynamically execute editable source text");
 
 const playgroundApi = await import("../dist/index.mjs");
-const missingPlaygroundFns = [...PLAYGROUND_FUNCTIONS].filter((fnName) => typeof playgroundApi[fnName] !== "function");
+const missingPlaygroundFns = [...PLAYGROUND_FUNCTIONS, ...PLAYGROUND_ASYNC_FUNCTIONS].filter((fnName) => typeof playgroundApi[fnName] !== "function");
 assert.deepEqual(missingPlaygroundFns, [], `PLAYGROUND_FUNCTIONS contains non-existent exports: ${missingPlaygroundFns.join(", ")}`);
 assert.deepEqual(runPlayground('summary(0.1, 0.2)', playgroundApi), [{ kind: "ok", value: 0.3 }]);
 assert.match(runPlayground('summary(0.1, 0.2) + 1', playgroundApi)[0].text, /Unexpected input/);
 assert.match(runPlayground('constructor()', playgroundApi)[0].text, /not available/);
 assert.match(runPlayground('safeToString({ __proto__: "x" })', playgroundApi)[0].text, /not allowed/);
+// Verify async Web Crypto playground presets execute cleanly via runPlaygroundAsync.
+const asyncPresetOutcomes = await runPlaygroundAsync(
+  'sha256("PreciseKit")\nhmacSha256("whsec_live", "order_123")\nverifyHmacSha256("whsec_live", "order_123", hmacSha256("whsec_live", "order_123"))',
+  playgroundApi,
+);
+assert.equal(asyncPresetOutcomes.length, 3);
+assert.equal(asyncPresetOutcomes[0].kind, "ok");
+assert.equal(asyncPresetOutcomes[1].kind, "ok");
+assert.deepEqual(asyncPresetOutcomes[2], { kind: "ok", value: true });
 // Verify v1.2.0 Cookbook playground presets execute cleanly without parse or runtime errors.
 for (const snippet of [
   'percentToRate("8.25")',
@@ -266,12 +276,16 @@ for (const snippet of [
   assert.equal(outcomes.length, 1, `playground preset line must return 1 outcome: ${snippet}`);
   assert.equal(outcomes[0].kind, "ok", `playground preset failed for ${snippet}: ${outcomes[0].text ?? ""}`);
 }
-// Verify jsr.json stays synchronized with package.json version and all 15 curated subpaths.
+// Verify jsr.json stays synchronized with package.json version, all 16 curated subpaths, and @module JSDoc.
 const jsr = JSON.parse(await read("../jsr.json"));
 assert.equal(jsr.name, name, "jsr.json name must match package.json");
 assert.equal(jsr.version, version, "jsr.json version must match package.json");
 for (const sub of subpathKeys) {
   assert.ok(jsr.exports?.[`./${sub}`], `jsr.json missing export ./${sub}`);
+}
+for (const [expKey, relFile] of Object.entries(jsr.exports ?? {})) {
+  const entrySource = await read(`../${String(relFile).replace(/^\.\//, "")}`);
+  assert.match(entrySource.trimStart(), /^\/\*\*[\s\S]*?@module\b[\s\S]*?\*\//, `JSR entrypoint ${expKey} (${relFile}) must start with a @module JSDoc block`);
 }
 
 // Every internal anchor in the static page must exist, either in the page or as a documented function.

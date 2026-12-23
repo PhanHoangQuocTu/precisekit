@@ -5,6 +5,7 @@ import { describeValue } from "../../utils/validate";
 /** A non-throwing JSON operation result. `ok: false` preserves the original failure. */
 export type SafeJsonResult<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
+/** Options controlling byte limits, depth limits, and prototype-key policy in {@link safeJsonParse}. */
 export interface SafeJsonParseOptions {
   /** Maximum allowed UTF-8 byte length of the raw JSON text. */
   maxBytes?: number;

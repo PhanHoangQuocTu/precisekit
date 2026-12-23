@@ -1,3 +1,9 @@
+/**
+ * Strict, non-throwing runtime type guards and format validators (`isEmail`, `isUrl`,
+ * `isUuid`, `isValidLuhn`, and primitive guards).
+ *
+ * @module validator
+ */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/u;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-([1-8])[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -18,6 +24,7 @@ export function isEmail(value: unknown): value is string {
   );
 }
 
+/** Options controlling accepted URL protocols in {@link isUrl}. */
 export interface IsUrlOptions {
   /** Accepted protocols including the colon. Default: ["http:", "https:"]. */
   protocols?: string[];

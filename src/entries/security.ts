@@ -1,3 +1,10 @@
+/**
+ * Boundary security utilities: RFC 4180 CSV parsing & formula-injection escaping,
+ * linear-time filename & relative-path sanitization, prototype-safe JSON, Luhn validation,
+ * constant-time comparison, redirect allowlisting, and structured secret redaction.
+ *
+ * @module security
+ */
 export * from "../modules/security";
 export { isValidLuhn } from "../modules/validator/index";
 export { safeJsonParse, safeJsonStringify } from "../modules/helper/json";

@@ -1,6 +1,8 @@
 /**
- * Runtime capability predicates. They intentionally inspect globals when called,
- * rather than at import time, so SSR tests and polyfills can change an environment.
+ * Import-safe runtime capability detection (`isBrowser`, `hasDOM`, `isWebWorker`,
+ * `isNode`, `isClient`, `isServer`) that inspects globals only when called.
+ *
+ * @module runtime
  */
 
 const globalObject = (): Record<string, unknown> => globalThis as unknown as Record<string, unknown>;

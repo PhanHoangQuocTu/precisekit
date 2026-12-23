@@ -1,3 +1,9 @@
+/**
+ * Structured `ERR_*` error codes, cross-entry `NumericTypeError` / `NumericRangeError`,
+ * safe `trySync` / `tryAsync` Result wrappers, and JSON-safe error serialization.
+ *
+ * @module errors
+ */
 export {
   NumericTypeError,
   NumericRangeError,

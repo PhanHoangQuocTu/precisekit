@@ -60,6 +60,7 @@ export async function wait(
   });
 }
 
+/** Retry configuration options accepted by {@link withRetry}. */
 export type WithRetryParameters = {
   /** The delay (in ms) between retries. */
   delay?: ((config: { count: number; error: Error }) => number) | number | undefined;
@@ -74,6 +75,7 @@ export type WithRetryParameters = {
 /** Alias for {@link WithRetryParameters} matching the `*Options` convention across PreciseKit. */
 export type WithRetryOptions = WithRetryParameters;
 
+/** Error shape associated with {@link withRetry} rejections. */
 export type WithRetryErrorType = ErrorType;
 
 /** Calls an async operation again after failures, with optional delays and cancellation. */
@@ -136,6 +138,7 @@ const assertWait = (value: number, name: string): void => {
   if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative, received ${describeValue(value)}`);
 };
 
+/** Options for {@link debounce}. */
 export interface DebounceOptions {
   /** Call immediately on the first invocation of a burst. Default: false. */
   leading?: boolean;
@@ -143,6 +146,7 @@ export interface DebounceOptions {
   trailing?: boolean;
 }
 
+/** Debounced function wrapper returned by {@link debounce} with `cancel()` and `flush()`. */
 export interface Debounced<F extends AnyFunction> {
   (...args: Parameters<F>): ReturnType<F> | undefined;
   /** Drop the pending call. */
@@ -200,6 +204,7 @@ export function debounce<F extends AnyFunction>(
   return debounced;
 }
 
+/** Options for {@link throttle}. */
 export interface ThrottleOptions {
   /** Call on the first invocation. Default: true. */
   leading?: boolean;
@@ -207,6 +212,7 @@ export interface ThrottleOptions {
   trailing?: boolean;
 }
 
+/** Throttled function wrapper returned by {@link throttle} with `cancel()`. */
 export interface Throttled<F extends AnyFunction> {
   (...args: Parameters<F>): ReturnType<F> | undefined;
   cancel(): void;
@@ -261,6 +267,7 @@ export function throttle<F extends AnyFunction>(
   return throttled;
 }
 
+/** Options for {@link memoize}. */
 export interface MemoizeOptions<F extends AnyFunction> {
   /** Cache key from the arguments. Default: the first argument. */
   resolver?: (...args: Parameters<F>) => unknown;
@@ -268,6 +275,7 @@ export interface MemoizeOptions<F extends AnyFunction> {
   maxSize?: number;
 }
 
+/** Memoized function wrapper returned by {@link memoize} exposing `cache` and `clear()`. */
 export type Memoized<F extends AnyFunction> = F & { cache: Map<unknown, ReturnType<F>>; clear(): void };
 
 /** Caches results by key. Without a `resolver` only the first argument is used as the key. */
@@ -309,6 +317,7 @@ export function once<F extends AnyFunction>(fn: F): (...args: Parameters<F>) => 
   };
 }
 
+/** Options for {@link createBackoffDelay}. */
 export interface BackoffDelayOptions {
   /** Base delay in ms for attempt 0. Default: 100. */
   baseMs?: number;
@@ -367,6 +376,7 @@ export function createBackoffDelay(
   };
 }
 
+/** Options for {@link withTimeout}. */
 export interface WithTimeoutOptions {
   /** Optional message for the TimeoutError. */
   message?: string;

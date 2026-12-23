@@ -38,6 +38,10 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "generateUuidV7", "generateToken", "encodeBase64Url", "decodeBase64Url",
 ]);
 
+export const PLAYGROUND_ASYNC_FUNCTIONS = new Set([
+  "sha256", "hmacSha256", "verifyHmacSha256",
+]);
+
 const MAX_SOURCE_LENGTH = 10_000;
 const MAX_LINES = 40;
 const MAX_DEPTH = 12;
@@ -52,9 +56,10 @@ class ParseError extends Error {
 }
 
 class Parser {
-  constructor(source, library) {
+  constructor(source, library, allowAsync = false) {
     this.source = source;
     this.library = library;
+    this.allowAsync = allowAsync;
     this.at = 0;
   }
 
@@ -162,7 +167,8 @@ class Parser {
   }
 
   call(name, depth) {
-    if (!PLAYGROUND_FUNCTIONS.has(name)) this.fail(`${name} is not available in the playground`);
+    const allowed = PLAYGROUND_FUNCTIONS.has(name) || (this.allowAsync && PLAYGROUND_ASYNC_FUNCTIONS.has(name));
+    if (!allowed) this.fail(`${name} is not available in the playground`);
     const fn = this.library?.[name];
     if (typeof fn !== "function") this.fail(`${name} is unavailable in this build`);
     this.expect("(");
@@ -176,9 +182,17 @@ class Parser {
         this.expect(",");
       }
     }
-    const result = fn(...args);
-    if (result && typeof result.then === "function") this.fail("Async functions are not available in the playground");
-    return result;
+    const invoke = (resolvedArgs) => {
+      const result = fn(...resolvedArgs);
+      if (result && typeof result.then === "function" && !this.allowAsync) {
+        this.fail("Async functions are not available in the playground");
+      }
+      return result;
+    };
+    if (this.allowAsync && args.some((arg) => arg && typeof arg.then === "function")) {
+      return Promise.all(args).then(invoke);
+    }
+    return invoke(args);
   }
 
   expression(depth = 0) {
@@ -228,9 +242,28 @@ export const runPlayground = (source, library) => {
     const expression = withoutComment(line).trim().replace(/;$/, "");
     if (!expression) return { kind: "skip", text: "" };
     try {
-      return { kind: "ok", value: new Parser(expression, library).parse() };
+      return { kind: "ok", value: new Parser(expression, library, false).parse() };
     } catch (error) {
       return { kind: "bad", text: error instanceof Error ? error.message : "Could not run this line." };
     }
   });
+};
+
+export const runPlaygroundAsync = async (source, library) => {
+  if (typeof source !== "string") return [{ kind: "bad", text: "Input must be text." }];
+  if (source.length > MAX_SOURCE_LENGTH) return [{ kind: "bad", text: `Input is limited to ${MAX_SOURCE_LENGTH.toLocaleString()} characters.` }];
+  const lines = source.split("\n");
+  if (lines.length > MAX_LINES) return [{ kind: "bad", text: `Input is limited to ${MAX_LINES} lines.` }];
+  return Promise.all(
+    lines.map(async (line) => {
+      const expression = withoutComment(line).trim().replace(/;$/, "");
+      if (!expression) return { kind: "skip", text: "" };
+      try {
+        const value = await new Parser(expression, library, true).parse();
+        return { kind: "ok", value };
+      } catch (error) {
+        return { kind: "bad", text: error instanceof Error ? error.message : "Could not run this line." };
+      }
+    }),
+  );
 };

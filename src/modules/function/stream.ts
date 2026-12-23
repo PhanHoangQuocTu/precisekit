@@ -7,6 +7,7 @@ import {
 } from "../../utils/validate";
 import { getAbortError } from "./index";
 
+/** Options for {@link mapAsyncIterable}. */
 export interface MapAsyncIterableOptions {
   /** Maximum number of concurrent mapper executions in flight. Default: `1`. */
   concurrency?: number;
@@ -16,6 +17,7 @@ export interface MapAsyncIterableOptions {
   signal?: AbortSignal;
 }
 
+/** Options for {@link batchAsyncIterable}. */
 export interface BatchAsyncIterableOptions {
   /** Number of items per emitted batch (positive safe integer). */
   batchSize: number;
@@ -23,6 +25,7 @@ export interface BatchAsyncIterableOptions {
   signal?: AbortSignal;
 }
 
+/** Configuration options for {@link createTokenBucket}. */
 export interface TokenBucketOptions {
   /** Maximum burst capacity of tokens in the bucket (`> 0`). */
   capacity: number;
@@ -38,6 +41,7 @@ export interface TokenBucketOptions {
   now?: () => number;
 }
 
+/** Per-call options for a {@link TokenBucket}. */
 export interface TokenBucketCallOptions {
   /** Token cost for this invocation (`0 < cost <= capacity`). Default: `1`. */
   cost?: number;
@@ -45,6 +49,7 @@ export interface TokenBucketCallOptions {
   signal?: AbortSignal;
 }
 
+/** Callable smooth-refill token-bucket rate limiter returned by {@link createTokenBucket}. */
 export type TokenBucket = (<T>(fn: () => Promise<T> | T, options?: TokenBucketCallOptions) => Promise<T>) & {
   /** Synchronously acquires `cost` tokens if available without queueing; returns `false` if rate limited. */
   tryAcquire(cost?: number): boolean;

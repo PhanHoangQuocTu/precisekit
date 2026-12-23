@@ -1,3 +1,9 @@
+/**
+ * Exact BigInt minor-unit money arithmetic, tax/discount calculations, largest-remainder allocation,
+ * SaaS proration, currency conversion, compound interest, loan amortization, and scoped currency helpers.
+ *
+ * @module money
+ */
 import {
   codedRangeError,
   codedTypeError,
@@ -43,13 +49,16 @@ export interface MoneyOptions {
    */
   fractionDigits?: number;
 }
+/** Options for {@link roundMoney} requiring an explicit `roundingMode`. */
 export interface RoundMoneyOptions extends MoneyOptions { roundingMode: RoundingMode }
+/** Options for {@link formatMoney} and {@link createMoneyHelper}. */
 export interface FormatMoneyOptions extends MoneyOptions {
   locale?: Intl.LocalesArgument;
   currencyDisplay?: Intl.NumberFormatOptions["currencyDisplay"];
   currencySign?: Intl.NumberFormatOptions["currencySign"];
   useGrouping?: Intl.NumberFormatOptions["useGrouping"];
 }
+/** Options for {@link convertMoney} between source and target currencies. */
 export interface ConvertMoneyOptions {
   from: string;
   to: string;
@@ -59,9 +68,13 @@ export interface ConvertMoneyOptions {
   /** Minor-unit digits when `to` is a custom currency code; see `MoneyOptions.fractionDigits`. */
   toFractionDigits?: number;
 }
+/** Options for {@link calculateTax} (`"inclusive"` or `"exclusive"`). */
 export interface TaxOptions extends MoneyOptions { mode: "inclusive" | "exclusive" }
+/** Result returned by {@link calculateTax} with fixed-scale strings. */
 export interface TaxResult { subtotal: string; tax: string; total: string }
+/** Discount specification (`"fixed"` amount or `"percentage"` points) for {@link applyDiscount}. */
 export type DiscountOptions = { type: "fixed" | "percentage"; value: NumericInput };
+/** Result returned by {@link applyDiscount} with fixed-scale strings. */
 export interface DiscountResult { original: string; discount: string; final: string }
 
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
@@ -549,17 +562,20 @@ export function percentageOfMoney(amount: NumericInput, percent: NumericInput, o
   return guardBigInt(() => render(rounded(units * n, d * 100n, options.roundingMode ?? "half-even"), digits));
 }
 
+/** Options for {@link compoundInterest}. */
 export interface CompoundInterestOptions extends MoneyOptions {
   /** Number of compounding periods per year (integer 1–366). Default: `1` (annual). */
   compoundsPerYear?: number;
 }
 
+/** Result returned by {@link compoundInterest} where `principal + interest === total`. */
 export interface CompoundInterestResult {
   principal: string;
   interest: string;
   total: string;
 }
 
+/** Single monthly installment row in a {@link LoanAmortizationResult} schedule. */
 export interface LoanScheduleEntry {
   readonly period: number;
   readonly payment: string;
@@ -568,6 +584,7 @@ export interface LoanScheduleEntry {
   readonly balance: string;
 }
 
+/** Complete exact loan amortization summary and monthly schedule returned by {@link amortizeLoan}. */
 export interface LoanAmortizationResult {
   readonly principal: string;
   readonly monthlyPayment: string;
@@ -782,6 +799,7 @@ export function amortizeLoan(
   };
 }
 
+/** Frozen per-instance money helper returned by {@link createMoneyHelper}. */
 export interface MoneyHelper {
   readonly currency: string;
   readonly fractionDigits: number;

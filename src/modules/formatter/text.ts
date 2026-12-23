@@ -23,6 +23,7 @@ function assertOptions(options: unknown): void {
   }
 }
 
+/** Options for {@link truncateText}. */
 export interface TruncateTextOptions {
   ellipsis?: string;
   /** Avoid splitting the last whitespace-delimited word where possible. */

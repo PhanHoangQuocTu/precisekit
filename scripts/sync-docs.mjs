@@ -469,7 +469,7 @@ await writeFile(new URL("../llms.txt", import.meta.url), llmsTxt);
 await writeFile(new URL("../docs/llms-full.txt", import.meta.url), llmsFullTxt);
 
 let app = await read("../docs/assets/app.js");
-const installCommands = `{ npm: "npm install ${name}", pnpm: "pnpm add ${name}", yarn: "yarn add ${name}", bun: "bun add ${name}" }`;
+const installCommands = `{ npm: "npm install ${name}", pnpm: "pnpm add ${name}", yarn: "yarn add ${name}", bun: "bun add ${name}", deno: "deno add jsr:${name}" }`;
 app = replaceOne(app, /const installCommands = \{[^\n]+\};/, `const installCommands = ${installCommands};`, "playground install commands");
 app = replaceOne(app, /await import\("\.\/[^"/]+\.mjs"\)/, `await import("./${bundleName}")`, "playground bundle import");
 await writeFile(new URL("../docs/assets/app.js", import.meta.url), app);

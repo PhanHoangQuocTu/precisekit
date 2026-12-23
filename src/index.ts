@@ -1,3 +1,13 @@
+/**
+ * `@fatdevcon/precisekit` — Zero-dependency TypeScript utilities for exact decimal/BigInt math,
+ * minor-unit money & fintech calculations, Edge-native Web Crypto, strict locale parsing,
+ * IANA timezones & business calendars, RFC 4180 CSV & boundary security, and abort-safe async workflows.
+ *
+ * Prefer curated domain subpath imports (for example `@fatdevcon/precisekit/money`, `/crypto`,
+ * `/async`, `/security`, `/timezone`, `/date`, `/text`) in browser and Edge bundles.
+ *
+ * @module
+ */
 export * from "./modules/array";
 export * from "./modules/formatter";
 export * from "./modules/math";

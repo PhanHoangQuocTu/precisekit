@@ -41,6 +41,7 @@ Thumbs.db
 
 # Local release artifact
 .release/
+deno.lock
 
 # Playwright MCP artifacts
 .playwright-mcp/

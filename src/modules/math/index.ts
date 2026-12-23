@@ -1,3 +1,9 @@
+/**
+ * Arbitrary-precision decimal and BigInt arithmetic, exact rounding modes, square roots,
+ * basis-point/percentage bridges, integer number theory, and exact aggregates.
+ *
+ * @module math
+ */
 export {
   summary,
   subtract,

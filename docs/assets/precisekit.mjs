@@ -6215,19 +6215,15 @@ function parseCsv(input, options = {}) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
   }
   const text = stripBom && input.charCodeAt(0) === 65279 ? input.slice(1) : input;
-  if (text.length === 0) {
+  const len = text.length;
+  if (len === 0) {
     return [];
   }
+  const delimCode = delimiter.charCodeAt(0);
   const rows = [];
   let row = [];
-  let field = "";
-  let inQuotes = false;
-  let fieldQuoted = false;
   let rowHadQuotes = false;
-  let afterClosingQuote = false;
-  let atFieldStart = true;
-  const pushRow = () => {
-    row.push(field);
+  const commitRow = () => {
     const isEmptyLine = !rowHadQuotes && row.length === 1 && row[0] === "";
     if (!skipEmptyLines || !isEmptyLine) {
       if (rows.length >= maxRows) {
@@ -6236,86 +6232,92 @@ function parseCsv(input, options = {}) {
       rows.push(row);
     }
     row = [];
-    field = "";
-    fieldQuoted = false;
     rowHadQuotes = false;
-    afterClosingQuote = false;
-    atFieldStart = true;
   };
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (i + 1 < text.length && text[i + 1] === '"') {
-          field += '"';
-          i++;
+  let i = 0;
+  let expectField = true;
+  while (i < len) {
+    const firstCode = text.charCodeAt(i);
+    if (firstCode === 34) {
+      rowHadQuotes = true;
+      i++;
+      let chunkStart = i;
+      let field = "";
+      let closed = false;
+      while (i < len) {
+        const quoteIdx = text.indexOf('"', i);
+        if (quoteIdx === -1) {
+          throw codedTypeError("ERR_INVALID_FORMAT", "Unterminated quoted CSV field");
+        }
+        if (quoteIdx + 1 < len && text.charCodeAt(quoteIdx + 1) === 34) {
+          field += text.slice(chunkStart, quoteIdx) + '"';
+          i = quoteIdx + 2;
+          chunkStart = i;
         } else {
-          inQuotes = false;
-          afterClosingQuote = true;
+          field = field.length === 0 ? text.slice(chunkStart, quoteIdx) : field + text.slice(chunkStart, quoteIdx);
+          i = quoteIdx + 1;
+          closed = true;
+          break;
         }
-      } else {
-        field += ch;
       }
-      continue;
-    }
-    if (afterClosingQuote) {
-      if (ch === delimiter) {
-        row.push(field);
-        field = "";
-        fieldQuoted = false;
-        afterClosingQuote = false;
-        atFieldStart = true;
-        continue;
+      if (!closed) {
+        throw codedTypeError("ERR_INVALID_FORMAT", "Unterminated quoted CSV field");
       }
-      if (ch === "\r") {
-        if (i + 1 < text.length && text[i + 1] === "\n") {
-          i++;
-        }
-        pushRow();
-        continue;
-      }
-      if (ch === "\n") {
-        pushRow();
-        continue;
-      }
-      throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected character ${JSON.stringify(ch)} after closing CSV quote at index ${i}`);
-    }
-    if (ch === '"') {
-      if (atFieldStart && !fieldQuoted) {
-        inQuotes = true;
-        fieldQuoted = true;
-        rowHadQuotes = true;
-        atFieldStart = false;
-        continue;
-      }
-      throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected quote inside unquoted CSV field at index ${i}`);
-    }
-    if (ch === delimiter) {
       row.push(field);
-      field = "";
-      fieldQuoted = false;
-      atFieldStart = true;
-      continue;
-    }
-    if (ch === "\r") {
-      if (i + 1 < text.length && text[i + 1] === "\n") {
+      if (i >= len) {
+        expectField = false;
+        commitRow();
+        break;
+      }
+      const nextCode = text.charCodeAt(i);
+      if (nextCode === delimCode) {
+        i++;
+        expectField = true;
+      } else if (nextCode === 13) {
+        i += i + 1 < len && text.charCodeAt(i + 1) === 10 ? 2 : 1;
+        expectField = false;
+        commitRow();
+      } else if (nextCode === 10) {
+        i++;
+        expectField = false;
+        commitRow();
+      } else {
+        throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected character ${JSON.stringify(text[i])} after closing CSV quote at index ${i}`);
+      }
+    } else {
+      const fieldStart = i;
+      while (i < len) {
+        const code = text.charCodeAt(i);
+        if (code === delimCode || code === 10 || code === 13) break;
+        if (code === 34) {
+          throw codedTypeError("ERR_INVALID_FORMAT", `Unexpected quote inside unquoted CSV field at index ${i}`);
+        }
         i++;
       }
-      pushRow();
-      continue;
+      row.push(text.slice(fieldStart, i));
+      if (i >= len) {
+        expectField = false;
+        commitRow();
+        break;
+      }
+      const sepCode = text.charCodeAt(i);
+      if (sepCode === delimCode) {
+        i++;
+        expectField = true;
+      } else if (sepCode === 13) {
+        i += i + 1 < len && text.charCodeAt(i + 1) === 10 ? 2 : 1;
+        expectField = false;
+        commitRow();
+      } else {
+        i++;
+        expectField = false;
+        commitRow();
+      }
     }
-    if (ch === "\n") {
-      pushRow();
-      continue;
-    }
-    field += ch;
-    atFieldStart = false;
   }
-  if (inQuotes) {
-    throw codedTypeError("ERR_INVALID_FORMAT", "Unterminated quoted CSV field");
-  }
-  if (row.length > 0 || field.length > 0 || fieldQuoted) {
-    pushRow();
+  if (expectField && row.length > 0) {
+    row.push("");
+    commitRow();
   }
   if (!headers) {
     return rows;
@@ -6324,19 +6326,26 @@ function parseCsv(input, options = {}) {
     return [];
   }
   const headerRow = rows[0];
-  const records = [];
+  const headerLen = headerRow.length;
+  const records = new Array(rows.length - 1);
   for (let r = 1; r < rows.length; r++) {
     const current = rows[r];
     const record = {};
-    for (let c = 0; c < headerRow.length; c++) {
-      Object.defineProperty(record, headerRow[c], {
-        value: current[c] ?? "",
-        enumerable: true,
-        writable: true,
-        configurable: true
-      });
+    for (let c = 0; c < headerLen; c++) {
+      const key = headerRow[c];
+      const value = current[c] ?? "";
+      if (key === "__proto__") {
+        Object.defineProperty(record, key, {
+          value,
+          enumerable: true,
+          writable: true,
+          configurable: true
+        });
+      } else {
+        record[key] = value;
+      }
     }
-    records.push(record);
+    records[r - 1] = record;
   }
   return records;
 }

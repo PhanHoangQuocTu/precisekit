@@ -3,7 +3,7 @@
 // The demos run the real, unminified package from ./precisekit.mjs (a copy of dist/index.mjs).
 
 import { GROUPS } from "../api-data.js";
-import { PLAYGROUND_FUNCTIONS, runPlayground } from "./playground-parser.js";
+import { PLAYGROUND_FUNCTIONS, runPlayground, runPlaygroundAsync } from "./playground-parser.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -108,7 +108,7 @@ const enableTabKeys = (tabs, activate) => {
 };
 
 // ---------------------------------------------------------------- install tabs
-const installCommands = { npm: "npm install @fatdevcon/precisekit", pnpm: "pnpm add @fatdevcon/precisekit", yarn: "yarn add @fatdevcon/precisekit", bun: "bun add @fatdevcon/precisekit" };
+const installCommands = { npm: "npm install @fatdevcon/precisekit", pnpm: "pnpm add @fatdevcon/precisekit", yarn: "yarn add @fatdevcon/precisekit", bun: "bun add @fatdevcon/precisekit", deno: "deno add jsr:@fatdevcon/precisekit" };
 const installTabs = $$(".install-tabs button");
 const chooseInstall = (tab) => {
   selectTab(installTabs, tab);
@@ -292,12 +292,13 @@ splitMoney("1202.77", 3, { currency: "EUR" })
 formatMoney("1202.77", { currency: "EUR", locale: "en-US" })
 convertMoney("1202.77", "27500", { from: "EUR", to: "VND" })
 addBusinessDays(toCalendarDateInTimeZone("2026-12-24T17:30:00Z", "Asia/Ho_Chi_Minh"), 2, { holidays: ["2026-12-25"] })`,
-  "Crypto & Fintech": `// v1.3.0 Web Crypto, RFC 4180 CSV, ISO 8601 Durations & Fintech math.
+  "Crypto & Fintech": `// v1.3 Web Crypto (live SubtleCrypto!), RFC 4180 CSV, ISO 8601 Durations & Fintech math.
 generateUuidV7({ timestamp: 1700000000000 })
-generateToken(16, { encoding: "hex" })
+sha256("PreciseKit")
+hmacSha256("whsec_live", "order_123")
+verifyHmacSha256("whsec_live", "order_123", hmacSha256("whsec_live", "order_123"))
 encodeBase64Url("PreciseKit v1.3")
 basisPointsToRate(50)
-percentageChange(100, 125)
 compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 })
 amortizeLoan("100.00", "0", 3, { currency: "USD" })
 isValidLuhn("79927398713")
@@ -391,9 +392,12 @@ const playHint = $("#play-hint");
 let loadIntoPlayground = null;
 if (area && output && lib) {
   let activeSampleName = "Money";
-  const update = () => {
+  let runSeq = 0;
+  const update = async () => {
+    const seq = ++runSeq;
     const start = performance.now();
-    const results = runPlayground(area.value, lib);
+    const results = await runPlaygroundAsync(area.value, lib);
+    if (seq !== runSeq) return;
     const elapsed = performance.now() - start;
     const fragment = document.createDocumentFragment();
     let evaluated = 0;

@@ -118,7 +118,7 @@ jobs:
         env:
           PRECISEKIT_REQUIRE_BROWSER: "1"
 
-  # Runs the built ESM root and all 15 subpaths on Deno.
+  # Runs the built ESM root and all 16 subpaths on Deno.
   deno:
     needs: verify
     runs-on: ubuntu-latest
@@ -134,9 +134,9 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - name: Verify built ESM root and 15 subpaths on Deno
+      - name: Verify built ESM root and 16 subpaths on Deno
         run: deno run --allow-read scripts/verify-deno.mjs
-      - name: Verify JSR package staging and deno publish dry-run
+      - name: Verify JSR package staging and strict deno publish dry-run (no slow types)
         run: |
           deno run --allow-read --allow-write scripts/prepare-jsr.mjs
-          cd .release/jsr && deno publish --dry-run --allow-slow-types --allow-dirty
+          cd .release/jsr && deno publish --dry-run --allow-dirty

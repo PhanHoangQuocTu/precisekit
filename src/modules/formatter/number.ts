@@ -7,9 +7,13 @@ import type { NumericInput } from "../../utils/numeric";
 import { getNumberFormat, toIntlNumber } from "../../utils/intl";
 
 
+/** `Intl.NumberFormatOptions` subset accepted by {@link formatCompactNumber}. */
 export type CompactNumberOptions = Omit<Intl.NumberFormatOptions, "notation">;
+/** `Intl.NumberFormatOptions` subset accepted by {@link formatCurrency}. */
 export type CurrencyFormatOptions = Omit<Intl.NumberFormatOptions, "style" | "currency">;
+/** `Intl.NumberFormatOptions` subset accepted by {@link formatPercent}. */
 export type PercentFormatOptions = Omit<Intl.NumberFormatOptions, "style">;
+/** `Intl.NumberFormatOptions` subset accepted by {@link formatUnit}. */
 export type UnitFormatOptions = Omit<Intl.NumberFormatOptions, "style" | "unit">;
 
 const formatWith = (

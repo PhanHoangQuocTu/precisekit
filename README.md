@@ -4,6 +4,8 @@
 
 <p>
   <a href="https://www.npmjs.com/package/@fatdevcon/precisekit"><img alt="npm version" src="https://img.shields.io/npm/v/@fatdevcon/precisekit?color=0b5fff&label=npm"></a>
+  <a href="https://jsr.io/@fatdevcon/precisekit"><img alt="JSR version" src="https://jsr.io/badges/@fatdevcon/precisekit"></a>
+  <a href="https://jsr.io/@fatdevcon/precisekit/score"><img alt="JSR Score" src="https://jsr.io/badges/@fatdevcon/precisekit/score"></a>
   <a href="https://www.npmjs.com/package/@fatdevcon/precisekit"><img alt="npm monthly downloads" src="https://img.shields.io/npm/dm/@fatdevcon/precisekit?color=0b5fff&label=downloads"></a>
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
@@ -115,7 +117,7 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 - **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and linear-time `isValidLuhn`.
 - **RFC 4180 CSV parsing & ISO 8601 durations (`@fatdevcon/precisekit/security`, `/date`):** added single-pass `parseCsv` (BOM stripping, multiline quotes, `maxBytes`/`maxRows` DoS guards, prototype-safe `headers: true`) plus `parseIsoDuration` and `formatIsoDuration`.
 - **Async streaming backpressure & Token Bucket (`@fatdevcon/precisekit/async`):** added pull-based `mapAsyncIterable` (bounded concurrency, ordered/unordered, upstream `iterator.return()` cleanup), `batchAsyncIterable`, and burst-friendly `createTokenBucket`.
-- **9 static SEO guides & live Playground:** expanded static guides from `6 → 9` (`12` sitemap URLs) and added a live **`Crypto & Fintech`** Playground tab; `310` public exports locked across npm and JSR (`jsr:@fatdevcon/precisekit`).
+- **9 static SEO guides, JSR 100/100 docs & live async Web Crypto Playground (`1.3.0`–`1.3.1`):** expanded static guides from `6 → 9` (`12` sitemap URLs), added `@module` JSDoc on all 17 entrypoints + >88% symbol JSDoc coverage for a 100/100 JSR score, added a `Deno / JSR` install tab and live `sha256`/`hmacSha256`/`verifyHmacSha256` execution in the **`Crypto & Fintech`** Playground tab, and accelerated `parseCsv` via slice-based unquoted fast-path.
 
 Earlier releases (including `1.2.0`–`1.2.4`, `1.1.0`, and `1.0.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 

@@ -1,6 +1,7 @@
 import { codedRangeError, codedTypeError, getErrorArgument, hasErrorCode } from "../../utils/errors";
 import { assertFunction, assertInteger, describeValue } from "../../utils/validate";
 
+/** Discriminated union returned by {@link trySync} and {@link tryAsync}. */
 export type TryResult<T, E = unknown> =
   | { ok: true; value: T }
   | { ok: false; error: E };

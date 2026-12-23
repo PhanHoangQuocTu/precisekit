@@ -1,3 +1,9 @@
+/**
+ * Locale-aware number, currency, percentage, unit, compact, byte-size, duration,
+ * date, and Unicode text formatters built on standard `Intl` APIs.
+ *
+ * @module formatter
+ */
 import { getNumberFormat, toIntlNumber } from "../../utils/intl";
 import { assertObject } from "../../utils/validate";
 import type { NumericInput } from "../../utils/numeric";

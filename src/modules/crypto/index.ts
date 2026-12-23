@@ -1,3 +1,10 @@
+/**
+ * Edge-native Web Crypto and identifier utilities: RFC 9562 UUIDv7, CSPRNG tokens,
+ * strict RFC 4648 §5 Base64URL encoding/decoding, SHA-256 digests, and constant-time
+ * HMAC-SHA256 webhook verification with zero `node:*` or `Buffer` imports.
+ *
+ * @module crypto
+ */
 import {
   codedRangeError,
   codedTypeError,
@@ -13,23 +20,28 @@ import { constantTimeEqual } from "../security/index";
 export { constantTimeEqual, hasErrorCode, getErrorCode, getErrorArgument };
 export type { PreciseKitErrorCode };
 
+/** Output text encoding for binary digests, HMAC signatures, and random tokens. */
 export type BinaryEncoding = "hex" | "base64url";
 
+/** Options for {@link generateUuidV7}. */
 export interface UuidV7Options {
   /** Unix epoch timestamp in milliseconds or a valid Date. Default: `Date.now()`. */
   timestamp?: number | Date;
 }
 
+/** Options for {@link generateToken}. */
 export interface GenerateTokenOptions {
   /** Output encoding. Default: `"base64url"`. */
   encoding?: BinaryEncoding;
 }
 
+/** Options for {@link sha256} and {@link hmacSha256}. */
 export interface DigestOptions {
   /** Output encoding. Default: `"hex"`. */
   encoding?: BinaryEncoding;
 }
 
+/** Options for {@link verifyHmacSha256}. */
 export interface VerifyHmacOptions extends DigestOptions {
   /** Optional signature prefix (for example `"sha256="` for GitHub webhooks). */
   prefix?: string;

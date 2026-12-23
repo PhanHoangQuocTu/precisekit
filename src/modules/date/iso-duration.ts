@@ -1,6 +1,7 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
 
+/** Structured numeric components of an ISO 8601 duration (`±PnYnMnWnDTnHnMnS`). */
 export interface IsoDurationParts {
   sign: 1 | -1;
   years: number;

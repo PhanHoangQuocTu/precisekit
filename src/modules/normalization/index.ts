@@ -8,6 +8,7 @@ export type FieldNormalizer = (value: never) => unknown;
 /** A composable normalizer created by `createRecordNormalizer` or `createArrayNormalizer`. */
 export type ComposableNormalizer<T> = Normalizer<T> & { readonly [NESTED_NORMALIZER]: T };
 
+/** Field descriptor supporting defaults, optionality, and nullability in {@link normalizeRecord}. */
 export interface FieldDescriptor<F extends FieldNormalizer = FieldNormalizer> {
   normalize: F;
   default?: unknown;
@@ -15,6 +16,7 @@ export interface FieldDescriptor<F extends FieldNormalizer = FieldNormalizer> {
   nullable?: boolean;
 }
 
+/** Record normalization schema mapping field names to normalizer functions or descriptors. */
 export type NormalizationSchema = Record<string, FieldNormalizer | FieldDescriptor>;
 
 type UnwrapFieldNormalizer<F extends FieldNormalizer> =
@@ -29,14 +31,21 @@ type InferField<Entry> =
         | (Entry extends { nullable: true } ? null : never)
       : never;
 
+/** Output record type inferred from a {@link NormalizationSchema}. */
 export type InferNormalized<S extends NormalizationSchema> = {
   [K in keyof S]: InferField<S[K]>;
 };
+/** Path-aware validation/normalization error entry. */
 export interface NormalizeError { path: (string | number)[]; code: string; message: string }
+/** Discriminated normalization result returned by {@link normalizeRecord}. */
 export type NormalizeResult<T> = { success: true; data: T } | { success: false; errors: NormalizeError[] };
+/** Options controlling unknown key handling in {@link normalizeRecord}. */
 export interface NormalizeOptions { unknownKeys?: "strip" | "reject" }
+/** Options controlling error collection mode in {@link normalizeArray}. */
 export interface NormalizeArrayOptions { onError?: "collect" | "fail-fast" }
+/** Generic unknown-input normalizer returning a {@link NormalizeResult}. */
 export type Normalizer<T> = (input: unknown) => NormalizeResult<T>;
+/** Discriminated array normalization result preserving indexed successes on partial failure. */
 export type NormalizeArrayResult<T> = { success: true; data: T[] } | {
   success: false; entries: { index: number; data: T }[]; errors: NormalizeError[];
 };

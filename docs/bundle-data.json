@@ -1,32 +1,32 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "node": "v26.15.0",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
   "entry": "dist/index.mjs",
-  "esmSha256": "2c3562ba61d84835d756b2e09ca7c9bb0eb9fe95ee6852aefe9f0a40ff0cc12f",
+  "esmSha256": "416a3c309f716ef76c319f7b818235b47611d40803f4dde5a56c3145dcdf0fd3",
   "exportCount": 310,
   "artifacts": {
     "index.mjs": {
-      "raw": 313007,
-      "gzip": 69621,
-      "brotli": 57111
+      "raw": 313725,
+      "gzip": 69790,
+      "brotli": 57219
     },
     "index.js": {
-      "raw": 319931,
-      "gzip": 70515,
-      "brotli": 58049
+      "raw": 320649,
+      "gzip": 70685,
+      "brotli": 58147
     },
     "index.d.ts": {
-      "raw": 135050,
-      "gzip": 36206,
-      "brotli": 30405
+      "raw": 141604,
+      "gzip": 37751,
+      "brotli": 31717
     },
     "index.d.mts": {
-      "raw": 135050,
-      "gzip": 36206,
-      "brotli": 30405
+      "raw": 141604,
+      "gzip": 37751,
+      "brotli": 31717
     }
   },
   "subpaths": {
@@ -61,14 +61,14 @@
       "brotli": 6308
     },
     "security": {
-      "raw": 18565,
-      "gzip": 6032,
-      "brotli": 5417
+      "raw": 18871,
+      "gzip": 6175,
+      "brotli": 5566
     },
     "crypto": {
       "raw": 7611,
-      "gzip": 2706,
-      "brotli": 2420
+      "gzip": 2705,
+      "brotli": 2428
     },
     "async": {
       "raw": 23366,
@@ -113,9 +113,9 @@
   },
   "consumers": {
     "full": {
-      "raw": 161387,
-      "gzip": 50836,
-      "brotli": 43501
+      "raw": 161689,
+      "gzip": 50959,
+      "brotli": 43580
     },
     "toNumber": {
       "raw": 2546,
@@ -189,13 +189,13 @@
     },
     "money": {
       "raw": 17641,
-      "gzip": 7077,
-      "brotli": 6220
+      "gzip": 7076,
+      "brotli": 6222
     },
     "locale": {
       "raw": 16350,
       "gzip": 6765,
-      "brotli": 5982
+      "brotli": 5959
     },
     "normalization": {
       "raw": 8394,
@@ -210,7 +210,7 @@
     "businessCalendar": {
       "raw": 5597,
       "gzip": 2367,
-      "brotli": 2132
+      "brotli": 2135
     },
     "security": {
       "raw": 5830,
@@ -278,9 +278,9 @@
       "brotli": 1232
     },
     "parseCsv": {
-      "raw": 5478,
-      "gzip": 2352,
-      "brotli": 2093
+      "raw": 5782,
+      "gzip": 2496,
+      "brotli": 2251
     },
     "generateUuidV7": {
       "raw": 3129,

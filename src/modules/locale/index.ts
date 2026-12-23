@@ -1,3 +1,9 @@
+/**
+ * Strict, non-rounding locale-aware parsers for numbers, currencies, and percentages
+ * using runtime ICU/`Intl.NumberFormat` metadata.
+ *
+ * @module locale
+ */
 import { assertObject, describeValue } from "../../utils/validate";
 import {
   codedRangeError,
@@ -17,6 +23,7 @@ export type { NumericErrorCode, PreciseKitErrorCode };
 
 /** Standard decimal notation only. Locale digits, grouping and affixes must match ICU data exactly. */
 export interface LocalizedNumberOptions { locale: string }
+/** Options for {@link parseLocalizedCurrency}. */
 export interface LocalizedCurrencyOptions extends LocalizedNumberOptions {
   currency: string;
   currencyDisplay?: "symbol" | "code" | "narrowSymbol";
@@ -24,6 +31,7 @@ export interface LocalizedCurrencyOptions extends LocalizedNumberOptions {
   /** Allow custom three-letter ISO-style currency codes outside the bundled list (e.g. "PTS", "XYZ"). Default: false. */
   allowCustomCurrency?: boolean;
 }
+/** Options for {@link parseLocalizedPercent}. */
 export type LocalizedPercentOptions = LocalizedNumberOptions;
 
 type LocalizedStyle = "decimal" | "currency" | "percent";

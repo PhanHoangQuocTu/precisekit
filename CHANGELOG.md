@@ -2,6 +2,18 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.1
+
+### Documentation, JSR 100/100 & Playground UX
+
+- **JSR 100/100 documentation & TypeScript IntelliSense:** added `@module` JSDoc docblocks to `src/index.ts` and all 16 curated subpath entrypoints and expanded exported type/option JSDoc coverage from `68.4% → 88.5%`, adding a Policy-as-Code `@module` check in `scripts/verify-site.mjs`, JSR version/score badges in `README.md`, and a **`deno / jsr`** install tab on the docs hero.
+- **Live async Web Crypto Playground (`docs/assets/playground-parser.js`, `docs/assets/app.js`):** added allowlisted `runPlaygroundAsync` supporting live browser `SubtleCrypto` execution of `sha256`, `hmacSha256`, and `verifyHmacSha256` (including nested calls) in the **`Crypto & Fintech`** Playground tab without `eval` or `new Function`.
+
+### Performance, Coverage & CI Hardening
+
+- **Faster RFC 4180 `parseCsv` (`src/modules/security/index.ts`):** switched unquoted fields and non-escaped quoted cells from per-character concatenation to `charCodeAt` + `slice` / `indexOf` scanning and safe direct property assignment for non-`__proto__` headers while preserving 100% RFC 4180, DoS, and prototype-pollution guarantees.
+- **Async streaming coverage & strict CI (`.github/workflows/ci.yml`, `src/__tests__/v131-hardening.test.ts`):** raised `src/modules/function/stream.ts` coverage to `98.6%` lines / `89.2%` branches, removed `--allow-slow-types` from CI `deno publish --dry-run` to permanently enforce JSR fast-check types, updated CI Deno job labels (`16 subpaths`), and ignored `deno.lock` in `.gitignore`.
+
 ## 1.3.0
 
 ### Added — Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`)

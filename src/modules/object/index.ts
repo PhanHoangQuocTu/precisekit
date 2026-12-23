@@ -1,3 +1,9 @@
+/**
+ * Prototype-pollution-safe immutable object utilities: nested path CRUD, pick/omit,
+ * deep clone/merge/equal, flatten/unflatten, and structural object diffing.
+ *
+ * @module object
+ */
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { assertArray, assertFunction, assertObject, describeValue } from "../../utils/validate";
 
