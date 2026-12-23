@@ -13,6 +13,7 @@ export function isValidDate(value: unknown): value is Date {
   return value instanceof Date && !Number.isNaN(value.getTime());
 }
 
+/** Options for {@link formatDate}, combining Unicode token formatting with locale and IANA time zone selection. */
 export interface FormatDateOptions extends TokenFormatOptions {
   /**
    * BCP 47 tag or `Intl.Locale` for month, weekday and AM/PM names, or a `date-fns` locale object
@@ -42,6 +43,7 @@ export function formatDate(
   return formatTokens(fields, formatStr, options.locale, options);
 }
 
+/** Options for {@link formatRelativeTime}, configuring locale, reference time, and numeric display style. */
 export interface RelativeTimeOptions {
   locale?: Intl.LocalesArgument;
   /** Reference moment; defaults to the current time. */

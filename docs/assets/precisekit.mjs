@@ -1546,6 +1546,7 @@ function isSupportedCurrency(code) {
 // src/modules/formatter/currency.ts
 var SYMBOL_CACHE_LIMIT = 64;
 var symbolCache = /* @__PURE__ */ new Map();
+var nameCache = /* @__PURE__ */ new Map();
 function getCountryCurrencies(countryCode) {
   if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `countryCode must be a string, received ${describeValue(countryCode)}`);
   if (!/^[a-z]{2}$/i.test(countryCode)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `countryCode must be a two-letter region code, received ${describeValue(countryCode)}`);
@@ -1578,7 +1579,24 @@ function getCurrencySymbol(currency, locale = "en-US", display = "symbol") {
 }
 function getCurrencyName(currency, locale = "en-US") {
   const code = normalizeCurrency(currency);
-  return getDisplayNames(locale, { type: "currency" }).of(code) ?? code;
+  const cacheKey2 = typeof locale === "string" ? `${locale}\0${code}` : void 0;
+  if (cacheKey2 !== void 0) {
+    const cached2 = nameCache.get(cacheKey2);
+    if (cached2 !== void 0) {
+      nameCache.delete(cacheKey2);
+      nameCache.set(cacheKey2, cached2);
+      return cached2;
+    }
+  }
+  const name = getDisplayNames(locale, { type: "currency" }).of(code) ?? code;
+  if (cacheKey2 !== void 0) {
+    if (nameCache.size >= SYMBOL_CACHE_LIMIT) {
+      const oldest = nameCache.keys().next().value;
+      if (oldest !== void 0) nameCache.delete(oldest);
+    }
+    nameCache.set(cacheKey2, name);
+  }
+  return name;
 }
 
 // src/utils/date-format.ts
@@ -5035,6 +5053,7 @@ function isServer() {
 // src/modules/money/index.ts
 var modes = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 var POW10_SCALE = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
+var MAX_FAST_RENDER = 9007199254740991n;
 var scaleCache = /* @__PURE__ */ new Map();
 var MONEY_FORMAT_CACHE_LIMIT = 64;
 var moneyFormatCache = /* @__PURE__ */ new Map();
@@ -5069,12 +5088,50 @@ function scale2(options) {
   }
   return digits;
 }
-function ratio(value, name) {
-  const d = toDecimal(value, name);
+function decimalToRatio(d) {
   return guardBigInt(() => {
     const signed = d.neg ? -d.c : d.c;
-    return d.x >= 0 ? [signed * 10n ** BigInt(d.x), 1n] : [signed, 10n ** BigInt(-d.x)];
+    if (d.x >= 0) {
+      return [signed * (d.x <= 18 ? POW10_SCALE[d.x] : 10n ** BigInt(d.x)), 1n];
+    }
+    const shift = -d.x;
+    return [signed, shift <= 18 ? POW10_SCALE[shift] : 10n ** BigInt(shift)];
   });
+}
+function ratio(value, name) {
+  return decimalToRatio(toDecimal(value, name));
+}
+function decimalToMinorUnits(d, digits, mode) {
+  const signed = d.neg ? -d.c : d.c;
+  if (signed === 0n) return 0n;
+  const scaledExp = d.e + digits;
+  if (scaledExp > MAX_EXPONENT2) {
+    throw new NumericRangeError("ERR_OVERFLOW", "Money result exceeds supported decimal precision range");
+  }
+  if (scaledExp < -1) {
+    if (mode === "up") return d.neg ? -1n : 1n;
+    if (mode === "ceil") return d.neg ? 0n : 1n;
+    if (mode === "floor") return d.neg ? -1n : 0n;
+    return 0n;
+  }
+  const shift = d.x + digits;
+  if (shift >= 0) {
+    const factor = shift <= 18 ? POW10_SCALE[shift] : 10n ** BigInt(shift);
+    return checkBigInt(signed * factor, "Money result");
+  }
+  const drop2 = -shift;
+  const divisor = drop2 <= 18 ? POW10_SCALE[drop2] : 10n ** BigInt(drop2);
+  return rounded(signed, divisor, mode);
+}
+function gcdBigInt(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
 }
 function rounded(n, d, mode) {
   const neg = n < 0n;
@@ -5089,6 +5146,15 @@ function rounded(n, d, mode) {
   return checkBigInt(neg ? -q : q, "Money result");
 }
 function render(value, digits) {
+  if (value >= 0n && value <= MAX_FAST_RENDER) {
+    if (digits === 2) {
+      const n = Number(value);
+      const cents = n % 100;
+      const whole = (n - cents) / 100;
+      return cents < 10 ? `${whole}.0${cents}` : `${whole}.${cents}`;
+    }
+    if (digits === 0) return String(Number(value));
+  }
   checkBigInt(value, "Money result");
   const text = (value < 0n ? -value : value).toString().padStart(digits + 1, "0");
   return (value < 0n ? "-" : "") + (digits ? text.slice(0, -digits) + "." + text.slice(-digits) : text);
@@ -5354,21 +5420,6 @@ function percentageOfMoney(amount, percent, options) {
 }
 var FIN_WORK_PRECISION = 60;
 var FIN_ONE = /* @__PURE__ */ new Decimal("1");
-function powDecimalInt(base, exponent) {
-  let result = FIN_ONE;
-  let factor = base;
-  let exp = exponent;
-  while (exp > 0) {
-    if ((exp & 1) === 1) {
-      result = result.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
-    }
-    exp >>>= 1;
-    if (exp > 0) {
-      factor = factor.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
-    }
-  }
-  return result;
-}
 function compoundInterest(principal, annualRate, years, options) {
   const digits = scale2(options);
   const mode = options.roundingMode ?? "half-even";
@@ -5408,15 +5459,22 @@ function compoundInterest(principal, annualRate, years, options) {
     return { principal: principalText, interest: render(0n, digits), total: principalText };
   }
   const totalMinor = guardBigInt(() => {
+    if (rateDec.e > 0 && rateDec.e * totalPeriods > MAX_EXPONENT2) {
+      throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
+    }
+    const principalExact = Decimal.from(false, principalMinor, -digits);
+    if (rateDec.e < -50) {
+      const interestExact = principalExact.mul(rateDec).mul(yearsDec);
+      const interestMinor2 = decimalToMinorUnits(interestExact, digits, mode);
+      return checkBigInt(principalMinor + interestMinor2, "Money result");
+    }
     const ratePerPeriod = rateDec.div(compoundsPerYear, FIN_WORK_PRECISION);
-    const growth = powDecimalInt(FIN_ONE.add(ratePerPeriod), totalPeriods);
-    const principalExact = toDecimal(principalText, "principal");
+    const growth = FIN_ONE.add(ratePerPeriod).pow(totalPeriods, FIN_WORK_PRECISION);
     const totalExact = principalExact.mul(growth);
     if (!growth.isFinite() || !totalExact.isFinite()) {
       throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
     }
-    const [n, d] = ratio(totalExact.toFixed(), "total");
-    return rounded(n * POW10_SCALE[digits], d, mode);
+    return decimalToMinorUnits(totalExact, digits, mode);
   });
   const interestMinor = totalMinor - principalMinor;
   return {
@@ -5456,30 +5514,40 @@ function amortizeLoan(principal, annualRate, months, options) {
     }));
     return { principal: zeroText, monthlyPayment: zeroText, totalPayment: zeroText, totalInterest: zeroText, schedule: schedule3 };
   }
-  const [rateNum, rateDen] = ratio(annualRate, "annualRate");
-  const monthlyRateDen = rateDen * 12n;
+  const tinyRate = !rateDec.isZero() && rateDec.e < -50;
+  if (!rateDec.isZero() && rateDec.e > 0 && rateDec.e * months > MAX_EXPONENT2) {
+    throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+  }
+  let rateNum = 0n;
+  let monthlyRateDen = 1n;
+  if (!rateDec.isZero() && !tinyRate) {
+    const [rawRateNum, rateDen] = decimalToRatio(rateDec);
+    const rawMonthlyDen = rateDen * 12n;
+    const rateGcd = gcdBigInt(rawRateNum, rawMonthlyDen);
+    rateNum = rawRateNum / rateGcd;
+    monthlyRateDen = rawMonthlyDen / rateGcd;
+  }
   let monthlyPaymentMinor;
-  if (rateDec.isZero()) {
+  if (rateDec.isZero() || tinyRate) {
     monthlyPaymentMinor = rounded(principalMinor, BigInt(months), mode);
   } else {
     monthlyPaymentMinor = guardBigInt(() => {
       const monthlyRate = rateDec.div(12, FIN_WORK_PRECISION);
-      const powN = powDecimalInt(FIN_ONE.add(monthlyRate), months);
-      const principalExact = toDecimal(render(principalMinor, digits), "principal");
+      const powN = FIN_ONE.add(monthlyRate).pow(months, FIN_WORK_PRECISION);
+      const principalExact = Decimal.from(false, principalMinor, -digits);
       const pmtExact = principalExact.mul(monthlyRate).mul(powN).div(powN.sub(FIN_ONE), FIN_WORK_PRECISION);
       if (!powN.isFinite() || !pmtExact.isFinite()) {
         throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
       }
-      const [n, d] = ratio(pmtExact.toFixed(), "monthlyPayment");
-      return rounded(n * POW10_SCALE[digits], d, mode);
+      return decimalToMinorUnits(pmtExact, digits, mode);
     });
   }
-  const schedule2 = [];
+  const schedule2 = new Array(months);
   let balance = principalMinor;
   let totalPaymentMinor = 0n;
   let totalInterestMinor = 0n;
   for (let period = 1; period <= months; period++) {
-    const interestMinor = rateNum === 0n ? 0n : rounded(balance * rateNum, monthlyRateDen, mode);
+    const interestMinor = rateDec.isZero() ? 0n : tinyRate ? decimalToMinorUnits(Decimal.from(false, balance, -digits).mul(rateDec).div(12, FIN_WORK_PRECISION), digits, mode) : rounded(balance * rateNum, monthlyRateDen, mode);
     let principalPaid;
     let paymentMinor;
     if (period === months || balance === 0n) {
@@ -5500,13 +5568,13 @@ function amortizeLoan(principal, annualRate, months, options) {
     }
     totalPaymentMinor += paymentMinor;
     totalInterestMinor += interestMinor;
-    schedule2.push({
+    schedule2[period - 1] = {
       period,
-      payment: render(paymentMinor, digits),
-      principal: render(principalPaid, digits),
-      interest: render(interestMinor, digits),
-      balance: render(balance, digits)
-    });
+      payment: paymentMinor === 0n ? zeroText : render(paymentMinor, digits),
+      principal: principalPaid === 0n ? zeroText : render(principalPaid, digits),
+      interest: interestMinor === 0n ? zeroText : render(interestMinor, digits),
+      balance: balance === 0n ? zeroText : render(balance, digits)
+    };
   }
   return {
     principal: render(principalMinor, digits),

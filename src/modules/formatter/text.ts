@@ -48,6 +48,7 @@ export function truncateText(text: string, maxLength: number, options: TruncateT
   return (preserveWords ? prefix.trimEnd() : prefix) + ellipsis;
 }
 
+/** Options for {@link shortenString}, configuring kept prefix/suffix grapheme counts and separator. */
 export interface ShortenStringOptions {
   startLength?: number;
   endLength?: number;
@@ -117,6 +118,7 @@ export function capitalize(text: string, locale?: Intl.LocalesArgument): string 
   return first.toLocaleUpperCase(locale) + text.slice(first.length);
 }
 
+/** Options for {@link maskString}, configuring visible prefix/suffix grapheme counts and mask character. */
 export interface MaskStringOptions {
   visibleStart?: number;
   visibleEnd?: number;

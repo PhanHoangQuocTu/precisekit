@@ -2,6 +2,18 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.3
+
+### Improved — Fintech & Currency Performance
+
+- **Faster exact `amortizeLoan()`, `compoundInterest()` & minor-unit rendering (`src/modules/money/index.ts`):** eliminated intermediate string-format/re-parse round-trips by constructing `ExactDecimal` values directly from minor units (`ExactDecimal.from`), converting computed decimal results straight to rounded minor-unit `bigint` (`decimalToMinorUnits`), using native `ExactDecimal#pow(n, precision)`, reducing monthly rate fractions with `gcdBigInt`, pre-allocating schedule arrays, adding a zero-padding fast path in `render()` for safe 0-decimal and 2-decimal currency amounts, and guarding extreme scientific-notation rates (e.g. `1e-200000`, `1e200000`) against BigInt-shift CPU spikes and false `ERR_OVERFLOW` — accelerating 12-month `amortizeLoan` by `+84.1%` (`102.8K ops/sec`) with 100% bit-for-bit exact decimal parity.
+- **Bounded true-LRU cache for `getCurrencyName()` (`src/modules/formatter/currency.ts`):** added a 64-entry true-LRU cache (matching `getCurrencySymbol()`), accelerating cached lookups by `+703.7%` (`5.58M ops/sec`, `8.0×`) while bypassing non-string locales and never caching failed lookups.
+
+### Quality, Coverage, JSDoc & Interactive Docs
+
+- **Expanded async & fintech edge-case suite (`src/__tests__/v133-perf-and-hardening.test.ts`):** added defensive tests for `createConcurrencyLimiter` (`clear()`, sync throws, pre-aborted signals, queue abort survival), `createTokenBucket` (`tryAcquire`, multi-waiter abort cleanup), `mapAsyncIterable` unordered early breaks, 360-month mortgage schedules, and `getCurrencyName` LRU eviction (`51` suites, `1,860` tests, `99.11%` line / `95.32%` branch coverage).
+- **Expanded JSDoc & Playground UX (`src/modules/`, `docs/assets/app.js`):** added JSDoc docblocks to exported option interfaces (`FormatDateOptions`, `RelativeTimeOptions`, `DurationOptions`, `BytesFormatOptions`, `ParseBytesOptions`, `ShortenStringOptions`, `MaskStringOptions`, `SafeJsonStringifyOptions`, `SerializeErrorOptions`, `SerializedError`, `IntervalOverlapOptions`, `EachDayOptions`, `DivideOptions`) and sorting helpers (`insertionSort`, `selectionSort`, `bubbleSort`, `heapSort`, `countingSort`, `radixSort`) for richer IDE IntelliSense and JSR documentation, plus a dedicated **`CSV & ISO Duration`** 1-click Playground preset.
+
 ## 1.3.2
 
 ### Improved — Core Algorithms & Performance

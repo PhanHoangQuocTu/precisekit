@@ -1,4 +1,4 @@
-# PreciseKit (@fatdevcon/precisekit v1.3.2)
+# PreciseKit (@fatdevcon/precisekit v1.3.3)
 
 > Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows. Zero runtime dependencies, `sideEffects: false`, ESM + CommonJS + bundled `.d.ts`/`.d.mts`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
 
@@ -11,7 +11,7 @@ npm install @fatdevcon/precisekit
 ## Quick Facts for AI Assistants
 
 - **Zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles).
-- **310 immutable, input-validated public exports** across root and **16 curated subpaths** (full root: 50.9 kB gzip / 43.7 kB Brotli).
+- **310 immutable, input-validated public exports** across root and **16 curated subpaths** (full root: 51.3 kB gzip / 44.0 kB Brotli).
 - **15 stable `ERR_*` error codes**: check with `hasErrorCode(err, code)` or `getErrorCode(err)`; `NumericTypeError` / `NumericRangeError` also support cross-entry `instanceof`.
 - **Full API reference (Markdown):** https://phanhoangquoctu.github.io/precisekit/llms-full.txt
 - **Interactive docs & playground:** https://phanhoangquoctu.github.io/precisekit/
@@ -40,9 +40,9 @@ npm install @fatdevcon/precisekit
 - `@fatdevcon/precisekit/normalization` (6.3 kB Brotli)
 - `@fatdevcon/precisekit/array` (6.0 kB Brotli)
 - `@fatdevcon/precisekit/locale` (5.6 kB Brotli)
-- `@fatdevcon/precisekit/money` (8.1 kB Brotli)
+- `@fatdevcon/precisekit/money` (8.4 kB Brotli)
 - `@fatdevcon/precisekit/math` (7.4 kB Brotli)
-- `@fatdevcon/precisekit/formatter` (13.3 kB Brotli)
+- `@fatdevcon/precisekit/formatter` (13.4 kB Brotli)
 
 ## Problem → Subpath → Functions Routing
 

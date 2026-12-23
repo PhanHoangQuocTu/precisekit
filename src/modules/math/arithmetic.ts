@@ -26,6 +26,7 @@ import type { Rounding } from "../../utils/decimal";
 
 export type { NumericInput };
 
+/** Options for {@link divide}, configuring significant-digit precision for non-terminating quotients. */
 export interface DivideOptions {
   /**
    * Significant digits kept when a quotient does not terminate (1 to 10000).

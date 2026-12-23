@@ -6,6 +6,7 @@ import type { NumericInput } from "../../utils/numeric";
 export { isValidDate, formatDate, formatRelativeTime } from "./date-core";
 export type { DateInput, FormatLocale, DateFnsLikeLocale, FormatDateOptions, RelativeTimeOptions } from "./date-core";
 
+/** Options for {@link formatDuration}. */
 export interface DurationOptions {
   /** Keep only the N largest non-zero units, e.g. 2 -> "1h 2m". Default: all. */
   maxUnits?: number;

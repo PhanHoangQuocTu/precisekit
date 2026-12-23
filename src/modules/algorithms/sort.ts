@@ -62,8 +62,7 @@ const mergeSort = <T>(
   return merge(left, right, compareFn);
 };
 
-// O(n²) - Insertion sort (efficient for small arrays)
-// Best case O(n) when array is nearly sorted
+/** Sorts a copy of `arr` using insertion sort (`O(n²)` worst-case, `O(n)` nearly sorted; stable). */
 export const insertionSort = <T>(
   arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
@@ -82,8 +81,7 @@ export const insertionSort = <T>(
   return result;
 };
 
-// O(n²) - Selection sort (minimal swaps)
-// Always performs O(n²) comparisons (no early exit)
+/** Sorts a copy of `arr` using selection sort (`O(n²)` comparisons with minimal swaps). */
 export const selectionSort = <T>(
   arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
@@ -104,8 +102,7 @@ export const selectionSort = <T>(
   return result;
 };
 
-// O(n²) - Optimized bubble sort with early exit
-// Best case O(n) when array is already sorted
+/** Sorts a copy of `arr` using bubble sort with early exit (`O(n)` when already sorted; stable). */
 export const bubbleSort = <T>(
   arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
@@ -128,7 +125,7 @@ export const bubbleSort = <T>(
   return result;
 };
 
-// O(n log n) - Heap sort (in-place, not stable)
+/** Sorts a copy of `arr` using binary heap sort (`O(n log n)` guaranteed worst-case). */
 export const heapSort = <T>(
   arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
@@ -151,8 +148,7 @@ export const heapSort = <T>(
   return result;
 };
 
-// O(n + k) - Counting sort for integers (negatives included),
-// where k is the range max - min
+/** Stable linear-time `O(n + k)` counting sort for safe integers (including negatives) within bounded range. */
 export const countingSort = (arr: readonly number[]): number[] => {
   assertSafeIntegers(arr);
   if (arr.length <= 1) return [...arr];
@@ -220,8 +216,10 @@ const radixSortBigMagnitudes = (values: bigint[]): bigint[] => {
   return source;
 };
 
-// O(d * n) - Radix sort for integers (negatives included), where d is the
-// number of digits of the largest magnitude. Accepts safe integers or bigints.
+/**
+ * Stable LSD radix sort (`O(d * n)`) for safe integers or `bigint` arrays (including negative values).
+ * Rejects mixed number/bigint arrays or non-integer inputs.
+ */
 export function radixSort(arr: readonly number[]): number[];
 export function radixSort(arr: readonly bigint[]): bigint[];
 export function radixSort(arr: readonly (number | bigint)[]): (number | bigint)[] {

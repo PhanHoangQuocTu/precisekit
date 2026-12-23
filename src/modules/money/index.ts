@@ -19,7 +19,7 @@ import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
 import type { NumericErrorCode, PreciseKitErrorCode } from "../../utils/errors";
 import { getNumberFormat, toCanonicalIntlNumber } from "../../utils/intl";
-import { checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
+import { checkBigInt, guardBigInt, MAX_EXPONENT, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 import { Decimal as ExactDecimal } from "../../utils/decimal";
 
@@ -79,6 +79,7 @@ export interface DiscountResult { original: string; discount: string; final: str
 
 const modes: readonly RoundingMode[] = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
 const POW10_SCALE: readonly bigint[] = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
+const MAX_FAST_RENDER = 9_007_199_254_740_991n;
 const scaleCache = new Map<string, number>();
 const MONEY_FORMAT_CACHE_LIMIT = 64;
 const moneyFormatCache = new Map<string, Intl.NumberFormat>();
@@ -113,12 +114,51 @@ function scale(options: MoneyOptions): number {
   }
   return digits;
 }
-function ratio(value: NumericInput, name: string): [bigint, bigint] {
-  const d = toDecimal(value, name);
+function decimalToRatio(d: ExactDecimal): [bigint, bigint] {
   return guardBigInt(() => {
     const signed = d.neg ? -d.c : d.c;
-    return d.x >= 0 ? [signed * 10n ** BigInt(d.x), 1n] : [signed, 10n ** BigInt(-d.x)];
+    if (d.x >= 0) {
+      return [signed * (d.x <= 18 ? POW10_SCALE[d.x]! : 10n ** BigInt(d.x)), 1n];
+    }
+    const shift = -d.x;
+    return [signed, shift <= 18 ? POW10_SCALE[shift]! : 10n ** BigInt(shift)];
   });
+}
+function ratio(value: NumericInput, name: string): [bigint, bigint] {
+  return decimalToRatio(toDecimal(value, name));
+}
+function decimalToMinorUnits(d: ExactDecimal, digits: number, mode: RoundingMode): bigint {
+  const signed = d.neg ? -d.c : d.c;
+  if (signed === 0n) return 0n;
+  const scaledExp = d.e + digits;
+  if (scaledExp > MAX_EXPONENT) {
+    throw new NumericRangeError("ERR_OVERFLOW", "Money result exceeds supported decimal precision range");
+  }
+  if (scaledExp < -1) {
+    // Strictly less than 0.1 minor units: avoid building a huge 10^drop BigInt divisor.
+    if (mode === "up") return d.neg ? -1n : 1n;
+    if (mode === "ceil") return d.neg ? 0n : 1n;
+    if (mode === "floor") return d.neg ? -1n : 0n;
+    return 0n;
+  }
+  const shift = d.x + digits;
+  if (shift >= 0) {
+    const factor = shift <= 18 ? POW10_SCALE[shift]! : 10n ** BigInt(shift);
+    return checkBigInt(signed * factor, "Money result");
+  }
+  const drop = -shift;
+  const divisor = drop <= 18 ? POW10_SCALE[drop]! : 10n ** BigInt(drop);
+  return rounded(signed, divisor, mode);
+}
+function gcdBigInt(a: bigint, b: bigint): bigint {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
 }
 function rounded(n: bigint, d: bigint, mode?: RoundingMode): bigint {
   const neg = n < 0n;
@@ -134,6 +174,15 @@ function rounded(n: bigint, d: bigint, mode?: RoundingMode): bigint {
   return checkBigInt(neg ? -q : q, "Money result");
 }
 function render(value: bigint, digits: number): string {
+  if (value >= 0n && value <= MAX_FAST_RENDER) {
+    if (digits === 2) {
+      const n = Number(value);
+      const cents = n % 100;
+      const whole = (n - cents) / 100;
+      return cents < 10 ? `${whole}.0${cents}` : `${whole}.${cents}`;
+    }
+    if (digits === 0) return String(Number(value));
+  }
   checkBigInt(value, "Money result");
   const text = (value < 0n ? -value : value).toString().padStart(digits + 1, "0");
   return (value < 0n ? "-" : "") + (digits ? text.slice(0, -digits) + "." + text.slice(-digits) : text);
@@ -596,22 +645,6 @@ export interface LoanAmortizationResult {
 const FIN_WORK_PRECISION = 60;
 const FIN_ONE = /* @__PURE__ */ new ExactDecimal("1");
 
-function powDecimalInt(base: ExactDecimal, exponent: number): ExactDecimal {
-  let result = FIN_ONE;
-  let factor = base;
-  let exp = exponent;
-  while (exp > 0) {
-    if ((exp & 1) === 1) {
-      result = result.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
-    }
-    exp >>>= 1;
-    if (exp > 0) {
-      factor = factor.mul(factor).div(FIN_ONE, FIN_WORK_PRECISION);
-    }
-  }
-  return result;
-}
-
 /**
  * Calculates exact currency-scale compound interest: `A = P * (1 + r / n)^(n * t)`.
  * Guarantees `principal + interest === total` at exact currency minor-unit precision (default `half-even`).
@@ -665,15 +698,24 @@ export function compoundInterest(
   }
 
   const totalMinor = guardBigInt(() => {
+    if (rateDec.e > 0 && rateDec.e * totalPeriods > MAX_EXPONENT) {
+      throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
+    }
+    const principalExact = ExactDecimal.from(false, principalMinor, -digits);
+    if (rateDec.e < -50) {
+      // For ultra-tiny rates (r < 1e-50), avoid shifting 1 by huge exponents in (1 + r/n);
+      // first-order interest P * r * t is exact well past 50 significant digits.
+      const interestExact = principalExact.mul(rateDec).mul(yearsDec);
+      const interestMinor = decimalToMinorUnits(interestExact, digits, mode);
+      return checkBigInt(principalMinor + interestMinor, "Money result");
+    }
     const ratePerPeriod = rateDec.div(compoundsPerYear, FIN_WORK_PRECISION);
-    const growth = powDecimalInt(FIN_ONE.add(ratePerPeriod), totalPeriods);
-    const principalExact = toDecimal(principalText, "principal");
+    const growth = FIN_ONE.add(ratePerPeriod).pow(totalPeriods, FIN_WORK_PRECISION);
     const totalExact = principalExact.mul(growth);
     if (!growth.isFinite() || !totalExact.isFinite()) {
       throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
     }
-    const [n, d] = ratio(totalExact.toFixed(), "total");
-    return rounded(n * POW10_SCALE[digits]!, d, mode);
+    return decimalToMinorUnits(totalExact, digits, mode);
   });
 
   const interestMinor = totalMinor - principalMinor;
@@ -729,17 +771,29 @@ export function amortizeLoan(
     return { principal: zeroText, monthlyPayment: zeroText, totalPayment: zeroText, totalInterest: zeroText, schedule };
   }
 
-  const [rateNum, rateDen] = ratio(annualRate, "annualRate");
-  const monthlyRateDen = rateDen * 12n;
+  const tinyRate = !rateDec.isZero() && rateDec.e < -50;
+  if (!rateDec.isZero() && rateDec.e > 0 && rateDec.e * months > MAX_EXPONENT) {
+    throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+  }
+
+  let rateNum = 0n;
+  let monthlyRateDen = 1n;
+  if (!rateDec.isZero() && !tinyRate) {
+    const [rawRateNum, rateDen] = decimalToRatio(rateDec);
+    const rawMonthlyDen = rateDen * 12n;
+    const rateGcd = gcdBigInt(rawRateNum, rawMonthlyDen);
+    rateNum = rawRateNum / rateGcd;
+    monthlyRateDen = rawMonthlyDen / rateGcd;
+  }
 
   let monthlyPaymentMinor: bigint;
-  if (rateDec.isZero()) {
+  if (rateDec.isZero() || tinyRate) {
     monthlyPaymentMinor = rounded(principalMinor, BigInt(months), mode);
   } else {
     monthlyPaymentMinor = guardBigInt(() => {
       const monthlyRate = rateDec.div(12, FIN_WORK_PRECISION);
-      const powN = powDecimalInt(FIN_ONE.add(monthlyRate), months);
-      const principalExact = toDecimal(render(principalMinor, digits), "principal");
+      const powN = FIN_ONE.add(monthlyRate).pow(months, FIN_WORK_PRECISION);
+      const principalExact = ExactDecimal.from(false, principalMinor, -digits);
       const pmtExact = principalExact
         .mul(monthlyRate)
         .mul(powN)
@@ -747,18 +801,21 @@ export function amortizeLoan(
       if (!powN.isFinite() || !pmtExact.isFinite()) {
         throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
       }
-      const [n, d] = ratio(pmtExact.toFixed(), "monthlyPayment");
-      return rounded(n * POW10_SCALE[digits]!, d, mode);
+      return decimalToMinorUnits(pmtExact, digits, mode);
     });
   }
 
-  const schedule: LoanScheduleEntry[] = [];
+  const schedule: LoanScheduleEntry[] = new Array(months);
   let balance = principalMinor;
   let totalPaymentMinor = 0n;
   let totalInterestMinor = 0n;
 
   for (let period = 1; period <= months; period++) {
-    const interestMinor = rateNum === 0n ? 0n : rounded(balance * rateNum, monthlyRateDen, mode);
+    const interestMinor = rateDec.isZero()
+      ? 0n
+      : tinyRate
+        ? decimalToMinorUnits(ExactDecimal.from(false, balance, -digits).mul(rateDec).div(12, FIN_WORK_PRECISION), digits, mode)
+        : rounded(balance * rateNum, monthlyRateDen, mode);
     let principalPaid: bigint;
     let paymentMinor: bigint;
 
@@ -781,13 +838,13 @@ export function amortizeLoan(
 
     totalPaymentMinor += paymentMinor;
     totalInterestMinor += interestMinor;
-    schedule.push({
+    schedule[period - 1] = {
       period,
-      payment: render(paymentMinor, digits),
-      principal: render(principalPaid, digits),
-      interest: render(interestMinor, digits),
-      balance: render(balance, digits),
-    });
+      payment: paymentMinor === 0n ? zeroText : render(paymentMinor, digits),
+      principal: principalPaid === 0n ? zeroText : render(principalPaid, digits),
+      interest: interestMinor === 0n ? zeroText : render(interestMinor, digits),
+      balance: balance === 0n ? zeroText : render(balance, digits),
+    };
   }
 
   return {

@@ -114,6 +114,7 @@ export function safeJsonParse(text: string, options?: SafeJsonParseOptions): Saf
   return { ok: true, value: parsed };
 }
 
+/** Options for {@link safeJsonStringify}, configuring indentation and maximum UTF-8 output byte size. */
 export interface SafeJsonStringifyOptions {
   /** Indentation passed to `JSON.stringify` (string or finite number). */
   space?: string | number;

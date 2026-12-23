@@ -325,6 +325,7 @@ const parseInterval = (interval: DateInterval, name: string): [number, number] =
   return [start, end];
 };
 
+/** Options for {@link areIntervalsOverlapping}. */
 export interface IntervalOverlapOptions {
   /** When true, intervals that touch at a single boundary instant count as overlapping. Default: false. */
   inclusive?: boolean;
@@ -355,6 +356,7 @@ export function clampDate(date: DateInput, interval: DateInterval): Date {
   return new Date(Math.min(Math.max(value, start), end));
 }
 
+/** Options for {@link eachDayOfInterval}. */
 export interface EachDayOptions {
   /** Positive integer day step between returned dates. Default: 1. */
   step?: number;

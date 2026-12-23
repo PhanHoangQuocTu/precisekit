@@ -6,6 +6,7 @@ import { normalizeCurrency } from "./number";
 
 const SYMBOL_CACHE_LIMIT = 64;
 const symbolCache = new Map<string, string>();
+const nameCache = new Map<string, string>();
 
 /** Active legal-tender codes from the bundled CLDR snapshot. Returns a fresh array. */
 export function getCountryCurrencies(countryCode: string): string[] {
@@ -59,5 +60,22 @@ export function getCurrencySymbol(
  */
 export function getCurrencyName(currency: string, locale: Intl.LocalesArgument = "en-US"): string {
   const code = normalizeCurrency(currency);
-  return getDisplayNames(locale, { type: "currency" }).of(code) ?? code;
+  const cacheKey = typeof locale === "string" ? `${locale}\u0000${code}` : undefined;
+  if (cacheKey !== undefined) {
+    const cached = nameCache.get(cacheKey);
+    if (cached !== undefined) {
+      nameCache.delete(cacheKey);
+      nameCache.set(cacheKey, cached);
+      return cached;
+    }
+  }
+  const name = getDisplayNames(locale, { type: "currency" }).of(code) ?? code;
+  if (cacheKey !== undefined) {
+    if (nameCache.size >= SYMBOL_CACHE_LIMIT) {
+      const oldest = nameCache.keys().next().value;
+      if (oldest !== undefined) nameCache.delete(oldest);
+    }
+    nameCache.set(cacheKey, name);
+  }
+  return name;
 }

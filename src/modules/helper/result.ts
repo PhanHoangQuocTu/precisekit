@@ -51,6 +51,7 @@ export async function tryAsync<T>(
   }
 }
 
+/** Options for {@link serializeError}, controlling stack traces, nesting depth, and custom properties. */
 export interface SerializeErrorOptions {
   /** Include the error stack trace string. Default: `false` (safe for API responses and logs). */
   includeStack?: boolean;
@@ -60,6 +61,7 @@ export interface SerializeErrorOptions {
   includeCustomProperties?: boolean;
 }
 
+/** JSON-safe plain object representation of an error returned by {@link serializeError}. */
 export interface SerializedError {
   name: string;
   message: string;

@@ -86,6 +86,7 @@ export function formatUnit(
   return formatWith(value, locale, { ...options, style: "unit", unit });
 }
 
+/** Options for {@link formatBytes}, configuring SI (`1000`) or IEC (`1024`) units, decimals, and locale. */
 export interface BytesFormatOptions {
   /** SI (1000) by default; use 1024 for IEC units. */
   base?: 1000 | 1024;
@@ -181,6 +182,7 @@ const splitByteSize = (text: string): [string, string] | undefined => {
   return [input.slice(0, numberEnd), input.slice(unitStart)];
 };
 
+/** Options for {@link parseBytes}, configuring base (`1000` or `1024`) and optional `bigint` return mode. */
 export interface ParseBytesOptions {
   /** What a bare "KB"/"MB"/"GB" means: 1000 (SI, default) or 1024. "KiB"/"MiB" are always 1024. */
   base?: 1000 | 1024;
