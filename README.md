@@ -8,7 +8,7 @@
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
-  <img alt="Subpaths 0.3 to 7.9 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–7.9%20kB%20Brotli-0b5fff">
+  <img alt="Subpaths 0.3 to 7.3 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–7.3%20kB%20Brotli-0b5fff">
   <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
@@ -17,7 +17,7 @@
 
 - **Exact by default**: decimal and BigInt arithmetic (~1.8× faster than `decimal.js` on multiply/sqrt benchmarks), minor-unit money, and strict locale parsing.
 - **Safe at the boundary**: normalize untrusted records, redact logs, validate redirects, sanitize filenames (linear-time ReDoS-safe), neutralize CSV formula injection, serialize errors safely, and update objects without prototype pollution.
-- **Small, verified & auditable**: zero runtime dependencies, 15 domain subpaths (`0.3–7.9 kB` Brotli for core modules), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
+- **Small, verified & auditable**: zero runtime dependencies, 15 domain subpaths (`0.3–7.3 kB` Brotli for core modules), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -69,7 +69,7 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 
 | Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
 | --- | --- | --- |
-| Exact decimal math & minor-unit money (tax, splits, proration) | `decimal.js` + `dinero.js` + custom allocation | `@fatdevcon/precisekit/money` (7.9 kB Brotli) · `/math` (7.3 kB) |
+| Exact decimal math & minor-unit money (tax, splits, proration) | `decimal.js` + `dinero.js` + custom allocation | `@fatdevcon/precisekit/money` (7.3 kB Brotli) · `/math` (7.3 kB) |
 | IANA timezones, DST disambiguation & business calendars | `date-fns` + `date-fns-tz` + holiday helpers | `@fatdevcon/precisekit/timezone` (3.7 kB) · `/date` (8.2 kB) |
 | Retry, backoff, rate limiter, single-flight & circuit breaker | `p-retry` + `p-limit` + `opossum` + custom dedupe | `@fatdevcon/precisekit/async` (5.0 kB Brotli) |
 | CSV formula guard, safe filenames, prototype-safe JSON & redaction | Custom regexes + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (4.6 kB Brotli) |
@@ -109,7 +109,7 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 - **6 static SEO & AI-discoverable topic guides:** auto-generated zero-JS static HTML guides under `docs/guides/` (with `TechArticle` + `BreadcrumbList` + `FAQPage` JSON-LD and Zod/Hono/Next.js Edge integration patterns), `WebSite` JSON-LD, and 9-URL `sitemap.xml` with deterministic `<lastmod>`.
 - **UTC & fixed-offset fast-path (`@fatdevcon/precisekit/timezone`):** pure-math fast-path for `UTC`, `GMT`, `Etc/GMT±N`, and ISO `±HH:MM` offsets across `utcToZonedParts`, `zonedTimeToUtc`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, and `getTimeZoneOffset` (>10x faster than `Intl.DateTimeFormat#formatToParts`, verified differentially against `Intl`).
 - **Graceful async fallbacks (`@fatdevcon/precisekit/async`):** added `withFallback(fn, fallback, options?)` (`WithFallbackOptions`) pairing with `createCircuitBreaker` and `withTimeout`, propagating `AbortError` by default.
-- **Security, quality & multi-runtime polish (`1.2.1`–`1.2.2`):** linear-time `O(n)` `sanitizeFilename` trimming (ReDoS-hardened, 0 Open CodeQL alerts), Playground Cookbook presets, Deno CI & `jsr.json`, CI benchmark comparison, and automated Policy-as-Code verification locks.
+- **Security, quality & multi-runtime polish (`1.2.1`–`1.2.3`):** linear-time `O(n)` `sanitizeFilename` trimming (ReDoS-hardened, 0 Open CodeQL alerts), compact lazy CLDR currency tables, interactive Copy & theme toggle on all 6 SEO guides, Playground Cookbook presets, Deno CI & JSR OIDC workflow, CI benchmark comparison, and automated Policy-as-Code verification locks.
 
 Earlier releases (including `1.1.0`, `1.0.0`, and `0.10.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 

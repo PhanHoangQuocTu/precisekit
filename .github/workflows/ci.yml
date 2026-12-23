@@ -136,3 +136,7 @@ jobs:
           deno-version: v2.x
       - name: Verify built ESM root and 15 subpaths on Deno
         run: deno run --allow-read scripts/verify-deno.mjs
+      - name: Verify JSR package staging and deno publish dry-run
+        run: |
+          deno run --allow-read --allow-write scripts/prepare-jsr.mjs
+          cd .release/jsr && deno publish --dry-run --allow-slow-types --allow-dirty

@@ -335,7 +335,7 @@ export const getRates = (base: string, signal?: AbortSignal) =>
     title: "Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge & Zod",
     shortTitle: "Edge, Workers & Framework Recipes",
     description:
-      "Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.9 kB tree-shakeable subpaths.",
+      "Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.3 kB tree-shakeable subpaths.",
     keywords:
       "cloudflare workers typescript utilities, vercel edge zero dependency, hono rate limiter circuit breaker, zod exact money transform, nextjs edge middleware utilities",
     subpaths: ["runtime", "money", "async", "security", "normalization"],
@@ -511,6 +511,7 @@ ${owner.sameAs.map((profileUrl) => `<link rel="me" href="${escapeHtml(profileUrl
     <div class="bar-tools">
       <a class="icon-link" href="${repository}" rel="noopener"><span>GitHub</span></a>
       <a class="icon-link" href="https://www.npmjs.com/package/${name}" rel="noopener"><span>npm</span></a>
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"><svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></svg></button>
     </div>
   </div>
 </header>
@@ -533,7 +534,7 @@ ${owner.sameAs.map((profileUrl) => `<link rel="me" href="${escapeHtml(profileUrl
         <h2>Install</h2>
         <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
       </div>
-      <div class="code"><pre><code>npm install ${escapeHtml(name)}</code></pre></div>
+      <div class="code"><pre><code>npm install ${escapeHtml(name)}</code></pre><button class="copy" type="button" aria-label="Copy install command">Copy</button></div>
     </div>
   </section>
 
@@ -553,7 +554,7 @@ ${owner.sameAs.map((profileUrl) => `<link rel="me" href="${escapeHtml(profileUrl
       <div class="head">
         <h2>${escapeHtml(guide.codeTitle)}</h2>
       </div>
-      <div class="code"><pre><code>${escapeHtml(guide.code)}</code></pre></div>
+      <div class="code"><pre><code>${escapeHtml(guide.code)}</code></pre><button class="copy" type="button" aria-label="Copy example code">Copy</button></div>
     </div>
   </section>
 
@@ -609,6 +610,7 @@ ${owner.sameAs.map((profileUrl) => `<link rel="me" href="${escapeHtml(profileUrl
     </nav>
   </div>
 </footer>
+<script type="module" src="../../assets/guide.js"></script>
 </body>
 </html>
 `;

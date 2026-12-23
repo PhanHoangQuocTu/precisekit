@@ -2,6 +2,18 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.2.3
+
+### Performance & Bundle Size
+
+- **Compact lazy CLDR currency table (`src/modules/formatter/country-currencies.ts`, `scripts/update-currencies.mjs`):** split the 153 unique ISO 4217 currency codes from the 255-region country lookup pack so `@fatdevcon/precisekit/money` and `@fatdevcon/precisekit/locale` tree-shake away the region map completely, while `getCountryCurrencies` decodes the compact snapshot lazily on first call with identical defensive array-copy semantics.
+
+### Distribution, Tooling & Docs UX
+
+- **JSR OIDC publishing workflow & CI dry-run (`.github/workflows/publish-jsr.yml`, `scripts/prepare-jsr.mjs`):** added a dedicated OIDC trusted-publishing workflow for JSR (`workflow_dispatch` + opt-in automatic release publishing via `JSR_ENABLED=true`), a deterministic staging script that resolves all relative TypeScript imports to explicit `.ts` extensions for `deno publish`, and automated `deno publish --dry-run` verification in CI.
+- **Guide UX upgrades (`docs/guides/*`, `docs/assets/guide.js`):** added clipboard `Copy` buttons on install and TypeScript code blocks plus a synchronized light/dark theme toggle on all 6 static SEO guide pages, verified automatically by `scripts/verify-site.mjs`.
+- **Dependabot Rollup 5 guard (`.github/dependabot.yml`):** ignored `rollup >= 5.0.0` until `rollup-plugin-dts` declares Rollup 5 peer-dependency support, keeping `rollup@^4.71.1` clean and CI green.
+
 ## 1.2.2
 
 ### Quality & Engineering Workflow

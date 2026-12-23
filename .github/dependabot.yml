@@ -17,6 +17,10 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Wait until rollup-plugin-dts declares peerDependencies support for rollup ^5.
+      - dependency-name: "rollup"
+        versions: [">= 5.0.0"]
 
   - package-ecosystem: github-actions
     directory: /

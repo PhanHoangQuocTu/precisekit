@@ -13,11 +13,12 @@ const escapeHtml = value => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").r
 const npm = `https://www.npmjs.com/package/${name}`;
 const github = metadata.repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
 const bundleName = `${name.split("/").at(-1)}.mjs`;
-const [site, robots, sitemap, script, style, bundle, built, parser] = await Promise.all([
+const [site, robots, sitemap, script, guideScript, style, bundle, built, parser] = await Promise.all([
   read("../docs/index.html"),
   read("../docs/robots.txt"),
   read("../docs/sitemap.xml"),
   read("../docs/assets/app.js"),
+  read("../docs/assets/guide.js"),
   read("../docs/assets/style.css"),
   read(`../docs/assets/${bundleName}`),
   read("../dist/index.mjs"),
@@ -233,7 +234,7 @@ assert.equal([...site.matchAll(/<meta name="theme-color" media="\(prefers-color-
 const headBeforeStyles = site.slice(0, site.indexOf('<link rel="stylesheet"'));
 assert.ok(/<script>try\{var t=localStorage\.getItem\("fdc-theme"\);[^<]*\}catch\(e\)\{\}<\/script>/.test(headBeforeStyles), "saved theme must be applied before the stylesheet to avoid a flash");
 assert.ok(/class="skip" href="#content"/.test(site) && /<main id="content"/.test(site), "skip link and main landmark are required");
-assert.doesNotMatch(`${script}\n${parser}`, /\b(?:eval|new\s+Function)\b/, "documentation must not dynamically execute editable source text");
+assert.doesNotMatch(`${script}\n${guideScript}\n${parser}`, /\b(?:eval|new\s+Function)\b/, "documentation must not dynamically execute editable source text");
 
 const playgroundApi = await import("../dist/index.mjs");
 const missingPlaygroundFns = [...PLAYGROUND_FUNCTIONS].filter((fnName) => typeof playgroundApi[fnName] !== "function");
@@ -306,6 +307,7 @@ for (const guide of SEO_GUIDES) {
   const breadcrumb = guideLd.find((entry) => entry["@type"] === "BreadcrumbList");
   assert.ok(breadcrumb && Array.isArray(breadcrumb.itemListElement) && breadcrumb.itemListElement.length === 3, `guide ${guide.slug} needs 3-level BreadcrumbList JSON-LD`);
   assert.ok(guideHtml.includes('<nav aria-label="Project links">'), `guide ${guide.slug} footer must use semantic nav`);
+  assert.ok(guideHtml.includes('id="theme"') && guideHtml.includes('src="../../assets/guide.js"') && guideHtml.includes('class="copy"'), `guide ${guide.slug} must include theme toggle, copy buttons and guide.js`);
   assert.ok(guideHtml.includes('<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">'), `guide ${guide.slug} missing article:author meta`);
   assert.ok(guideLd.some((entry) => entry["@type"] === "FAQPage"), `guide ${guide.slug} needs FAQPage JSON-LD`);
 }

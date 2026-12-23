@@ -1,0 +1,44 @@
+# Publish to JSR (https://jsr.io) with OIDC trusted publishing (no long-lived token).
+#
+# One-time setup for the maintainer:
+#   1. Open https://jsr.io/new and create scope `@fatdevcon` and package `precisekit`.
+#   2. Link GitHub repository `PhanHoangQuocTu/precisekit` under JSR Package Settings -> GitHub repository.
+#   3. In GitHub Settings -> Secrets and variables -> Actions -> Variables, add `JSR_ENABLED` = `true`
+#      so every future official GitHub Release publishes automatically to JSR (or trigger manually via workflow_dispatch).
+name: Publish JSR
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-jsr-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  publish-jsr:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease && vars.JSR_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC authentication for JSR trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+
+      - name: Stage JSR package with explicit TypeScript extensions
+        run: deno run --allow-read --allow-write scripts/prepare-jsr.mjs
+
+      - name: Publish to JSR via OIDC
+        working-directory: .release/jsr
+        run: deno publish --allow-slow-types --allow-dirty
