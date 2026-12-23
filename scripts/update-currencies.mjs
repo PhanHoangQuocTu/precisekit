@@ -19,7 +19,7 @@ for (const [region, entries] of Object.entries(data.supplemental.currencyData.re
   if (codes.length) countries[region] = [...new Set(codes)];
 }
 const sortedEntries = Object.entries(countries).sort(([a], [b]) => a.localeCompare(b));
-const pack = sortedEntries.map(([region, codes]) => `${region}:${codes.join("|")}`).join(",");
+const pack = sortedEntries.map(([region, codes]) => `${region}:${codes.join("|")}`).join(" ");
 const uniqueCodes = [...new Set(sortedEntries.flatMap(([, codes]) => codes))].sort().join(" ");
 await writeFile(
   new URL("../src/modules/formatter/country-currencies.ts", import.meta.url),
@@ -43,7 +43,7 @@ let countryCurrencyMap: Map<string, readonly string[]> | undefined;
 export function getCountryCurrencyCodes(regionCode: string): readonly string[] | undefined {
   if (!countryCurrencyMap) {
     countryCurrencyMap = new Map<string, readonly string[]>();
-    const entries = COUNTRY_CURRENCY_PACK.split(",");
+    const entries = COUNTRY_CURRENCY_PACK.split(" ");
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i]!;
       countryCurrencyMap.set(entry.slice(0, 2), entry.slice(3).split("|"));

@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.3.1) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.3.2) — Full API Reference
 
-> Complete machine-readable API reference (310 functions) for @fatdevcon/precisekit@1.3.1. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (310 functions) for @fatdevcon/precisekit@1.3.2. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -759,7 +759,7 @@ parseCsv("name,amount\nAlice,10.50", { headers: true }); // [{ name: "Alice", am
 
 ### `generateUuidV7`
 - **Signature:** `generateUuidV7(options?: UuidV7Options): string`
-- **Summary:** Generate a time-ordered RFC 9562 UUIDv7 combining a 48-bit Unix millisecond timestamp with 74 bits of CSPRNG randomness for B-tree-friendly database keys.
+- **Summary:** Generate a time-ordered RFC 9562 UUIDv7 combining a 48-bit Unix millisecond timestamp with an RFC 9562 §6.2 12-bit monotonic counter (rand_a) for strictly increasing burst IDs up to 4,096/ms inside a single isolate (10s backward-drift tolerance with auto-resync on large clock resets, plus 73-bit CSPRNG entropy across workers). Explicit options.timestamp remains stateless and deterministic.
 - **Parameters:** `options: UuidV7Options` (default: Date.now()) — Optional { timestamp?: number | Date } (default Date.now(), range 0 to 2^48 - 1).
 - **Returns:** Canonical lowercase UUIDv7 string.
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes

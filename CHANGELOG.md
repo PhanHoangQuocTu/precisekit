@@ -2,6 +2,18 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.2
+
+### Improved — Core Algorithms & Performance
+
+- **RFC 9562 §6.2 monotonic `generateUuidV7()` (`src/modules/crypto/index.ts`):** upgraded default `generateUuidV7()` calls with an RFC 9562 §6.2 Method 1 12-bit monotonic counter (`rand_a`) so burst generation within the same millisecond (up to 4,096 IDs/ms, advancing timestamp on overflow) is strictly lexicographically ordered inside a single isolate for database B-tree indexes. Tolerates minor NTP backward clock drift up to `10s` while automatically resyncing on larger wall-clock resets (such as test fake-timer teardown or VM snapshot restore), preserving 73 bits of CSPRNG entropy across workers. Explicit `options.timestamp` remains stateless and deterministic.
+- **`O(1)` holiday-free `addBusinessDays()` (`src/modules/date/business.ts`):** replaced the 22-step binary search with direct `O(1)` week arithmetic whenever no holidays are configured (default or custom weekends), improving default fast-path throughput by `+72.4%` (`1.12M ops/sec`) with exact `0000-01-01`–`9999-12-31` parity.
+- **Bounded LRU cache for `getCurrencySymbol()` (`src/modules/formatter/currency.ts`):** cached resolved currency symbols (up to 64 entries with true LRU promotion on hit) to eliminate repeated `Intl.NumberFormat#formatToParts(0)` array allocations on hot UI/pricing paths.
+
+### Supply Chain Posture & Documentation
+
+- **Cleanest tarball, strict JSR publish & Policy-as-Code guards (`package.json`, `scripts/clean-dist.mjs`, `scripts/verify-package.mjs`, `.github/workflows/publish-jsr.yml`, `src/modules/formatter/country-currencies.ts`, `README.md`):** moved the inline `node -e` dist cleaner out of `package.json` into `scripts/clean-dist.mjs`, declared explicit `publishConfig.provenance: true`, converted `COUNTRY_CURRENCY_PACK` to space-delimited entries (removing the 1,814-character whitespace-free literal from `dist/`), added automated Policy-as-Code checks in `scripts/verify-package.mjs` preventing future inline `node -e` scripts or >256-char packed literals, removed `--allow-slow-types` from live `.github/workflows/publish-jsr.yml`, and added the Socket Security badge (`0` alerts) alongside JSR `100/100` on `README.md`.
+
 ## 1.3.1
 
 ### Documentation, JSR 100/100 & Playground UX

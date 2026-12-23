@@ -41,4 +41,4 @@ jobs:
 
       - name: Publish to JSR via OIDC
         working-directory: .release/jsr
-        run: deno publish --allow-slow-types --allow-dirty
+        run: deno publish --allow-dirty

@@ -1522,13 +1522,13 @@ function escapeRegExp(text) {
 
 // src/modules/formatter/country-currencies.ts
 var SUPPORTED_CURRENCY_CODES = "AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG";
-var COUNTRY_CURRENCY_PACK = "AC:SHP,AD:EUR,AE:AED,AF:AFN,AG:XCD,AI:XCD,AL:ALL,AM:AMD,AO:AOA,AR:ARS,AS:USD,AT:EUR,AU:AUD,AW:AWG,AX:EUR,AZ:AZN,BA:BAM,BB:BBD,BD:BDT,BE:EUR,BF:XOF,BG:EUR,BH:BHD,BI:BIF,BJ:XOF,BL:EUR,BM:BMD,BN:BND,BO:BOB,BQ:USD,BR:BRL,BS:BSD,BT:BTN|INR,BV:NOK,BW:BWP,BY:BYN,BZ:BZD,CA:CAD,CC:AUD,CD:CDF,CF:XAF,CG:XAF,CH:CHF,CI:XOF,CK:NZD,CL:CLP,CM:XAF,CN:CNY,CO:COP,CR:CRC,CU:CUP,CV:CVE,CW:XCG,CX:AUD,CY:EUR,CZ:CZK,DE:EUR,DG:USD,DJ:DJF,DK:DKK,DM:XCD,DO:DOP,DZ:DZD,EA:EUR,EC:USD,EE:EUR,EG:EGP,EH:MAD,ER:ERN,ES:EUR,ET:ETB,EU:EUR,FI:EUR,FJ:FJD,FK:FKP,FM:USD,FO:DKK,FR:EUR,GA:XAF,GB:GBP,GD:XCD,GE:GEL,GF:EUR,GG:GBP,GH:GHS,GI:GIP,GL:DKK,GM:GMD,GN:GNF,GP:EUR,GQ:XAF,GR:EUR,GS:GBP,GT:GTQ,GU:USD,GW:XOF,GY:GYD,HK:HKD,HM:AUD,HN:HNL,HR:EUR,HT:HTG|USD,HU:HUF,IC:EUR,ID:IDR,IE:EUR,IL:ILS,IM:GBP,IN:INR,IO:USD,IQ:IQD,IR:IRR,IS:ISK,IT:EUR,JE:GBP,JM:JMD,JO:JOD,JP:JPY,KE:KES,KG:KGS,KH:KHR,KI:AUD,KM:KMF,KN:XCD,KP:KPW,KR:KRW,KW:KWD,KY:KYD,KZ:KZT,LA:LAK,LB:LBP,LC:XCD,LI:CHF,LK:LKR,LR:LRD,LS:ZAR|LSL,LT:EUR,LU:EUR,LV:EUR,LY:LYD,MA:MAD,MC:EUR,MD:MDL,ME:EUR,MF:EUR,MG:MGA,MH:USD,MK:MKD,ML:XOF,MM:MMK,MN:MNT,MO:MOP,MP:USD,MQ:EUR,MR:MRU,MS:XCD,MT:EUR,MU:MUR,MV:MVR,MW:MWK,MX:MXN,MY:MYR,MZ:MZN,NA:NAD|ZAR,NC:XPF,NE:XOF,NF:AUD,NG:NGN,NI:NIO,NL:EUR,NO:NOK,NP:NPR,NR:AUD,NU:NZD,NZ:NZD,OM:OMR,PA:PAB|USD,PE:PEN,PF:XPF,PG:PGK,PH:PHP,PK:PKR,PL:PLN,PM:EUR,PN:NZD,PR:USD,PS:ILS|JOD,PT:EUR,PW:USD,PY:PYG,QA:QAR,RE:EUR,RO:RON,RS:RSD,RU:RUB,RW:RWF,SA:SAR,SB:SBD,SC:SCR,SD:SDG,SE:SEK,SG:SGD,SH:SHP,SI:EUR,SJ:NOK,SK:EUR,SL:SLE,SM:EUR,SN:XOF,SO:SOS,SR:SRD,SS:SSP,ST:STN,SV:USD,SX:XCG,SY:SYP,SZ:SZL,TA:GBP,TC:USD,TD:XAF,TF:EUR,TG:XOF,TH:THB,TJ:TJS,TK:NZD,TL:USD,TM:TMT,TN:TND,TO:TOP,TR:TRY,TT:TTD,TV:AUD,TW:TWD,TZ:TZS,UA:UAH,UG:UGX,UM:USD,US:USD,UY:UYU,UZ:UZS,VA:EUR,VC:XCD,VE:VES,VG:USD,VI:USD,VN:VND,VU:VUV,WF:XPF,WS:WST,XK:EUR,YE:YER,YT:EUR,ZA:ZAR,ZM:ZMW,ZW:ZWG|USD";
+var COUNTRY_CURRENCY_PACK = "AC:SHP AD:EUR AE:AED AF:AFN AG:XCD AI:XCD AL:ALL AM:AMD AO:AOA AR:ARS AS:USD AT:EUR AU:AUD AW:AWG AX:EUR AZ:AZN BA:BAM BB:BBD BD:BDT BE:EUR BF:XOF BG:EUR BH:BHD BI:BIF BJ:XOF BL:EUR BM:BMD BN:BND BO:BOB BQ:USD BR:BRL BS:BSD BT:BTN|INR BV:NOK BW:BWP BY:BYN BZ:BZD CA:CAD CC:AUD CD:CDF CF:XAF CG:XAF CH:CHF CI:XOF CK:NZD CL:CLP CM:XAF CN:CNY CO:COP CR:CRC CU:CUP CV:CVE CW:XCG CX:AUD CY:EUR CZ:CZK DE:EUR DG:USD DJ:DJF DK:DKK DM:XCD DO:DOP DZ:DZD EA:EUR EC:USD EE:EUR EG:EGP EH:MAD ER:ERN ES:EUR ET:ETB EU:EUR FI:EUR FJ:FJD FK:FKP FM:USD FO:DKK FR:EUR GA:XAF GB:GBP GD:XCD GE:GEL GF:EUR GG:GBP GH:GHS GI:GIP GL:DKK GM:GMD GN:GNF GP:EUR GQ:XAF GR:EUR GS:GBP GT:GTQ GU:USD GW:XOF GY:GYD HK:HKD HM:AUD HN:HNL HR:EUR HT:HTG|USD HU:HUF IC:EUR ID:IDR IE:EUR IL:ILS IM:GBP IN:INR IO:USD IQ:IQD IR:IRR IS:ISK IT:EUR JE:GBP JM:JMD JO:JOD JP:JPY KE:KES KG:KGS KH:KHR KI:AUD KM:KMF KN:XCD KP:KPW KR:KRW KW:KWD KY:KYD KZ:KZT LA:LAK LB:LBP LC:XCD LI:CHF LK:LKR LR:LRD LS:ZAR|LSL LT:EUR LU:EUR LV:EUR LY:LYD MA:MAD MC:EUR MD:MDL ME:EUR MF:EUR MG:MGA MH:USD MK:MKD ML:XOF MM:MMK MN:MNT MO:MOP MP:USD MQ:EUR MR:MRU MS:XCD MT:EUR MU:MUR MV:MVR MW:MWK MX:MXN MY:MYR MZ:MZN NA:NAD|ZAR NC:XPF NE:XOF NF:AUD NG:NGN NI:NIO NL:EUR NO:NOK NP:NPR NR:AUD NU:NZD NZ:NZD OM:OMR PA:PAB|USD PE:PEN PF:XPF PG:PGK PH:PHP PK:PKR PL:PLN PM:EUR PN:NZD PR:USD PS:ILS|JOD PT:EUR PW:USD PY:PYG QA:QAR RE:EUR RO:RON RS:RSD RU:RUB RW:RWF SA:SAR SB:SBD SC:SCR SD:SDG SE:SEK SG:SGD SH:SHP SI:EUR SJ:NOK SK:EUR SL:SLE SM:EUR SN:XOF SO:SOS SR:SRD SS:SSP ST:STN SV:USD SX:XCG SY:SYP SZ:SZL TA:GBP TC:USD TD:XAF TF:EUR TG:XOF TH:THB TJ:TJS TK:NZD TL:USD TM:TMT TN:TND TO:TOP TR:TRY TT:TTD TV:AUD TW:TWD TZ:TZS UA:UAH UG:UGX UM:USD US:USD UY:UYU UZ:UZS VA:EUR VC:XCD VE:VES VG:USD VI:USD VN:VND VU:VUV WF:XPF WS:WST XK:EUR YE:YER YT:EUR ZA:ZAR ZM:ZMW ZW:ZWG|USD";
 var supportedCurrencySet;
 var countryCurrencyMap;
 function getCountryCurrencyCodes(regionCode) {
   if (!countryCurrencyMap) {
     countryCurrencyMap = /* @__PURE__ */ new Map();
-    const entries = COUNTRY_CURRENCY_PACK.split(",");
+    const entries = COUNTRY_CURRENCY_PACK.split(" ");
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i];
       countryCurrencyMap.set(entry.slice(0, 2), entry.slice(3).split("|"));
@@ -1544,6 +1544,8 @@ function isSupportedCurrency(code) {
 }
 
 // src/modules/formatter/currency.ts
+var SYMBOL_CACHE_LIMIT = 64;
+var symbolCache = /* @__PURE__ */ new Map();
 function getCountryCurrencies(countryCode) {
   if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `countryCode must be a string, received ${describeValue(countryCode)}`);
   if (!/^[a-z]{2}$/i.test(countryCode)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `countryCode must be a two-letter region code, received ${describeValue(countryCode)}`);
@@ -1551,11 +1553,28 @@ function getCountryCurrencies(countryCode) {
 }
 function getCurrencySymbol(currency, locale = "en-US", display = "symbol") {
   const code = normalizeCurrency(currency);
-  return getNumberFormat(locale, {
+  const cacheKey2 = typeof locale === "string" && typeof display === "string" ? `${locale}\0${code}\0${display}` : void 0;
+  if (cacheKey2 !== void 0) {
+    const cached2 = symbolCache.get(cacheKey2);
+    if (cached2 !== void 0) {
+      symbolCache.delete(cacheKey2);
+      symbolCache.set(cacheKey2, cached2);
+      return cached2;
+    }
+  }
+  const symbol = getNumberFormat(locale, {
     style: "currency",
     currency: code,
     currencyDisplay: display
   }).formatToParts(0).find((part) => part.type === "currency")?.value ?? code;
+  if (cacheKey2 !== void 0) {
+    if (symbolCache.size >= SYMBOL_CACHE_LIMIT) {
+      const oldest = symbolCache.keys().next().value;
+      if (oldest !== void 0) symbolCache.delete(oldest);
+    }
+    symbolCache.set(cacheKey2, symbol);
+  }
+  return symbol;
 }
 function getCurrencyName(currency, locale = "en-US") {
   const code = normalizeCurrency(currency);
@@ -2850,6 +2869,8 @@ function formatDate2(day) {
   return new Date(day * DAY).toISOString().slice(0, 10);
 }
 var DEFAULT_CALENDAR = {
+  workdaysPerWeek: 5,
+  hasHolidays: false,
   count(start, end) {
     const length = end - start;
     let total = Math.floor(length / 7) * 5;
@@ -2894,7 +2915,12 @@ function calendar(options) {
     for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
     return total - (lower(end) - lower(start));
   };
-  return { count, isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day };
+  return {
+    workdaysPerWeek: 7 - excluded.size,
+    hasHolidays: holidays.length > 0,
+    count,
+    isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day
+  };
 }
 function isBusinessDay(date, options = {}) {
   return calendar(options).isBusiness(parseDate(date));
@@ -2905,6 +2931,23 @@ function addBusinessDays(date, amount, options = {}) {
   if (amount === 0) return date;
   const positive = amount > 0, target = Math.abs(amount);
   const available = positive ? MAX - start : start - MIN;
+  if (!rules.hasHolidays) {
+    const fullWeeks = Math.floor((target - 1) / rules.workdaysPerWeek);
+    if (fullWeeks > Math.floor(available / 7)) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+    }
+    let remaining = target - fullWeeks * rules.workdaysPerWeek;
+    let day = start + (positive ? fullWeeks * 7 : -fullWeeks * 7);
+    const step = positive ? 1 : -1;
+    while (remaining > 0) {
+      day += step;
+      if (day < MIN || day > MAX) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+      }
+      if (rules.isBusiness(day)) remaining--;
+    }
+    return formatDate2(day);
+  }
   const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
   if (count(available) < target) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   let low = 1, high = available;
@@ -6352,6 +6395,9 @@ function parseCsv(input, options = {}) {
 
 // src/modules/crypto/index.ts
 var MAX_UUIDV7_TIMESTAMP = 281474976710655;
+var MAX_UUIDV7_BACKWARD_DRIFT_MS = 1e4;
+var lastUuidV7Ms = -1;
+var lastUuidV7Seq = 0;
 var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 var BASE64URL_DECODE = /* @__PURE__ */ (() => {
   const table = new Int8Array(128).fill(-1);
@@ -6486,8 +6532,9 @@ function generateUuidV7(options = {}) {
   if (!options || typeof options !== "object" || Array.isArray(options)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
+  const hasExplicitTimestamp = options.timestamp !== void 0;
   let ms;
-  if (options.timestamp === void 0) {
+  if (!hasExplicitTimestamp) {
     ms = Date.now();
   } else if (options.timestamp instanceof Date) {
     ms = options.timestamp.getTime();
@@ -6507,6 +6554,27 @@ function generateUuidV7(options = {}) {
   }
   const bytes = new Uint8Array(16);
   getWebCrypto().getRandomValues(bytes);
+  if (!hasExplicitTimestamp) {
+    if (ms > lastUuidV7Ms || lastUuidV7Ms - ms > MAX_UUIDV7_BACKWARD_DRIFT_MS) {
+      lastUuidV7Ms = ms;
+      lastUuidV7Seq = (bytes[6] & 7) << 8 | bytes[7];
+    } else {
+      lastUuidV7Seq++;
+      if (lastUuidV7Seq > 4095) {
+        if (lastUuidV7Ms >= MAX_UUIDV7_TIMESTAMP) {
+          lastUuidV7Seq = 4095;
+          throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_UUIDV7_TIMESTAMP}, received ${describeValue(lastUuidV7Ms + 1)}`);
+        }
+        lastUuidV7Ms++;
+        lastUuidV7Seq = (bytes[6] & 7) << 8 | bytes[7];
+      }
+      ms = lastUuidV7Ms;
+    }
+    bytes[6] = 112 | lastUuidV7Seq >>> 8 & 15;
+    bytes[7] = lastUuidV7Seq & 255;
+  } else {
+    bytes[6] = bytes[6] & 15 | 112;
+  }
   const ts = BigInt(ms);
   bytes[0] = Number(ts >> 40n & 0xffn);
   bytes[1] = Number(ts >> 32n & 0xffn);
@@ -6514,7 +6582,6 @@ function generateUuidV7(options = {}) {
   bytes[3] = Number(ts >> 16n & 0xffn);
   bytes[4] = Number(ts >> 8n & 0xffn);
   bytes[5] = Number(ts & 0xffn);
-  bytes[6] = bytes[6] & 15 | 112;
   bytes[8] = bytes[8] & 63 | 128;
   const hex = bytesToHex(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;

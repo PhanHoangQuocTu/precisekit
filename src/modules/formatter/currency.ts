@@ -4,6 +4,9 @@ import { getDisplayNames, getNumberFormat } from "../../utils/intl-cache";
 import { getCountryCurrencyCodes } from "./country-currencies";
 import { normalizeCurrency } from "./number";
 
+const SYMBOL_CACHE_LIMIT = 64;
+const symbolCache = new Map<string, string>();
+
 /** Active legal-tender codes from the bundled CLDR snapshot. Returns a fresh array. */
 export function getCountryCurrencies(countryCode: string): string[] {
   if (typeof countryCode !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `countryCode must be a string, received ${describeValue(countryCode)}`);
@@ -15,12 +18,37 @@ export function getCountryCurrencies(countryCode: string): string[] {
 export function getCurrencySymbol(
   currency: string,
   locale: Intl.LocalesArgument = "en-US",
-  display: "symbol" | "narrowSymbol" = "symbol"
+  display: "symbol" | "narrowSymbol" = "symbol",
 ): string {
   const code = normalizeCurrency(currency);
-  return getNumberFormat(locale, {
-    style: "currency", currency: code, currencyDisplay: display,
-  }).formatToParts(0).find(part => part.type === "currency")?.value ?? code;
+  const cacheKey =
+    typeof locale === "string" && typeof display === "string"
+      ? `${locale}\u0000${code}\u0000${display}`
+      : undefined;
+  if (cacheKey !== undefined) {
+    const cached = symbolCache.get(cacheKey);
+    if (cached !== undefined) {
+      symbolCache.delete(cacheKey);
+      symbolCache.set(cacheKey, cached);
+      return cached;
+    }
+  }
+  const symbol =
+    getNumberFormat(locale, {
+      style: "currency",
+      currency: code,
+      currencyDisplay: display,
+    })
+      .formatToParts(0)
+      .find((part) => part.type === "currency")?.value ?? code;
+  if (cacheKey !== undefined) {
+    if (symbolCache.size >= SYMBOL_CACHE_LIMIT) {
+      const oldest = symbolCache.keys().next().value;
+      if (oldest !== undefined) symbolCache.delete(oldest);
+    }
+    symbolCache.set(cacheKey, symbol);
+  }
+  return symbol;
 }
 
 /**

@@ -33,6 +33,8 @@ function formatDate(day: number): CalendarDateResult {
 }
 
 const DEFAULT_CALENDAR = {
+  workdaysPerWeek: 5,
+  hasHolidays: false,
   count(start: number, end: number): number {
     const length = end - start;
     let total = Math.floor(length / 7) * 5;
@@ -79,7 +81,12 @@ function calendar(options: BusinessCalendarOptions) {
     for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
     return total - (lower(end) - lower(start));
   };
-  return { count, isBusiness: (day: number) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day };
+  return {
+    workdaysPerWeek: 7 - excluded.size,
+    hasHolidays: holidays.length > 0,
+    count,
+    isBusiness: (day: number) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day,
+  };
 }
 
 /** Tests a date against caller-supplied holidays/weekends without timezone effects.
@@ -112,6 +119,26 @@ export function addBusinessDays(date: CalendarDateInput, amount: number, options
   if (amount === 0) return date;
   const positive = amount > 0, target = Math.abs(amount);
   const available = positive ? MAX - start : start - MIN;
+
+  // O(1) direct week arithmetic when no holidays are configured (default or custom weekends).
+  if (!rules.hasHolidays) {
+    const fullWeeks = Math.floor((target - 1) / rules.workdaysPerWeek);
+    if (fullWeeks > Math.floor(available / 7)) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+    }
+    let remaining = target - fullWeeks * rules.workdaysPerWeek;
+    let day = start + (positive ? fullWeeks * 7 : -fullWeeks * 7);
+    const step = positive ? 1 : -1;
+    while (remaining > 0) {
+      day += step;
+      if (day < MIN || day > MAX) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+      }
+      if (rules.isBusiness(day)) remaining--;
+    }
+    return formatDate(day);
+  }
+
   const count = (distance: number) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
   if (count(available) < target) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
   let low = 1, high = available;

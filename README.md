@@ -6,6 +6,7 @@
   <a href="https://www.npmjs.com/package/@fatdevcon/precisekit"><img alt="npm version" src="https://img.shields.io/npm/v/@fatdevcon/precisekit?color=0b5fff&label=npm"></a>
   <a href="https://jsr.io/@fatdevcon/precisekit"><img alt="JSR version" src="https://jsr.io/badges/@fatdevcon/precisekit"></a>
   <a href="https://jsr.io/@fatdevcon/precisekit/score"><img alt="JSR Score" src="https://jsr.io/badges/@fatdevcon/precisekit/score"></a>
+  <a href="https://socket.dev/npm/package/@fatdevcon/precisekit"><img alt="Socket Security" src="https://socket.dev/api/badge/npm/package/@fatdevcon/precisekit"></a>
   <a href="https://www.npmjs.com/package/@fatdevcon/precisekit"><img alt="npm monthly downloads" src="https://img.shields.io/npm/dm/@fatdevcon/precisekit?color=0b5fff&label=downloads"></a>
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
@@ -113,11 +114,11 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 
 ## New in 1.3
 
-- **Edge-native Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`, `2.4 kB` Brotli):** added subpath `#16` with `generateUuidV7` (RFC 9562 time-ordered IDs), `generateToken` (CSPRNG), strict RFC 4648 `encodeBase64Url` / `decodeBase64Url`, `sha256`, `hmacSha256`, and constant-time webhook `verifyHmacSha256` (`prefix: "sha256="`) — 100% Web Crypto, zero `node:*` or `Buffer` imports.
+- **Edge-native Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`, `2.4 kB` Brotli):** added subpath `#16` with RFC 9562 §6.2 monotonic `generateUuidV7` (strictly increasing up to 4,096 IDs/ms), `generateToken` (CSPRNG), strict RFC 4648 `encodeBase64Url` / `decodeBase64Url`, `sha256`, `hmacSha256`, and constant-time webhook `verifyHmacSha256` (`prefix: "sha256="`) — 100% Web Crypto, zero `node:*` or `Buffer` imports.
 - **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and linear-time `isValidLuhn`.
 - **RFC 4180 CSV parsing & ISO 8601 durations (`@fatdevcon/precisekit/security`, `/date`):** added single-pass `parseCsv` (BOM stripping, multiline quotes, `maxBytes`/`maxRows` DoS guards, prototype-safe `headers: true`) plus `parseIsoDuration` and `formatIsoDuration`.
 - **Async streaming backpressure & Token Bucket (`@fatdevcon/precisekit/async`):** added pull-based `mapAsyncIterable` (bounded concurrency, ordered/unordered, upstream `iterator.return()` cleanup), `batchAsyncIterable`, and burst-friendly `createTokenBucket`.
-- **9 static SEO guides, JSR 100/100 docs & live async Web Crypto Playground (`1.3.0`–`1.3.1`):** expanded static guides from `6 → 9` (`12` sitemap URLs), added `@module` JSDoc on all 17 entrypoints + >88% symbol JSDoc coverage for a 100/100 JSR score, added a `Deno / JSR` install tab and live `sha256`/`hmacSha256`/`verifyHmacSha256` execution in the **`Crypto & Fintech`** Playground tab, and accelerated `parseCsv` via slice-based unquoted fast-path.
+- **9 static SEO guides, JSR 100/100 docs, live async Web Crypto Playground & performance (`1.3.0`–`1.3.2`):** expanded static guides from `6 → 9` (`12` sitemap URLs), achieved **100/100 JSR Score** and **0 Socket Security alerts**, added a `Deno / JSR` install tab and live `sha256`/`hmacSha256`/`verifyHmacSha256` execution in the **`Crypto & Fintech`** Playground tab, and accelerated `parseCsv` (+31%), `addBusinessDays` (`O(1)` holiday-free fast-path), and `getCurrencySymbol` (bounded cache).
 
 Earlier releases (including `1.2.0`–`1.2.4`, `1.1.0`, and `1.0.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 

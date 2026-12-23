@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const metadataUrl = process.argv[2]
@@ -13,6 +13,17 @@ assert.equal(metadata.name, "@fatdevcon/precisekit", "package identity must matc
 assert.match(metadata.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "package version must be a valid SemVer release");
 assert.equal(metadata.dependencies, undefined, "the package must have no runtime dependencies");
 assert.equal(metadata.peerDependencies, undefined);
+assert.equal(metadata.publishConfig?.provenance, true, "publishConfig.provenance must be explicitly enabled");
+for (const [scriptName, scriptCmd] of Object.entries(metadata.scripts ?? {})) {
+  assert.equal(/\bnode\s+-e\b/.test(String(scriptCmd)), false, `package.json script "${scriptName}" must not embed inline node -e`);
+}
+const distDir = resolve(dirname(fileURLToPath(metadataUrl)), "dist");
+for (const file of await readdir(distDir)) {
+  if (!file.endsWith(".mjs") && !file.endsWith(".js")) continue;
+  const content = await readFile(resolve(distDir, file), "utf8");
+  const longRun = content.match(/\S{257,}/);
+  assert.equal(longRun, null, `dist/${file} must not contain whitespace-free literals > 256 chars (found ${longRun?.[0].length ?? 0})`);
+}
 const esm = await import(metadata.name);
 const cjs = require(metadata.name);
 assert.equal(typeof Intl.Segmenter, "function");
