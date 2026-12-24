@@ -67,3 +67,14 @@ Run the checks that match your change. Report anything you could not run.
 ## Releases
 
 Only the maintainer publishes. Releases are published by the `Publish` GitHub Actions workflow through npm trusted publishing, so each release carries npm provenance. `scripts/release.sh` runs the pre-flight checks and prints the tag and release commands.
+
+## Patch verification and release eligibility
+
+Read the ownership map in `.agents/rules/precisekit-guidelines.md`. Domain index files remain compatibility barrels. The security, crypto and object features live in separate implementation files. Money shares precision guards in `finance-internal.ts` between `amortization.ts` and `compound-interest.ts`.
+
+- Run `npm run test:financial` to reproduce the 2,000 and 22,000 loan cases and the 4,032 distinct compound-interest ratios. The original 672 decimal.js comparisons overlap the latter. The full Jest run in `npm run check` covers all three matrices.
+- Run `npm run test:gates`, `npm run test:bench` and `npm run test:mutations`. Mutation scoring requires a passing original suite and evidence of an assertion failure. Any invalid or unevaluated mutant blocks the gate.
+- Use `npm run bench` for development and `npm run bench -- --only math.divide` for diagnosis. Save new reports deliberately with `--update-baseline <new-file>` and compare compatible files using `--compare <file>`. File comparisons are informational. Preserve historical measurements.
+- Use `npm run bench:ci` after building, with full Git history. It builds the revision pinned in `scripts/benchmark-contract.mjs` with the candidate toolchain and interleaves both versions on one CPU environment. Review changes to workload IDs, names, iteration blocks and baseline revision separately from results. Each operation gets a warm-up and seven samples of at least 35 ms. A throughput loss of 10–20% warns. Above 20% fails. Relative MAD above 15% on either side or a failing regression triggers one confirmation, pooling both rounds. Persistent noise blocks as INCONCLUSIVE. The CLI exits 1 for blocking comparisons and 2 for invalid reports.
+- After `npm ci` and `npm run docs:sync` on a built candidate, run `bash scripts/release.sh --verify-only`. This checks the current tree without requiring a commit or publishing. It requires Bash, Git, tar, Chrome, Bun and Deno. Use `npm run test:controls` to exercise isolated failures. The normal preflight additionally checks the clean master branch, unused tag and npm registry. Skipped required checks block readiness.
+- Both publishing workflows require the shared CI workflow, CodeQL and the exact source revision for the version tag reachable from master. Manual JSR dispatch must target the same commit as the version tag. Configure npm trusted publishing and the npm environment, JSR repository linkage and JSR_ENABLED before enabling release automation. Never tag, push or publish without explicit approval.

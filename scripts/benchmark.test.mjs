@@ -10,29 +10,57 @@ import {
   HARNESS_VERSION,
 } from "./benchmark.mjs";
 
+import { workloads } from "./benchmark-contract.mjs";
+
+const latency = { ...workloads[0], id: "lat.op", direction: "lower-is-better", unit: "us/op" };
+
 function makeRow(overrides = {}) {
-  return {
-    id: "math.summary",
-    name: "summary",
-    category: "precisekit",
-    required: true,
-    direction: "higher-is-better",
-    unit: "ops/sec",
-    iterations: 1000,
-    samplesCount: 5,
-    value: 100,
-    madPct: 1.5,
-    ...overrides,
-  };
+  const spec = overrides.id === latency.id ? latency : workloads.find(w => w.id === (overrides.id ?? "math.summary")) ?? workloads[0];
+  const value = overrides.value ?? 100;
+  const samples = Array(5).fill(value);
+  return { ...spec, samples, ...computeStats([100, 100, 100, 100, 100]), median: value, value, ...overrides };
 }
 
 function makeReport(rows) {
   return {
-    harnessVersion: HARNESS_VERSION,
-    version: "1.3.4",
-    rows,
+    harnessVersion: HARNESS_VERSION, schemaVersion: 1, name: "@fatdevcon/precisekit",
+    version: "1.3.4", commit: "a".repeat(40), artifact: "b".repeat(64), mode: "interleaved",
+    node: process.version, platform: process.platform, arch: process.arch, cpuModel: "fixture",
+    rows: rows[0]?.id === latency.id ? rows : [...rows, ...workloads
+      .filter(w => w.id !== "math.summary" && !rows.some(row => row.id === w.id)).map(makeRow)],
   };
 }
+
+test("mandatory metadata is authoritative on both sides", () => {
+  const valid = makeReport([makeRow()]);
+  for (const change of [{ required: false }, { required: "true" }, { category: "control" }, { category: "invalid" },
+    { direction: "lower-is-better" }, { name: "different" }, { iterations: 0 }, { unit: "ms" },
+    { median: 0 }, { mad: -1 }, { madPct: NaN }, { madPct: Infinity }, { madPct: 70 }]) {
+    const candidate = makeReport([makeRow({ value: 50, ...change })]);
+    assert.throws(() => compareBenchmarkReports(candidate, valid), /INVALID/);
+    assert.throws(() => compareBenchmarkReports(candidate, candidate), /INVALID/);
+  }
+  for (const change of [{ rows: [] }, { rows: valid.rows.slice(1) }, { node: undefined }, { schemaVersion: 0 },
+    { harnessVersion: 0 }, { mode: "single" }, { arch: "other" }, { version: "" }, { commit: "" }, { cpuModel: "" }]) {
+    assert.throws(() => compareBenchmarkReports({ ...valid, ...change }, valid), /INVALID/);
+  }
+});
+
+function noisy(mad, extra = []) {
+  const samples = [100 - mad, 100 - mad, 100, 100 + mad, 100 + mad, ...extra];
+  return makeReport([makeRow({ ...computeStats(samples), samples })]);
+}
+
+test("both dispersions block above 15 percent, including after pooled confirmation", () => {
+  for (const [a, b] of [[1, 1], [1, 14], [1, 15], [1, 16], [20, 1], [20, 20], [70, 70]]) {
+    const result = compareBenchmarkReports(noisy(b), noisy(a));
+    assert.equal(result.comparisons[0].decision, Math.max(a, b) > 15 ? "INCONCLUSIVE" : "PASS");
+    assert.equal(result.passed, Math.max(a, b) <= 15);
+  }
+  assert.equal(compareBenchmarkReports(noisy(70, [30, 30, 100, 170, 170]), noisy(1)).passed, false);
+  assert.equal(compareBenchmarkReports(noisy(70, Array(5).fill(100)), noisy(1)).passed, true);
+  assert.equal(compareBenchmarkReports(makeReport([makeRow({ value: 50 })]), noisy(20)).comparisons[0].decision, "INCONCLUSIVE");
+});
 
 test("threshold boundaries: baseline 100 -> 90 WARN, 80 exact boundary WARN (no block), 79 FAIL, 110 PASS", () => {
   const baseline = makeReport([makeRow({ value: 100 })]);
@@ -75,7 +103,7 @@ test("latency direction (lower-is-better) detects slowdowns correctly", () => {
   // 125 us/op is 25% slower -> FAIL
   const slow = compareBenchmarkReports(
     makeReport([makeRow({ id: "lat.op", direction: "lower-is-better", unit: "us/op", value: 125 })]),
-    baseline,
+    baseline, {}, [latency],
   );
   assert.equal(slow.passed, false);
   assert.equal(slow.comparisons[0].decision, "FAIL");
@@ -83,7 +111,7 @@ test("latency direction (lower-is-better) detects slowdowns correctly", () => {
   // 80 us/op is 20% faster -> PASS
   const fast = compareBenchmarkReports(
     makeReport([makeRow({ id: "lat.op", direction: "lower-is-better", unit: "us/op", value: 80 })]),
-    baseline,
+    baseline, {}, [latency],
   );
   assert.equal(fast.passed, true);
   assert.equal(fast.comparisons[0].decision, "PASS");
@@ -100,7 +128,7 @@ test("control-only slowdown never fails PreciseKit gate", () => {
   ]);
   const res = compareBenchmarkReports(candidate, baseline);
   assert.equal(res.passed, true);
-  assert.equal(res.comparisons[1].decision, "CONTROL");
+  assert.equal(res.comparisons.find(row => row.id === "control.decimaljs.add").decision, "CONTROL");
 });
 
 test("noisy outlier handling via median + MAD ignores a single spike", () => {

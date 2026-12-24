@@ -3751,15 +3751,7 @@ function radixSort(arr) {
   return sortedNegatives.concat(Array.from(radixSortMagnitudes(Float64Array.from(positives))));
 }
 
-// src/modules/object/index.ts
-var deepClone = (obj) => {
-  return structuredClone(obj);
-};
-var mergeObjects = (target, source) => {
-  assertObject(target, "target");
-  assertObject(source, "source");
-  return { ...target, ...source };
-};
+// src/modules/object/internal.ts
 var UNSAFE_KEYS3 = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 var hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 var setOwn2 = (obj, key, value) => {
@@ -3775,81 +3767,8 @@ var isPlainObject3 = (value) => {
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 };
-var pick = (obj, keys) => {
-  assertObject(obj, "obj");
-  assertArray(keys, "keys");
-  const result = {};
-  for (const key of keys) {
-    if (hasOwn(obj, key)) setOwn2(result, key, obj[key]);
-  }
-  return result;
-};
-function pickBy(obj, predicate) {
-  assertObject(obj, "obj");
-  assertFunction(predicate, "predicate");
-  const result = {};
-  for (const key of Reflect.ownKeys(obj)) {
-    if (!Object.prototype.propertyIsEnumerable.call(obj, key)) continue;
-    const value = obj[key];
-    if (predicate(value, key, obj)) setOwn2(result, key, value);
-  }
-  return result;
-}
-function omitBy(obj, predicate) {
-  assertObject(obj, "obj");
-  assertFunction(predicate, "predicate");
-  return pickBy(obj, (value, key, source) => !predicate(value, key, source));
-}
-var omit = (obj, keys) => {
-  assertObject(obj, "obj");
-  assertArray(keys, "keys");
-  const excluded = new Set(keys);
-  const result = {};
-  for (const key of Object.keys(obj)) {
-    if (!excluded.has(key)) setOwn2(result, key, obj[key]);
-  }
-  return result;
-};
-var mapValues = (obj, fn) => {
-  assertObject(obj, "obj");
-  assertFunction(fn, "fn");
-  const result = {};
-  for (const key of Object.keys(obj)) {
-    if (!UNSAFE_KEYS3.has(key)) result[key] = fn(obj[key], key);
-  }
-  return result;
-};
-var mergePlainObjects = (target, source, seen) => {
-  const result = {};
-  const assign = (from) => {
-    if (seen.has(from)) {
-      throw codedRangeError("ERR_INVALID_ARG_VALUE", "deepMerge inputs must not contain circular references");
-    }
-    seen.add(from);
-    try {
-      for (const key of Object.keys(from)) {
-        if (UNSAFE_KEYS3.has(key)) continue;
-        const value = from[key];
-        const existing = result[key];
-        result[key] = isPlainObject3(value) ? mergePlainObjects(isPlainObject3(existing) ? existing : {}, value, seen) : value;
-      }
-    } finally {
-      seen.delete(from);
-    }
-  };
-  assign(target);
-  assign(source);
-  return result;
-};
-var deepMerge = (target, source) => {
-  assertObject(target, "target");
-  assertObject(source, "source");
-  return mergePlainObjects(
-    target,
-    source,
-    /* @__PURE__ */ new WeakSet()
-  );
-};
+
+// src/modules/object/path.ts
 var parsePath = (path) => {
   if (Array.isArray(path)) return path.map(String);
   if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `path must be a string or an array, received ${describeValue(path)}`);
@@ -3899,6 +3818,126 @@ var setByPath = (obj, path, value) => {
   };
   return write(obj, 0);
 };
+var deleteByPath = (obj, path) => {
+  if (typeof obj !== "object" || obj === null) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
+  }
+  const keys = parsePath(path);
+  if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
+  const unsafe2 = keys.find((key) => UNSAFE_KEYS3.has(key));
+  if (unsafe2 !== void 0) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe2}"`);
+  const remove = (node, depth) => {
+    const key = keys[depth];
+    let copy;
+    if (Array.isArray(node)) copy = [...node];
+    else if (isPlainObject3(node)) copy = { ...node };
+    else throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
+    if (!hasOwn(copy, key)) return copy;
+    if (depth === keys.length - 1) {
+      if (Array.isArray(copy) && /^(?:0|[1-9]\d*)$/.test(key)) {
+        const index = Number(key);
+        if (index < copy.length) copy.splice(index, 1);
+      } else {
+        delete copy[key];
+      }
+      return copy;
+    }
+    const next = copy[key];
+    if (next === null || typeof next !== "object") return copy;
+    copy[key] = remove(next, depth + 1);
+    return copy;
+  };
+  return remove(obj, 0);
+};
+
+// src/modules/object/pick-omit.ts
+var pick = (obj, keys) => {
+  assertObject(obj, "obj");
+  assertArray(keys, "keys");
+  const result = {};
+  for (const key of keys) {
+    if (hasOwn(obj, key)) setOwn2(result, key, obj[key]);
+  }
+  return result;
+};
+function pickBy(obj, predicate) {
+  assertObject(obj, "obj");
+  assertFunction(predicate, "predicate");
+  const result = {};
+  for (const key of Reflect.ownKeys(obj)) {
+    if (!Object.prototype.propertyIsEnumerable.call(obj, key)) continue;
+    const value = obj[key];
+    if (predicate(value, key, obj)) setOwn2(result, key, value);
+  }
+  return result;
+}
+function omitBy(obj, predicate) {
+  assertObject(obj, "obj");
+  assertFunction(predicate, "predicate");
+  return pickBy(obj, (value, key, source) => !predicate(value, key, source));
+}
+var omit = (obj, keys) => {
+  assertObject(obj, "obj");
+  assertArray(keys, "keys");
+  const excluded = new Set(keys);
+  const result = {};
+  for (const key of Object.keys(obj)) {
+    if (!excluded.has(key)) setOwn2(result, key, obj[key]);
+  }
+  return result;
+};
+var mapValues = (obj, fn) => {
+  assertObject(obj, "obj");
+  assertFunction(fn, "fn");
+  const result = {};
+  for (const key of Object.keys(obj)) {
+    if (!UNSAFE_KEYS3.has(key)) result[key] = fn(obj[key], key);
+  }
+  return result;
+};
+
+// src/modules/object/clone-merge.ts
+var deepClone = (obj) => {
+  return structuredClone(obj);
+};
+var mergeObjects = (target, source) => {
+  assertObject(target, "target");
+  assertObject(source, "source");
+  return { ...target, ...source };
+};
+var mergePlainObjects = (target, source, seen) => {
+  const result = {};
+  const assign = (from) => {
+    if (seen.has(from)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "deepMerge inputs must not contain circular references");
+    }
+    seen.add(from);
+    try {
+      for (const key of Object.keys(from)) {
+        if (UNSAFE_KEYS3.has(key)) continue;
+        const value = from[key];
+        const existing = result[key];
+        result[key] = isPlainObject3(value) ? mergePlainObjects(isPlainObject3(existing) ? existing : {}, value, seen) : value;
+      }
+    } finally {
+      seen.delete(from);
+    }
+  };
+  assign(target);
+  assign(source);
+  return result;
+};
+var deepMerge = (target, source) => {
+  assertObject(target, "target");
+  assertObject(source, "source");
+  return mergePlainObjects(
+    target,
+    source,
+    /* @__PURE__ */ new WeakSet()
+  );
+};
+
+// src/modules/object/flatten-diff.ts
 var deepEqual = (a, b) => {
   const seen = /* @__PURE__ */ new WeakMap();
   const compare = (x, y) => {
@@ -3934,37 +3973,6 @@ var isEmpty = (value) => {
   if (value instanceof Map || value instanceof Set) return value.size === 0;
   if (isPlainObject3(value)) return Object.keys(value).length === 0;
   return false;
-};
-var deleteByPath = (obj, path) => {
-  if (typeof obj !== "object" || obj === null) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
-  }
-  const keys = parsePath(path);
-  if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "path must contain at least one key");
-  const unsafe2 = keys.find((key) => UNSAFE_KEYS3.has(key));
-  if (unsafe2 !== void 0) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe2}"`);
-  const remove = (node, depth) => {
-    const key = keys[depth];
-    let copy;
-    if (Array.isArray(node)) copy = [...node];
-    else if (isPlainObject3(node)) copy = { ...node };
-    else throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
-    if (!hasOwn(copy, key)) return copy;
-    if (depth === keys.length - 1) {
-      if (Array.isArray(copy) && /^(?:0|[1-9]\d*)$/.test(key)) {
-        const index = Number(key);
-        if (index < copy.length) copy.splice(index, 1);
-      } else {
-        delete copy[key];
-      }
-      return copy;
-    }
-    const next = copy[key];
-    if (next === null || typeof next !== "object") return copy;
-    copy[key] = remove(next, depth + 1);
-    return copy;
-  };
-  return remove(obj, 0);
 };
 var flattenObject = (obj, options = {}) => {
   if (!isPlainObject3(obj)) {
@@ -5612,7 +5620,7 @@ function formatMoney(amount, options) {
   return getNumberFormat(locale, formatOptions).format(intlValue);
 }
 
-// src/modules/money/finance.ts
+// src/modules/money/finance-internal.ts
 var FIN_WORK_PRECISION = 60;
 var FIN_ONE = /* @__PURE__ */ new Decimal("1");
 var FIN_HALF = /* @__PURE__ */ new Decimal("0.5");
@@ -5633,14 +5641,6 @@ function roundPositiveSubTenth(mode) {
 }
 function isStrictlySubTenthInterest(balanceMinor, rateDec) {
   return bigIntUpperDigitCount(balanceMinor) + rateDec.e <= -2;
-}
-function roundTinyPositiveShift(principalMinor, monthsBig, mode) {
-  const q = principalMinor / monthsBig;
-  const rem = principalMinor % monthsBig;
-  if (rem * 2n < monthsBig) {
-    return mode === "up" || mode === "ceil" ? q + 1n : q;
-  }
-  return mode === "down" || mode === "floor" ? q : q + 1n;
 }
 function isSafelyAwayFromRoundingBoundary(exactInMinorUnits) {
   const integerPart = exactInMinorUnits.toDecimalPlaces(0, 1);
@@ -5679,6 +5679,8 @@ function evaluateWithAdaptivePrecision(initialPrec, digits, mode, evaluateAt, fa
   if (rationalResult !== void 0) return rationalResult;
   throw new NumericRangeError("ERR_PRECISION_LOSS", precisionLossMessage);
 }
+
+// src/modules/money/compound-interest.ts
 function computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsPerYear, totalPeriods, digits, mode) {
   const principalDigits = bigIntUpperDigitCount(principalMinor);
   if (rateDec.e + yearsDec.e <= -4 && principalDigits + rateDec.e + yearsDec.e <= -4) {
@@ -5716,6 +5718,64 @@ function computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsP
     () => evalRational(MAX_RATIONAL_BIT_BUDGET),
     "compoundInterest result sits too close to a rounding boundary to guarantee exact rounding within precision limits"
   );
+}
+function compoundInterest(principal, annualRate, years, options) {
+  const digits = scale2(options);
+  const mode = options.roundingMode ?? "half-even";
+  const compoundsPerYear = options.compoundsPerYear ?? 1;
+  if (typeof compoundsPerYear !== "number" || !Number.isFinite(compoundsPerYear)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.compoundsPerYear must be a finite integer, received ${describeValue(compoundsPerYear)}`);
+  }
+  if (!Number.isInteger(compoundsPerYear)) {
+    throw codedTypeError("ERR_NOT_INTEGER", `options.compoundsPerYear must be an integer, received ${describeValue(compoundsPerYear)}`);
+  }
+  if (compoundsPerYear < 1 || compoundsPerYear > 366) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.compoundsPerYear must be between 1 and 366, received ${describeValue(compoundsPerYear)}`);
+  }
+  const principalMinor = toMinorUnits(principal, options);
+  if (principalMinor < 0n) {
+    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
+  }
+  const rateDec = toDecimal(annualRate, "annualRate");
+  if (rateDec.isNeg() && !rateDec.isZero()) {
+    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
+  }
+  const yearsDec = toDecimal(years, "years");
+  if (yearsDec.isNeg() && !yearsDec.isZero()) {
+    throw outOfRange(`years must be non-negative, received ${describeValue(years)}`);
+  }
+  const periodsDec = yearsDec.mul(compoundsPerYear);
+  if (!periodsDec.isInteger()) {
+    throw codedTypeError("ERR_NOT_INTEGER", `years * compoundsPerYear must be an exact integer period count, received ${periodsDec.toFixed()}`);
+  }
+  const totalPeriodsBig = periodsDec.toBigInt();
+  if (totalPeriodsBig > 10000n) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `total compounding periods must not exceed 10000, received ${totalPeriodsBig.toString()}`);
+  }
+  const totalPeriods = Number(totalPeriodsBig);
+  const principalText = render(principalMinor, digits);
+  if (totalPeriods === 0 || rateDec.isZero() || principalMinor === 0n) {
+    return { principal: principalText, interest: render(0n, digits), total: principalText };
+  }
+  const totalMinor = guardBigInt(
+    () => computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsPerYear, totalPeriods, digits, mode)
+  );
+  const interestMinor = totalMinor - principalMinor;
+  return {
+    principal: principalText,
+    interest: render(interestMinor, digits),
+    total: render(totalMinor, digits)
+  };
+}
+
+// src/modules/money/amortization.ts
+function roundTinyPositiveShift(principalMinor, monthsBig, mode) {
+  const q = principalMinor / monthsBig;
+  const rem = principalMinor % monthsBig;
+  if (rem * 2n < monthsBig) {
+    return mode === "up" || mode === "ceil" ? q + 1n : q;
+  }
+  return mode === "down" || mode === "floor" ? q : q + 1n;
 }
 function roundPeriodInterest(balanceMinor, rateDec, reducedMonthlyRate, mode) {
   if (rateDec.isZero() || balanceMinor === 0n) return 0n;
@@ -5773,54 +5833,6 @@ function computeMultiPeriodPaymentMinor(principalMinor, rateDec, months, digits,
     () => evalRational(MAX_RATIONAL_BIT_BUDGET),
     "amortizeLoan monthly payment sits too close to a rounding boundary to guarantee exact rounding within precision limits"
   );
-}
-function compoundInterest(principal, annualRate, years, options) {
-  const digits = scale2(options);
-  const mode = options.roundingMode ?? "half-even";
-  const compoundsPerYear = options.compoundsPerYear ?? 1;
-  if (typeof compoundsPerYear !== "number" || !Number.isFinite(compoundsPerYear)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.compoundsPerYear must be a finite integer, received ${describeValue(compoundsPerYear)}`);
-  }
-  if (!Number.isInteger(compoundsPerYear)) {
-    throw codedTypeError("ERR_NOT_INTEGER", `options.compoundsPerYear must be an integer, received ${describeValue(compoundsPerYear)}`);
-  }
-  if (compoundsPerYear < 1 || compoundsPerYear > 366) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `options.compoundsPerYear must be between 1 and 366, received ${describeValue(compoundsPerYear)}`);
-  }
-  const principalMinor = toMinorUnits(principal, options);
-  if (principalMinor < 0n) {
-    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
-  }
-  const rateDec = toDecimal(annualRate, "annualRate");
-  if (rateDec.isNeg() && !rateDec.isZero()) {
-    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
-  }
-  const yearsDec = toDecimal(years, "years");
-  if (yearsDec.isNeg() && !yearsDec.isZero()) {
-    throw outOfRange(`years must be non-negative, received ${describeValue(years)}`);
-  }
-  const periodsDec = yearsDec.mul(compoundsPerYear);
-  if (!periodsDec.isInteger()) {
-    throw codedTypeError("ERR_NOT_INTEGER", `years * compoundsPerYear must be an exact integer period count, received ${periodsDec.toFixed()}`);
-  }
-  const totalPeriodsBig = periodsDec.toBigInt();
-  if (totalPeriodsBig > 10000n) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `total compounding periods must not exceed 10000, received ${totalPeriodsBig.toString()}`);
-  }
-  const totalPeriods = Number(totalPeriodsBig);
-  const principalText = render(principalMinor, digits);
-  if (totalPeriods === 0 || rateDec.isZero() || principalMinor === 0n) {
-    return { principal: principalText, interest: render(0n, digits), total: principalText };
-  }
-  const totalMinor = guardBigInt(
-    () => computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsPerYear, totalPeriods, digits, mode)
-  );
-  const interestMinor = totalMinor - principalMinor;
-  return {
-    principal: principalText,
-    interest: render(interestMinor, digits),
-    total: render(totalMinor, digits)
-  };
 }
 function amortizeLoan(principal, annualRate, months, options) {
   const digits = scale2(options);
@@ -6412,7 +6424,7 @@ function createArrayNormalizer(itemNormalizer, options = {}) {
   return normalizer;
 }
 
-// src/modules/security/index.ts
+// src/modules/security/redirect.ts
 function isSafeRedirectUrl(value, options = {}) {
   try {
     if (!options || typeof options !== "object" || options.allowRelative !== void 0 && typeof options.allowRelative !== "boolean" || options.allowedOrigins !== void 0 && (!Array.isArray(options.allowedOrigins) || !options.allowedOrigins.every((origin) => typeof origin === "string"))) return false;
@@ -6444,6 +6456,8 @@ function getSafeRedirectTarget(value, options) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", "Invalid redirect fallback: fallback must itself be a safe redirect target under the given options");
   }
 }
+
+// src/modules/security/redaction.ts
 function redactSensitiveFields(value, options) {
   try {
     if (!options || typeof options !== "object" || options.keys === void 0 && options.keyPatterns === void 0 || options.keys !== void 0 && (!Array.isArray(options.keys) || !options.keys.every((key) => typeof key === "string")) || options.keyPatterns !== void 0 && (!Array.isArray(options.keyPatterns) || !options.keyPatterns.every((pattern) => pattern instanceof RegExp)) || options.replacement !== void 0 && typeof options.replacement !== "string" || options.caseSensitive !== void 0 && typeof options.caseSensitive !== "boolean" || options.mask !== void 0 && typeof options.mask !== "function") throw new TypeError();
@@ -6510,6 +6524,8 @@ function sanitizeUrlForLogging(value, options = {}) {
     return "[INVALID_URL]";
   }
 }
+
+// src/modules/security/constant-time.ts
 function constantTimeEqual(a, b) {
   let left;
   let right;
@@ -6529,12 +6545,13 @@ function constantTimeEqual(a, b) {
   }
   return diff === 0;
 }
+
+// src/modules/security/filename.ts
 var CONTROL_AND_BIDI = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 var CONTROL_AND_BIDI_CHECK = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 var FORBIDDEN_FILENAME_CHARS = /[<>:"/\\|?*]/g;
 var FORBIDDEN_FILENAME_CHECK = /[<>:"/\\|?*]/;
 var WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
-var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
 var isEdgeDotOrSpace = (ch) => ch === "." || ch.trim().length === 0;
 var trimEdgeDotsAndSpaces = (value) => {
   let start = 0;
@@ -6598,6 +6615,9 @@ function isSafeRelativePath(path) {
   }
   return true;
 }
+
+// src/modules/security/csv.ts
+var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
 var resolveCsvOptions = (options) => {
   if (!options || typeof options !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
@@ -6820,11 +6840,7 @@ function parseCsv(input, options = {}) {
   return records;
 }
 
-// src/modules/crypto/index.ts
-var MAX_UUIDV7_TIMESTAMP = 281474976710655;
-var MAX_UUIDV7_BACKWARD_DRIFT_MS = 1e4;
-var lastUuidV7Ms = -1;
-var lastUuidV7Seq = 0;
+// src/modules/crypto/base64url.ts
 var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 var BASE64URL_DECODE = /* @__PURE__ */ (() => {
   const table = new Int8Array(128).fill(-1);
@@ -6833,58 +6849,6 @@ var BASE64URL_DECODE = /* @__PURE__ */ (() => {
   }
   return table;
 })();
-var HEX_DIGITS = "0123456789abcdef";
-function toOwnedBytes(input, argName) {
-  if (typeof input === "string") {
-    const encoded = encodeUtf8(input);
-    const copy = new Uint8Array(encoded.byteLength);
-    copy.set(encoded);
-    return copy;
-  }
-  if (input instanceof Uint8Array) {
-    const copy = new Uint8Array(input.byteLength);
-    copy.set(input);
-    return copy;
-  }
-  throw codedTypeError("ERR_INVALID_ARG_TYPE", `${argName} must be a string or Uint8Array, received ${describeValue(input)}`);
-}
-function toLowerAscii(value) {
-  let out = "";
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i];
-  }
-  return out;
-}
-function bytesToHex(bytes) {
-  let out = "";
-  for (let i = 0; i < bytes.length; i++) {
-    const b = bytes[i];
-    out += HEX_DIGITS[b >>> 4] + HEX_DIGITS[b & 15];
-  }
-  return out;
-}
-function resolveEncoding(encoding, defaultEncoding) {
-  const value = encoding === void 0 ? defaultEncoding : encoding;
-  if (value !== "hex" && value !== "base64url") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.encoding must be "hex" or "base64url", received ${describeValue(value)}`);
-  }
-  return value;
-}
-function getWebCrypto() {
-  const webCrypto = globalThis.crypto;
-  if (!webCrypto || typeof webCrypto.getRandomValues !== "function") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto API (globalThis.crypto) is unavailable in this runtime");
-  }
-  return webCrypto;
-}
-function getSubtleCrypto() {
-  const webCrypto = getWebCrypto();
-  if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto SubtleCrypto (globalThis.crypto.subtle) is unavailable in this runtime");
-  }
-  return webCrypto.subtle;
-}
 function encodeBase64Url(input) {
   const bytes = typeof input === "string" ? encodeUtf8(input) : input instanceof Uint8Array ? input : (() => {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string or Uint8Array, received ${describeValue(input)}`);
@@ -6955,6 +6919,51 @@ function decodeBase64Url(input) {
   }
   return out;
 }
+
+// src/modules/crypto/internal.ts
+var HEX_DIGITS = "0123456789abcdef";
+function toOwnedBytes(input, argName) {
+  if (typeof input === "string") {
+    const encoded = encodeUtf8(input);
+    const copy = new Uint8Array(encoded.byteLength);
+    copy.set(encoded);
+    return copy;
+  }
+  if (input instanceof Uint8Array) {
+    const copy = new Uint8Array(input.byteLength);
+    copy.set(input);
+    return copy;
+  }
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `${argName} must be a string or Uint8Array, received ${describeValue(input)}`);
+}
+function bytesToHex(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    out += HEX_DIGITS[b >>> 4] + HEX_DIGITS[b & 15];
+  }
+  return out;
+}
+function resolveEncoding(encoding, defaultEncoding) {
+  const value = encoding === void 0 ? defaultEncoding : encoding;
+  if (value !== "hex" && value !== "base64url") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.encoding must be "hex" or "base64url", received ${describeValue(value)}`);
+  }
+  return value;
+}
+function getWebCrypto() {
+  const webCrypto = globalThis.crypto;
+  if (!webCrypto || typeof webCrypto.getRandomValues !== "function") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto API (globalThis.crypto) is unavailable in this runtime");
+  }
+  return webCrypto;
+}
+
+// src/modules/crypto/uuidv7.ts
+var MAX_UUIDV7_TIMESTAMP = 281474976710655;
+var MAX_UUIDV7_BACKWARD_DRIFT_MS = 1e4;
+var lastUuidV7Ms = -1;
+var lastUuidV7Seq = 0;
 function generateUuidV7(options = {}) {
   if (!options || typeof options !== "object" || Array.isArray(options)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
@@ -7013,6 +7022,8 @@ function generateUuidV7(options = {}) {
   const hex = bytesToHex(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+// src/modules/crypto/token.ts
 function generateToken(byteLength = 32, options = {}) {
   if (typeof byteLength !== "number" || !Number.isFinite(byteLength)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `byteLength must be a finite integer, received ${describeValue(byteLength)}`);
@@ -7030,6 +7041,23 @@ function generateToken(byteLength = 32, options = {}) {
   const bytes = new Uint8Array(byteLength);
   getWebCrypto().getRandomValues(bytes);
   return encoding === "hex" ? bytesToHex(bytes) : encodeBase64Url(bytes);
+}
+
+// src/modules/crypto/digest.ts
+function toLowerAscii(value) {
+  let out = "";
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i];
+  }
+  return out;
+}
+function getSubtleCrypto() {
+  const webCrypto = getWebCrypto();
+  if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto SubtleCrypto (globalThis.crypto.subtle) is unavailable in this runtime");
+  }
+  return webCrypto.subtle;
 }
 async function sha256(input, options = {}) {
   const bytes = toOwnedBytes(input, "input");
@@ -7452,12 +7480,16 @@ function createRateLimiter(options) {
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
     }
     const { signal } = callOptions;
-    if (signal?.aborted) return Promise.reject(getAbortError(signal));
+    const invoke = () => {
+      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      return fn();
+    };
+    if (signal?.aborted) return Promise.reject(signal?.reason ?? getAbortError());
     const now = Date.now();
     prune(now);
     if (pendingInQueue() === 0 && activeInWindow() < limit) {
       timestamps.push(now);
-      return Promise.resolve().then(fn);
+      return Promise.resolve().then(invoke);
     }
     if (maxQueue !== void 0 && pendingInQueue() >= maxQueue) {
       return Promise.reject(
@@ -7479,7 +7511,7 @@ function createRateLimiter(options) {
         if (idx >= qHead) queue.splice(idx, 1);
         compactQueue();
         if (pendingInQueue() === 0) clearTimer();
-        cancel(getAbortError(signal));
+        cancel(signal?.reason ?? getAbortError());
       };
       const run = () => {
         if (settled) return;
@@ -7490,7 +7522,7 @@ function createRateLimiter(options) {
         settled = true;
         cleanup();
         timestamps.push(Date.now());
-        Promise.resolve().then(fn).then(resolve, reject);
+        Promise.resolve().then(invoke).then(resolve, reject);
       };
       const entry = { run, cancel };
       signal?.addEventListener("abort", onAbort, { once: true });
@@ -7566,15 +7598,12 @@ async function pollUntil(fn, options = {}) {
     }
   }
   const deadline = timeoutMs !== void 0 ? Date.now() + timeoutMs : Infinity;
-  const raceTimeout = async (promise) => {
-    if (deadline === Infinity) return promise;
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) {
-      promise.then(() => {
-      }, () => {
-      });
-      throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
-    }
+  const runAttempt = (context, remaining) => {
+    const promise = Promise.resolve().then(() => {
+      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      return fn(context);
+    });
+    if (remaining === Infinity && !signal) return promise;
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => {
@@ -7585,9 +7614,9 @@ async function pollUntil(fn, options = {}) {
         if (settled) return;
         settled = true;
         cleanup();
-        reject(getAbortError(signal));
+        reject(signal?.reason ?? getAbortError());
       };
-      const timer = setTimeout(() => {
+      const timer = remaining === Infinity ? void 0 : setTimeout(() => {
         if (settled) return;
         settled = true;
         cleanup();
@@ -7611,12 +7640,13 @@ async function pollUntil(fn, options = {}) {
     });
   };
   for (let attempt = 0; ; attempt++) {
-    if (signal?.aborted) throw getAbortError(signal);
-    if (deadline !== Infinity && Date.now() >= deadline) {
+    if (signal?.aborted) throw signal?.reason ?? getAbortError();
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
       throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
     }
     const context = signal !== void 0 ? { attempt, signal } : { attempt };
-    const result = await raceTimeout(Promise.resolve().then(() => fn(context)));
+    const result = await runAttempt(context, remaining);
     if (validate(result)) return result;
     if (maxAttempts !== void 0 && attempt + 1 >= maxAttempts) {
       throw codedRangeError(
@@ -7630,9 +7660,9 @@ async function pollUntil(fn, options = {}) {
       throw codedRangeError("ERR_OUT_OF_RANGE", `intervalMs must be non-negative, received ${describeValue(rawDelay)}`);
     }
     if (deadline !== Infinity) {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0 || rawDelay >= remaining) {
-        if (remaining > 0) await wait(remaining, { signal });
+      const remaining2 = deadline - Date.now();
+      if (remaining2 <= 0 || rawDelay >= remaining2) {
+        if (remaining2 > 0) await wait(remaining2, { signal });
         throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
       }
     }
@@ -7818,6 +7848,10 @@ async function withFallback(fn, fallback, options = {}) {
 }
 
 // src/modules/function/stream-internal.ts
+function streamAbortReason(signal) {
+  const reason = signal?.reason;
+  return reason === void 0 ? getAbortError() : reason;
+}
 function getAsyncOrSyncIterator(source) {
   if (source === null || typeof source !== "object" && typeof source !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
@@ -7842,21 +7876,15 @@ function createIteratorCloser(iterator) {
   let returnCalled = false;
   return {
     async close(detach) {
-      if (returnCalled || typeof iterator.return !== "function") return;
+      if (returnCalled) return;
       returnCalled = true;
-      if (detach) {
-        try {
-          const res = iterator.return();
-          if (isPromiseLike2(res)) {
-            Promise.resolve(res).catch(() => {
-            });
-          }
-        } catch {
-        }
-        return;
-      }
       try {
-        await iterator.return();
+        const close = iterator.return;
+        if (typeof close !== "function") return;
+        const result = close.call(iterator);
+        if (detach) void Promise.resolve(result).catch(() => {
+        });
+        else await result;
       } catch {
       }
     }
@@ -7883,7 +7911,7 @@ function mapAsyncIterable(source, mapper, options = {}) {
   return (async function* () {
     if (signal?.aborted) {
       await closer.close(false);
-      throw signal.reason ?? getAbortError();
+      throw streamAbortReason(signal);
     }
     let sourceDone = false;
     let closed = false;
@@ -7905,7 +7933,7 @@ function mapAsyncIterable(source, mapper, options = {}) {
       notifyWaiter = resolve;
     });
     const onAbort = () => {
-      if (fatalError === void 0) fatalError = { value: signal?.reason ?? getAbortError() };
+      if (fatalError === void 0) fatalError = { value: streamAbortReason(signal) };
       wake();
     };
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -7936,21 +7964,23 @@ function mapAsyncIterable(source, mapper, options = {}) {
             }
             const idx = nextInputIndex++;
             inFlight++;
-            Promise.resolve().then(() => mapper(step.value, idx)).then(
-              (result) => {
-                inFlight--;
+            void Promise.resolve().then(async () => {
+              try {
+                if (closed || fatalError !== void 0 || signal?.aborted) return;
+                const value = step.value;
+                if (signal?.aborted) return;
+                const result = await mapper(value, idx);
                 if (!closed && fatalError === void 0) {
                   if (ordered) orderedBuffer.set(idx, result);
                   else unorderedQueue.push(result);
                 }
-                wake();
-              },
-              (err) => {
-                inFlight--;
+              } catch (err) {
                 if (!closed && fatalError === void 0) fatalError = { value: err };
+              } finally {
+                inFlight--;
                 wake();
               }
-            );
+            });
           }
         } catch (err) {
           if (!closed && fatalError === void 0) fatalError = { value: err };
@@ -7965,8 +7995,9 @@ function mapAsyncIterable(source, mapper, options = {}) {
     };
     try {
       while (true) {
-        if (fatalError !== void 0) throw fatalError.value;
+        if (signal?.aborted) onAbort();
         pump();
+        if (fatalError !== void 0) throw fatalError.value;
         if (ordered && orderedBuffer.has(nextYieldIndex)) {
           const val = orderedBuffer.get(nextYieldIndex);
           orderedBuffer.delete(nextYieldIndex);
@@ -8009,24 +8040,19 @@ function batchAsyncIterable(source, options) {
   return (async function* () {
     if (signal?.aborted) {
       await closer.close(false);
-      throw signal.reason ?? getAbortError();
+      throw streamAbortReason(signal);
     }
     let done = false;
     let pullPending = false;
     let batch = [];
     let abortReject;
     const onAbort = () => {
-      abortReject?.(signal?.reason ?? getAbortError());
+      abortReject?.(streamAbortReason(signal));
     };
-    const abortPromise = signal ? new Promise((_resolve, reject) => {
-      abortReject = reject;
-      signal.addEventListener("abort", onAbort, { once: true });
-    }) : void 0;
-    abortPromise?.catch(() => {
-    });
+    signal?.addEventListener("abort", onAbort, { once: true });
     try {
       while (true) {
-        if (signal?.aborted) throw signal.reason ?? getAbortError();
+        if (signal?.aborted) throw streamAbortReason(signal);
         const rawNext = iterator.next();
         let step;
         if (isPromiseLike2(rawNext)) {
@@ -8034,18 +8060,28 @@ function batchAsyncIterable(source, options) {
           const trackedNext = Promise.resolve(rawNext).finally(() => {
             pullPending = false;
           });
-          trackedNext.catch(() => {
-          });
-          step = abortPromise ? await Promise.race([trackedNext, abortPromise]) : await trackedNext;
+          if (signal) {
+            const cancelled = new Promise((_, reject) => {
+              abortReject = reject;
+              if (signal.aborted) onAbort();
+            });
+            step = await Promise.race([trackedNext, cancelled]);
+            abortReject = void 0;
+          } else {
+            step = await trackedNext;
+          }
         } else {
           step = rawNext;
         }
-        if (signal?.aborted) throw signal.reason ?? getAbortError();
-        if (step.done) {
+        if (signal?.aborted) throw streamAbortReason(signal);
+        const finished = step.done;
+        if (finished) {
+          if (signal?.aborted) throw streamAbortReason(signal);
           done = true;
           break;
         }
         batch.push(step.value);
+        if (signal?.aborted) throw streamAbortReason(signal);
         if (batch.length >= batchSize) {
           const ready = batch;
           batch = [];
@@ -8176,13 +8212,17 @@ function createTokenBucket(options) {
     }
     const cost = validateCost(callOptions.cost);
     const signal = validateBucketSignal(callOptions.signal);
+    const invoke = () => {
+      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      return fn();
+    };
     if (signal?.aborted) {
       return Promise.reject(signal.reason ?? getAbortError());
     }
     refill();
     if (pendingInQueue() === 0 && tokens + 1e-12 >= cost) {
       tokens = Math.max(0, tokens - cost);
-      return Promise.resolve().then(() => fn());
+      return Promise.resolve().then(invoke);
     }
     if (pendingInQueue() >= maxQueue) {
       return Promise.reject(
@@ -8221,7 +8261,7 @@ function createTokenBucket(options) {
         }
         settled = true;
         cleanup();
-        Promise.resolve().then(() => fn()).then(resolve, reject);
+        Promise.resolve().then(invoke).then(resolve, reject);
       };
       const entry = { cost, run, cancel };
       signal?.addEventListener("abort", onAbort, { once: true });

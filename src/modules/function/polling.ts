@@ -74,14 +74,13 @@ export async function pollUntil<T>(
 
   const deadline = timeoutMs !== undefined ? Date.now() + timeoutMs : Infinity;
 
-  const raceTimeout = async <R>(promise: Promise<R>): Promise<R> => {
-    if (deadline === Infinity) return promise;
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) {
-      promise.then(() => {}, () => {});
-      throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
-    }
-    return new Promise<R>((resolve, reject) => {
+  const runAttempt = (context: PollContext, remaining: number): Promise<T> => {
+    const promise = Promise.resolve().then(() => {
+      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      return fn(context);
+    });
+    if (remaining === Infinity && !signal) return promise;
+    return new Promise<T>((resolve, reject) => {
       let settled = false;
       const cleanup = () => {
         clearTimeout(timer);
@@ -91,9 +90,9 @@ export async function pollUntil<T>(
         if (settled) return;
         settled = true;
         cleanup();
-        reject(getAbortError(signal));
+        reject(signal?.reason ?? getAbortError());
       };
-      const timer = setTimeout(() => {
+      const timer = remaining === Infinity ? undefined : setTimeout(() => {
         if (settled) return;
         settled = true;
         cleanup();
@@ -118,13 +117,14 @@ export async function pollUntil<T>(
   };
 
   for (let attempt = 0; ; attempt++) {
-    if (signal?.aborted) throw getAbortError(signal);
-    if (deadline !== Infinity && Date.now() >= deadline) {
+    if (signal?.aborted) throw signal?.reason ?? getAbortError();
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
       throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
     }
 
     const context: PollContext = signal !== undefined ? { attempt, signal } : { attempt };
-    const result = await raceTimeout(Promise.resolve().then(() => fn(context)));
+    const result = await runAttempt(context, remaining);
     if (validate(result)) return result;
 
     if (maxAttempts !== undefined && attempt + 1 >= maxAttempts) {

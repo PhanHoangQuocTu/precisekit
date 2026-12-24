@@ -240,6 +240,27 @@ const subpaths = [
 for (const [subpath, sampleExport] of subpaths) {
   const subEsm = await import(`${metadata.name}/${subpath}`);
   const subCjs = require(`${metadata.name}/${subpath}`);
+  for (const api of [subEsm, subCjs]) {
+    if (subpath === "async") {
+      const failure = new Error("upstream");
+      function* broken() { throw failure; }
+      const stream = api.mapAsyncIterable(broken(), n => n, { concurrency: 2 });
+      await assert.rejects(stream.next(), error => error === failure);
+      const c = new AbortController();
+      let calls = 0;
+      const pending = api.mapAsyncIterable([1, 2], () => ++calls, { signal: c.signal, concurrency: 2 }).next();
+      c.abort(failure);
+      await assert.rejects(pending, error => error === failure);
+      assert.equal(calls, 0);
+    }
+    if (subpath === "money") {
+      assert.equal(api.amortizeLoan("3.00", "0.10", 1, { currency: "USD" }).totalPayment, "3.02");
+      assert.equal(api.compoundInterest("0.09", "0.09", "0.9", { currency: "USD", compoundsPerYear: 10 }).total, "0.10");
+    }
+    if (subpath === "crypto") assert.equal(api.encodeBase64Url("hello"), "aGVsbG8");
+    if (subpath === "security") assert.equal(api.isSafeRedirectUrl("//external.org"), false);
+    if (subpath === "object") assert.deepEqual(api.setByPath({}, "a.b", 1), { a: { b: 1 } });
+  }
   assert.equal(typeof subEsm[sampleExport], "function", `${subpath} ESM missing ${sampleExport}`);
   assert.equal(typeof subCjs[sampleExport], "function", `${subpath} CJS missing ${sampleExport}`);
   assert.deepEqual(Object.keys(subEsm).filter(key => key !== "default").sort(), Object.keys(subCjs).sort(), `${subpath} ESM/CJS export mismatch`);

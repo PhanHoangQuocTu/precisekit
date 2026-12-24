@@ -17,3 +17,7 @@ Read and follow these repository files directly (plain-text paths, no include sy
 - Preserve **zero runtime dependencies**, `sideEffects: false`, strict **SemVer 2.0.0 (`1.x`)** (`api-surface.json` + `api-signatures.json`), exact decimal/BigInt math, and Node >=20 / Bun / Deno / Chromium / Edge portability.
 - Never run `git commit`, `git push`, `git tag`, `git reset --hard`, `npm publish`, or modify remote settings without explicit user permission.
 - Report only executed verification results honestly (`PASS` / `FAIL` / `NOT RUN (CI)`).
+
+## Maintenance verification
+
+Consult the ownership map in `.agents/rules/precisekit-guidelines.md` before editing domain barrels. Use `.agents/acceptance.md` for runtime scenarios, `npm run verify:agents` for static checks and `bash scripts/release.sh --verify-only` for local preflight. Publication requires separate authorization.

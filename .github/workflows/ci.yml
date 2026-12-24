@@ -1,6 +1,10 @@
 name: CI
 
 on:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.eligible.outputs.sha }}
   push:
     branches: [master]
   pull_request:
@@ -11,7 +15,7 @@ permissions:
 
 # A newer run for the same ref supersedes an older, still running one.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: verification-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # All third-party actions are pinned to a full commit SHA; the trailing comment is the
@@ -19,6 +23,8 @@ concurrency:
 
 jobs:
   verify:
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,22 +37,25 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
-      - run: node --test scripts/verify-release-registry.test.mjs
+      - id: source
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - run: node scripts/release-gates.mjs
       - run: npm ci
+      - run: npm run test:gates
       - run: npm run check
       - run: npm run test:bench
       - run: npm run docs:sync
       - name: Generated documentation must already be synchronized
         run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json
       - run: npm run test:package
-      - run: npm run test:edge
-      - run: npm run test:api-surface
-      - run: npm run test:signatures
+      - run: npm run test:bundle
       - run: npm run test:docs
       - run: npm run test:site
-      - run: npm audit --audit-level=low --omit=dev
-      - name: Audit devDependencies and lockfile (high+)
-        run: npm audit --include=dev --audit-level=high
+      - run: npm run test:controls
+      - run: npm run audit
+      - run: npm run audit:dev
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -70,22 +79,7 @@ jobs:
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: npm ci
       - run: npm run build
-      - name: Run statistical benchmark regression gate (interleaved A/B on same runner)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
-            BASE_SHA="$PR_BASE_SHA"
-          else
-            BASE_SHA="$(node -p 'require("./scripts/benchmark-baseline.json").commit')"
-          fi
-          BASE_DIR="$(mktemp -d)"
-          trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"' EXIT
-          git worktree add --detach "$BASE_DIR" "$BASE_SHA"
-          (cd "$BASE_DIR" && npm ci && npm run build)
-          node scripts/benchmark.mjs --compare-entry "$BASE_DIR/dist/index.mjs" --warn-regression 10 --max-regression 20
+      - run: npm run bench:ci
 
   packed-consumers:
     needs: verify
@@ -151,7 +145,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Run the browser smoke suite
-        run: node scripts/verify-browser.mjs
+        run: npm run test:browser
         env:
           PRECISEKIT_REQUIRE_BROWSER: "1"
 
@@ -172,8 +166,22 @@ jobs:
         with:
           deno-version: v2.x
       - name: Verify built ESM root and 16 subpaths on Deno
-        run: deno run --allow-read scripts/verify-deno.mjs
-      - name: Verify JSR package staging and strict deno publish dry-run (no slow types)
+        run: npm run test:deno
+      - run: npm run test:jsr
+
+  eligible:
+    if: always()
+    needs: [verify, benchmark, packed-consumers, compatibility, browser, deno]
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: gate
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          deno run --allow-read --allow-write scripts/prepare-jsr.mjs
-          cd .release/jsr && deno publish --dry-run --allow-dirty
+          node scripts/release-gates.mjs results
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"

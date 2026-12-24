@@ -56,5 +56,6 @@ export { allocateMoney, splitMoney } from "./allocation";
 export { calculateTax, applyDiscount } from "./tax-discount";
 export { convertMoney } from "./conversion";
 export { formatMoney } from "./format";
-export { compoundInterest, amortizeLoan } from "./finance";
+export { compoundInterest } from "./compound-interest";
+export { amortizeLoan } from "./amortization";
 export { createMoneyHelper } from "./helper";

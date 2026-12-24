@@ -5,6 +5,7 @@
 // Usage:
 //   node scripts/verify-mutations.mjs
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { classify, mutate } from "./mutation-results.mjs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -47,7 +48,7 @@ const MUTANTS = [
   {
     id: "M05-amortize-single-period-branch",
     domain: "money/amortization",
-    file: "src/modules/money/finance.ts",
+    file: "src/modules/money/amortization.ts",
     target: "if (months === 1) {",
     replacement: "if (months === 0) {",
     tests: ["src/__tests__/money/amortize-loan.test.ts"],
@@ -94,79 +95,74 @@ const MUTANTS = [
   },
 ];
 
-// Detect runtime: prefer bun (50ms/mutant) if available, fall back to jest
-const hasBun = spawnSync("bun", ["--version"], { stdio: "ignore" }).status === 0;
-const workRoot = mkdtempSync(resolve(tmpdir(), "precisekit-mutations-"));
-let killed = 0;
-let survived = 0;
-let invalid = 0;
-const results = [];
+
+for (const [id, target, replacement] of [
+  ["M11-lost-wake", "pump();\n        if (fatalError !== undefined) throw fatalError.value;",
+    "if (fatalError !== undefined) throw fatalError.value;\n        pump();"],
+  ["M12-start-after-cancel", `if (closed || fatalError !== undefined || signal?.aborted) return;
+                const value = step.value;
+                // An iterator result may use an accessor that aborts while read.
+                if (signal?.aborted) return;`, "const value = step.value;"],
+]) {
+  MUTANTS.push({ id, domain: "async", file: "src/modules/function/stream-map.ts", target, replacement,
+    tests: ["src/__tests__/async/terminal.test.ts"] });
+}
+MUTANTS.push({
+  id: "M13-tiny-rounding", domain: "money", file: "src/modules/money/amortization.ts",
+  target: "rem * 2n < monthsBig", replacement: "rem * 2n <= monthsBig",
+  tests: ["src/__tests__/money/amortize-loan.test.ts"],
+});
+for (const [id, target, replacement] of [
+  ["M14-metadata", "row[key] === value", 'key === "required" || row[key] === value'],
+  ["M15-noise", 'if (noisy) decision = "INCONCLUSIVE"', 'if (noisy) decision = "PASS"'],
+  ["M16-threshold", "loss > fail", "loss >= fail"],
+]) {
+  MUTANTS.push({ id, domain: "benchmark", file: "scripts/benchmark.mjs", target, replacement,
+    tests: ["scripts/benchmark.test.mjs"] });
+}
+
+const workRoot = mkdtempSync(resolve(tmpdir(), "precisekit mutations "));
+function evaluate(tests) {
+  const args = tests[0].endsWith(".mjs")
+    ? ["--test", "--test-reporter=tap", "--test-name-pattern=mandatory metadata|both dispersions|threshold boundaries", ...tests]
+    : [resolve(ROOT, "node_modules/jest/bin/jest.js"), "--json", "--runInBand", "--no-coverage", "--runTestsByPath", ...tests];
+  const run = spawnSync(process.execPath, args, { cwd: workRoot, encoding: "utf8", timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
+  const status = classify(run, tests.length);
+  if (!["SURVIVED", "KILLED"].includes(status)) console.error(run.error ?? run.stderr?.slice(0, 500), run.stdout?.slice(0, 300));
+  return status;
+}
 
 try {
-  cpSync(resolve(ROOT, "src"), resolve(workRoot, "src"), { recursive: true });
-  cpSync(resolve(ROOT, "package.json"), resolve(workRoot, "package.json"));
-  cpSync(resolve(ROOT, "tsconfig.json"), resolve(workRoot, "tsconfig.json"));
-  cpSync(resolve(ROOT, "jest.config.js"), resolve(workRoot, "jest.config.js"));
-  symlinkSync(
-    resolve(ROOT, "node_modules"),
-    resolve(workRoot, "node_modules"),
-    process.platform === "win32" ? "junction" : "dir",
-  );
-
-  for (const mutant of MUTANTS) {
-    const targetPath = resolve(workRoot, mutant.file);
-    const original = readFileSync(targetPath, "utf8");
-    const firstIdx = original.indexOf(mutant.target);
-    if (firstIdx === -1 || original.indexOf(mutant.target, firstIdx + 1) !== -1) {
-      invalid++;
-      results.push({ id: mutant.id, domain: mutant.domain, status: "INVALID", detail: "Target snippet missing or ambiguous" });
-      continue;
-    }
-
-    const mutated = original.slice(0, firstIdx) + mutant.replacement + original.slice(firstIdx + mutant.target.length);
-    writeFileSync(targetPath, mutated, "utf8");
-
-    const t0 = performance.now();
-    const run = hasBun
-      ? spawnSync("bun", ["test", ...mutant.tests], { cwd: workRoot, encoding: "utf8", timeout: 15_000 })
-      : spawnSync(
-          process.execPath,
-          [resolve(ROOT, "node_modules/jest/bin/jest.js"), "--runInBand", "--no-coverage", ...mutant.tests],
-          { cwd: workRoot, encoding: "utf8", timeout: 30_000 },
-        );
-    const ms = Math.round(performance.now() - t0);
-
-    // Restore original immediately before next mutant
-    writeFileSync(targetPath, original, "utf8");
-
-    const combined = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
-    if (run.signal === "SIGTERM" || run.error?.code === "ETIMEDOUT") {
-      invalid++;
-      results.push({ id: mutant.id, domain: mutant.domain, status: "INVALID_TIMEOUT", ms });
-    } else if (run.status === 0) {
-      survived++;
-      results.push({ id: mutant.id, domain: mutant.domain, status: "SURVIVED", ms });
-    } else if (/SyntaxError|Cannot find module|Transform failed|\bTS\d{4}:/i.test(combined)) {
-      invalid++;
-      results.push({ id: mutant.id, domain: mutant.domain, status: "INVALID_BUILD", ms });
-    } else {
-      killed++;
-      results.push({ id: mutant.id, domain: mutant.domain, status: "KILLED", ms });
-    }
+  for (const file of ["src", "scripts", "package.json", "tsconfig.json", "jest.config.js"]) {
+    cpSync(resolve(ROOT, file), resolve(workRoot, file), { recursive: true });
   }
+  symlinkSync(resolve(ROOT, "node_modules"), resolve(workRoot, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+  for (const tests of new Set(MUTANTS.map(m => JSON.stringify(m.tests)))) {
+    const status = evaluate(JSON.parse(tests));
+    if (status !== "SURVIVED") throw new Error(`Baseline failed: ${tests} (${status})`);
+    console.log("VALID BASELINE", tests);
+  }
+  const results = [];
+  for (const mutant of MUTANTS) {
+    const path = resolve(workRoot, mutant.file);
+    const original = readFileSync(path, "utf8");
+    const changed = mutate(original.replaceAll("\r\n", "\n"), mutant);
+    let status = "INVALID_MUTATION";
+    if (changed !== undefined) {
+      try {
+        writeFileSync(path, changed);
+        if (readFileSync(path, "utf8") === changed) status = evaluate(mutant.tests);
+      } finally {
+        writeFileSync(path, original);
+      }
+    }
+    results.push(status);
+    console.log(status, mutant.id);
+  }
+  const killed = results.filter(s => s === "KILLED").length;
+  const valid = killed + results.filter(s => s === "SURVIVED").length;
+  console.log(`${killed}/${valid} valid mutants killed, ${results.length - valid} unevaluated`);
+  if (!killed || killed !== MUTANTS.length) process.exitCode = 1;
 } finally {
   rmSync(workRoot, { recursive: true, force: true });
-}
-
-const score = MUTANTS.length > 0 ? ((killed / MUTANTS.length) * 100).toFixed(1) : "0.0";
-console.log(
-  `Mutation testing (${hasBun ? "bun" : "jest"}): ${killed} killed, ${survived} survived, ${invalid} invalid (${score}% kill rate).`,
-);
-for (const r of results) {
-  console.log(`  [${r.status}] ${r.id} (${r.domain})${r.ms !== undefined ? ` [${r.ms}ms]` : ""}${r.detail ? ` — ${r.detail}` : ""}`);
-}
-
-if (survived > 0 || invalid > 0) {
-  console.error("FAIL: All representative mutants must be killed with zero survived or invalid mutants.");
-  process.exit(1);
 }

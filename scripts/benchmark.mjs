@@ -1,26 +1,16 @@
-// Reproducible statistical benchmark suite and regression gate (PK07).
-//
-// Usage:
-//   npm run bench
-//   npm run bench:ci
-//   node scripts/benchmark.mjs --json [--entry <path>]
-//   node scripts/benchmark.mjs --update-baseline scripts/benchmark-baseline.json [--entry <path>]
-//   node scripts/benchmark.mjs --compare scripts/benchmark-baseline.json --warn-regression 10 --max-regression 20
-//   node scripts/benchmark.mjs --compare-entry <baseEntry.mjs> [--entry <candEntry.mjs>] --warn-regression 10 --max-regression 20
 import { readFileSync, writeFileSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import os from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { performance } from "node:perf_hooks";
 import Decimal from "decimal.js";
 
-export const HARNESS_VERSION = 2;
-export const MIN_SAMPLES = 5;
-export const DEFAULT_WARN_REGRESSION_PCT = 10;
-export const DEFAULT_MAX_REGRESSION_PCT = 20;
-export const HIGH_NOISE_MAD_PCT = 15;
+import { createHash } from "node:crypto";
+import { policy, workloads } from "./benchmark-contract.mjs";
 
+export const HARNESS_VERSION = policy.harnessVersion;
+export const MIN_SAMPLES = policy.minSamples;
 const ROOT = resolve(fileURLToPath(new URL("../", import.meta.url)));
 
 export function median(values) {
@@ -44,237 +34,14 @@ export function computeStats(samples) {
   const med = median(samples);
   const deviations = samples.map((s) => Math.abs(s - med));
   const mad = median(deviations);
-  const madPct = med > 0 ? Number(((mad / med) * 100).toFixed(2)) : 0;
+  const madPct = med > 0 ? 100 * mad / med : 0;
   return {
     samplesCount: samples.length,
-    median: Number(med.toFixed(3)),
-    mad: Number(mad.toFixed(3)),
+    median: med,
+    mad: mad,
     madPct,
     min: Number(Math.min(...samples).toFixed(3)),
     max: Number(Math.max(...samples).toFixed(3)),
-  };
-}
-
-function validatePositiveFinite(value, label) {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    throw new Error(`Invalid ${label}: expected positive finite number, received ${String(value)}`);
-  }
-}
-
-export function validateReport(report, label) {
-  if (!report || typeof report !== "object" || Array.isArray(report)) {
-    throw new Error(`Invalid ${label}: expected JSON object.`);
-  }
-  if (!Array.isArray(report.rows) || report.rows.length === 0) {
-    throw new Error(`Invalid ${label}: rows must be a non-empty array.`);
-  }
-  const seen = new Set();
-  for (const row of report.rows) {
-    if (!row || typeof row !== "object") {
-      throw new Error(`Invalid ${label}: row must be an object.`);
-    }
-    if (typeof row.id !== "string" || row.id.trim() === "") {
-      throw new Error(`Invalid ${label}: every row must have a non-empty string id.`);
-    }
-    if (seen.has(row.id)) {
-      throw new Error(`Invalid ${label}: duplicate benchmark id "${row.id}".`);
-    }
-    seen.add(row.id);
-    if (row.category !== "precisekit" && row.category !== "control") {
-      throw new Error(`Invalid ${label}: row "${row.id}" has invalid category "${String(row.category)}".`);
-    }
-    if (row.direction !== "higher-is-better" && row.direction !== "lower-is-better") {
-      throw new Error(`Invalid ${label}: row "${row.id}" has invalid direction "${String(row.direction)}".`);
-    }
-    if (typeof row.unit !== "string" || row.unit.trim() === "") {
-      throw new Error(`Invalid ${label}: row "${row.id}" must declare a unit.`);
-    }
-    validatePositiveFinite(row.value, `${label} row "${row.id}" value`);
-    validatePositiveFinite(row.iterations, `${label} row "${row.id}" iterations`);
-    if (typeof row.samplesCount !== "number" || !Number.isInteger(row.samplesCount) || row.samplesCount < MIN_SAMPLES) {
-      throw new Error(`Invalid ${label}: row "${row.id}" must have at least ${MIN_SAMPLES} samples (got ${String(row.samplesCount)}).`);
-    }
-    if (typeof row.madPct !== "number" || !Number.isFinite(row.madPct) || row.madPct < 0) {
-      throw new Error(`Invalid ${label}: row "${row.id}" has invalid madPct (${String(row.madPct)}).`);
-    }
-  }
-}
-
-/**
- * Pure regression comparison engine.
- * Positive deltaPct means improvement; negative deltaPct means regression.
- * - `higher-is-better` (throughput ops/sec): deltaPct = ((current - base) / base) * 100
- * - `lower-is-better`  (latency us/op):      deltaPct = ((base - current) / base) * 100
- *
- * Decision rules for required PreciseKit rows:
- * - deltaPct < -maxRegressionPct  => FAIL (blocks CI)
- * - deltaPct <= -warnRegressionPct => WARN (non-blocking)
- * - otherwise                      => PASS
- * Control rows (`category: "control"`) are reported as CONTROL and never fail the PreciseKit gate.
- */
-export function compareBenchmarkReports(currentReport, baselineReport, options = {}) {
-  const warnRegressionPct = options.warnRegressionPct ?? DEFAULT_WARN_REGRESSION_PCT;
-  const maxRegressionPct = options.maxRegressionPct ?? DEFAULT_MAX_REGRESSION_PCT;
-
-  if (typeof warnRegressionPct !== "number" || !Number.isFinite(warnRegressionPct) || warnRegressionPct <= 0) {
-    throw new Error(`Invalid warnRegressionPct: expected positive number, got ${String(warnRegressionPct)}`);
-  }
-  if (typeof maxRegressionPct !== "number" || !Number.isFinite(maxRegressionPct) || maxRegressionPct <= 0) {
-    throw new Error(`Invalid maxRegressionPct: expected positive number, got ${String(maxRegressionPct)}`);
-  }
-  if (warnRegressionPct > maxRegressionPct) {
-    throw new Error(`Invalid thresholds: warnRegressionPct (${warnRegressionPct}) cannot exceed maxRegressionPct (${maxRegressionPct})`);
-  }
-
-  validateReport(baselineReport, "baseline");
-  validateReport(currentReport, "candidate");
-
-  const baseById = new Map(baselineReport.rows.map((r) => [r.id, r]));
-  const currentById = new Map(currentReport.rows.map((r) => [r.id, r]));
-
-  // Verify every required row in baseline exists in candidate, and every required row in candidate exists in baseline.
-  for (const baseRow of baselineReport.rows) {
-    if (baseRow.required && !currentById.has(baseRow.id)) {
-      throw new Error(`Missing required benchmark row "${baseRow.id}" in candidate results.`);
-    }
-  }
-  for (const curRow of currentReport.rows) {
-    if (curRow.required && !baseById.has(curRow.id)) {
-      throw new Error(`Missing required benchmark row "${curRow.id}" in baseline.`);
-    }
-  }
-
-  const comparisons = [];
-  const warnings = [];
-  const failures = [];
-
-  for (const cur of currentReport.rows) {
-    const base = baseById.get(cur.id);
-    if (!base) {
-      comparisons.push({
-        id: cur.id,
-        name: cur.name,
-        category: cur.category,
-        unit: cur.unit,
-        base: null,
-        current: cur.value,
-        deltaPct: null,
-        madPct: cur.madPct,
-        threshold: cur.category === "precisekit" && cur.required ? `-${maxRegressionPct}%` : "n/a",
-        decision: cur.category === "control" ? "CONTROL" : "INFO",
-      });
-      continue;
-    }
-
-    if (base.direction !== cur.direction || base.unit !== cur.unit || base.iterations !== cur.iterations) {
-      throw new Error(
-        `Incompatible workload for "${cur.id}": baseline (${base.direction}, ${base.unit}, ${base.iterations} iters) vs candidate (${cur.direction}, ${cur.unit}, ${cur.iterations} iters).`,
-      );
-    }
-
-    const rawDelta =
-      cur.direction === "higher-is-better"
-        ? ((cur.value - base.value) / base.value) * 100
-        : ((base.value - cur.value) / base.value) * 100;
-    const deltaPct = Number(rawDelta.toFixed(2));
-
-    let decision = "PASS";
-    if (cur.category === "control") {
-      decision = "CONTROL";
-    } else if (cur.required) {
-      if (rawDelta < -maxRegressionPct) {
-        decision = "FAIL";
-        failures.push(
-          `${cur.id}: ${deltaPct.toFixed(1)}% (base=${base.value}, current=${cur.value} ${cur.unit}, threshold=-${maxRegressionPct}%, MAD=${cur.madPct}%)`,
-        );
-      } else if (rawDelta <= -warnRegressionPct) {
-        decision = "WARN";
-        warnings.push(
-          `${cur.id}: ${deltaPct.toFixed(1)}% (base=${base.value}, current=${cur.value} ${cur.unit}, warn=-${warnRegressionPct}%, MAD=${cur.madPct}%)`,
-        );
-      }
-    } else {
-      decision = "INFO";
-    }
-
-    comparisons.push({
-      id: cur.id,
-      name: cur.name,
-      category: cur.category,
-      unit: cur.unit,
-      base: base.value,
-      current: cur.value,
-      deltaPct,
-      madPct: cur.madPct,
-      threshold: cur.category === "precisekit" && cur.required ? `-${maxRegressionPct}%` : "n/a",
-      decision,
-    });
-  }
-
-  return {
-    passed: failures.length === 0,
-    warnRegressionPct,
-    maxRegressionPct,
-    warnings,
-    failures,
-    comparisons,
-  };
-}
-
-async function sampleSync(fn, iterations, sampleCount) {
-  // Warmup enough iterations so V8 TurboFan finishes tiering up before measurement.
-  const warmupIters = Math.min(5_000, Math.max(50, Math.floor(iterations / 4)));
-  let sink;
-  for (let i = 0; i < warmupIters; i++) sink = fn(i);
-  void sink;
-
-  const opsSamples = [];
-  for (let s = 0; s < sampleCount; s++) {
-    const start = performance.now();
-    for (let i = 0; i < iterations; i++) sink = fn(i);
-    const elapsedMs = Math.max(performance.now() - start, 0.001);
-    opsSamples.push((iterations / elapsedMs) * 1000);
-  }
-  void sink;
-  return opsSamples;
-}
-
-async function sampleAsync(fn, iterations, sampleCount) {
-  const warmupIters = Math.min(10, Math.max(2, Math.floor(iterations / 10)));
-  let sink;
-  for (let i = 0; i < warmupIters; i++) sink = await fn(i);
-  void sink;
-
-  const opsSamples = [];
-  for (let s = 0; s < sampleCount; s++) {
-    const start = performance.now();
-    for (let i = 0; i < iterations; i++) sink = await fn(i);
-    const elapsedMs = Math.max(performance.now() - start, 0.001);
-    opsSamples.push((iterations / elapsedMs) * 1000);
-  }
-  void sink;
-  return opsSamples;
-}
-
-function buildRow(spec, opsSamples) {
-  const stats = computeStats(opsSamples);
-  const opsPerSec = Math.round(stats.median);
-  const usPerOp = Number((1_000_000 / stats.median).toFixed(3));
-  return {
-    id: spec.id,
-    name: spec.name,
-    category: spec.category,
-    required: spec.required,
-    direction: "higher-is-better",
-    unit: "ops/sec",
-    iterations: spec.iterations,
-    samplesCount: stats.samplesCount,
-    value: opsPerSec,
-    opsPerSec,
-    usPerOp,
-    madOps: Math.round(stats.mad),
-    madPct: stats.madPct,
-    _samples: opsSamples,
   };
 }
 
@@ -290,6 +57,19 @@ function createSpecs(api) {
   const asyncInputs = Array.from({ length: 20 }, (_, i) => i + 1);
 
   return [
+    { id: "math.divide", name: "divide: exact, repeating, financial and high precision", category: "precisekit", required: true, iterations: 3000, fn: () => [
+      api.divide("12.50", "0.25"), api.divide("1", "3", { precision: 40 }),
+      api.divide("12345.67", "12", { precision: 2 }), api.divide("0.000001", "7", { precision: 120 }),
+    ] },
+    { id: "math.round", name: "round: below, at and above ties", category: "precisekit", required: true, iterations: 5000, fn: () => [
+      api.round("1.0049"), api.round("1.005", 2, "half-even"), api.round("1.005", 2, "half-up"),
+      api.round("100.5001", 0), api.round("0.1235", 3, "half-even"),
+    ] },
+    { id: "money.convert", name: "convertMoney: USD, JPY and KWD", category: "precisekit", required: true, iterations: 3000, fn: () => [
+      api.convertMoney("0.01", "150.5", { from: "USD", to: "JPY" }),
+      api.convertMoney("1234567.89", "0.3075", { from: "USD", to: "KWD" }),
+      api.convertMoney("0.125", "3.24", { from: "KWD", to: "USD" }),
+    ] },
     { id: "math.summary", name: "precisekit summary(0.1, 0.2)", category: "precisekit", required: true, iterations: 50_000, fn: () => api.summary(0.1, 0.2) },
     { id: "control.decimaljs.add", name: "decimal.js add(0.1, 0.2)", category: "control", required: false, iterations: 50_000, fn: () => new Decimal(0.1).add(0.2).toNumber() },
     { id: "math.multiply", name: "precisekit multiply('12345.6789', '9876.54321')", category: "precisekit", required: true, iterations: 20_000, fn: () => api.multiply("12345.6789", "9876.54321") },
@@ -340,93 +120,6 @@ function createSpecs(api) {
   ];
 }
 
-function getGitHead() {
-  try {
-    return execSync("git rev-parse HEAD", { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
-    return "unknown";
-  }
-}
-
-function stripInternalSamples(rows) {
-  return rows.map(({ _samples, ...rest }) => rest);
-}
-
-async function runSuite(entryPath, sampleCount, filterIds) {
-  const api = await import(pathToFileURL(resolve(entryPath)).href);
-  const allSpecs = createSpecs(api);
-  const specs = filterIds ? allSpecs.filter((s) => filterIds.has(s.id)) : allSpecs;
-  const specMap = new Map(specs.map((s) => [s.id, s]));
-  const rows = [];
-  for (const spec of specs) {
-    const samples = spec.async
-      ? await sampleAsync(spec.fn, spec.iterations, sampleCount)
-      : await sampleSync(spec.fn, spec.iterations, sampleCount);
-    rows.push(buildRow(spec, samples));
-  }
-  return { rows, specMap };
-}
-
-async function sampleOnce(spec) {
-  let sink;
-  if (spec.async) {
-    const start = performance.now();
-    for (let i = 0; i < spec.iterations; i++) sink = await spec.fn(i);
-    const elapsedMs = Math.max(performance.now() - start, 0.001);
-    void sink;
-    return (spec.iterations / elapsedMs) * 1000;
-  }
-  const start = performance.now();
-  for (let i = 0; i < spec.iterations; i++) sink = spec.fn(i);
-  const elapsedMs = Math.max(performance.now() - start, 0.001);
-  void sink;
-  return (spec.iterations / elapsedMs) * 1000;
-}
-
-async function warmupSpec(spec) {
-  let sink;
-  if (spec.async) {
-    const warmupIters = Math.min(10, Math.max(2, Math.floor(spec.iterations / 10)));
-    for (let i = 0; i < warmupIters; i++) sink = await spec.fn(i);
-  } else {
-    const warmupIters = Math.min(5_000, Math.max(50, Math.floor(spec.iterations / 4)));
-    for (let i = 0; i < warmupIters; i++) sink = spec.fn(i);
-  }
-  void sink;
-}
-
-async function runInterleavedSuite(baseEntryPath, candEntryPath, sampleCount, filterIds) {
-  const baseApi = await import(pathToFileURL(resolve(baseEntryPath)).href);
-  const candApi = await import(pathToFileURL(resolve(candEntryPath)).href);
-  const baseSpecsAll = createSpecs(baseApi);
-  const candSpecsAll = createSpecs(candApi);
-  const baseSpecs = filterIds ? baseSpecsAll.filter((s) => filterIds.has(s.id)) : baseSpecsAll;
-  const candMap = new Map(candSpecsAll.map((s) => [s.id, s]));
-  const baseMap = new Map(baseSpecs.map((s) => [s.id, s]));
-
-  const baseRows = [];
-  const candRows = [];
-  for (const baseSpec of baseSpecs) {
-    const candSpec = candMap.get(baseSpec.id);
-    await warmupSpec(baseSpec);
-    await warmupSpec(candSpec);
-    const baseSamples = [];
-    const candSamples = [];
-    for (let s = 0; s < sampleCount; s++) {
-      if (s % 2 === 0) {
-        baseSamples.push(await sampleOnce(baseSpec));
-        candSamples.push(await sampleOnce(candSpec));
-      } else {
-        candSamples.push(await sampleOnce(candSpec));
-        baseSamples.push(await sampleOnce(baseSpec));
-      }
-    }
-    baseRows.push(buildRow(baseSpec, baseSamples));
-    candRows.push(buildRow(candSpec, candSamples));
-  }
-  return { baseRows, candRows, baseMap, candMap };
-}
-
 function parseArgValue(args, flag) {
   const idx = args.indexOf(flag);
   if (idx === -1) return undefined;
@@ -437,225 +130,176 @@ function parseArgValue(args, flag) {
   return val;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    const args = process.argv.slice(2);
-    const asJson = args.includes("--json");
-    const entryArg = parseArgValue(args, "--entry") ?? resolve(ROOT, "dist/index.mjs");
-    const comparePath = parseArgValue(args, "--compare");
-    const compareEntryPath = parseArgValue(args, "--compare-entry");
-    const updateBaselinePath = parseArgValue(args, "--update-baseline");
-    if (comparePath && compareEntryPath) {
-      throw new Error("--compare and --compare-entry are mutually exclusive.");
-    }
-    const outputPath = parseArgValue(args, "--output");
-    const versionOverride = parseArgValue(args, "--version");
-    const samplesArg = parseArgValue(args, "--samples");
-    const sampleCount = samplesArg !== undefined ? Number(samplesArg) : MIN_SAMPLES;
-    if (!Number.isInteger(sampleCount) || sampleCount < MIN_SAMPLES) {
-      throw new Error(`--samples must be an integer >= ${MIN_SAMPLES}, received ${String(samplesArg)}`);
-    }
+function requireValid(condition, message) {
+  if (!condition) throw new Error(`INVALID: ${message}`);
+}
 
-    const warnArg = parseArgValue(args, "--warn-regression");
-    const maxArg = parseArgValue(args, "--max-regression");
-    const warnRegressionPct = warnArg !== undefined ? Number(warnArg) : DEFAULT_WARN_REGRESSION_PCT;
-    const maxRegressionPct = maxArg !== undefined ? Number(maxArg) : DEFAULT_MAX_REGRESSION_PCT;
-
-    const filterArg = parseArgValue(args, "--only");
-    const filterIds = filterArg ? new Set(filterArg.split(",").map((s) => s.trim()).filter(Boolean)) : undefined;
-
-    const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
-    const cpus = os.cpus();
-
-    const buildMetadataReport = (rows, ver = versionOverride ?? pkg.version) => ({
-      harnessVersion: HARNESS_VERSION,
-      name: pkg.name,
-      version: ver,
-      commit: getGitHead(),
-      node: process.version,
-      platform: `${process.platform}-${process.arch}`,
-      cpuModel: cpus[0]?.model ?? "unknown",
-      samples: sampleCount,
-      measuredAt: new Date().toISOString(),
-      rows: stripInternalSamples(rows),
-    });
-
-    if (compareEntryPath) {
-      let { baseRows, candRows, baseMap, candMap } = await runInterleavedSuite(
-        compareEntryPath,
-        entryArg,
-        sampleCount,
-        filterIds,
-      );
-      let baseReport = buildMetadataReport(baseRows, "base");
-      let candReport = buildMetadataReport(candRows);
-      let comparison = compareBenchmarkReports(candReport, baseReport, { warnRegressionPct, maxRegressionPct });
-
-      const needsConfirm = new Set(
-        comparison.comparisons
-          .filter((c) => c.category === "precisekit" && (c.decision === "FAIL" || c.madPct > HIGH_NOISE_MAD_PCT))
-          .map((c) => c.id),
-      );
-      if (needsConfirm.size > 0) {
-        const nextBaseRows = [];
-        const nextCandRows = [];
-        for (let i = 0; i < candRows.length; i++) {
-          const bRow = baseRows[i];
-          const cRow = candRows[i];
-          if (!needsConfirm.has(cRow.id)) {
-            nextBaseRows.push(bRow);
-            nextCandRows.push(cRow);
-            continue;
-          }
-          const bSpec = baseMap.get(bRow.id);
-          const cSpec = candMap.get(cRow.id);
-          const extraBase = [];
-          const extraCand = [];
-          for (let s = 0; s < sampleCount; s++) {
-            if (s % 2 === 0) {
-              extraBase.push(await sampleOnce(bSpec));
-              extraCand.push(await sampleOnce(cSpec));
-            } else {
-              extraCand.push(await sampleOnce(cSpec));
-              extraBase.push(await sampleOnce(bSpec));
-            }
-          }
-          nextBaseRows.push(buildRow(bSpec, [...bRow._samples, ...extraBase]));
-          nextCandRows.push(buildRow(cSpec, [...cRow._samples, ...extraCand]));
-        }
-        baseRows = nextBaseRows;
-        candRows = nextCandRows;
-        baseReport = buildMetadataReport(baseRows, "base");
-        candReport = buildMetadataReport(candRows);
-        comparison = compareBenchmarkReports(candReport, baseReport, { warnRegressionPct, maxRegressionPct });
-      }
-
-      const payload = { ...candReport, comparison };
-      if (outputPath) {
-        writeFileSync(resolve(outputPath), JSON.stringify(payload, null, 2) + "\n", "utf8");
-      }
-      if (asJson) {
-        console.log(JSON.stringify(payload, null, 2));
-      } else {
-        console.log(
-          `PreciseKit ${candReport.version} interleaved A/B benchmark (Node ${candReport.node}, samples>=${sampleCount}, warn=-${warnRegressionPct}%, fail=-${maxRegressionPct}%)`,
-        );
-        console.table(
-          comparison.comparisons.map((c) => ({
-            id: c.id,
-            category: c.category,
-            base: c.base ?? "n/a",
-            current: c.current,
-            delta: c.deltaPct === null ? "n/a" : `${c.deltaPct >= 0 ? "+" : ""}${c.deltaPct.toFixed(1)}%`,
-            madPct: `${c.madPct}%`,
-            threshold: c.threshold,
-            decision: c.decision,
-          })),
-        );
-        if (comparison.warnings.length > 0) {
-          console.warn(`Benchmark warnings (>= -${warnRegressionPct}%):\n- ${comparison.warnings.join("\n- ")}`);
-        }
-      }
-      if (!comparison.passed) {
-        console.error(`FAIL: Benchmark regression gate failed (> -${maxRegressionPct}%):\n- ${comparison.failures.join("\n- ")}`);
-        process.exit(1);
-      }
-      process.exit(0);
-    }
-
-    const { rows: measuredRows, specMap } = await runSuite(entryArg, sampleCount, filterIds);
-
-    if (updateBaselinePath) {
-      const report = buildMetadataReport(measuredRows);
-      validateReport(report, "new-baseline");
-      writeFileSync(resolve(updateBaselinePath), JSON.stringify(report, null, 2) + "\n", "utf8");
-      console.log(`Saved benchmark baseline (${report.rows.length} rows, ${sampleCount} samples/row) to ${updateBaselinePath}`);
-      process.exit(0);
-    }
-
-    let report = buildMetadataReport(measuredRows);
-    let comparison;
-
-    if (comparePath) {
-      let baseline;
-      try {
-        baseline = JSON.parse(readFileSync(resolve(comparePath), "utf8"));
-      } catch (err) {
-        throw new Error(`Failed to read baseline JSON at "${comparePath}": ${err instanceof Error ? err.message : String(err)}`);
-      }
-      comparison = compareBenchmarkReports(report, baseline, { warnRegressionPct, maxRegressionPct });
-
-      // Confirmation round (at most ONE) for any required row that failed or showed high noise (>15% MAD).
-      const needsConfirm = new Set(
-        comparison.comparisons
-          .filter((c) => c.category === "precisekit" && (c.decision === "FAIL" || c.madPct > HIGH_NOISE_MAD_PCT))
-          .map((c) => c.id),
-      );
-      if (needsConfirm.size > 0) {
-        const updatedRows = [];
-        for (const row of measuredRows) {
-          if (!needsConfirm.has(row.id)) {
-            updatedRows.push(row);
-            continue;
-          }
-          const spec = specMap.get(row.id);
-          const extraSamples = spec.async
-            ? await sampleAsync(spec.fn, spec.iterations, sampleCount)
-            : await sampleSync(spec.fn, spec.iterations, sampleCount);
-          const combined = [...row._samples, ...extraSamples];
-          updatedRows.push(buildRow(spec, combined));
-        }
-        report = buildMetadataReport(updatedRows);
-        comparison = compareBenchmarkReports(report, baseline, { warnRegressionPct, maxRegressionPct });
-      }
-    }
-
-    const payload = comparison ? { ...report, comparison } : report;
-    if (outputPath) {
-      writeFileSync(resolve(outputPath), JSON.stringify(payload, null, 2) + "\n", "utf8");
-    }
-
-    if (asJson) {
-      console.log(JSON.stringify(payload, null, 2));
-    } else if (comparison) {
-      console.log(
-        `PreciseKit ${report.version} benchmark compare (Node ${report.node}, samples>=${sampleCount}, warn=-${warnRegressionPct}%, fail=-${maxRegressionPct}%)`,
-      );
-      console.table(
-        comparison.comparisons.map((c) => ({
-          id: c.id,
-          category: c.category,
-          base: c.base ?? "n/a",
-          current: c.current,
-          delta: c.deltaPct === null ? "n/a" : `${c.deltaPct >= 0 ? "+" : ""}${c.deltaPct.toFixed(1)}%`,
-          madPct: `${c.madPct}%`,
-          threshold: c.threshold,
-          decision: c.decision,
-        })),
-      );
-      if (comparison.warnings.length > 0) {
-        console.warn(`Benchmark warnings (>= -${warnRegressionPct}%):\n- ${comparison.warnings.join("\n- ")}`);
-      }
-    } else {
-      console.log(`PreciseKit ${report.version} benchmark (Node ${report.node}, ${sampleCount} samples/row, median + MAD)`);
-      console.table(
-        report.rows.map((r) => ({
-          id: r.id,
-          category: r.category,
-          opsPerSec: r.opsPerSec,
-          usPerOp: r.usPerOp,
-          madPct: `${r.madPct}%`,
-          samples: r.samplesCount,
-        })),
-      );
-    }
-
-    if (comparison && !comparison.passed) {
-      console.error(`FAIL: Benchmark regression gate failed (> -${maxRegressionPct}%):\n- ${comparison.failures.join("\n- ")}`);
-      process.exit(1);
-    }
-  } catch (err) {
-    console.error(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
-    process.exit(1);
+export function validateReport(report, contract = workloads) {
+  requireValid(report?.schemaVersion === policy.schemaVersion && report.harnessVersion === HARNESS_VERSION, "schema/harness");
+  for (const key of ["version", "commit", "artifact", "node"]) {
+    requireValid(typeof report[key] === "string", key);
   }
+  requireValid(report.name === "@fatdevcon/precisekit" && /^\d+\.\d+\.\d+(-[\w.-]+)?$/.test(report.version)
+    && /^[a-f0-9]{40}$/.test(report.commit) && /^[a-f0-9]{64}$/.test(report.artifact), "package/revision");
+  requireValid(["single", "interleaved"].includes(report.mode) && /^v\d+\.\d+\.\d+$/.test(report.node), "mode/node");
+  for (const key of ["arch", "platform", "cpuModel"]) {
+    requireValid(typeof report[key] === "string" && report[key].trim(), key);
+  }
+  requireValid(Array.isArray(report.rows) && contract.some(w => w.required), "empty contract or missing rows");
+  const byId = new Map(report.rows.map(row => [row.id, row]));
+  requireValid(byId.size === report.rows.length, "duplicate benchmark id");
+  for (const spec of contract) {
+    const row = byId.get(spec.id);
+    requireValid(row, "Missing required benchmark row " + spec.id);
+    for (const [key, value] of Object.entries(spec)) {
+      requireValid(row[key] === value, `Incompatible workload ${spec.id}: ${key}`);
+    }
+    requireValid(Number.isFinite(row.value) && row.value > 0, spec.id + " requires positive finite measurement");
+    requireValid(row.samplesCount >= MIN_SAMPLES, spec.id + " needs at least 5 samples");
+    const stats = computeStats(row.samples);
+    for (const key of ["samplesCount", "median", "mad", "madPct"]) {
+      requireValid(Number.isFinite(row[key]) && row[key] === stats[key], spec.id + " invalid " + key);
+    }
+    requireValid(row.value === row.median, spec.id + " invalid median");
+  }
+  requireValid(byId.size === contract.length, "unexpected workload");
+  return byId;
+}
+
+export function compareBenchmarkReports(current, base, options = {}, contract = workloads) {
+  const { warnRegressionPct: warn = policy.warn, maxRegressionPct: fail = policy.fail } = options;
+  requireValid(Number.isFinite(fail) && fail > 0 && fail <= policy.fail, "Invalid maxRegressionPct");
+  requireValid(Number.isFinite(warn) && warn > 0 && warn <= fail && warn <= policy.warn, "warn cannot exceed policy or failure threshold");
+  const before = validateReport(base, contract);
+  const after = validateReport(current, contract);
+  for (const key of ["node", "platform", "arch", "cpuModel", "mode"]) {
+    requireValid(current[key] === base[key], "environment mismatch: " + key);
+  }
+  const comparisons = contract.map(({ id, direction, category, required }) => {
+    const a = before.get(id);
+    const b = after.get(id);
+    const deltaPct = (b.value - a.value) * 100 / a.value;
+    requireValid(Number.isFinite(deltaPct), id + " invalid delta");
+    const loss = direction === "higher-is-better" ? -deltaPct : deltaPct;
+    const noisy = a.madPct > policy.noise || b.madPct > policy.noise;
+    let decision = "PASS";
+    if (category === "control") decision = "CONTROL";
+    else if (!required) decision = "INFO";
+    else if (noisy) decision = "INCONCLUSIVE";
+    else if (loss > fail) decision = "FAIL";
+    else if (loss >= warn) decision = "WARN";
+    return { id, base: a.value, current: b.value, deltaPct, baseMad: a.madPct, madPct: b.madPct,
+      baselineSamples: a.samplesCount, candidateSamples: b.samplesCount, warn, fail, decision };
+  });
+  const failures = comparisons.filter(c => ["FAIL", "INCONCLUSIVE"].includes(c.decision));
+  return { comparisons, warnings: comparisons.filter(c => c.decision === "WARN"), failures, passed: !failures.length };
+}
+
+// Repeat complete iteration blocks for short operations. Alternate order between pairs.
+let sink;
+async function sample(spec) {
+  const start = performance.now();
+  let operations = 0;
+  do {
+    if (spec.async) {
+      for (let i = 0; i < spec.iterations; i++) sink = await spec.fn();
+    } else {
+      for (let i = 0; i < spec.iterations; i++) sink = spec.fn();
+    }
+    operations += spec.iterations;
+  } while (performance.now() - start < 35);
+  requireValid(sink !== undefined, spec.id + " missing result");
+  return operations * 1000 / (performance.now() - start);
+}
+
+function record(spec, samples) {
+  const { fn, async, ...metadata } = spec;
+  const stats = computeStats(samples);
+  return { direction: "higher-is-better", unit: "ops/sec", ...metadata, samples, ...stats, value: stats.median };
+}
+
+async function main(args) {
+  const arg = flag => parseArgValue(args, flag);
+  const entry = resolve(arg("--entry") ?? "dist/index.mjs");
+  const other = arg("--compare-entry");
+  const saved = arg("--compare");
+  const count = Number(arg("--samples") ?? 7);
+  requireValid(Number.isSafeInteger(count) && count >= MIN_SAMPLES && count <= 1000, "invalid samples");
+  requireValid(!(other && saved), "choose one comparison mode");
+  const ids = arg("--only")?.split(",");
+  const contract = ids ? workloads.filter(w => ids.includes(w.id)) : workloads;
+  requireValid(!ids || ids.length === contract.length, "unknown workload");
+  const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json")));
+  const options = {
+    warnRegressionPct: Number(arg("--warn-regression") ?? policy.warn),
+    maxRegressionPct: Number(arg("--max-regression") ?? policy.fail),
+  };
+  const revision = arg("--revision") ?? process.env.PRECISEKIT_REVISION ?? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const reports = [];
+  for (const path of other ? [resolve(other), entry] : [entry]) {
+    const isBase = Boolean(other && reports.length === 0);
+    const specs = createSpecs(await import(pathToFileURL(path).href));
+    requireValid(new Set(specs.map(s => s.id)).size === specs.length && specs.length === workloads.length, "workload inventory");
+    const report = {
+      schemaVersion: policy.schemaVersion, harnessVersion: HARNESS_VERSION, name: pkg.name,
+      version: isBase ? arg("--base-version") ?? pkg.version : pkg.version,
+      commit: isBase ? arg("--base-revision") ?? revision : revision,
+      artifact: createHash("sha256").update(readFileSync(path)).digest("hex"),
+      node: process.version, platform: process.platform, arch: process.arch, cpuModel: os.cpus()[0]?.model,
+      mode: other ? "interleaved" : "single", measuredAt: new Date().toISOString(), rows: [],
+    };
+    reports.push({ report, specs: new Map(specs.map(spec => [spec.id, spec])) });
+  }
+
+  const current = reports.at(-1).report;
+  const base = saved ? JSON.parse(readFileSync(saved)) : other ? reports[0].report : undefined;
+  if (saved) validateReport(base, contract);
+  async function measure(id, confirmation) {
+    const pair = reports.map(({ report, specs }) => {
+      const spec = specs.get(id);
+      requireValid(spec, "missing operation " + id);
+      const index = report.rows.findIndex(row => row.id === id);
+      return { report, spec, index, samples: confirmation ? [...report.rows[index].samples] : [] };
+    });
+    if (!confirmation) for (const { spec } of pair) await sample(spec);
+    for (let i = 0; i < count; i++) {
+      for (const item of pair) item.samples.push(await sample(item.spec));
+      pair.reverse();
+    }
+    for (const { report, spec, index, samples } of pair) {
+      const row = record(spec, samples);
+      if (confirmation) report.rows[index] = row;
+      else report.rows.push(row);
+    }
+  }
+  for (const { id } of contract) await measure(id, false);
+  validateReport(current, contract);
+  const confirmations = [];
+  if (base) {
+    const initial = compareBenchmarkReports(current, base, options, contract);
+    for (const { id, decision } of initial.failures) {
+      confirmations.push({ id, reason: decision, additionalSamples: count });
+      await measure(id, true);
+    }
+  }
+  const result = base && compareBenchmarkReports(current, base, options, contract);
+  const output = { initialSamples: count, confirmations, base, current, result };
+  if (arg("--update-baseline")) writeFileSync(arg("--update-baseline"), JSON.stringify(current, null, 2) + "\n", { flag: "wx" });
+  if (arg("--output")) writeFileSync(arg("--output"), JSON.stringify(output, null, 2) + "\n");
+  if (args.includes("--json")) console.log(JSON.stringify(output));
+  else {
+    console.log({ initialSamples: count, confirmations, mode: current.mode, revision, artifact: current.artifact });
+    console.table(result?.comparisons ?? current.rows.map(({ id, value, madPct }) => ({ id, value, madPct })));
+  }
+  if (result && !result.passed) {
+    console.error("Benchmark regression gate failed", result.failures);
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error("INVALID benchmark:", error.message);
+    process.exitCode = 2;
+  });
 }

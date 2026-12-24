@@ -14,6 +14,7 @@ const scripts = new Set(Object.keys(pkg.scripts ?? {}));
 const violations = [];
 
 const REQUIRED_FILES = [
+  ".agents/acceptance.md",
   "AGENTS.md",
   "CLAUDE.md",
   "GEMINI.md",
@@ -32,13 +33,21 @@ const claudeRuleFiles = readdirSync(resolve(ROOT, ".claude/rules"))
   .map((f) => `.claude/rules/${f}`)
   .sort();
 
+const shared = resolve(ROOT, ".agents/rules/precisekit-guidelines.md");
+for (const id of ["01", "02", "05", "06", "07", "08", "09", "10", "11"]) {
+  const rule = claudeRuleFiles.find(file => file.startsWith(".claude/rules/" + id + "-"));
+  if (!rule || !existsSync(shared) || !readFileSync(shared, "utf8").includes(rule)) {
+    violations.push("Missing canonical rule or reference " + id);
+  }
+}
 const allGuideFiles = [...REQUIRED_FILES, ...claudeRuleFiles];
 
 // Ensure SKILL.md has valid frontmatter with name: karpathy-guidelines
 const skillPath = resolve(ROOT, ".agents/skills/karpathy-guidelines/SKILL.md");
 if (existsSync(skillPath)) {
   const skillText = readFileSync(skillPath, "utf8");
-  if (!/^---\n[\s\S]*?name:\s*karpathy-guidelines[\s\S]*?\n---/m.test(skillText)) {
+  const header = skillText.replaceAll("\r\n", "\n").match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";
+  if (!/^name: karpathy-guidelines$/m.test(header) || !/^description: (?:>-?\n  \S|[a-zA-Z])/m.test(header)) {
     violations.push(".agents/skills/karpathy-guidelines/SKILL.md is missing valid YAML frontmatter with `name: karpathy-guidelines`");
   }
 }
@@ -75,6 +84,16 @@ for (const rel of allGuideFiles) {
   // Check concrete backticked repo paths (skip globs containing *, placeholders containing < or {, or dist/ build outputs)
   for (const match of text.matchAll(/`([^`\n]+)`/g)) {
     const token = match[1].trim();
+    for (const [, path] of token.matchAll(/(?:^|\s)(?:node|bash|npx jest) (scripts\/[\w./-]+|src\/[\w./-]+)/g)) {
+      if (!existsSync(resolve(ROOT, path))) violations.push(rel + ": invalid command path " + path);
+    }
+    const group = token.match(/^((?:src|scripts)\/[\w/-]*)\{([\w,-]+)\}(\.ts)$/);
+    if (group) {
+      for (const file of group[2].split(",")) {
+        const path = group[1] + file + group[3];
+        if (!existsSync(resolve(ROOT, path))) violations.push(rel + ": broken module map " + path);
+      }
+    }
     if (token.includes(" ") || token.includes("*") || token.includes("<") || token.includes("{") || token.includes("#")) {
       continue;
     }
@@ -96,7 +115,7 @@ for (const rel of allGuideFiles) {
 // Verify agent config files cannot leak into npm tarball allowlist
 const allowedFiles = new Set(pkg.files ?? []);
 for (const forbidden of [".agents", ".claude", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]) {
-  if (allowedFiles.has(forbidden)) {
+  if ([...allowedFiles].some(file => file === forbidden || file.startsWith(forbidden + "/") || ["*", "**", "."].includes(file))) {
     violations.push(`package.json#files must not publish internal agent config "${forbidden}"`);
   }
 }
@@ -108,5 +127,5 @@ if (violations.length > 0) {
 }
 
 console.log(
-  `Agent guides verified: ${allGuideFiles.length} files (Codex, Claude Code, Antigravity + karpathy-guidelines skill + ${claudeRuleFiles.length} canonical rules), 0 broken paths/scripts, 0 stale versions.`,
+  `Agent guides verified (static): ${allGuideFiles.length} files (Codex, Claude Code, Antigravity + karpathy-guidelines skill + ${claudeRuleFiles.length} canonical rules), 0 broken paths/scripts, 0 stale versions.`,
 );

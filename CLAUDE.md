@@ -47,3 +47,7 @@ Read only the task-relevant rules; do not duplicate their details here:
 - `11-growth-seo-and-attribution.md` — `npmjs.com`, Technical SEO, AI discovery, owner entity tracking.
 
 **Precedence:** verified source code and published SemVer contracts override prose examples. Flag discrepancies rather than silently rewriting contracts.
+
+## Maintenance verification
+
+Consult the ownership map in `.agents/rules/precisekit-guidelines.md` before editing domain barrels. Use `.agents/acceptance.md` for runtime scenarios, `npm run verify:agents` for static checks and `bash scripts/release.sh --verify-only` for local preflight. Publication requires separate authorization.

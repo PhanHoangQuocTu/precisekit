@@ -11,6 +11,23 @@
         ],
         "createdAt": "2026-12-11T09:57:06.849Z",
         "reason": "Agent: The browser scan at 390px shows no cramped padding. Section padding and the spacing inside table cells, playground panes, and FAQ rows provide the text inset. The static findings are identical in 0.5.2 and 0.5.3."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/guides/async-rate-limiter-circuit-breaker/index.html",
+          "docs/guides/csv-injection-filename-security/index.html",
+          "docs/guides/decimal-math-javascript/index.html",
+          "docs/guides/edge-cloudflare-workers-utilities/index.html",
+          "docs/guides/exact-money-typescript/index.html",
+          "docs/guides/fintech-loan-amortization-async-streaming/index.html",
+          "docs/guides/iana-timezone-dst-business-days/index.html",
+          "docs/guides/rfc4180-csv-parse-iso-duration-typescript/index.html",
+          "docs/guides/web-crypto-uuidv7-webhook-hmac-edge/index.html"
+        ],
+        "createdAt": "2026-12-24T05:19:41.551Z",
+        "reason": "Codex: Chrome measured all nine guides at 390px and 1280px. Section top insets are 48px and 89.59px, table cells have 8px vertical and 12px horizontal padding inside the scroll wrapper, and FAQ summaries have 16px top padding. The static detector reports the same wrappers in v1.3.4."
       }
     ]
   }

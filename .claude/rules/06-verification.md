@@ -30,7 +30,7 @@
 | `npm run test:docs` | Verify documentation API examples/data consistency and docs-sync release transition |
 | `npm run test:site` | Site metadata, 9 SEO guides, `llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, anchors, crawlers, version and synced playground |
 | `npm run test:bundle` | Measure full-root, named imports and 16 subpaths via esbuild (`scripts/measure-bundle.mjs`) |
-| `npm run bench` | Performance benchmarks with optional `--max-regression <percent>` guard against `scripts/benchmark-baseline.json` |
+| `npm run bench` | Development measurements. Use `npm run bench:ci` for the reviewed revision in `scripts/benchmark-contract.mjs` |
 | `npm run audit` | Zero-vulnerability audit of production dependencies (`--omit=dev`) |
 | `npm run test:tarball` | Packed install across npm, Yarn, pnpm, Bun + `.mts`/`.cts` consumer contract checks (requires Bun) |
 | `npm pack --dry-run --json` | Check publication contents, sizes and required files |

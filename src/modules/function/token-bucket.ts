@@ -173,6 +173,10 @@ export function createTokenBucket(options: TokenBucketOptions): TokenBucket {
     }
     const cost = validateCost(callOptions.cost);
     const signal = validateBucketSignal(callOptions.signal);
+    const invoke = () => {
+      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      return fn();
+    };
     if (signal?.aborted) {
       return Promise.reject(signal.reason ?? getAbortError());
     }
@@ -180,7 +184,7 @@ export function createTokenBucket(options: TokenBucketOptions): TokenBucket {
     refill();
     if (pendingInQueue() === 0 && tokens + 1e-12 >= cost) {
       tokens = Math.max(0, tokens - cost);
-      return Promise.resolve().then(() => fn());
+      return Promise.resolve().then(invoke);
     }
 
     if (pendingInQueue() >= maxQueue) {
@@ -221,7 +225,7 @@ export function createTokenBucket(options: TokenBucketOptions): TokenBucket {
         }
         settled = true;
         cleanup();
-        Promise.resolve().then(() => fn()).then(resolve, reject);
+        Promise.resolve().then(invoke).then(resolve, reject);
       };
       const entry: QueueEntry = { cost, run, cancel };
       signal?.addEventListener("abort", onAbort, { once: true });

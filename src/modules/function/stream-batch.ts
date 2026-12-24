@@ -1,10 +1,10 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { assertInteger, describeValue } from "../../utils/validate";
-import { getAbortError } from "./index";
 import {
   createIteratorCloser,
   getAsyncOrSyncIterator,
   isPromiseLike,
+  streamAbortReason,
   validateStreamSignal,
 } from "./stream-internal";
 
@@ -40,26 +40,20 @@ export function batchAsyncIterable<T>(
   return (async function* (): AsyncGenerator<T[], void, undefined> {
     if (signal?.aborted) {
       await closer.close(false);
-      throw signal.reason ?? getAbortError();
+      throw streamAbortReason(signal);
     }
     let done = false;
     let pullPending = false;
     let batch: T[] = [];
     let abortReject: ((reason: unknown) => void) | undefined;
     const onAbort = (): void => {
-      abortReject?.(signal?.reason ?? getAbortError());
+      abortReject?.(streamAbortReason(signal));
     };
-    const abortPromise = signal
-      ? new Promise<never>((_resolve, reject) => {
-          abortReject = reject;
-          signal.addEventListener("abort", onAbort, { once: true });
-        })
-      : undefined;
-    abortPromise?.catch(() => {});
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
       while (true) {
-        if (signal?.aborted) throw signal.reason ?? getAbortError();
+        if (signal?.aborted) throw streamAbortReason(signal);
         const rawNext = iterator.next();
         let step: IteratorResult<T>;
         if (isPromiseLike<IteratorResult<T>>(rawNext)) {
@@ -67,17 +61,29 @@ export function batchAsyncIterable<T>(
           const trackedNext = Promise.resolve(rawNext).finally(() => {
             pullPending = false;
           });
-          trackedNext.catch(() => {});
-          step = abortPromise ? await Promise.race([trackedNext, abortPromise]) : await trackedNext;
+          // A fresh cancellation promise avoids retaining every past race on a long stream.
+          if (signal) {
+            const cancelled = new Promise<never>((_, reject) => {
+              abortReject = reject;
+              if (signal.aborted) onAbort();
+            });
+            step = await Promise.race([trackedNext, cancelled]);
+            abortReject = undefined;
+          } else {
+            step = await trackedNext;
+          }
         } else {
           step = rawNext;
         }
-        if (signal?.aborted) throw signal.reason ?? getAbortError();
-        if (step.done) {
+        if (signal?.aborted) throw streamAbortReason(signal);
+        const finished = step.done;
+        if (finished) {
+          if (signal?.aborted) throw streamAbortReason(signal);
           done = true;
           break;
         }
         batch.push(step.value);
+        if (signal?.aborted) throw streamAbortReason(signal);
         if (batch.length >= batchSize) {
           const ready = batch;
           batch = [];

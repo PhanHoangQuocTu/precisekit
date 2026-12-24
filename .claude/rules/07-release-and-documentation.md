@@ -32,7 +32,7 @@ The maintainer requires a **single version bump per completed logical repository
 
 ## Final release gate & post-release verification
 
-- **Pre-release gate:** run `npm run check`, `npm run docs:sync`, `npm run test:package`, `npm run test:docs`, `npm run test:site`, `npm run test:bun`, `npm run audit`, `npm run bench -- --compare scripts/benchmark-baseline.json`, and `npm run test:tarball` (when Bun is installed); inspect `git diff --check` and `npm pack --dry-run --json`.
+- **Pre-release gate:** use `bash scripts/release.sh --verify-only` for full local verification. For diagnosis run `npm run check`, `npm run docs:sync`, `npm run test:package`, `npm run test:docs`, `npm run test:site`, `npm run test:bun`, `npm run audit`, `npm run bench:ci`, and `npm run test:tarball` (when Bun is installed); inspect `git diff --check` and `npm pack --dry-run --json`.
 - Do **not** execute `npm publish`, `npm unpublish`, push, commit, create git tags/GitHub releases, or deploy docs without explicit authorization.
 - **Post-release verification (after authorized release):** verify all 4 live surfaces before closing the release:
   1. GitHub Actions (`CI` incl. Node 20–26, Bun, Deno, Chromium, Edge, Tarball; `Publish`; `pages-build-deployment`) all green.

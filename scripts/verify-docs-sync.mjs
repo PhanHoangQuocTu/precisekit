@@ -1,6 +1,6 @@
 // Release-transition regression in an isolated tree; never modifies the real manifest/docs.
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, cp, symlink, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, cp, symlink, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,11 +8,20 @@ import { spawnSync } from "node:child_process";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const fixture = await mkdtemp(join(tmpdir(), "precisekit-docs-sync-"));
+try {
 await mkdir(join(fixture, "scripts"));
 for (const entry of ["docs", "dist", "README.md", "package.json", "CHANGELOG.md"]) await cp(join(root, entry), join(fixture, entry), { recursive: true });
 for (const entry of ["sync-docs.mjs", "measure-bundle.mjs", "docs-text.mjs", "seo-guides.mjs"]) await cp(join(root, "scripts", entry), join(fixture, "scripts", entry));
-await symlink(join(root, "node_modules"), join(fixture, "node_modules"), "dir");
+await symlink(join(root, "node_modules"), join(fixture, "node_modules"), process.platform === "win32" ? "junction" : "dir");
 const manifest = JSON.parse(await readFile(join(fixture, "package.json"), "utf8"));
+// Regenerate the current release in isolation before simulating a future transition.
+const sync = spawnSync(process.execPath, [join(fixture, "scripts/sync-docs.mjs")], { cwd: fixture, encoding: "utf8" });
+assert.ifError(sync.error);
+assert.equal(sync.status, 0, sync.stderr);
+for (const file of ["README.md", "llms.txt", "docs/index.html", "docs/bundle-data.json", "docs/llms-full.txt",
+  "docs/assets/precisekit.mjs", "docs/sitemap.xml", ".github/repository-metadata.json"]) {
+  assert.equal(await readFile(join(fixture, file), "utf8"), await readFile(join(root, file), "utf8"), "Stale generated file: " + file);
+}
 manifest.version = "0.5.1-test.1";
 manifest.releaseDate = "2027-01-15";
 manifest.description = "Future </script> description regression proof.";
@@ -100,3 +109,6 @@ result = run();
 assert.notEqual(result.status, 0, "duplicate canonical metadata must fail");
 assert.match(result.stderr, /canonical URL must occur exactly once/);
 console.log("Docs release transition, historical preservation, idempotence and missing-marker rejection verified.");
+} finally {
+  await rm(fixture, { recursive: true, force: true });
+}

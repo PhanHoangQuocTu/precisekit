@@ -1,10 +1,10 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { assertFunction, assertInteger, describeValue } from "../../utils/validate";
-import { getAbortError } from "./index";
 import {
   createIteratorCloser,
   getAsyncOrSyncIterator,
   isPromiseLike,
+  streamAbortReason,
   validateStreamSignal,
 } from "./stream-internal";
 
@@ -22,6 +22,7 @@ export interface MapAsyncIterableOptions {
  * Lazily maps an `AsyncIterable` or `Iterable` with bounded concurrency and true pull-based backpressure.
  * Pulls at most `concurrency` items ahead, preserves input order by default (`ordered: true`),
  * and cleanly closes the upstream iterator on error, abort, or early consumer `break`.
+ * Abort prevents queued callbacks from starting. Active mappers must cooperate with cancellation.
  * Note: If the upstream iterator is blocked inside a pending `next()` call that does not support
  * cancellation, the consumer exits promptly without deadlocking while the detached `return()`
  * settles once upstream unblocks.
@@ -51,7 +52,7 @@ export function mapAsyncIterable<T, R>(
   return (async function* (): AsyncGenerator<R, void, undefined> {
     if (signal?.aborted) {
       await closer.close(false);
-      throw signal.reason ?? getAbortError();
+      throw streamAbortReason(signal);
     }
 
     let sourceDone = false;
@@ -79,7 +80,7 @@ export function mapAsyncIterable<T, R>(
       });
 
     const onAbort = (): void => {
-      if (fatalError === undefined) fatalError = { value: signal?.reason ?? getAbortError() };
+      if (fatalError === undefined) fatalError = { value: streamAbortReason(signal) };
       wake();
     };
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -111,23 +112,24 @@ export function mapAsyncIterable<T, R>(
             }
             const idx = nextInputIndex++;
             inFlight++;
-            Promise.resolve()
-              .then(() => mapper(step.value, idx))
-              .then(
-                (result) => {
-                  inFlight--;
-                  if (!closed && fatalError === undefined) {
-                    if (ordered) orderedBuffer.set(idx, result);
-                    else unorderedQueue.push(result);
-                  }
-                  wake();
-                },
-                (err: unknown) => {
-                  inFlight--;
-                  if (!closed && fatalError === undefined) fatalError = { value: err };
-                  wake();
-                },
-              );
+            void Promise.resolve().then(async () => {
+              try {
+                if (closed || fatalError !== undefined || signal?.aborted) return;
+                const value = step.value;
+                // An iterator result may use an accessor that aborts while read.
+                if (signal?.aborted) return;
+                const result = await mapper(value, idx);
+                if (!closed && fatalError === undefined) {
+                  if (ordered) orderedBuffer.set(idx, result);
+                  else unorderedQueue.push(result);
+                }
+              } catch (err) {
+                if (!closed && fatalError === undefined) fatalError = { value: err };
+              } finally {
+                inFlight--;
+                wake();
+              }
+            });
           }
         } catch (err) {
           if (!closed && fatalError === undefined) fatalError = { value: err };
@@ -143,8 +145,10 @@ export function mapAsyncIterable<T, R>(
 
     try {
       while (true) {
-        if (fatalError !== undefined) throw fatalError.value;
+        if (signal?.aborted) onAbort();
+        // pump checks terminal state and may itself fail before a waiter exists.
         pump();
+        if (fatalError !== undefined) throw fatalError.value;
 
         if (ordered && orderedBuffer.has(nextYieldIndex)) {
           const val = orderedBuffer.get(nextYieldIndex)!;

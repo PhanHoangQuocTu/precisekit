@@ -42,7 +42,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verification:
+    if: github.event_name == 'release'
+    uses: ./.github/workflows/ci.yml
+  security:
+    if: github.event_name == 'release'
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
   publish:
+    needs: [verification, security]
+    if: success() && needs.verification.outputs.verified_sha == github.sha && needs.security.result == 'success'
+    env:
+      VERIFIED_SHA: ${{ needs.verification.outputs.verified_sha }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The maintainer must create this environment (see the prerequisites above). The npm
@@ -57,6 +71,7 @@ jobs:
           # Full history so the tag can be checked against the default branch.
           fetch-depth: 0
           persist-credentials: false
+          ref: ${{ github.sha }}
 
       # Use Node 26 LTS for the build and trusted publishing. Disable the package cache so cached
       # build inputs cannot influence the released artifact.
@@ -99,7 +114,7 @@ jobs:
             fi
             dist_tag="latest"
           fi
-          git fetch --no-tags origin master
+          node scripts/release-gates.mjs publish
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
             echo "Tagged commit $GITHUB_SHA is not reachable from master." >&2
             exit 1
@@ -108,38 +123,9 @@ jobs:
           echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
           echo "Publishing $name@$version to npm dist-tag '$dist_tag' from $GITHUB_SHA"
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-
-      # Same gate as `prepublishOnly`, plus Bun, mutation, signature, audit, and tarball consumer checks.
-      - run: node --test scripts/verify-release-registry.test.mjs
       - run: npm ci
-      - run: npm run check
-      - run: npm run test:bench
-      - name: Run statistical benchmark regression gate (interleaved A/B vs baseline commit on same runner)
-        run: |
-          set -euo pipefail
-          BASE_SHA="$(node -p 'require("./scripts/benchmark-baseline.json").commit')"
-          BASE_DIR="$(mktemp -d)"
-          trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"' EXIT
-          git worktree add --detach "$BASE_DIR" "$BASE_SHA"
-          (cd "$BASE_DIR" && npm ci && npm run build)
-          node scripts/benchmark.mjs --compare-entry "$BASE_DIR/dist/index.mjs" --warn-regression 10 --max-regression 20
-      - run: npm run docs:sync
-      - name: Generated documentation must already be synchronized
-        run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json
+      - run: npm run build
       - run: npm run test:package
-      - run: npm run test:edge
-      - run: npm run test:api-surface
-      - run: npm run test:signatures
-      - run: npm run test:docs
-      - run: npm run test:site
-      - run: npm run test:bun
-      - run: npm run test:mutations
-      - run: npm run test:tarball
-      - run: npm audit --audit-level=low --omit=dev
-      - run: npm audit --include=dev --audit-level=high
 
       # No NODE_AUTH_TOKEN / NPM_TOKEN: npm authenticates through OIDC and attaches a signed
       # provenance attestation. --ignore-scripts because the gate above already ran the same

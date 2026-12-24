@@ -44,3 +44,7 @@ Six stages for code/release tasks:
 | New or modified generic utility behavior | `.claude/rules/09-utility-function-contracts.md` |
 | Decimal, BigInt, numeric formatting, precision | `.claude/rules/10-exact-numeric-engine.md` |
 | `npmjs.com`, SEO, AI discovery, owner entity tracking | `.claude/rules/11-growth-seo-and-attribution.md` |
+
+## Maintenance verification
+
+Consult the ownership map in `.agents/rules/precisekit-guidelines.md` before editing domain barrels. Use `.agents/acceptance.md` for runtime scenarios, `npm run verify:agents` for static checks and `bash scripts/release.sh --verify-only` for local preflight. Publication requires separate authorization.

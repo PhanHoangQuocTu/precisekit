@@ -132,13 +132,17 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
     }
     const { signal } = callOptions;
-    if (signal?.aborted) return Promise.reject(getAbortError(signal));
+    const invoke = () => {
+      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      return fn();
+    };
+    if (signal?.aborted) return Promise.reject(signal?.reason ?? getAbortError());
 
     const now = Date.now();
     prune(now);
     if (pendingInQueue() === 0 && activeInWindow() < limit) {
       timestamps.push(now);
-      return Promise.resolve().then(fn);
+      return Promise.resolve().then(invoke);
     }
 
     if (maxQueue !== undefined && pendingInQueue() >= maxQueue) {
@@ -162,7 +166,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
         if (idx >= qHead) queue.splice(idx, 1);
         compactQueue();
         if (pendingInQueue() === 0) clearTimer();
-        cancel(getAbortError(signal));
+        cancel(signal?.reason ?? getAbortError());
       };
       const run = () => {
         if (settled) return;
@@ -173,7 +177,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
         settled = true;
         cleanup();
         timestamps.push(Date.now());
-        Promise.resolve().then(fn).then(resolve, reject);
+        Promise.resolve().then(invoke).then(resolve, reject);
       };
 
       const entry = { run, cancel };

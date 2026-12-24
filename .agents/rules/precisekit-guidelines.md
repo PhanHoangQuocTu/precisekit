@@ -17,14 +17,14 @@ Jump directly to the owning module instead of scanning the entire repository:
 
 | Domain | Source files | Domain tests |
 | --- | --- | --- |
-| **Money & Fintech** | `src/modules/money/{index,types,core,arithmetic,allocation,tax-discount,conversion,format,finance,helper}.ts` | `src/__tests__/money/` |
+| **Money & Fintech** | `src/modules/money/{index,types,core,arithmetic,allocation,tax-discount,conversion,format,finance-internal,compound-interest,amortization,helper}.ts` | `src/__tests__/money/` |
 | **Exact Math & BigInt** | `src/modules/math/{index,arithmetic,aggregate,integer,random}.ts`, `src/utils/{decimal,numeric}.ts` | `src/__tests__/math/` |
 | **Async, Streams & Resilience** | `src/modules/function/{index,concurrent,concurrency-limiter,resilience,dedupe,rate-limiter,polling,circuit-breaker,fallback,stream,stream-internal,stream-map,stream-batch,token-bucket}.ts` | `src/__tests__/async/` |
 | **Dates & Business Calendar** | `src/modules/date/{index,business,calendar,calendar-rules,iso-duration}.ts`, `src/utils/{date,date-format}.ts` | `src/__tests__/date/` |
 | **IANA Timezones & DST** | `src/modules/timezone/{index,types,parts,dst}.ts`, `src/utils/zone.ts` | `src/__tests__/timezone/` |
 | **Locale & Intl** | `src/modules/locale/index.ts`, `src/utils/{intl,intl-cache}.ts` | `src/__tests__/locale/` |
-| **Security & Web Crypto** | `src/modules/security/index.ts`, `src/modules/crypto/index.ts` | `src/__tests__/security/` |
-| **Object & Normalization** | `src/modules/object/index.ts`, `src/modules/normalization/index.ts` | `src/__tests__/object/` |
+| **Security & Web Crypto** | `src/modules/security/{index,redirect,redaction,filename,csv,constant-time}.ts`, `src/modules/crypto/{index,internal,base64url,uuidv7,token,digest}.ts` | `src/__tests__/security/` |
+| **Object & Normalization** | `src/modules/object/{index,internal,path,pick-omit,clone-merge,flatten-diff}.ts`, `src/modules/normalization/index.ts` | `src/__tests__/object/` |
 | **Text & Formatting** | `src/modules/formatter/{index,case,cleaning,currency,country-currencies,date,date-core,number,text}.ts` | `src/__tests__/text/` |
 | **Errors & Diagnostics** | `src/utils/errors.ts`, `src/modules/helper/result.ts` | `src/__tests__/errors/` |
 | **Core, Arrays, Algorithms, Runtime** | `src/modules/array/*`, `src/modules/algorithms/*`, `src/modules/helper/*`, `src/modules/validator/*`, `src/modules/runtime/index.ts` | `src/__tests__/core/` |
@@ -69,3 +69,12 @@ When multiple agents (Codex, Claude Code, Antigravity) collaborate on a task:
 - **Single-writer lock for shared artifacts:** Never let two agents concurrently modify `package.json` version fields, `package-lock.json`, `api-surface.json`, `api-signatures.json`, `CHANGELOG.md`, or generated `docs/` outputs. One designated integrator owns final synchronization (`npm run docs:sync`) and full-gate verification.
 - **No cross-agent invocation or telemetry:** Do not spawn other external agent CLIs or add telemetry/tracking.
 - **Handoff summary format:** Report `Modified files | Commands executed (PASS/FAIL/NOT RUN) | Open risks or remaining items | Exact next verification step`.
+
+## 6. Patch verification
+
+The four domain index files are public compatibility barrels. Read the feature files in the map first. Object internal owns safe property writes and key guards. Crypto internal owns byte conversion, encoding validation and Web Crypto access. Finance internal owns shared precision and ratio logic.
+
+- Run `npm run test:financial` for 2,000 single-period, 22,000 multi-period and 4,032 compound cases. Jest also discovers all three during check.
+- Run `npm run test:gates` and `npm run test:mutations`. Count only behavioral kills. Invalid builds, missing tests, infrastructure errors, timeouts and unknown outcomes block verification.
+- Review `scripts/benchmark-contract.mjs` and `scripts/benchmark.mjs` together. MAD above 15% on either side or a failure triggers one pooled confirmation. Persistent noise blocks as INCONCLUSIVE.
+- Run `bash scripts/release.sh --verify-only` after installation and docs sync. Inspect status first, preserve unrelated edits and change active versions together once. Keep historical measurements immutable. See `.agents/acceptance.md` for runtime acceptance.

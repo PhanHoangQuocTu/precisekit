@@ -1,52 +1,12 @@
-import { codedRangeError, codedTypeError, NumericRangeError } from "../../utils/errors";
+import { NumericRangeError, codedRangeError, codedTypeError } from "../../utils/errors";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
-import { checkBigInt, guardBigInt, MAX_EXPONENT, MAX_PRECISION, outOfRange, toDecimal } from "../../utils/numeric";
+import { MAX_EXPONENT, checkBigInt, guardBigInt, outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 import { Decimal as ExactDecimal } from "../../utils/decimal";
-import type {
-  CompoundInterestOptions,
-  CompoundInterestResult,
-  LoanAmortizationResult,
-  LoanScheduleEntry,
-  MoneyOptions,
-} from "./types";
-import {
-  decimalToMinorUnits,
-  decimalToRatio,
-  gcdBigInt,
-  MAX_FAST_RENDER,
-  render,
-  rounded,
-  scale,
-  toMinorUnits,
-} from "./core";
-
-const FIN_WORK_PRECISION = 60;
-const FIN_ONE = /* @__PURE__ */ new ExactDecimal("1");
-const FIN_HALF = /* @__PURE__ */ new ExactDecimal("0.5");
-const FIN_BOUNDARY_MARGIN = /* @__PURE__ */ new ExactDecimal("1e-15");
-const FIN_ONE_MINUS_MARGIN = /* @__PURE__ */ new ExactDecimal("0.999999999999999");
-const MAX_RATIONAL_RATE_SCALE = 2000;
-const FAST_RATIONAL_BIT_BUDGET = 32_768;
-const MAX_RATIONAL_BIT_BUDGET = 262_144;
-
-function bigIntBitLength(value: bigint): number {
-  return value === 0n ? 0 : value.toString(16).length * 4;
-}
-
-function bigIntUpperDigitCount(value: bigint): number {
-  if (value <= MAX_FAST_RENDER) return String(Number(value)).length;
-  return Math.ceil(bigIntBitLength(value) * 0.30103) + 1;
-}
-
-function roundPositiveSubTenth(mode: RoundingMode): bigint {
-  return mode === "up" || mode === "ceil" ? 1n : 0n;
-}
-
-function isStrictlySubTenthInterest(balanceMinor: bigint, rateDec: ExactDecimal): boolean {
-  return bigIntUpperDigitCount(balanceMinor) + rateDec.e <= -2;
-}
+import type { LoanAmortizationResult, LoanScheduleEntry, MoneyOptions } from "./types";
+import { decimalToRatio, gcdBigInt, render, rounded, scale, toMinorUnits } from "./core";
+import { FAST_RATIONAL_BIT_BUDGET, FIN_ONE, FIN_WORK_PRECISION, MAX_RATIONAL_BIT_BUDGET, bigIntBitLength, bigIntUpperDigitCount, evaluateWithAdaptivePrecision, isStrictlySubTenthInterest, roundPositiveSubTenth, tryReducePeriodRate } from "./finance-internal";
 
 /**
  * When `0 < PMT - P/n < 1/(2n)`, exact rounded PMT is determined directly from `P mod n`
@@ -59,107 +19,6 @@ function roundTinyPositiveShift(principalMinor: bigint, monthsBig: bigint, mode:
     return mode === "up" || mode === "ceil" ? q + 1n : q;
   }
   return mode === "down" || mode === "floor" ? q : q + 1n;
-}
-
-function isSafelyAwayFromRoundingBoundary(exactInMinorUnits: ExactDecimal): boolean {
-  const integerPart = exactInMinorUnits.toDecimalPlaces(0, 1); // ROUND_DOWN
-  const frac = exactInMinorUnits.sub(integerPart);
-  if (frac.lt(FIN_BOUNDARY_MARGIN) || frac.gt(FIN_ONE_MINUS_MARGIN)) {
-    return false;
-  }
-  const distToHalf = frac.sub(FIN_HALF);
-  const absDistToHalf = distToHalf.isNeg() ? distToHalf.negated() : distToHalf;
-  return absDistToHalf.gt(FIN_BOUNDARY_MARGIN);
-}
-
-function tryReducePeriodRate(rateDec: ExactDecimal, periodsPerYear: bigint): [bigint, bigint] | undefined {
-  if (rateDec.x < -MAX_RATIONAL_RATE_SCALE || rateDec.x > MAX_RATIONAL_RATE_SCALE) {
-    return undefined;
-  }
-  const [rawRateNum, rateDen] = decimalToRatio(rateDec);
-  const rawPeriodDen = rateDen * periodsPerYear;
-  const g = gcdBigInt(rawRateNum, rawPeriodDen);
-  return [rawRateNum / g, rawPeriodDen / g];
-}
-
-function evaluateWithAdaptivePrecision(
-  initialPrec: number,
-  digits: number,
-  mode: RoundingMode,
-  evaluateAt: (workPrec: number) => ExactDecimal | undefined,
-  fallbackRational: () => bigint | undefined,
-  precisionLossMessage: string,
-): bigint {
-  const scaleFactor = ExactDecimal.from(false, 1n, digits);
-  let workPrec = initialPrec;
-  while (workPrec <= MAX_PRECISION) {
-    const exact = evaluateAt(workPrec);
-    if (exact !== undefined) {
-      const scaled = exact.mul(scaleFactor);
-      if (scaled.e + 20 < workPrec && isSafelyAwayFromRoundingBoundary(scaled)) {
-        return decimalToMinorUnits(exact, digits, mode);
-      }
-    }
-    if (workPrec >= MAX_PRECISION) break;
-    workPrec = Math.min(MAX_PRECISION, workPrec * 2);
-  }
-  const rationalResult = fallbackRational();
-  if (rationalResult !== undefined) return rationalResult;
-  throw new NumericRangeError("ERR_PRECISION_LOSS", precisionLossMessage);
-}
-
-function computeCompoundTotalMinor(
-  principalMinor: bigint,
-  rateDec: ExactDecimal,
-  yearsDec: ExactDecimal,
-  compoundsPerYear: number,
-  totalPeriods: number,
-  digits: number,
-  mode: RoundingMode,
-): bigint {
-  const principalDigits = bigIntUpperDigitCount(principalMinor);
-  // Since principal < 10^principalDigits, r < 10^(rateDec.e + 1), t < 10^(yearsDec.e + 1),
-  // u = r*t < 10^(rateDec.e + yearsDec.e + 2). Requiring both sums <= -4 guarantees u < 0.01
-  // and P * ((1 + r/m)^(m*t) - 1) < 1.01 * P * u < 0.0101 < 0.1 < 0.5 minor units.
-  if (rateDec.e + yearsDec.e <= -4 && principalDigits + rateDec.e + yearsDec.e <= -4) {
-    return checkBigInt(principalMinor + roundPositiveSubTenth(mode), "Money result");
-  }
-
-  if (rateDec.e > 0 && rateDec.e * totalPeriods > MAX_EXPONENT) {
-    throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
-  }
-
-  const reduced = tryReducePeriodRate(rateDec, BigInt(compoundsPerYear));
-  const evalRational = (budget: number): bigint | undefined => {
-    if (reduced === undefined) return undefined;
-    const [a, b] = reduced;
-    const ab = a + b;
-    if (bigIntBitLength(ab) * totalPeriods > budget) return undefined;
-    const nBig = BigInt(totalPeriods);
-    return rounded(principalMinor * ab ** nBig, b ** nBig, mode);
-  };
-
-  const fastRational = evalRational(FAST_RATIONAL_BIT_BUDGET);
-  if (fastRational !== undefined) return fastRational;
-
-  const principalExact = ExactDecimal.from(false, principalMinor, -digits);
-  const initialPrec = Math.max(FIN_WORK_PRECISION + 20, principalDigits + Math.max(0, -rateDec.e) + 40);
-  return evaluateWithAdaptivePrecision(
-    initialPrec,
-    digits,
-    mode,
-    (workPrec) => {
-      const ratePerPeriod = rateDec.div(compoundsPerYear, workPrec);
-      const growth = FIN_ONE.add(ratePerPeriod).pow(totalPeriods, workPrec);
-      const totalExact = principalExact.mul(growth);
-      if (!growth.isFinite() || !totalExact.isFinite()) {
-        throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
-      }
-      return totalExact;
-    },
-    () => evalRational(MAX_RATIONAL_BIT_BUDGET),
-    "compoundInterest result sits too close to a rounding boundary to guarantee exact rounding within precision limits",
-  );
 }
 
 function roundPeriodInterest(
@@ -235,70 +94,6 @@ function computeMultiPeriodPaymentMinor(
     () => evalRational(MAX_RATIONAL_BIT_BUDGET),
     "amortizeLoan monthly payment sits too close to a rounding boundary to guarantee exact rounding within precision limits",
   );
-}
-
-/**
- * Calculates exact currency-scale compound interest: `A = P * (1 + r / n)^(n * t)`.
- * Guarantees `principal + interest === total` at exact currency minor-unit precision (default `half-even`).
- * @example compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 })
- */
-export function compoundInterest(
-  principal: NumericInput,
-  annualRate: NumericInput,
-  years: NumericInput,
-  options: CompoundInterestOptions,
-): CompoundInterestResult {
-  const digits = scale(options);
-  const mode = options.roundingMode ?? "half-even";
-  const compoundsPerYear = options.compoundsPerYear ?? 1;
-  if (typeof compoundsPerYear !== "number" || !Number.isFinite(compoundsPerYear)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.compoundsPerYear must be a finite integer, received ${describeValue(compoundsPerYear)}`);
-  }
-  if (!Number.isInteger(compoundsPerYear)) {
-    throw codedTypeError("ERR_NOT_INTEGER", `options.compoundsPerYear must be an integer, received ${describeValue(compoundsPerYear)}`);
-  }
-  if (compoundsPerYear < 1 || compoundsPerYear > 366) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `options.compoundsPerYear must be between 1 and 366, received ${describeValue(compoundsPerYear)}`);
-  }
-
-  const principalMinor = toMinorUnits(principal, options);
-  if (principalMinor < 0n) {
-    throw outOfRange(`principal must be non-negative, received ${describeValue(principal)}`);
-  }
-  const rateDec = toDecimal(annualRate, "annualRate");
-  if (rateDec.isNeg() && !rateDec.isZero()) {
-    throw outOfRange(`annualRate must be non-negative, received ${describeValue(annualRate)}`);
-  }
-  const yearsDec = toDecimal(years, "years");
-  if (yearsDec.isNeg() && !yearsDec.isZero()) {
-    throw outOfRange(`years must be non-negative, received ${describeValue(years)}`);
-  }
-
-  const periodsDec = yearsDec.mul(compoundsPerYear);
-  if (!periodsDec.isInteger()) {
-    throw codedTypeError("ERR_NOT_INTEGER", `years * compoundsPerYear must be an exact integer period count, received ${periodsDec.toFixed()}`);
-  }
-  const totalPeriodsBig = periodsDec.toBigInt();
-  if (totalPeriodsBig > 10_000n) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `total compounding periods must not exceed 10000, received ${totalPeriodsBig.toString()}`);
-  }
-  const totalPeriods = Number(totalPeriodsBig);
-
-  const principalText = render(principalMinor, digits);
-  if (totalPeriods === 0 || rateDec.isZero() || principalMinor === 0n) {
-    return { principal: principalText, interest: render(0n, digits), total: principalText };
-  }
-
-  const totalMinor = guardBigInt(() =>
-    computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsPerYear, totalPeriods, digits, mode),
-  );
-
-  const interestMinor = totalMinor - principalMinor;
-  return {
-    principal: principalText,
-    interest: render(interestMinor, digits),
-    total: render(totalMinor, digits),
-  };
 }
 
 /**

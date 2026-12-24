@@ -20,8 +20,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish-jsr:
+  verification:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease && vars.JSR_ENABLED == 'true')
+    uses: ./.github/workflows/ci.yml
+  security:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease && vars.JSR_ENABLED == 'true')
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+  publish-jsr:
+    needs: [verification, security]
+    if: success() && needs.verification.outputs.verified_sha == github.sha && needs.security.result == 'success'
+    env:
+      VERIFIED_SHA: ${{ needs.verification.outputs.verified_sha }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -30,29 +43,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+          ref: ${{ github.sha }}
 
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
 
-      - name: Verify jsr.json matches package.json (and release tag when triggered by release)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          deno eval '
-            const pkg = JSON.parse(await Deno.readTextFile("package.json"));
-            const jsr = JSON.parse(await Deno.readTextFile("jsr.json"));
-            const eventName = Deno.env.get("EVENT_NAME");
-            const tag = Deno.env.get("RELEASE_TAG");
-            if (pkg.version !== jsr.version) {
-              throw new Error(`Version mismatch: package.json=${pkg.version}, jsr.json=${jsr.version}`);
-            }
-            if (eventName === "release" && tag !== `v${pkg.version}`) {
-              throw new Error(`Tag mismatch: tag=${tag}, expected=v${pkg.version}`);
-            }
-          '
+      - run: node scripts/release-gates.mjs publish
 
       - name: Stage JSR package with explicit TypeScript extensions
         run: deno run --allow-read --allow-write scripts/prepare-jsr.mjs

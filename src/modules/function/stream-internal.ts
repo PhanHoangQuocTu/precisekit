@@ -1,5 +1,12 @@
 import { codedTypeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
+import { getAbortError } from "./index";
+
+/** @internal A supplied null reason is distinct from a missing reason. */
+export function streamAbortReason(signal: AbortSignal | undefined): unknown {
+  const reason = signal?.reason;
+  return reason === undefined ? getAbortError() : reason;
+}
 
 /** @internal */
 export function getAsyncOrSyncIterator<T>(source: AsyncIterable<T> | Iterable<T>): AsyncIterator<T> | Iterator<T> {
@@ -41,23 +48,16 @@ export function createIteratorCloser<T>(iterator: AsyncIterator<T> | Iterator<T>
   let returnCalled = false;
   return {
     async close(detach: boolean): Promise<void> {
-      if (returnCalled || typeof iterator.return !== "function") return;
+      if (returnCalled) return;
       returnCalled = true;
-      if (detach) {
-        try {
-          const res = iterator.return();
-          if (isPromiseLike(res)) {
-            Promise.resolve(res).catch(() => {});
-          }
-        } catch {
-          // Swallow sync throw from detached cleanup to preserve original error/exit.
-        }
-        return;
-      }
       try {
-        await iterator.return();
+        const close: (() => IteratorResult<T> | Promise<IteratorResult<T>>) | undefined = iterator.return;
+        if (typeof close !== "function") return;
+        const result = close.call(iterator);
+        if (detach) void Promise.resolve(result).catch(() => {});
+        else await result;
       } catch {
-        // Preserve original error or early consumer break.
+        // Even a throwing return accessor must preserve the primary failure or break.
       }
     },
   };

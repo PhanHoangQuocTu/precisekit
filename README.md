@@ -18,7 +18,7 @@
 
 <!-- package-metadata:description -->Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.<!-- /package-metadata:description -->
 
-- **Exact by default**: decimal and BigInt arithmetic (~1.8× faster than `decimal.js` on multiply/sqrt benchmarks), minor-unit money, compound interest, loan amortization, basis points, and strict locale parsing.
+- **Exact by default**: decimal and BigInt arithmetic, minor-unit money, compound interest, loan amortization, basis points, and strict locale parsing.
 - **Edge-native Web Crypto & boundary security**: RFC 9562 UUIDv7, CSPRNG tokens, strict Base64URL, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse/escape, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
 - **Small, verified & auditable**: zero runtime dependencies, 16 domain subpaths (`0.3–8.1 kB` Brotli for core modules; `/crypto` is `2.4 kB`), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
@@ -294,7 +294,7 @@ const cachedLoad = memoizeAsync(async (id: string) => id, { maxSize: 100, ttlMs:
 const job = await pollUntil(() => ({ ready: true }), { validate: r => r.ready, timeoutMs: 5000 });
 ```
 
-Results retain input order. Fail-fast and abort stop new scheduling while
+Mapping preserves input order by default. With `ordered: false`, streaming emits completed results as they become available. A synchronous upstream failure rejects the pending read with the original reason. Abort prevents queued mapper callbacks from starting. Pass the signal to active I/O for cooperative cancellation. Fail-fast and abort stop new scheduling while
 in-flight tasks continue with rejection handlers attached. Abort rejects with
 the signal reason. In `mapAsyncIterable` and `batchAsyncIterable`, consumer
 `break`, `return()`, mapper errors, and `AbortSignal` trigger upstream
@@ -491,6 +491,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.3.4 → 1.3.5`:** synchronous stream failures now reject promptly. Abort stops queued mapper and limiter callbacks before execution. Running work remains cooperative. Public exports and monetary rounding policies are unchanged.
 - **Upgrading `1.3.3 → 1.3.4`:** drop-in patch release with zero breaking changes, zero new dependencies, and identical public runtime exports and TypeScript signatures (`api-surface.json` + `api-signatures.json`). Note: single-period `amortizeLoan(..., 1, ...)` calls that previously suffered intermediate midpoint drift (e.g., `"3.00"` at `"0.10"` returning `"3.03"` instead of `"3.02"`) now return the exact rounded value.
 - **Upgrading `0.10.x → 1.0.0`:** see the [v1.0 migration guide](docs/migration-v1.md) (`sleep → wait`, `retry → withRetry`, internal sort helpers removed, Node.js 20+, `KeySelector<T>` returns `unknown`).
 - **Historical `@fatdevcon/utilities@0.4.2 → @fatdevcon/precisekit@0.5.0`:** replace the installation and import name; see [docs/migration-from-utilities.md](docs/migration-from-utilities.md).

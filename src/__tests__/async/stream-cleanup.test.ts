@@ -388,6 +388,32 @@ describe("PK03: mapAsyncIterable & batchAsyncIterable deadlock fix and async cle
       await expect(task).rejects.toBe(err1);
     });
 
+    it("awaits owned cleanup on pre-abort when no pull is pending", async () => {
+      const controller = new AbortController();
+      controller.abort("before start");
+      const cleanup = createDeferred();
+      const source: AsyncIterable<number> = {
+        [Symbol.asyncIterator]() {
+          return {
+            async next() { throw new Error("unexpected pull"); },
+            async return() {
+              await cleanup.promise;
+              return { done: true, value: undefined };
+            },
+          };
+        },
+      };
+      let settled = false;
+      const read = mapAsyncIterable(source, x => x, { signal: controller.signal }).next()
+        .then(() => "unexpected success", (error: unknown) => error)
+        .finally(() => { settled = true; });
+      await new Promise<void>(resolve => setImmediate(resolve));
+      const premature = settled;
+      cleanup.resolve();
+      expect(await withTimeoutGuard(read, "pre-abort cleanup")).toBe("before start");
+      expect(premature).toBe(false);
+    });
+
     it("handles pre-aborted signal even when upstream iterator.return() throws", async () => {
       const ac = new AbortController();
       const abortReason = new Error("pre-aborted");

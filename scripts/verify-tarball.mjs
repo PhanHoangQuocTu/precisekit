@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const npm = process.env.npm_execpath ?? "npm";
 const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const packageParts = manifest.name.split("/");
 function run(binary, args, cwd = root) {
+  if (binary === npm && process.env.npm_execpath) {
+    args = [npm, ...args];
+    binary = process.execPath;
+  }
   const result = spawnSync(binary, args, { cwd, encoding: "utf8", env: process.env });
   if (result.error) throw new Error([binary, ...args].join(" ") + "\n" + result.error.message);
   if (result.status !== 0) throw new Error([binary, ...args].join(" ") + "\n" + result.stdout + result.stderr + (result.error ?? ""));
@@ -28,7 +32,7 @@ assert.equal(pack.version, manifest.version, "packed version must match the work
 const names = pack.files.map(file => file.path);
 const allowed = ["package.json", "README.md", "llms.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md"];
 for (const name of ["dist/index.js", "dist/index.mjs", "dist/index.d.ts", "dist/index.d.mts", "README.md", "llms.txt", "LICENSE", "THIRD_PARTY_NOTICES.md"]) assert.ok(names.includes(name), name);
-for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "async", "object", "array", "formatter", "text", "validator", "errors", "runtime"]) {
+for (const subpath of ["money", "math", "locale", "date", "timezone", "normalization", "security", "crypto", "async", "object", "array", "formatter", "text", "validator", "errors", "runtime"]) {
   for (const ext of ["js", "mjs", "d.ts", "d.mts"]) {
     assert.ok(names.includes(`dist/subpaths/${subpath}.${ext}`), `missing dist/subpaths/${subpath}.${ext}`);
   }
@@ -37,6 +41,7 @@ assert.ok(names.every(name => name.startsWith("dist/") || allowed.includes(name)
 assert.ok(!names.some(name => name.endsWith(".map")), "Source maps must not ship");
 const artifact = resolve(release, pack.filename);
 const consumer = mkdtempSync(join(tmpdir(), "precisekit-consumer-"));
+try {
 writeFileSync(join(consumer, "package.json"), JSON.stringify({ name: "release-consumer", version: "1.0.0", private: true }));
 run(npm, ["install", "--no-fund", "--fetch-retries=0", artifact], consumer);
 const installed = readdirSync(join(consumer, "node_modules")).filter((entry) => !entry.startsWith("."));
@@ -78,7 +83,7 @@ const installers = [
   { name: "bun", version: bunVersion, binary: "bun", args: [] },
 ];
 for (const { name, version, binary, args } of installers) {
-  const project = mkdtempSync(join(tmpdir(), `precisekit-${name}-`));
+  const project = mkdtempSync(join(consumer, `precisekit-${name}-`));
   copyFileSync(artifact, join(project, "precisekit.tgz"));
   writeFileSync(join(project, "package.json"), JSON.stringify({
     name: "release-consumer", version: "1.0.0", private: true, packageManager: `${name}@${version}`,
@@ -330,13 +335,17 @@ const qsVal: string = subBuildQs({ a: "1" });
 void [errCodeVal, tryVal, serErr, slugVal, nodeFlag, dateFmt, dateValid, calShift, calZoned, posNeg, customCurParsed, jsonStrRes, qsVal];
 `;
 for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture + v0100Fixture);
-console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
+for (const exact of ["true", "false"]) console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
+  "--exactOptionalPropertyTypes", exact,
   "--ignoreConfig", "--noEmit", "--strict", "--module", "NodeNext", "--moduleResolution", "NodeNext",
   "--target", "ES2020", "--skipLibCheck", "false", "consumer.mts", "consumer.cts"], consumer));
 writeFileSync(join(release, "verification.json"), JSON.stringify({
-  artifact, consumer, integrity: pack.integrity, shasum: pack.shasum,
+  artifact, integrity: pack.integrity, shasum: pack.shasum,
   files: names, node: process.version, bun: bunVersion,
 }, null, 2) + "\n");
 console.log("Verified tarball installation, Node/Bun ESM+CJS, and TypeScript ESM+CJS consumers.");
 console.log(artifact);
 console.log("Integrity: " + pack.integrity);
+} finally {
+  rmSync(consumer, { recursive: true, force: true });
+}

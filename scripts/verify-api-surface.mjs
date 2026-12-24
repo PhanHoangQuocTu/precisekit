@@ -7,7 +7,6 @@
 //   node scripts/verify-api-surface.mjs --update # intentionally update api-surface.json after review
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
 
 const rootUrl = new URL("../", import.meta.url);
 const snapshotUrl = new URL("../api-surface.json", import.meta.url);
@@ -64,13 +63,13 @@ const subpathNames = Object.keys(manifest.exports)
   .map((key) => key.slice(2))
   .sort();
 
-const rootMod = await import(pathToFileURL(new URL("dist/index.mjs", rootUrl).pathname).href);
+const rootMod = await import(new URL("dist/index.mjs", rootUrl).href);
 const rootDts = await readFile(new URL("dist/index.d.ts", rootUrl), "utf8");
 
 const subpaths = {};
 const subpathTypes = {};
 for (const name of subpathNames) {
-  const subMod = await import(pathToFileURL(new URL(`dist/subpaths/${name}.mjs`, rootUrl).pathname).href);
+  const subMod = await import(new URL(`dist/subpaths/${name}.mjs`, rootUrl).href);
   const subDts = await readFile(new URL(`dist/subpaths/${name}.d.ts`, rootUrl), "utf8");
   subpaths[name] = summarizeModule(subMod);
   subpathTypes[name] = extractExportedTypes(subDts);

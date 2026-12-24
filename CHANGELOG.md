@@ -2,6 +2,17 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.5
+
+### Reliability, Architecture & Quality Engineering
+
+- **Async streams** now propagate synchronous upstream failures without waiting for another event. Queued mappers stop on abort or terminal failure. Cleanup preserves the original error even when accessing the iterator return method throws.
+- **Cancellation** now reaches pending polls without a timeout and prevents reserved rate-limiter and token-bucket callbacks from starting. Already running work still requires cooperative cancellation.
+- **Internal architecture** separates security, Web Crypto, object and financial responsibilities behind the same public entry points. Algorithms, rounding policies and public signatures are unchanged.
+- **Financial verification** adds 4,032 distinct exact BigInt compound-interest comparisons alongside 24,000 amortization cases. Additional tests cover precision fallback, async lifecycles, aggregates and cross-domain errors.
+- **Quality gates** validate mutation controls and failure evidence, enforce benchmark metadata and block persistent noise after one pooled confirmation. Same-runner comparisons include decimal division, rounding and currency conversion.
+- **Release verification** shares CI, CodeQL and source identity checks across npm and JSR. Local verification, agent guidance, acceptance scenarios, generated docs and installed-package probes now cover the maintenance changes.
+
 ## 1.3.4
 
 ### Fixed — Exact Financial Rounding & Async Stream Cleanup
