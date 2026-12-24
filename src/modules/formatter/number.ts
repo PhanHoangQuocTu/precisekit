@@ -139,24 +139,33 @@ export function formatBytes(value: NumericInput, options: BytesFormatOptions = {
   const last = units.length - 1;
   const { thresholds, factors } = unitTable(base, units.length);
   let index = 0;
-  while (index < last && bytes.gte(thresholds[index + 1])) index++;
-  let rounded = bytes.mul(factors[index]).toDecimalPlaces(decimals, ROUND_HALF_UP);
+  while (index < last) {
+    const nextThreshold = thresholds[index + 1];
+    if (nextThreshold === undefined || !bytes.gte(nextThreshold)) break;
+    index++;
+  }
+  const factor = factors[index];
+  let rounded = (factor ? bytes.mul(factor) : bytes).toDecimalPlaces(decimals, ROUND_HALF_UP);
   // Promote values that round up to the next unit, e.g. 999999 -> "1 MB".
   if (index < last && rounded.gte(base)) {
     index++;
-    rounded = bytes.mul(factors[index]).toDecimalPlaces(decimals, ROUND_HALF_UP);
+    const promotedFactor = factors[index];
+    rounded = (promotedFactor ? bytes.mul(promotedFactor) : bytes).toDecimalPlaces(decimals, ROUND_HALF_UP);
   }
   const text = getNumberFormat(locale, { maximumFractionDigits: decimals }).format(
     toIntlNumber(rounded.toFixed(), "value") as number
   );
-  return `${text} ${units[index]}`;
+  return `${text} ${units[index] ?? "B"}`;
 }
 
 /** Parse the number and unit without backtracking over overlapping digit/whitespace runs. */
 const splitByteSize = (text: string): [string, string] | undefined => {
   const input = text.trim();
   let at = input[0] === "+" ? 1 : 0;
-  const isDigit = (index: number): boolean => input[index] >= "0" && input[index] <= "9";
+  const isDigit = (index: number): boolean => {
+    const ch = input[index];
+    return ch !== undefined && ch >= "0" && ch <= "9";
+  };
   const start = at;
   while (isDigit(at)) at++;
   let digits = at - start;
@@ -175,9 +184,9 @@ const splitByteSize = (text: string): [string, string] | undefined => {
     if (end > exponent) at = end;
   }
   const numberEnd = at;
-  while (at < input.length && /\s/.test(input[at])) at++;
+  while (at < input.length && /\s/.test(input.charAt(at))) at++;
   const unitStart = at;
-  while (at < input.length && /[a-z]/i.test(input[at])) at++;
+  while (at < input.length && /[a-z]/i.test(input.charAt(at))) at++;
   if (at !== input.length) return undefined;
   return [input.slice(0, numberEnd), input.slice(unitStart)];
 };
@@ -211,9 +220,11 @@ export function parseBytes(text: string, options: ParseBytesOptions = {}): numbe
   const match = splitByteSize(text);
   if (!match) return invalid();
   const unit = /^(?:b|([kmgtpezyrq])(i?)b)?$/.exec(match[1].toLowerCase());
-  if (!unit || (unit[2] && "rq".includes(unit[1]))) return invalid();
-  const power = unit[1] ? "kmgtpezyrq".indexOf(unit[1]) + 1 : 0;
-  const bytes = new ExactDecimal(match[0]).mul(new ExactDecimal(unit[2] ? 1024 : base).pow(power)).toDecimalPlaces(0);
+  const prefix = unit?.[1];
+  const binaryFlag = unit?.[2];
+  if (!unit || (binaryFlag && prefix !== undefined && "rq".includes(prefix))) return invalid();
+  const power = prefix ? "kmgtpezyrq".indexOf(prefix) + 1 : 0;
+  const bytes = new ExactDecimal(match[0]).mul(new ExactDecimal(binaryFlag ? 1024 : base).pow(power)).toDecimalPlaces(0);
   if (!bytes.isFinite()) throw overflowError("Size");
   const exact = bytes.toBigInt();
   if (bigint) return exact;

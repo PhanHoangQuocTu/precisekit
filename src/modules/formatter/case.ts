@@ -58,13 +58,13 @@ const HTML_UNESCAPES: Record<string, string> = {
 /** Escapes & < > " ' so text can be placed inside HTML content or attributes. */
 export function escapeHtml(text: string): string {
   assertText(text);
-  return text.replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
+  return text.replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char);
 }
 
 /** Reverses escapeHtml in a single pass, so "&amp;lt;" becomes "&lt;", not "<". */
 export function unescapeHtml(text: string): string {
   assertText(text);
-  return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, entity => HTML_UNESCAPES[entity]);
+  return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, entity => HTML_UNESCAPES[entity] ?? entity);
 }
 
 /** Counts words by Unicode word boundaries, so punctuation and emoji are ignored. */

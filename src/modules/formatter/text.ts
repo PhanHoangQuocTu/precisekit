@@ -96,7 +96,7 @@ export function removeDiacritics(text: string): string {
     .normalize("NFD")
     .replace(LATIN_MARKS, "")
     .normalize("NFC")
-    .replace(TRANSLITERATION_PATTERN, char => TRANSLITERATIONS[char]);
+    .replace(TRANSLITERATION_PATTERN, char => TRANSLITERATIONS[char] ?? char);
 }
 
 /** Unicode slug: retains letters, marks and numbers from non-Latin scripts. */
@@ -111,7 +111,7 @@ export function capitalize(text: string, locale?: Intl.LocalesArgument): string 
   if (locale === undefined) {
     const c0 = text.charCodeAt(0);
     if (c0 >= 0x20 && c0 <= 0x7e && c0 !== 105 && (text.length === 1 || (text.charCodeAt(1) >= 0x20 && text.charCodeAt(1) <= 0x7e))) {
-      return c0 >= 97 && c0 <= 122 ? text[0].toUpperCase() + text.slice(1) : text;
+      return c0 >= 97 && c0 <= 122 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
     }
   }
   const first = getGraphemeSegmenter().segment(text).containing(0)!.segment;

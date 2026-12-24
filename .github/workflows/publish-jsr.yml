@@ -36,6 +36,24 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Verify jsr.json matches package.json (and release tag when triggered by release)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          deno eval '
+            const pkg = JSON.parse(await Deno.readTextFile("package.json"));
+            const jsr = JSON.parse(await Deno.readTextFile("jsr.json"));
+            const eventName = Deno.env.get("EVENT_NAME");
+            const tag = Deno.env.get("RELEASE_TAG");
+            if (pkg.version !== jsr.version) {
+              throw new Error(`Version mismatch: package.json=${pkg.version}, jsr.json=${jsr.version}`);
+            }
+            if (eventName === "release" && tag !== `v${pkg.version}`) {
+              throw new Error(`Tag mismatch: tag=${tag}, expected=v${pkg.version}`);
+            }
+          '
+
       - name: Stage JSR package with explicit TypeScript extensions
         run: deno run --allow-read --allow-write scripts/prepare-jsr.mjs
 

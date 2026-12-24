@@ -92,10 +92,12 @@ const groupBy = <T>(
   // Null-prototype object so keys like "__proto__" are treated as plain keys
   return arr.reduce((result, item) => {
     const key = String(keySelector(item));
-    if (!Object.prototype.hasOwnProperty.call(result, key)) {
-      result[key] = [];
+    let bucket = Object.prototype.hasOwnProperty.call(result, key) ? result[key] : undefined;
+    if (bucket === undefined) {
+      bucket = [];
+      result[key] = bucket;
     }
-    result[key].push(item);
+    bucket.push(item);
     return result;
   }, Object.create(null) as Record<string, T[]>);
 };

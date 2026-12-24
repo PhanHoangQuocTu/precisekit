@@ -118,8 +118,10 @@ export function median(values: readonly number[]): number {
   });
   const sorted = Float64Array.from(values).sort();
   const mid = sorted.length >> 1;
-  if (sorted.length % 2 === 1) return sorted[mid] === 0 ? 0 : sorted[mid];
-  return decimalToNumber(new ExactDecimal(sorted[mid - 1]).add(sorted[mid]).mul(0.5));
+  const hi = sorted[mid] ?? 0;
+  if (sorted.length % 2 === 1) return hi === 0 ? 0 : hi;
+  const lo = sorted[mid - 1] ?? 0;
+  return decimalToNumber(new ExactDecimal(lo).add(hi).mul(0.5));
 }
 
 /** Median of numbers, bigints and numeric strings as an exact string; `"0"` for an empty array. */
@@ -128,7 +130,12 @@ export function medianBig(values: readonly NumericInput[]): string {
   if (parsed.length === 0) return "0";
   parsed.sort((a, b) => a.cmp(b));
   const mid = parsed.length >> 1;
-  return decimalToString(parsed.length % 2 === 1 ? parsed[mid] : parsed[mid - 1].add(parsed[mid]).mul(0.5));
+  const hi = parsed[mid];
+  if (hi === undefined) return "0";
+  if (parsed.length % 2 === 1) return decimalToString(hi);
+  const lo = parsed[mid - 1];
+  if (lo === undefined) return decimalToString(hi);
+  return decimalToString(lo.add(hi).mul(0.5));
 }
 
 /** Exact minimum of numbers, bigints and numeric strings as a canonical decimal string, or `undefined` for an empty array. */

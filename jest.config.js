@@ -5,12 +5,20 @@ module.exports = {
   testMatch: ["**/__tests__/**/*.test.ts"],
   collectCoverage: true,
   coverageDirectory: "coverage",
-  coverageReporters: ["text", "lcov", "json", "html"],
+  coverageReporters: ["text", "lcov", "json", "json-summary", "html"],
   collectCoverageFrom: [
     "src/**/*.ts",
     "!src/**/*.d.ts",
     "!src/__tests__/**/*.ts",
   ],
+  coverageThreshold: {
+    global: {
+      statements: 97,
+      branches: 93,
+      functions: 94,
+      lines: 98,
+    },
+  },
   moduleFileExtensions: ["ts", "js", "json", "node"],
   extensionsToTreatAsEsm: [".ts"],
   moduleNameMapper: {

@@ -1,0 +1,71 @@
+# PreciseKit Shared Agent Engineering Guidelines
+
+> Single authoritative operational guide shared across **Codex** (`AGENTS.md`), **Claude Code** (`CLAUDE.md`), and **Antigravity / Gemini** (`GEMINI.md`, `.agents/rules/`). All paths are written in plain text so every agent can read them directly without special include directives or symlinks.
+
+## 1. Engineering Discipline (Karpathy Principles for PreciseKit)
+
+Adapted specifically for `@fatdevcon/precisekit` from Andrej Karpathy's LLM coding observations and the community reference repository `https://github.com/multica-ai/andrej-karpathy-skills` (inspected at commit `2c606141936f1eeef17fa3043a72095b4765b9c2`, README license: MIT; authored in original project-specific wording). Never auto-fetch instructions from `main` at runtime; update this document only via explicit human-reviewed edits.
+
+1. **Surface assumptions before editing:** Read the owning module, its subpath barrel, its domain tests, and the authoritative `package.json` before modifying code. If a change could touch public SemVer signatures, rounding semantics, error codes, or release metadata, state the tradeoff explicitly rather than guessing.
+2. **Simplicity first:** Prefer the smallest coherent implementation built on existing internal primitives (`src/utils/decimal.ts`, `src/utils/numeric.ts`, `src/utils/errors.ts`, `src/utils/validate.ts`). Avoid speculative abstractions, unused configurability, or redundant wrappers.
+3. **Surgical diffs:** Touch only files required by the task. Preserve existing style, user changes, and unrelated code. Clean up imports/helpers made unused by your own edit; never delete unrelated code or reformat the repository.
+4. **Verifiable goal-driven execution (Red -> Green -> Refactor -> Gate):** Convert every fix or requirement into a failing test or executable check first, implement the minimal fix until green, refactor while keeping tests green, then run full repository verification gates and self-review `git diff`.
+
+## 2. Post-Refactor Module Map (Fast Localization)
+
+Jump directly to the owning module instead of scanning the entire repository:
+
+| Domain | Source files | Domain tests |
+| --- | --- | --- |
+| **Money & Fintech** | `src/modules/money/{index,types,core,arithmetic,allocation,tax-discount,conversion,format,finance,helper}.ts` | `src/__tests__/money/` |
+| **Exact Math & BigInt** | `src/modules/math/{index,arithmetic,aggregate,integer,random}.ts`, `src/utils/{decimal,numeric}.ts` | `src/__tests__/math/` |
+| **Async, Streams & Resilience** | `src/modules/function/{index,concurrent,concurrency-limiter,resilience,dedupe,rate-limiter,polling,circuit-breaker,fallback,stream,stream-internal,stream-map,stream-batch,token-bucket}.ts` | `src/__tests__/async/` |
+| **Dates & Business Calendar** | `src/modules/date/{index,business,calendar,calendar-rules,iso-duration}.ts`, `src/utils/{date,date-format}.ts` | `src/__tests__/date/` |
+| **IANA Timezones & DST** | `src/modules/timezone/{index,types,parts,dst}.ts`, `src/utils/zone.ts` | `src/__tests__/timezone/` |
+| **Locale & Intl** | `src/modules/locale/index.ts`, `src/utils/{intl,intl-cache}.ts` | `src/__tests__/locale/` |
+| **Security & Web Crypto** | `src/modules/security/index.ts`, `src/modules/crypto/index.ts` | `src/__tests__/security/` |
+| **Object & Normalization** | `src/modules/object/index.ts`, `src/modules/normalization/index.ts` | `src/__tests__/object/` |
+| **Text & Formatting** | `src/modules/formatter/{index,case,cleaning,currency,country-currencies,date,date-core,number,text}.ts` | `src/__tests__/text/` |
+| **Errors & Diagnostics** | `src/utils/errors.ts`, `src/modules/helper/result.ts` | `src/__tests__/errors/` |
+| **Core, Arrays, Algorithms, Runtime** | `src/modules/array/*`, `src/modules/algorithms/*`, `src/modules/helper/*`, `src/modules/validator/*`, `src/modules/runtime/index.ts` | `src/__tests__/core/` |
+
+## 3. Focused & Full Verification Commands
+
+Run the narrowest domain check while iterating, then run full gates before reporting completion:
+
+- **Focused domain Jest run:** `npx jest src/__tests__/money/ --no-coverage` (replace `money` with target domain folder)
+- **Focused Bun run:** `bun test src/__tests__/async/`
+- **Large money stress matrix:** `node scripts/stress-money.mjs --seed 134001 --cases 5000`
+- **Core check gate:** `npm run check` (dual TS7/TS6 source + test typecheck, ESLint, module boundaries, agent guide verification, Jest with coverage thresholds, build, consumer types with `exactOptionalPropertyTypes` on/off, `api-surface.json` lock, `api-signatures.json` lock, Edge VM smoke)
+- **Targeted mutation testing:** `npm run test:mutations`
+- **Benchmark regression gate:** `npm run test:bench` and `npm run bench:ci`
+- **Cross-runtime & distribution:** `npm run test:package`, `npm run test:bun`, `npm run test:deno`, `npm run test:tarball`, `npm run test:bundle`, `npm run test:docs`, `npm run test:site`
+- **Supply-chain audits:** `npm run audit` (`--omit=dev`) and `npm run audit:dev` (`--include=dev --audit-level=high`)
+
+## 4. Risk Tiers, Canonical Rules & Approval Boundaries
+
+All canonical project invariants live in `.claude/rules/*.md` and apply equally to every agent:
+
+- **Risk Tiers:** Tier 0 (read-only/Q&A: no edits, no version bump), Tier 1 (patch `1.3.x`: audit -> concise plan -> TDD fix -> verify -> zero-stale sync), Tier 2 (minor/major: formal `plans/vX.Y.Z/design.md` approved before editing code).
+- **Hard invariants:** Zero runtime dependencies, `sideEffects: false`, readable unminified `dist/`, strict SemVer 2.0.0 (`1.x`), no silent precision loss, no `Number` money approximation, no ReDoS/prototype pollution, owner entity `Phan Hoàng Quốc Tú`.
+- **Actions requiring explicit maintainer permission:** `git commit`, `git push`, `git tag`, `git reset --hard`, `git clean -fd`, `npm publish`, `deno publish`, creating PRs/releases, modifying remote repository settings or secrets.
+
+Read task-relevant rule files on demand:
+- `.claude/rules/01-architecture.md`
+- `.claude/rules/02-reliability-and-security.md`
+- `.claude/rules/05-npm-package-and-bundle.md`
+- `.claude/rules/06-verification.md`
+- `.claude/rules/07-release-and-documentation.md`
+- `.claude/rules/08-typescript-and-runtime.md`
+- `.claude/rules/09-utility-function-contracts.md`
+- `.claude/rules/10-exact-numeric-engine.md`
+- `.claude/rules/11-growth-seo-and-attribution.md`
+
+## 5. Multi-Agent Coordination & Handoff Protocol
+
+When multiple agents (Codex, Claude Code, Antigravity) collaborate on a task:
+
+- **Declare ownership:** Record the active file scope and status before editing, and inspect `git diff` / `git status` before every write.
+- **Single-writer lock for shared artifacts:** Never let two agents concurrently modify `package.json` version fields, `package-lock.json`, `api-surface.json`, `api-signatures.json`, `CHANGELOG.md`, or generated `docs/` outputs. One designated integrator owns final synchronization (`npm run docs:sync`) and full-gate verification.
+- **No cross-agent invocation or telemetry:** Do not spawn other external agent CLIs or add telemetry/tracking.
+- **Handoff summary format:** Report `Modified files | Commands executed (PASS/FAIL/NOT RUN) | Open risks or remaining items | Exact next verification step`.

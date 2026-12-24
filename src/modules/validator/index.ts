@@ -16,7 +16,10 @@ export { isNil, isDefined, isString, isNumber, isBoolean, isFunction, isPromiseL
 export function isEmail(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 254) return false;
   if (!EMAIL_PATTERN.test(value)) return false;
-  const [local, domain] = value.split("@");
+  const atIndex = value.indexOf("@");
+  if (atIndex <= 0) return false;
+  const local = value.slice(0, atIndex);
+  const domain = value.slice(atIndex + 1);
   return (
     local.length <= 64 &&
     !local.startsWith(".") && !local.endsWith(".") && !local.includes("..") &&

@@ -1,5 +1,15 @@
 import type { Comparator } from "../../types";
 
+/** @internal Read an element at a proven in-bounds index (supports generic `T` that may itself include `undefined`). */
+const getInBounds = <T>(arr: readonly T[], index: number): T => arr[index] as T;
+
+/** @internal Swap two proven in-bounds positions in place. */
+const swapInBounds = <T>(arr: T[], a: number, b: number): void => {
+  const temp = getInBounds(arr, a);
+  arr[a] = getInBounds(arr, b);
+  arr[b] = temp;
+};
+
 /**
  * Merges two arrays that are each sorted by `compareFn` into a new sorted array, O(n).
  * Stable: on ties, items from `left` come first. Inputs are not mutated and are not validated.
@@ -11,11 +21,13 @@ const merge = <T>(left: readonly T[], right: readonly T[], compareFn: Comparator
   let rightIndex = 0;
 
   while (leftIndex < left.length && rightIndex < right.length) {
-    if (compareFn(left[leftIndex], right[rightIndex]) <= 0) {
-      result.push(left[leftIndex]);
+    const leftVal = getInBounds(left, leftIndex);
+    const rightVal = getInBounds(right, rightIndex);
+    if (compareFn(leftVal, rightVal) <= 0) {
+      result.push(leftVal);
       leftIndex++;
     } else {
-      result.push(right[rightIndex]);
+      result.push(rightVal);
       rightIndex++;
     }
   }
@@ -37,18 +49,18 @@ const heapify = <T>(
   const left = 2 * i + 1;
   const right = 2 * i + 2;
 
-  if (left < n && compareFn(arr[left], arr[largest]) > 0) {
+  if (left < n && compareFn(getInBounds(arr, left), getInBounds(arr, largest)) > 0) {
     largest = left;
   }
 
-  if (right < n && compareFn(arr[right], arr[largest]) > 0) {
+  if (right < n && compareFn(getInBounds(arr, right), getInBounds(arr, largest)) > 0) {
     largest = right;
   }
 
   if (largest !== i) {
-    [arr[i], arr[largest]] = [arr[largest], arr[i]];
+    swapInBounds(arr, i, largest);
     heapify(arr, n, largest, compareFn);
   }
 };
 
-export { merge, heapify };
+export { merge, heapify, getInBounds, swapInBounds };

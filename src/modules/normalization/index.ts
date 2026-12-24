@@ -143,7 +143,7 @@ export function normalizeRecord<S extends NormalizationSchema>(input: unknown, s
     for (const key of Reflect.ownKeys(fields)) {
       if (typeof key !== "string" || unsafe.has(key)) { errors.push(error([], "UNSAFE_SCHEMA_KEY")); continue; }
       const descriptor = fields[key];
-      if (!("value" in descriptor)) { errors.push(error([key], "ACCESSOR")); continue; }
+      if (!descriptor || !("value" in descriptor)) { errors.push(error([key], "ACCESSOR")); continue; }
       const field: unknown = descriptor.value;
       let fn: unknown = field;
       let fallback: PropertyDescriptor | undefined;
@@ -239,15 +239,17 @@ export function normalizeArray<T>(input: unknown, normalizer: Normalizer<T>, opt
             const item = Object.getOwnPropertyDescriptor(issues.value, i);
             if (!item || !("value" in item) || !plain(item.value)) throw new TypeError();
             const fields = Object.getOwnPropertyDescriptors(item.value);
-            if (!fields.path || !("value" in fields.path) || !Array.isArray(fields.path.value) || !fields.code || !("value" in fields.code) || typeof fields.code.value !== "string") throw new TypeError();
-            const pathLength = arrayLength(fields.path.value);
+            const pathField = fields["path"];
+            const codeField = fields["code"];
+            if (!pathField || !("value" in pathField) || !Array.isArray(pathField.value) || !codeField || !("value" in codeField) || typeof codeField.value !== "string") throw new TypeError();
+            const pathLength = arrayLength(pathField.value);
             const path: (string | number)[] = [index];
             for (let p = 0; p < pathLength; p++) {
-              const segment = Object.getOwnPropertyDescriptor(fields.path.value, p);
+              const segment = Object.getOwnPropertyDescriptor(pathField.value, p);
               if (!segment || !("value" in segment) || (typeof segment.value !== "string" && (typeof segment.value !== "number" || !Number.isSafeInteger(segment.value)))) throw new TypeError();
               path.push(segment.value);
             }
-            validated.push(error(path, fields.code.value));
+            validated.push(error(path, codeField.value));
           }
           errors.push(...validated);
         } else throw new TypeError();
@@ -272,7 +274,7 @@ function tryCompileRecordSchema(
     for (const key of Reflect.ownKeys(descriptors)) {
       if (typeof key !== "string" || unsafe.has(key)) return null;
       const descriptor = descriptors[key];
-      if (!("value" in descriptor)) return null;
+      if (!descriptor || !("value" in descriptor)) return null;
       const field: unknown = descriptor.value;
       let fn: unknown = field;
       let fallback: PropertyDescriptor | undefined;
@@ -331,8 +333,8 @@ export function createRecordNormalizer<S extends NormalizationSchema>(
     try {
       if (!plain(input)) return { success: false, errors: [error([], "INVALID_RECORD")] };
       const { fields, knownKeys, rejectUnknown } = compiled;
-      for (let i = 0; i < fields.length; i++) {
-        applyCompiledField(input, fields[i], data, errors);
+      for (const field of fields) {
+        applyCompiledField(input, field, data, errors);
       }
       for (const key of Reflect.ownKeys(input)) {
         const own = Object.getOwnPropertyDescriptor(input, key);

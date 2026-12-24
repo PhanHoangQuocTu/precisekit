@@ -48,7 +48,7 @@ const numberFactorial = (n: number): number => {
       factorialTable.push(Number(acc));
     }
   }
-  return factorialTable[n];
+  return factorialTable[n] as number;
 };
 
 /** Product of lo..hi by binary splitting: balanced multiplications are far faster than a running product. */
@@ -102,7 +102,7 @@ const numberFibonacci = (n: number): number => {
       fibonacciTable.push(Number(b));
     }
   }
-  return fibonacciTable[n];
+  return fibonacciTable[n] as number;
 };
 
 /** Fast doubling: F(2k) = F(k)(2F(k+1) - F(k)), F(2k+1) = F(k)^2 + F(k+1)^2. */

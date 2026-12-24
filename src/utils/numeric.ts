@@ -93,7 +93,7 @@ export const toDecimal = (value: unknown, name: string): Decimal => {
       if (value.length > MAX_STRING_LENGTH) throw overflowError(name);
       const decimal = guardBigInt(() => new Decimal(value), name);
       if (!decimal.isFinite()) throw overflowError(name);
-      if (decimal.isZero() && /[1-9]/.test(value.split(/[eE]/, 1)[0])) throw underflowError(name);
+      if (decimal.isZero() && /[1-9]/.test(value.split(/[eE]/, 1)[0] ?? "")) throw underflowError(name);
       return decimal;
     }
     default:

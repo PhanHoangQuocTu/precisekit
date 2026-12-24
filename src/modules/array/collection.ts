@@ -85,7 +85,12 @@ const keyBy = <T>(
 const zip = <A, B>(a: readonly A[], b: readonly B[]): [A, B][] => {
   assertArray(a, "a");
   assertArray(b, "b");
-  return Array.from({ length: Math.min(a.length, b.length) }, (_, i) => [a[i], b[i]]);
+  const len = Math.min(a.length, b.length);
+  const pairs: [A, B][] = new Array(len);
+  for (let i = 0; i < len; i++) {
+    pairs[i] = [a[i] as A, b[i] as B];
+  }
+  return pairs;
 };
 
 /** Most items `range` will build, to avoid exhausting memory on a mistyped bound. */
@@ -129,7 +134,9 @@ const shuffle = <T>(arr: readonly T[], random: () => number = Math.random): T[] 
   const result = [...arr];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(draw(random) * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
+    const temp = result[i] as T;
+    result[i] = result[j] as T;
+    result[j] = temp;
   }
   return result;
 };

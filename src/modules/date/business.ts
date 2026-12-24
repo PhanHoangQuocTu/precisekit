@@ -1,93 +1,35 @@
-import { assertObject, describeValue } from "../../utils/validate";
-import { codedTypeError, codedRangeError } from "../../utils/errors";
-/** A validated-at-runtime Gregorian date-only string, years 0000 through 9999. */
-export type CalendarDateInput = string;
-/** A Gregorian date-only string formatted as YYYY-MM-DD. */
-export type CalendarDateResult = string;
-/** Calendar rules supplied by the caller; no official holiday database is included. */
-export interface BusinessCalendarOptions {
-  /** Sunday=0 through Saturday=6. Defaults to [0, 6]. */
-  weekend?: readonly (0 | 1 | 2 | 3 | 4 | 5 | 6)[];
-  holidays?: readonly CalendarDateInput[];
-}
+import { codedRangeError } from "../../utils/errors";
+import { describeValue } from "../../utils/validate";
+import {
+  formatCalendarDateSerial,
+  MAX_DAY,
+  MIN_DAY,
+  normalizeBusinessCalendar,
+  parseCalendarDateSerial,
+} from "./calendar-rules";
+import type {
+  BusinessCalendarOptions,
+  CalendarDateInput,
+  CalendarDateResult,
+} from "./calendar-rules";
 
-const DAY = 86400000;
-const MIN = -719528; // 0000-01-01 relative to 1970-01-01.
-const MAX = 2932896; // 9999-12-31.
-const weekday = (day: number) => ((day + 4) % 7 + 7) % 7;
+export type {
+  BusinessCalendarOptions,
+  CalendarDateInput,
+  CalendarDateResult,
+} from "./calendar-rules";
 
-function parseDate(value: CalendarDateInput): number {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Expected YYYY-MM-DD, received ${describeValue(value)}`);
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid Gregorian calendar date: ${describeValue(value)}`);
-  }
-  return date.getTime() / DAY;
-}
-
-function formatDate(day: number): CalendarDateResult {
-  if (day < MIN || day > MAX) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  return new Date(day * DAY).toISOString().slice(0, 10);
-}
-
-const DEFAULT_CALENDAR = {
-  workdaysPerWeek: 5,
-  hasHolidays: false,
-  count(start: number, end: number): number {
-    const length = end - start;
-    let total = Math.floor(length / 7) * 5;
-    for (let i = 0; i < length % 7; i++) {
-      const wd = weekday(start + i);
-      if (wd !== 0 && wd !== 6) total++;
-    }
-    return total;
-  },
-  isBusiness(day: number): boolean {
-    const wd = weekday(day);
-    return wd !== 0 && wd !== 6;
-  },
-};
-
-function calendar(options: BusinessCalendarOptions) {
-  assertObject(options, "options");
-  if (
-    options.weekend === undefined &&
-    (options.holidays === undefined || (Array.isArray(options.holidays) && options.holidays.length === 0))
-  ) {
-    return DEFAULT_CALENDAR;
-  }
-  const weekend = options.weekend ?? [0, 6];
-  if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.weekend must be an array of integers from 0 through 6, received ${describeValue(weekend)}`);
-  }
-  const excluded = new Set<number>(weekend);
-  if (excluded.size === 7) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Calendar must contain a working weekday");
-  if (options.holidays !== undefined && !Array.isArray(options.holidays)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.holidays must be an array, received ${describeValue(options.holidays)}`);
-  }
-  // Array.from visits sparse slots as undefined so parseDate rejects them.
-  const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))]
-    .filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
-  const lower = (day: number) => {
-    let lo = 0, hi = holidays.length;
-    while (lo < hi) { const mid = (lo + hi) >>> 1; if (holidays[mid] < day) lo = mid + 1; else hi = mid; }
-    return lo;
-  };
-  const count = (start: number, end: number) => {
-    const length = end - start;
-    let total = Math.floor(length / 7) * (7 - excluded.size);
-    for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
-    return total - (lower(end) - lower(start));
-  };
-  return {
-    workdaysPerWeek: 7 - excluded.size,
-    hasHolidays: holidays.length > 0,
-    count,
-    isBusiness: (day: number) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day,
-  };
-}
+export {
+  isValidCalendarDate,
+  compareCalendarDates,
+  addCalendarDays,
+  addCalendarMonths,
+  subCalendarDays,
+  subCalendarMonths,
+  addCalendarYears,
+  subCalendarYears,
+  differenceInCalendarDateDays,
+} from "./calendar";
 
 /** Tests a date against caller-supplied holidays/weekends without timezone effects.
  * @param date Gregorian YYYY-MM-DD date in years 0000 through 9999.
@@ -98,7 +40,7 @@ function calendar(options: BusinessCalendarOptions) {
  * @example isBusinessDay("2026-12-25", { holidays: ["2026-12-25"] }) // false
  */
 export function isBusinessDay(date: CalendarDateInput, options: BusinessCalendarOptions = {}): boolean {
-  return calendar(options).isBusiness(parseDate(date));
+  return normalizeBusinessCalendar(options).isBusiness(parseCalendarDateSerial(date));
 }
 
 /**
@@ -113,12 +55,20 @@ export function isBusinessDay(date: CalendarDateInput, options: BusinessCalendar
  * @throws {TypeError} If holidays is not an array.
  * @example addBusinessDays("2026-12-24", 1, { holidays: ["2026-12-25"] }) // "2026-12-28"
  */
-export function addBusinessDays(date: CalendarDateInput, amount: number, options: BusinessCalendarOptions = {}): CalendarDateResult {
-  const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+export function addBusinessDays(
+  date: CalendarDateInput,
+  amount: number,
+  options: BusinessCalendarOptions = {},
+): CalendarDateResult {
+  const start = parseCalendarDateSerial(date);
+  const rules = normalizeBusinessCalendar(options);
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
   if (amount === 0) return date;
-  const positive = amount > 0, target = Math.abs(amount);
-  const available = positive ? MAX - start : start - MIN;
+  const positive = amount > 0;
+  const target = Math.abs(amount);
+  const available = positive ? MAX_DAY - start : start - MIN_DAY;
 
   // O(1) direct week arithmetic when no holidays are configured (default or custom weekends).
   if (!rules.hasHolidays) {
@@ -131,22 +81,27 @@ export function addBusinessDays(date: CalendarDateInput, amount: number, options
     const step = positive ? 1 : -1;
     while (remaining > 0) {
       day += step;
-      if (day < MIN || day > MAX) {
+      if (day < MIN_DAY || day > MAX_DAY) {
         throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
       }
       if (rules.isBusiness(day)) remaining--;
     }
-    return formatDate(day);
+    return formatCalendarDateSerial(day);
   }
 
-  const count = (distance: number) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
-  if (count(available) < target) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  let low = 1, high = available;
+  const count = (distance: number) =>
+    positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
+  if (count(available) < target) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  let low = 1;
+  let high = available;
   while (low < high) {
     const mid = Math.floor((low + high) / 2);
-    if (count(mid) >= target) high = mid; else low = mid + 1;
+    if (count(mid) >= target) high = mid;
+    else low = mid + 1;
   }
-  return formatDate(start + (positive ? low : -low));
+  return formatCalendarDateSerial(start + (positive ? low : -low));
 }
 
 /** Counts business dates in [start, end); reversed arguments negate the result.
@@ -158,8 +113,14 @@ export function addBusinessDays(date: CalendarDateInput, amount: number, options
  * @throws {TypeError} If holidays is not an array.
  * @example differenceInBusinessDays("2026-12-24", "2026-12-29", { holidays: ["2026-12-25"] }) // 2
  */
-export function differenceInBusinessDays(start: CalendarDateInput, end: CalendarDateInput, options: BusinessCalendarOptions = {}): number {
-  const a = parseDate(start), b = parseDate(end), rules = calendar(options);
+export function differenceInBusinessDays(
+  start: CalendarDateInput,
+  end: CalendarDateInput,
+  options: BusinessCalendarOptions = {},
+): number {
+  const a = parseCalendarDateSerial(start);
+  const b = parseCalendarDateSerial(end);
+  const rules = normalizeBusinessCalendar(options);
   return a <= b ? rules.count(a, b) : -rules.count(b, a);
 }
 
@@ -201,163 +162,13 @@ export function listBusinessDays(
   end: CalendarDateInput,
   options: BusinessCalendarOptions = {},
 ): CalendarDateResult[] {
-  const from = parseDate(start);
-  const to = parseDate(end);
-  const rules = calendar(options);
+  const from = parseCalendarDateSerial(start);
+  const to = parseCalendarDateSerial(end);
+  const rules = normalizeBusinessCalendar(options);
   if (from > to) return [];
   const result: CalendarDateResult[] = [];
   for (let day = from; day <= to; day++) {
-    if (rules.isBusiness(day)) result.push(formatDate(day));
+    if (rules.isBusiness(day)) result.push(formatCalendarDateSerial(day));
   }
   return result;
-}
-
-/** Type guard for strict Gregorian YYYY-MM-DD date strings in years 0000 through 9999. Never throws.
- * @param value Unknown candidate value.
- * @returns True if value is a valid YYYY-MM-DD Gregorian calendar date.
- * @example isValidCalendarDate("2024-02-29") // true
- */
-export function isValidCalendarDate(value: unknown): value is CalendarDateResult {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
-/** Compares two validated Gregorian YYYY-MM-DD dates chronologically.
- * @param a First Gregorian YYYY-MM-DD date.
- * @param b Second Gregorian YYYY-MM-DD date.
- * @returns `-1` if `a < b`, `0` if equal, `1` if `a > b`.
- * @throws {RangeError} If either date is invalid.
- * @example compareCalendarDates("2026-01-01", "2026-01-02") // -1
- */
-export function compareCalendarDates(a: CalendarDateInput, b: CalendarDateInput): -1 | 0 | 1 {
-  const left = parseDate(a);
-  const right = parseDate(b);
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
-/** Adds signed calendar days to a YYYY-MM-DD date independently of local timezone and DST.
- * @param date Starting Gregorian YYYY-MM-DD date.
- * @param amount Signed safe integer day offset.
- * @returns Resulting YYYY-MM-DD date.
- * @throws {RangeError} If date, amount or resulting year (0000–9999) is invalid.
- * @example addCalendarDays("2026-02-28", 1) // "2026-03-01"
- */
-export function addCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult {
-  const start = parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  const target = start + amount;
-  if (!Number.isSafeInteger(target)) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  return formatDate(target);
-}
-
-const isGregorianLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-const daysInGregorianMonth = (year: number, monthIndex: number): number => {
-  if (monthIndex === 1) return isGregorianLeapYear(year) ? 29 : 28;
-  return monthIndex === 3 || monthIndex === 5 || monthIndex === 8 || monthIndex === 10 ? 30 : 31;
-};
-
-/** Adds signed calendar months to a YYYY-MM-DD date with end-of-month clamping, independent of timezone and DST.
- * @param date Starting Gregorian YYYY-MM-DD date.
- * @param amount Signed safe integer month offset.
- * @returns Resulting YYYY-MM-DD date.
- * @throws {RangeError} If date, amount or resulting year (0000–9999) is invalid.
- * @example addCalendarMonths("2026-01-31", 1) // "2026-02-28"
- */
-export function addCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult {
-  parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  const year = +date.slice(0, 4);
-  const monthIndex = +date.slice(5, 7) - 1;
-  const day = +date.slice(8);
-  const totalMonths = year * 12 + monthIndex + amount;
-  if (!Number.isSafeInteger(totalMonths) || totalMonths < 0 || totalMonths > 9999 * 12 + 11) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  const targetYear = Math.floor(totalMonths / 12);
-  const targetMonthIndex = totalMonths % 12;
-  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, targetMonthIndex));
-  return `${String(targetYear).padStart(4, "0")}-${String(targetMonthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
-}
-
-/** Subtracts signed calendar days from a YYYY-MM-DD date independently of local timezone and DST.
- * @param date Starting Gregorian YYYY-MM-DD date.
- * @param amount Signed safe integer day offset to subtract.
- * @returns Resulting YYYY-MM-DD date.
- * @example subCalendarDays("2026-03-01", 1) // "2026-02-28"
- */
-export function subCalendarDays(date: CalendarDateInput, amount: number): CalendarDateResult {
-  if (!Number.isSafeInteger(amount)) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  }
-  return addCalendarDays(date, -amount);
-}
-
-/** Subtracts signed calendar months from a YYYY-MM-DD date with end-of-month clamping, independent of timezone and DST.
- * @param date Starting Gregorian YYYY-MM-DD date.
- * @param amount Signed safe integer month offset to subtract.
- * @returns Resulting YYYY-MM-DD date.
- * @example subCalendarMonths("2026-03-31", 1) // "2026-02-28"
- */
-export function subCalendarMonths(date: CalendarDateInput, amount: number): CalendarDateResult {
-  if (!Number.isSafeInteger(amount)) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  }
-  const negated = -amount;
-  if (!Number.isSafeInteger(negated)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return addCalendarMonths(date, negated);
-}
-
-/** Adds signed calendar years to a YYYY-MM-DD date with leap-day clamping (Feb 29 -> Feb 28), independent of timezone and DST.
- * @param date Starting Gregorian YYYY-MM-DD date.
- * @param amount Signed safe integer year offset.
- * @returns Resulting YYYY-MM-DD date.
- * @example addCalendarYears("2024-02-29", 1) // "2025-02-28"
- */
-export function addCalendarYears(date: CalendarDateInput, amount: number): CalendarDateResult {
-  parseDate(date);
-  if (!Number.isSafeInteger(amount)) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  }
-  const year = +date.slice(0, 4);
-  const monthIndex = +date.slice(5, 7) - 1;
-  const day = +date.slice(8);
-  const targetYear = year + amount;
-  if (!Number.isSafeInteger(targetYear) || targetYear < 0 || targetYear > 9999) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  const clampedDay = Math.min(day, daysInGregorianMonth(targetYear, monthIndex));
-  return `${String(targetYear).padStart(4, "0")}-${String(monthIndex + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
-}
-
-/** Subtracts signed calendar years from a YYYY-MM-DD date with leap-day clamping, independent of timezone and DST.
- * @param date Starting Gregorian YYYY-MM-DD date.
- * @param amount Signed safe integer year offset to subtract.
- * @returns Resulting YYYY-MM-DD date.
- * @example subCalendarYears("2024-02-29", 1) // "2023-02-28"
- */
-export function subCalendarYears(date: CalendarDateInput, amount: number): CalendarDateResult {
-  if (!Number.isSafeInteger(amount)) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  }
-  const negated = -amount;
-  if (!Number.isSafeInteger(negated)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return addCalendarYears(date, negated);
-}
-
-/** Exact signed calendar day difference between two YYYY-MM-DD dates (`later - earlier`), independent of local timezone and DST.
- * @param later End Gregorian YYYY-MM-DD date.
- * @param earlier Start Gregorian YYYY-MM-DD date.
- * @returns Signed integer number of calendar days.
- * @example differenceInCalendarDateDays("2026-03-01", "2026-02-28") // 1
- */
-export function differenceInCalendarDateDays(later: CalendarDateInput, earlier: CalendarDateInput): number {
-  const diff = parseDate(later) - parseDate(earlier);
-  return diff === 0 ? 0 : diff;
 }

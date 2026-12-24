@@ -375,7 +375,16 @@ const [bugTemplate, benchBaselineRaw, apiSurfaceRaw] = await Promise.all([
 ]);
 assert.ok(bugTemplate.includes(`placeholder: "${version}"`), `.github/ISSUE_TEMPLATE/bug_report.yml version placeholder must match ${version}`);
 const benchBaseline = JSON.parse(benchBaselineRaw);
-assert.equal(benchBaseline.version, version, `scripts/benchmark-baseline.json version must match ${version}`);
+assert.equal(benchBaseline.name, name, "scripts/benchmark-baseline.json name must match package.json");
+assert.ok(
+  typeof benchBaseline.version === "string" && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(benchBaseline.version),
+  `scripts/benchmark-baseline.json must record a valid SemVer baseline version, got ${String(benchBaseline.version)}`,
+);
+assert.ok(
+  typeof benchBaseline.harnessVersion === "number" && benchBaseline.harnessVersion >= 2,
+  "scripts/benchmark-baseline.json must use harnessVersion >= 2",
+);
+assert.ok(Array.isArray(benchBaseline.rows) && benchBaseline.rows.length > 0, "scripts/benchmark-baseline.json must contain measured rows");
 const apiSurface = JSON.parse(apiSurfaceRaw);
 const rootSymbolSet = new Set([...Object.keys(apiSurface.rootExports), ...apiSurface.rootTypes]);
 const docSources = [

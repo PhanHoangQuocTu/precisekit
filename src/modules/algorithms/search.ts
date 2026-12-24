@@ -3,6 +3,7 @@
 import type { Comparator } from "../../types";
 import { assertArray } from "../../utils/validate";
 import { defaultCompare } from "../../utils/compare";
+import { getInBounds } from "./helpers";
 
 /**
  * Binary search, O(log n). `arr` must already be sorted by the same `compareFn`.
@@ -21,7 +22,7 @@ const binarySearch = <T>(
 
   while (left <= right) {
     const mid = Math.floor((left + right) / 2);
-    const comparison = compareFn(arr[mid], target);
+    const comparison = compareFn(getInBounds(arr, mid), target);
 
     if (comparison === 0) {
       return mid;
@@ -47,7 +48,7 @@ const linearSearch = <T>(
 ): number => {
   assertArray(arr, "arr");
   for (let i = 0; i < arr.length; i++) {
-    if (compareFn(arr[i], target) === 0) {
+    if (compareFn(getInBounds(arr, i), target) === 0) {
       return i;
     }
   }

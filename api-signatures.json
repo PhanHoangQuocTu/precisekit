@@ -1,0 +1,3150 @@
+{
+  "schemaVersion": 1,
+  "name": "@fatdevcon/precisekit",
+  "exportConditions": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./array": {
+      "import": {
+        "types": "./dist/subpaths/array.d.mts",
+        "default": "./dist/subpaths/array.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/array.d.ts",
+        "default": "./dist/subpaths/array.js"
+      }
+    },
+    "./async": {
+      "import": {
+        "types": "./dist/subpaths/async.d.mts",
+        "default": "./dist/subpaths/async.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/async.d.ts",
+        "default": "./dist/subpaths/async.js"
+      }
+    },
+    "./crypto": {
+      "import": {
+        "types": "./dist/subpaths/crypto.d.mts",
+        "default": "./dist/subpaths/crypto.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/crypto.d.ts",
+        "default": "./dist/subpaths/crypto.js"
+      }
+    },
+    "./date": {
+      "import": {
+        "types": "./dist/subpaths/date.d.mts",
+        "default": "./dist/subpaths/date.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/date.d.ts",
+        "default": "./dist/subpaths/date.js"
+      }
+    },
+    "./errors": {
+      "import": {
+        "types": "./dist/subpaths/errors.d.mts",
+        "default": "./dist/subpaths/errors.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/errors.d.ts",
+        "default": "./dist/subpaths/errors.js"
+      }
+    },
+    "./formatter": {
+      "import": {
+        "types": "./dist/subpaths/formatter.d.mts",
+        "default": "./dist/subpaths/formatter.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/formatter.d.ts",
+        "default": "./dist/subpaths/formatter.js"
+      }
+    },
+    "./locale": {
+      "import": {
+        "types": "./dist/subpaths/locale.d.mts",
+        "default": "./dist/subpaths/locale.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/locale.d.ts",
+        "default": "./dist/subpaths/locale.js"
+      }
+    },
+    "./math": {
+      "import": {
+        "types": "./dist/subpaths/math.d.mts",
+        "default": "./dist/subpaths/math.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/math.d.ts",
+        "default": "./dist/subpaths/math.js"
+      }
+    },
+    "./money": {
+      "import": {
+        "types": "./dist/subpaths/money.d.mts",
+        "default": "./dist/subpaths/money.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/money.d.ts",
+        "default": "./dist/subpaths/money.js"
+      }
+    },
+    "./normalization": {
+      "import": {
+        "types": "./dist/subpaths/normalization.d.mts",
+        "default": "./dist/subpaths/normalization.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/normalization.d.ts",
+        "default": "./dist/subpaths/normalization.js"
+      }
+    },
+    "./object": {
+      "import": {
+        "types": "./dist/subpaths/object.d.mts",
+        "default": "./dist/subpaths/object.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/object.d.ts",
+        "default": "./dist/subpaths/object.js"
+      }
+    },
+    "./runtime": {
+      "import": {
+        "types": "./dist/subpaths/runtime.d.mts",
+        "default": "./dist/subpaths/runtime.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/runtime.d.ts",
+        "default": "./dist/subpaths/runtime.js"
+      }
+    },
+    "./security": {
+      "import": {
+        "types": "./dist/subpaths/security.d.mts",
+        "default": "./dist/subpaths/security.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/security.d.ts",
+        "default": "./dist/subpaths/security.js"
+      }
+    },
+    "./text": {
+      "import": {
+        "types": "./dist/subpaths/text.d.mts",
+        "default": "./dist/subpaths/text.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/text.d.ts",
+        "default": "./dist/subpaths/text.js"
+      }
+    },
+    "./timezone": {
+      "import": {
+        "types": "./dist/subpaths/timezone.d.mts",
+        "default": "./dist/subpaths/timezone.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/timezone.d.ts",
+        "default": "./dist/subpaths/timezone.js"
+      }
+    },
+    "./validator": {
+      "import": {
+        "types": "./dist/subpaths/validator.d.mts",
+        "default": "./dist/subpaths/validator.mjs"
+      },
+      "require": {
+        "types": "./dist/subpaths/validator.d.ts",
+        "default": "./dist/subpaths/validator.js"
+      }
+    }
+  },
+  "entries": {
+    ".": {
+      "AbortErrorType": [
+        "type AbortErrorType = ErrorType<\"AbortError\">;"
+      ],
+      "BackoffDelayOptions": [
+        "interface BackoffDelayOptions{baseMs?:number;maxMs?:number;factor?:number;jitter?:\"none\" | \"full\" | \"equal\";random?:()=>number;}"
+      ],
+      "BatchAsyncIterableOptions": [
+        "interface BatchAsyncIterableOptions{batchSize:number;signal?:AbortSignal;}"
+      ],
+      "BatchAsyncOptions": [
+        "interface BatchAsyncOptions{batchSize:number;concurrency?:number;signal?:AbortSignal;}"
+      ],
+      "BinaryEncoding": [
+        "type BinaryEncoding = \"hex\" | \"base64url\";"
+      ],
+      "BusinessCalendarOptions": [
+        "interface BusinessCalendarOptions{weekend?: readonly (0 | 1 | 2 | 3 | 4 | 5 | 6)[];holidays?: readonly CalendarDateInput[];}"
+      ],
+      "BytesFormatOptions": [
+        "interface BytesFormatOptions{base?:1000 | 1024;decimals?:number;locale?:Intl.LocalesArgument;}"
+      ],
+      "CalendarDateInput": [
+        "type CalendarDateInput = string;"
+      ],
+      "CalendarDateResult": [
+        "type CalendarDateResult = string;"
+      ],
+      "CircuitBreaker": [
+        "type CircuitBreaker =(<T>(fn:()=>T | PromiseLike<T>,options?:CircuitBreakerCallOptions)=>Promise<T>)&{ readonly state:CircuitBreakerState; readonly failureCount:number;getSnapshot():CircuitBreakerSnapshot;reset():void;trip():void;};"
+      ],
+      "CircuitBreakerCallOptions": [
+        "interface CircuitBreakerCallOptions{signal?:AbortSignal;}"
+      ],
+      "CircuitBreakerOptions": [
+        "interface CircuitBreakerOptions{failureThreshold?:number;resetTimeoutMs?:number;successThreshold?:number;halfOpenMaxCalls?:number;shouldRecordFailure?:(error:unknown)=>boolean;onStateChange?:(event:{from:CircuitBreakerState;to:CircuitBreakerState;timestamp:number;})=>void;now?:()=>number;}"
+      ],
+      "CircuitBreakerSnapshot": [
+        "interface CircuitBreakerSnapshot{ readonly state:CircuitBreakerState; readonly failureCount:number; readonly successCount:number; readonly nextAttemptAt:number | null;}"
+      ],
+      "CircuitBreakerState": [
+        "type CircuitBreakerState = \"closed\" | \"open\" | \"half-open\";"
+      ],
+      "CompactNumberOptions": [
+        "type CompactNumberOptions = Omit<Intl.NumberFormatOptions,\"notation\">;"
+      ],
+      "Comparator": [
+        "type Comparator<T>=(a:T,b:T)=>number;"
+      ],
+      "ComposableNormalizer": [
+        "type ComposableNormalizer<T>= Normalizer<T>&{ readonly [NESTED_NORMALIZER]:T;};"
+      ],
+      "CompoundInterestOptions": [
+        "interface CompoundInterestOptions extends MoneyOptions{compoundsPerYear?:number;}"
+      ],
+      "CompoundInterestResult": [
+        "interface CompoundInterestResult{principal:string;interest:string;total:string;}"
+      ],
+      "ConcurrencyLimitOptions": [
+        "interface ConcurrencyLimitOptions{signal?:AbortSignal;}"
+      ],
+      "ConcurrencyLimiter": [
+        "interface ConcurrencyLimiter{<T>(fn:()=>T | PromiseLike<T>,options?:ConcurrencyLimitOptions):Promise<T>; readonly activeCount:number; readonly pendingCount:number;clear(reason?:unknown):number;}"
+      ],
+      "ConcurrentOptions": [
+        "interface ConcurrentOptions{concurrency:number;signal?:AbortSignal;}"
+      ],
+      "ConvertMoneyOptions": [
+        "interface ConvertMoneyOptions{from:string;to:string;roundingMode?:RoundingMode;fromFractionDigits?:number;toFractionDigits?:number;}"
+      ],
+      "CsvOptions": [
+        "interface CsvOptions{delimiter?:string;protectFormulas?:boolean;}"
+      ],
+      "CurrencyFormatOptions": [
+        "type CurrencyFormatOptions = Omit<Intl.NumberFormatOptions,\"style\" | \"currency\">;"
+      ],
+      "DateFnsLikeLocale": [
+        "interface DateFnsLikeLocale{code?:string;localize?:{preprocessor?(date:Date,parts:FormatPart[]):FormatPart[];era(era:0 | 1,options?:object):string;quarter(quarter:number,options?:object):string;month(month:number,options?:object):string;day(day:number,options?:object):string;dayPeriod(period:string,options?:object):string;ordinalNumber(value:number,options?:object):string;};formatLong?:{date(options:{width:string;}):string;time(options:{width:string;}):string;dateTime(options:{width:string;}):string;};options?:{weekStartsOn?:number;firstWeekContainsDate?:number;};}"
+      ],
+      "DateInput": [
+        "type DateInput = Date | string | number;"
+      ],
+      "DateInterval": [
+        "interface DateInterval{start:DateInput;end:DateInput;}"
+      ],
+      "DateNowOptions": [
+        "interface DateNowOptions{now?:DateInput;}"
+      ],
+      "DebounceOptions": [
+        "interface DebounceOptions{leading?:boolean;trailing?:boolean;}"
+      ],
+      "Debounced": [
+        "interface Debounced<F extends AnyFunction>{(...args:Parameters<F>):ReturnType<F>| undefined;cancel():void;flush():ReturnType<F>| undefined;}"
+      ],
+      "DedupeAsyncOptions": [
+        "interface DedupeAsyncOptions<Args extends unknown[]>{key?:(...args:Args)=>unknown;}"
+      ],
+      "DedupedAsync": [
+        "type DedupedAsync<Args extends unknown[],R>=((...args:Args)=>Promise<R>)&{ readonly inFlightCount:number;clear():void;};"
+      ],
+      "DiffObjectsOptions": [
+        "interface DiffObjectsOptions{delimiter?:string;maxDepth?:number;}"
+      ],
+      "DigestOptions": [
+        "interface DigestOptions{encoding?:BinaryEncoding;}"
+      ],
+      "DiscountOptions": [
+        "type DiscountOptions ={ type :\"fixed\" | \"percentage\";value:NumericInput;};"
+      ],
+      "DiscountResult": [
+        "interface DiscountResult{original:string;discount:string;final:string;}"
+      ],
+      "DivideOptions": [
+        "interface DivideOptions{precision?:number;}"
+      ],
+      "DurationOptions": [
+        "interface DurationOptions{maxUnits?:number;}"
+      ],
+      "EachDayOptions": [
+        "interface EachDayOptions{step?:number;}"
+      ],
+      "ErrorType": [
+        "type ErrorType<Name extends string = \"Error\">= Error &{name:Name;};"
+      ],
+      "FieldDescriptor": [
+        "interface FieldDescriptor<F extends FieldNormalizer = FieldNormalizer>{normalize:F;default?:unknown;optional?:boolean;nullable?:boolean;}"
+      ],
+      "FieldNormalizer": [
+        "type FieldNormalizer =(value:never)=>unknown;"
+      ],
+      "FlattenObjectOptions": [
+        "interface FlattenObjectOptions{delimiter?:string;maxDepth?:number;flattenArrays?:boolean;}"
+      ],
+      "FormatDateOptions": [
+        "interface FormatDateOptions extends TokenFormatOptions{locale?:FormatLocale;timeZone?:string;}"
+      ],
+      "FormatLocale": [
+        "type FormatLocale = string | Intl.Locale | DateFnsLikeLocale;"
+      ],
+      "FormatMoneyOptions": [
+        "interface FormatMoneyOptions extends MoneyOptions{locale?:Intl.LocalesArgument;currencyDisplay?:Intl.NumberFormatOptions[\"currencyDisplay\"];currencySign?:Intl.NumberFormatOptions[\"currencySign\"];useGrouping?:Intl.NumberFormatOptions[\"useGrouping\"];}"
+      ],
+      "GenerateTokenOptions": [
+        "interface GenerateTokenOptions{encoding?:BinaryEncoding;}"
+      ],
+      "InferNormalized": [
+        "type InferNormalized<S extends NormalizationSchema>={[K in keyof S]:InferField<S[K]>;};"
+      ],
+      "IntervalOverlapOptions": [
+        "interface IntervalOverlapOptions{inclusive?:boolean;}"
+      ],
+      "IsUrlOptions": [
+        "interface IsUrlOptions{protocols?:string[];}"
+      ],
+      "IsoDurationParts": [
+        "interface IsoDurationParts{sign:1 | -1;years:number;months:number;weeks:number;days:number;hours:number;minutes:number;seconds:number;}"
+      ],
+      "KeySelector": [
+        "type KeySelector<T>=(item:T)=>unknown;"
+      ],
+      "LoanAmortizationResult": [
+        "interface LoanAmortizationResult{ readonly principal:string; readonly monthlyPayment:string; readonly totalPayment:string; readonly totalInterest:string; readonly schedule: readonly LoanScheduleEntry[];}"
+      ],
+      "LoanScheduleEntry": [
+        "interface LoanScheduleEntry{ readonly period:number; readonly payment:string; readonly principal:string; readonly interest:string; readonly balance:string;}"
+      ],
+      "LocalizedCurrencyOptions": [
+        "interface LocalizedCurrencyOptions extends LocalizedNumberOptions{currency:string;currencyDisplay?:\"symbol\" | \"code\" | \"narrowSymbol\";currencySign?:\"standard\" | \"accounting\";allowCustomCurrency?:boolean;}"
+      ],
+      "LocalizedNumberOptions": [
+        "interface LocalizedNumberOptions{locale:string;}"
+      ],
+      "LocalizedPercentOptions": [
+        "type LocalizedPercentOptions = LocalizedNumberOptions;"
+      ],
+      "MapAsyncIterableOptions": [
+        "interface MapAsyncIterableOptions{concurrency?:number;ordered?:boolean;signal?:AbortSignal;}"
+      ],
+      "MaskStringOptions": [
+        "interface MaskStringOptions{visibleStart?:number;visibleEnd?:number;mask?:string;}"
+      ],
+      "MemoizeAsyncOptions": [
+        "interface MemoizeAsyncOptions<Args extends unknown[]>{resolver?:(...args:Args)=>unknown;maxSize?:number;ttlMs?:number;}"
+      ],
+      "MemoizeOptions": [
+        "interface MemoizeOptions<F extends AnyFunction>{resolver?:(...args:Parameters<F>)=>unknown;maxSize?:number;}"
+      ],
+      "Memoized": [
+        "type Memoized<F extends AnyFunction>= F &{cache:Map<unknown,ReturnType<F>>;clear():void;};"
+      ],
+      "MemoizedAsync": [
+        "type MemoizedAsync<Args extends unknown[],R>=((...args:Args)=>Promise<R>)&{ readonly size:number;delete(key:unknown):boolean;clear():void;};"
+      ],
+      "MoneyHelper": [
+        "interface MoneyHelper{ readonly currency:string; readonly fractionDigits:number;toMinorUnits(amount:NumericInput,overrides?:Partial<MoneyOptions>):bigint;fromMinorUnits(amount:bigint | string,overrides?:Partial<MoneyOptions>):string;add(a:NumericInput,b:NumericInput,overrides?:Partial<MoneyOptions>):string;subtract(a:NumericInput,b:NumericInput,overrides?:Partial<MoneyOptions>):string;sum(amounts: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string;compare(a:NumericInput,b:NumericInput,overrides?:Partial<MoneyOptions>):-1 | 0 | 1;multiply(amount:NumericInput,factor:NumericInput,overrides?:Partial<MoneyOptions>):string;allocate(amount:NumericInput,ratios: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string[];split(amount:NumericInput,parts:number,overrides?:Partial<MoneyOptions>):string[];prorate(amount:NumericInput,used:NumericInput,total:NumericInput,overrides?:Partial<MoneyOptions>):string;percentageOf(amount:NumericInput,percent:NumericInput,overrides?:Partial<MoneyOptions>):string;calculateTax(amount:NumericInput,rate:NumericInput,mode:\"inclusive\" | \"exclusive\",overrides?:Partial<MoneyOptions>):TaxResult;applyDiscount(amount:NumericInput,discount:DiscountOptions,overrides?:Partial<MoneyOptions>):DiscountResult;abs(amount:NumericInput,overrides?:Partial<MoneyOptions>):string;negate(amount:NumericInput,overrides?:Partial<MoneyOptions>):string;min(amounts: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string;max(amounts: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string;isZero(amount:NumericInput,overrides?:Partial<MoneyOptions>):boolean;isPositive(amount:NumericInput,overrides?:Partial<MoneyOptions>):boolean;isNegative(amount:NumericInput,overrides?:Partial<MoneyOptions>):boolean;convert(amount:NumericInput,rate:NumericInput,to:string,overrides?:{toFractionDigits?:number;roundingMode?:RoundingMode;}):string;round(amount:NumericInput,roundingMode?:RoundingMode):string;format(amount:NumericInput,overrides?:Partial<FormatMoneyOptions>):string;}"
+      ],
+      "MoneyOptions": [
+        "interface MoneyOptions{currency:string;roundingMode?:RoundingMode;fractionDigits?:number;}"
+      ],
+      "NormalizationSchema": [
+        "type NormalizationSchema = Record<string,FieldNormalizer | FieldDescriptor>;"
+      ],
+      "NormalizeArrayOptions": [
+        "interface NormalizeArrayOptions{onError?:\"collect\" | \"fail-fast\";}"
+      ],
+      "NormalizeArrayResult": [
+        "type NormalizeArrayResult<T>={success:true;data:T[];}|{success:false;entries:{index:number;data:T;}[];errors:NormalizeError[];};"
+      ],
+      "NormalizeError": [
+        "interface NormalizeError{path:(string | number)[];code:string;message:string;}"
+      ],
+      "NormalizeOptions": [
+        "interface NormalizeOptions{unknownKeys?:\"strip\" | \"reject\";}"
+      ],
+      "NormalizeResult": [
+        "type NormalizeResult<T>={success:true;data:T;}|{success:false;errors:NormalizeError[];};"
+      ],
+      "Normalizer": [
+        "type Normalizer<T>=(input:unknown)=>NormalizeResult<T>;"
+      ],
+      "NumericErrorCode": [
+        "type NumericErrorCode = \"ERR_INVALID_NUMBER\" | \"ERR_NOT_INTEGER\" | \"ERR_DIVISION_BY_ZERO\" | \"ERR_OVERFLOW\" | \"ERR_UNDERFLOW\" | \"ERR_OUT_OF_RANGE\" | \"ERR_PRECISION_LOSS\" | \"ERR_INVALID_FORMAT\";"
+      ],
+      "NumericInput": [
+        "type NumericInput = number | bigint | string;"
+      ],
+      "NumericRangeError": [
+        "class NumericRangeError extends RangeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "NumericTypeError": [
+        "class NumericTypeError extends TypeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "ObjectDiffEntry": [
+        "interface ObjectDiffEntry{path:string;kind:\"added\" | \"removed\" | \"changed\";before?:unknown;after?:unknown;}"
+      ],
+      "ParseBytesOptions": [
+        "interface ParseBytesOptions{base?:1000 | 1024;bigint?:boolean;}"
+      ],
+      "ParseCsvOptions": [
+        "interface ParseCsvOptions{delimiter?:string;headers?:boolean;stripBom?:boolean;skipEmptyLines?:boolean;maxBytes?:number;maxRows?:number;}"
+      ],
+      "ParsedQuery": [
+        "type ParsedQuery = Record<string,string | string[]>;"
+      ],
+      "PercentFormatOptions": [
+        "type PercentFormatOptions = Omit<Intl.NumberFormatOptions,\"style\">;"
+      ],
+      "PollContext": [
+        "interface PollContext{attempt:number;signal?:AbortSignal;}"
+      ],
+      "PollUntilOptions": [
+        "interface PollUntilOptions<T>{validate?:(value:T)=>boolean;intervalMs?:number |((context:{attempt:number;})=>number);timeoutMs?:number;maxAttempts?:number;signal?:AbortSignal;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "QueryValue": [
+        "type QueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];"
+      ],
+      "RateLimitCallOptions": [
+        "interface RateLimitCallOptions{signal?:AbortSignal;}"
+      ],
+      "RateLimiter": [
+        "type RateLimiter =(<T>(fn:()=>T | PromiseLike<T>,options?:RateLimitCallOptions)=>Promise<T>)&{ readonly pendingCount:number; readonly remainingCount:number;clear(reason?:unknown):number;};"
+      ],
+      "RateLimiterOptions": [
+        "interface RateLimiterOptions{limit:number;windowMs:number;maxQueue?:number;}"
+      ],
+      "Redacted": [
+        "type Redacted<T>= T extends Date ? Date:T extends readonly ( infer U)[]?(Redacted<U>| string)[]:T extends object ?{[K in keyof T]:Redacted<T[K]>| string;}:T;"
+      ],
+      "RedactionOptions": [
+        "interface RedactionOptions{keys?: readonly string[];keyPatterns?: readonly RegExp[];caseSensitive?:boolean;replacement?:string;mask?:(value:unknown,key:string)=>string;}"
+      ],
+      "RelativeTimeOptions": [
+        "interface RelativeTimeOptions{locale?:Intl.LocalesArgument;now?:DateInput;numeric?:Intl.RelativeTimeFormatNumeric;}"
+      ],
+      "RoundMoneyOptions": [
+        "interface RoundMoneyOptions extends MoneyOptions{roundingMode:RoundingMode;}"
+      ],
+      "RoundingMode": [
+        "type RoundingMode = \"half-up\" | \"half-down\" | \"half-even\" | \"up\" | \"down\" | \"ceil\" | \"floor\";"
+      ],
+      "SafeJsonParseOptions": [
+        "interface SafeJsonParseOptions{maxBytes?:number;maxDepth?:number;protoPolicy?:\"preserve\" | \"strip\" | \"reject\";}"
+      ],
+      "SafeJsonResult": [
+        "type SafeJsonResult<T>={ok:true;value:T;}|{ok:false;error:unknown;};"
+      ],
+      "SafeJsonStringifyOptions": [
+        "interface SafeJsonStringifyOptions{space?:string | number;maxBytes?:number;}"
+      ],
+      "SafeRedirectOptions": [
+        "interface SafeRedirectOptions{allowedOrigins?: readonly string[];allowRelative?:boolean;}"
+      ],
+      "SanitizeFilenameOptions": [
+        "interface SanitizeFilenameOptions{replacement?:string;fallback?:string;maxLength?:number;}"
+      ],
+      "SerializeErrorOptions": [
+        "interface SerializeErrorOptions{includeStack?:boolean;maxDepth?:number;includeCustomProperties?:boolean;}"
+      ],
+      "SerializedError": [
+        "interface SerializedError{name:string;message:string;code?:string;argument?:string;stack?:string;cause?:unknown;errors?:unknown[];[key:string]:unknown;}"
+      ],
+      "ShortenStringOptions": [
+        "interface ShortenStringOptions{startLength?:number;endLength?:number;separator?:string;}"
+      ],
+      "TaxOptions": [
+        "interface TaxOptions extends MoneyOptions{mode:\"inclusive\" | \"exclusive\";}"
+      ],
+      "TaxResult": [
+        "interface TaxResult{subtotal:string;tax:string;total:string;}"
+      ],
+      "ThrottleOptions": [
+        "interface ThrottleOptions{leading?:boolean;trailing?:boolean;}"
+      ],
+      "Throttled": [
+        "interface Throttled<F extends AnyFunction>{(...args:Parameters<F>):ReturnType<F>| undefined;cancel():void;}"
+      ],
+      "TimeZoneDisambiguation": [
+        "type TimeZoneDisambiguation = \"compatible\" | \"earlier\" | \"later\" | \"reject\";"
+      ],
+      "TimeZoneNameStyle": [
+        "type TimeZoneNameStyle = \"short\" | \"long\" | \"shortOffset\" | \"longOffset\" | \"shortGeneric\" | \"longGeneric\";"
+      ],
+      "TimeZoneOffsetDirection": [
+        "type TimeZoneOffsetDirection = \"utc\" | \"native\";"
+      ],
+      "TimeZoneOffsetOptions": [
+        "interface TimeZoneOffsetOptions{unit?:TimeZoneOffsetUnit;direction?:TimeZoneOffsetDirection;}"
+      ],
+      "TimeZoneOffsetUnit": [
+        "type TimeZoneOffsetUnit = \"seconds\" | \"minutes\" | \"hours\";"
+      ],
+      "TokenBucket": [
+        "type TokenBucket =(<T>(fn:()=>Promise<T>| T,options?:TokenBucketCallOptions)=>Promise<T>)&{tryAcquire(cost?:number):boolean; readonly availableTokens:number; readonly pendingCount:number;clear(reason?:unknown):number;};"
+      ],
+      "TokenBucketCallOptions": [
+        "interface TokenBucketCallOptions{cost?:number;signal?:AbortSignal;}"
+      ],
+      "TokenBucketOptions": [
+        "interface TokenBucketOptions{capacity:number;refillTokens:number;refillIntervalMs:number;initialTokens?:number;maxQueue?:number;now?:()=>number;}"
+      ],
+      "TruncateTextOptions": [
+        "interface TruncateTextOptions{ellipsis?:string;preserveWords?:boolean;}"
+      ],
+      "TryResult": [
+        "type TryResult<T,E = unknown>={ok:true;value:T;}|{ok:false;error:E;};"
+      ],
+      "UnflattenObjectOptions": [
+        "interface UnflattenObjectOptions{delimiter?:string;maxDepth?:number;}"
+      ],
+      "UnitFormatOptions": [
+        "type UnitFormatOptions = Omit<Intl.NumberFormatOptions,\"style\" | \"unit\">;"
+      ],
+      "UrlLoggingOptions": [
+        "interface UrlLoggingOptions{sensitiveQueryKeys?: readonly string[];caseSensitive?:boolean;replacement?:string;preserveFragment?:boolean;}"
+      ],
+      "UuidV7Options": [
+        "interface UuidV7Options{timestamp?:number | Date;}"
+      ],
+      "VerifyHmacOptions": [
+        "interface VerifyHmacOptions extends DigestOptions{prefix?:string;}"
+      ],
+      "WeekOptions": [
+        "interface WeekOptions{weekStartsOn?:0 | 1 | 2 | 3 | 4 | 5 | 6;}"
+      ],
+      "WithFallbackOptions": [
+        "interface WithFallbackOptions{shouldFallback?:(error:unknown)=>boolean;onFallback?:(error:unknown)=>void;}"
+      ],
+      "WithRetryErrorType": [
+        "type WithRetryErrorType = ErrorType;"
+      ],
+      "WithRetryOptions": [
+        "type WithRetryOptions = WithRetryParameters;"
+      ],
+      "WithRetryParameters": [
+        "type WithRetryParameters ={delay?:((config:{count:number;error:Error;})=>number)| number | undefined;retryCount?:number | undefined;shouldRetry?:((config:{count:number;error:Error;})=>Promise<boolean>| boolean)| undefined;signal?:AbortSignal | undefined;};"
+      ],
+      "WithTimeoutOptions": [
+        "interface WithTimeoutOptions{message?:string;signal?:AbortSignal;}"
+      ],
+      "ZonedDateTimeParts": [
+        "interface ZonedDateTimeParts{year:number;month:number;day:number;hour:number;minute:number;second:number;millisecond:number;offsetSeconds:number;timeZone:string;}"
+      ],
+      "ZonedTimeToUtcOptions": [
+        "interface ZonedTimeToUtcOptions{disambiguation?:TimeZoneDisambiguation;}"
+      ],
+      "ZonedWallTimeInput": [
+        "type ZonedWallTimeInput = ZonedWallTimeParts | string;"
+      ],
+      "ZonedWallTimeParts": [
+        "interface ZonedWallTimeParts{year:number;month:number;day:number;hour?:number;minute?:number;second?:number;millisecond?:number;}"
+      ],
+      "abs": [
+        "function abs(value:number):number;",
+        "function abs(value:bigint):bigint;",
+        "function abs(value:NumericInput):string;"
+      ],
+      "absMoney": [
+        "function absMoney(amount:NumericInput,options:MoneyOptions):string;"
+      ],
+      "addBusinessDays": [
+        "function addBusinessDays(date:CalendarDateInput,amount:number,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "addCalendarDays": [
+        "function addCalendarDays(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "addCalendarMonths": [
+        "function addCalendarMonths(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "addCalendarYears": [
+        "function addCalendarYears(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "addDays": [
+        "function addDays(date:DateInput,amount:number):Date;"
+      ],
+      "addMoney": [
+        "function addMoney(a:NumericInput,b:NumericInput,options:MoneyOptions):string;"
+      ],
+      "addMonths": [
+        "function addMonths(date:DateInput,amount:number):Date;"
+      ],
+      "addWeeks": [
+        "function addWeeks(date:DateInput,amount:number):Date;"
+      ],
+      "addYears": [
+        "function addYears(date:DateInput,amount:number):Date;"
+      ],
+      "allocateMoney": [
+        "function allocateMoney(amount:NumericInput,ratios: readonly NumericInput[],options:MoneyOptions):string[];"
+      ],
+      "amortizeLoan": [
+        "function amortizeLoan(principal:NumericInput,annualRate:NumericInput,months:number,options:MoneyOptions):LoanAmortizationResult;"
+      ],
+      "applyDiscount": [
+        "function applyDiscount(amount:NumericInput,discount:DiscountOptions,options:MoneyOptions):DiscountResult;"
+      ],
+      "areIntervalsOverlapping": [
+        "function areIntervalsOverlapping(left:DateInterval,right:DateInterval,options?:IntervalOverlapOptions):boolean;"
+      ],
+      "averageBig": [
+        "function averageBig(values: readonly NumericInput[],options?:DivideOptions):string;"
+      ],
+      "averageValueInArray": [
+        "function averageValueInArray(arr: readonly number[],options?:DivideOptions):number;"
+      ],
+      "basisPointsToRate": [
+        "function basisPointsToRate(bps:NumericInput):string;"
+      ],
+      "batchAsync": [
+        "function batchAsync<T,R>(items: readonly T[],processor:(batch: readonly T[])=>R | PromiseLike<R>,options:BatchAsyncOptions):Promise<R[]>;"
+      ],
+      "batchAsyncIterable": [
+        "function batchAsyncIterable<T>(source:AsyncIterable<T>| Iterable<T>,options:BatchAsyncIterableOptions):AsyncGenerator<T[],void,undefined>;"
+      ],
+      "binarySearch": [
+        "const binarySearch:<T>(arr: readonly T[],target:T,compareFn?:Comparator<T>)=>number"
+      ],
+      "bubbleSort": [
+        "const bubbleSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
+      ],
+      "buildQueryString": [
+        "function buildQueryString(values:Record<string,QueryValue>):string;"
+      ],
+      "calculateTax": [
+        "function calculateTax(amount:NumericInput,rate:NumericInput,options:TaxOptions):TaxResult;"
+      ],
+      "camelCase": [
+        "function camelCase(text:string):string;"
+      ],
+      "capitalize": [
+        "function capitalize(text:string,locale?:Intl.LocalesArgument):string;"
+      ],
+      "chunk": [
+        "const chunk:<T>(arr: readonly T[],size:number)=>T[][]"
+      ],
+      "clamp": [
+        "function clamp(value:number,min:number,max:number):number;",
+        "function clamp(value:bigint,min:bigint,max:bigint):bigint;",
+        "function clamp(value:NumericInput,min:NumericInput,max:NumericInput):string;"
+      ],
+      "clampDate": [
+        "function clampDate(date:DateInput,interval:DateInterval):Date;"
+      ],
+      "compact": [
+        "const compact:<T>(arr: readonly T[])=>Exclude<T,Falsy>[]"
+      ],
+      "compactNullish": [
+        "const compactNullish:<T>(arr: readonly T[])=>NonNullable<T>[]"
+      ],
+      "compareCalendarDates": [
+        "function compareCalendarDates(a:CalendarDateInput,b:CalendarDateInput):-1 | 0 | 1;"
+      ],
+      "compareMoney": [
+        "function compareMoney(a:NumericInput,b:NumericInput,options:MoneyOptions):-1 | 0 | 1;"
+      ],
+      "compareNumbers": [
+        "function compareNumbers(a:NumericInput,b:NumericInput):-1 | 0 | 1;"
+      ],
+      "compoundInterest": [
+        "function compoundInterest(principal:NumericInput,annualRate:NumericInput,years:NumericInput,options:CompoundInterestOptions):CompoundInterestResult;"
+      ],
+      "constantTimeEqual": [
+        "function constantTimeEqual(a:string | Uint8Array,b:string | Uint8Array):boolean;"
+      ],
+      "convertMoney": [
+        "function convertMoney(amount:NumericInput,rate:NumericInput,options:ConvertMoneyOptions):string;"
+      ],
+      "countBy": [
+        "const countBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,number>"
+      ],
+      "countWords": [
+        "function countWords(text:string):number;"
+      ],
+      "countingSort": [
+        "const countingSort:(arr: readonly number[])=>number[]"
+      ],
+      "createArrayNormalizer": [
+        "function createArrayNormalizer<T>(itemNormalizer:Normalizer<T>,options?:NormalizeArrayOptions):ComposableNormalizer<T[]>;"
+      ],
+      "createBackoffDelay": [
+        "function createBackoffDelay(options?:BackoffDelayOptions):(config:{count:number;error?:unknown;})=>number;"
+      ],
+      "createCircuitBreaker": [
+        "function createCircuitBreaker(options?:CircuitBreakerOptions):CircuitBreaker;"
+      ],
+      "createConcurrencyLimiter": [
+        "function createConcurrencyLimiter(concurrency:number):ConcurrencyLimiter;"
+      ],
+      "createMoneyHelper": [
+        "function createMoneyHelper(defaults:FormatMoneyOptions):MoneyHelper;"
+      ],
+      "createRateLimiter": [
+        "function createRateLimiter(options:RateLimiterOptions):RateLimiter;"
+      ],
+      "createRecordNormalizer": [
+        "function createRecordNormalizer<S extends NormalizationSchema>(schema:S,options?:NormalizeOptions):ComposableNormalizer<InferNormalized<S>>;"
+      ],
+      "createTokenBucket": [
+        "function createTokenBucket(options:TokenBucketOptions):TokenBucket;"
+      ],
+      "debounce": [
+        "function debounce<F extends AnyFunction>(fn:F,wait:number,options?:DebounceOptions):Debounced<F>;"
+      ],
+      "decodeBase64Url": [
+        "function decodeBase64Url(input:string):Uint8Array;"
+      ],
+      "dedupeAsync": [
+        "function dedupeAsync<Args extends unknown[],R>(fn:(...args:Args)=>Promise<R>| R,options?:DedupeAsyncOptions<Args>):DedupedAsync<Args,R>;"
+      ],
+      "deepClone": [
+        "const deepClone:<T>(obj:T)=>T"
+      ],
+      "deepEqual": [
+        "const deepEqual:(a:unknown,b:unknown)=>boolean"
+      ],
+      "deepMerge": [
+        "const deepMerge:<T extends object,U extends object>(target:T,source:U)=>T & U"
+      ],
+      "deleteByPath": [
+        "const deleteByPath:<T extends object>(obj:T,path:ObjectPath)=>T"
+      ],
+      "diffObjects": [
+        "const diffObjects:(before:Record<string,unknown>,after:Record<string,unknown>,options?:DiffObjectsOptions)=>ObjectDiffEntry[]"
+      ],
+      "difference": [
+        "const difference:<T>(arr: readonly T[],values: readonly T[])=>T[]"
+      ],
+      "differenceInBusinessDays": [
+        "function differenceInBusinessDays(start:CalendarDateInput,end:CalendarDateInput,options?:BusinessCalendarOptions):number;"
+      ],
+      "differenceInCalendarDateDays": [
+        "function differenceInCalendarDateDays(later:CalendarDateInput,earlier:CalendarDateInput):number;"
+      ],
+      "differenceInCalendarDays": [
+        "function differenceInCalendarDays(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInCalendarMonths": [
+        "function differenceInCalendarMonths(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInDays": [
+        "function differenceInDays(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInMonths": [
+        "function differenceInMonths(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInYears": [
+        "function differenceInYears(later:DateInput,earlier:DateInput):number;"
+      ],
+      "divide": [
+        "function divide(a:number,b:number,options?:DivideOptions):number;",
+        "function divide(a:NumericInput,b:NumericInput,options?:DivideOptions):string;"
+      ],
+      "drop": [
+        "function drop<T>(array: readonly T[],count:number):T[];"
+      ],
+      "eachDayOfInterval": [
+        "function eachDayOfInterval(interval:DateInterval,options?:EachDayOptions):Date[];"
+      ],
+      "encodeBase64Url": [
+        "function encodeBase64Url(input:string | Uint8Array):string;"
+      ],
+      "endOfDay": [
+        "function endOfDay(date:DateInput):Date;"
+      ],
+      "endOfDayInTimeZone": [
+        "function endOfDayInTimeZone(date:DateInput,timeZone:string):Date;"
+      ],
+      "endOfISOWeek": [
+        "function endOfISOWeek(date:DateInput):Date;"
+      ],
+      "endOfMonth": [
+        "function endOfMonth(date:DateInput):Date;"
+      ],
+      "endOfWeek": [
+        "function endOfWeek(date:DateInput,options?:WeekOptions):Date;"
+      ],
+      "endOfYear": [
+        "function endOfYear(date:DateInput):Date;"
+      ],
+      "enumerate": [
+        "function enumerate<T>(array: readonly T[],startIndex?:number):[number,T][];"
+      ],
+      "escapeCsvCell": [
+        "function escapeCsvCell(value:unknown,options?:CsvOptions):string;"
+      ],
+      "escapeHtml": [
+        "function escapeHtml(text:string):string;"
+      ],
+      "escapeRegExp": [
+        "function escapeRegExp(text:string):string;"
+      ],
+      "factorial": [
+        "function factorial(n:number):number;",
+        "function factorial(n:bigint):bigint;",
+        "function factorial(n:string):string;"
+      ],
+      "fibonacci": [
+        "function fibonacci(n:number):number;",
+        "function fibonacci(n:bigint):bigint;",
+        "function fibonacci(n:string):string;"
+      ],
+      "filterBy": [
+        "const filterBy:<T,A extends readonly T[]>(arr:A,predicate:(item:T,index:number,array:A)=>boolean)=>T[]"
+      ],
+      "findIndexes": [
+        "const findIndexes:<T,A extends readonly T[]>(arr:A,predicate:(item:T,index:number,array:A)=>boolean)=>number[]"
+      ],
+      "findMax": [
+        "const findMax:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T | undefined"
+      ],
+      "findMin": [
+        "const findMin:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T | undefined"
+      ],
+      "first": [
+        "function first<T>(array: readonly T[]):T | undefined;"
+      ],
+      "firstChar": [
+        "function firstChar(text:string):string;"
+      ],
+      "flatten": [
+        "const flatten:<T>(arr: readonly ( readonly T[])[])=>T[]"
+      ],
+      "flattenDeep": [
+        "const flattenDeep:(arr: readonly unknown[],depth?:number)=>unknown[]"
+      ],
+      "flattenObject": [
+        "const flattenObject:(obj:Record<string,unknown>,options?:FlattenObjectOptions)=>Record<string,unknown>"
+      ],
+      "formatBytes": [
+        "function formatBytes(value:NumericInput,options?:BytesFormatOptions):string;"
+      ],
+      "formatCompactNumber": [
+        "function formatCompactNumber(value:NumericInput,locale?:Intl.LocalesArgument,options?:CompactNumberOptions):string;"
+      ],
+      "formatCsvRow": [
+        "function formatCsvRow(values: readonly unknown[],options?:CsvOptions):string;"
+      ],
+      "formatCurrency": [
+        "function formatCurrency(value:NumericInput,currency:string,locale?:Intl.LocalesArgument,options?:CurrencyFormatOptions):string;"
+      ],
+      "formatDate": [
+        "function formatDate(date:DateInput,formatStr:string,options?:FormatDateOptions):string;"
+      ],
+      "formatDuration": [
+        "function formatDuration(milliseconds:NumericInput,options?:DurationOptions):string;"
+      ],
+      "formatInTimeZone": [
+        "function formatInTimeZone(date:DateInput,timeZone:string,locale?:Intl.LocalesArgument,options?:Intl.DateTimeFormatOptions):string;"
+      ],
+      "formatIsoDuration": [
+        "function formatIsoDuration(parts:Partial<IsoDurationParts>):string;"
+      ],
+      "formatMoney": [
+        "function formatMoney(amount:NumericInput,options:FormatMoneyOptions):string;"
+      ],
+      "formatNumber": [
+        "const formatNumber:(value:NumericInput,locale?:Intl.LocalesArgument,options?:Intl.NumberFormatOptions)=>string"
+      ],
+      "formatPercent": [
+        "function formatPercent(value:NumericInput,locale?:Intl.LocalesArgument,options?:PercentFormatOptions):string;"
+      ],
+      "formatRelativeTime": [
+        "function formatRelativeTime(date:DateInput,options?:RelativeTimeOptions):string;"
+      ],
+      "formatUnit": [
+        "function formatUnit(value:NumericInput,unit:string,locale?:Intl.LocalesArgument,options?:UnitFormatOptions):string;"
+      ],
+      "fromMinorUnits": [
+        "function fromMinorUnits(amount:bigint | string,options:MoneyOptions):string;"
+      ],
+      "gcd": [
+        "function gcd(a:number,b:number):number;",
+        "function gcd(a:bigint,b:bigint):bigint;",
+        "function gcd(a:NumericInput,b:NumericInput):string;"
+      ],
+      "generateToken": [
+        "function generateToken(byteLength?:number,options?:GenerateTokenOptions):string;"
+      ],
+      "generateUuidV7": [
+        "function generateUuidV7(options?:UuidV7Options):string;"
+      ],
+      "getAbortError": [
+        "function getAbortError(signal?:AbortSignal | undefined):AbortErrorType;"
+      ],
+      "getByPath": [
+        "const getByPath:(obj:unknown,path:ObjectPath,defaultValue?:unknown)=>unknown"
+      ],
+      "getCountryCurrencies": [
+        "function getCountryCurrencies(countryCode:string):string[];"
+      ],
+      "getCurrencyName": [
+        "function getCurrencyName(currency:string,locale?:Intl.LocalesArgument):string;"
+      ],
+      "getCurrencySymbol": [
+        "function getCurrencySymbol(currency:string,locale?:Intl.LocalesArgument,display?:\"symbol\" | \"narrowSymbol\"):string;"
+      ],
+      "getDayOfYear": [
+        "function getDayOfYear(date:DateInput):number;"
+      ],
+      "getDaysInMonth": [
+        "function getDaysInMonth(date:DateInput):number;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "getSafeRedirectTarget": [
+        "function getSafeRedirectTarget(value:unknown,options:SafeRedirectOptions &{fallback:string;}):string;"
+      ],
+      "getTimeZoneName": [
+        "function getTimeZoneName(date:DateInput,timeZone:string,locale?:Intl.LocalesArgument,style?:TimeZoneNameStyle):string;"
+      ],
+      "getTimeZoneOffset": [
+        "function getTimeZoneOffset(date?:DateInput,timeZone?:string,options?:TimeZoneOffsetOptions):number;"
+      ],
+      "groupBy": [
+        "const groupBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,T[]>"
+      ],
+      "hasByPath": [
+        "const hasByPath:(obj:unknown,path:ObjectPath)=>boolean"
+      ],
+      "hasDOM": [
+        "function hasDOM():boolean;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "heapSort": [
+        "const heapSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
+      ],
+      "hmacSha256": [
+        "function hmacSha256(secret:string | Uint8Array,message:string | Uint8Array,options?:DigestOptions):Promise<string>;"
+      ],
+      "insertionSort": [
+        "const insertionSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
+      ],
+      "intersection": [
+        "const intersection:<T>(arr: readonly T[],values: readonly T[])=>T[]"
+      ],
+      "isAbortError": [
+        "function isAbortError(error:unknown):error is AbortErrorType;"
+      ],
+      "isAfter": [
+        "function isAfter(date:DateInput,dateToCompare:DateInput):boolean;"
+      ],
+      "isBefore": [
+        "function isBefore(date:DateInput,dateToCompare:DateInput):boolean;"
+      ],
+      "isBoolean": [
+        "function isBoolean(value:unknown):value is boolean;"
+      ],
+      "isBrowser": [
+        "function isBrowser():boolean;"
+      ],
+      "isBusinessDay": [
+        "function isBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):boolean;"
+      ],
+      "isClient": [
+        "function isClient():boolean;"
+      ],
+      "isDefined": [
+        "function isDefined<T>(value:T | null | undefined):value is T;"
+      ],
+      "isEmail": [
+        "function isEmail(value:unknown):value is string;"
+      ],
+      "isEmpty": [
+        "const isEmpty:(value:unknown)=>boolean"
+      ],
+      "isEqualDate": [
+        "function isEqualDate(date:DateInput,dateToCompare:DateInput):boolean;"
+      ],
+      "isFunction": [
+        "function isFunction(value:unknown):value is (...args:never[])=>unknown;"
+      ],
+      "isLeapYear": [
+        "function isLeapYear(date:DateInput):boolean;"
+      ],
+      "isNegativeMoney": [
+        "function isNegativeMoney(amount:NumericInput,options:MoneyOptions):boolean;"
+      ],
+      "isNil": [
+        "function isNil(value:unknown):value is null | undefined;"
+      ],
+      "isNode": [
+        "function isNode():boolean;"
+      ],
+      "isNumber": [
+        "function isNumber(value:unknown):value is number;"
+      ],
+      "isNumeric": [
+        "function isNumeric(value:unknown):value is NumericInput;"
+      ],
+      "isPlainObject": [
+        "const isPlainObject:(value:unknown)=>value is Record<string,unknown>"
+      ],
+      "isPositiveMoney": [
+        "function isPositiveMoney(amount:NumericInput,options:MoneyOptions):boolean;"
+      ],
+      "isPrime": [
+        "function isPrime(n:NumericInput):boolean;"
+      ],
+      "isPromiseLike": [
+        "function isPromiseLike(value:unknown):value is PromiseLike<unknown>;"
+      ],
+      "isSafeRedirectUrl": [
+        "function isSafeRedirectUrl(value:string,options?:SafeRedirectOptions):boolean;"
+      ],
+      "isSafeRelativePath": [
+        "function isSafeRelativePath(path:unknown):path is string;"
+      ],
+      "isSameDay": [
+        "function isSameDay(dateLeft:DateInput,dateRight:DateInput):boolean;"
+      ],
+      "isSameMonth": [
+        "function isSameMonth(dateLeft:DateInput,dateRight:DateInput):boolean;"
+      ],
+      "isSameYear": [
+        "function isSameYear(dateLeft:DateInput,dateRight:DateInput):boolean;"
+      ],
+      "isServer": [
+        "function isServer():boolean;"
+      ],
+      "isString": [
+        "function isString(value:unknown):value is string;"
+      ],
+      "isTimeZone": [
+        "function isTimeZone(value:unknown):value is string;"
+      ],
+      "isToday": [
+        "function isToday(date:DateInput,options?:DateNowOptions):boolean;"
+      ],
+      "isTomorrow": [
+        "function isTomorrow(date:DateInput,options?:DateNowOptions):boolean;"
+      ],
+      "isUrl": [
+        "function isUrl(value:unknown,options?:IsUrlOptions):value is string;"
+      ],
+      "isUuid": [
+        "function isUuid(value:unknown,version?:1 | 2 | 3 | 4 | 5 | 6 | 7 | 8):value is string;"
+      ],
+      "isValidCalendarDate": [
+        "function isValidCalendarDate(value:unknown):value is CalendarDateResult;"
+      ],
+      "isValidDate": [
+        "function isValidDate(value:unknown):value is Date;"
+      ],
+      "isValidLuhn": [
+        "function isValidLuhn(value:unknown):boolean;"
+      ],
+      "isWebWorker": [
+        "function isWebWorker():boolean;"
+      ],
+      "isWithinInterval": [
+        "function isWithinInterval(date:DateInput,interval:DateInterval):boolean;"
+      ],
+      "isYesterday": [
+        "function isYesterday(date:DateInput,options?:DateNowOptions):boolean;"
+      ],
+      "isZeroMoney": [
+        "function isZeroMoney(amount:NumericInput,options:MoneyOptions):boolean;"
+      ],
+      "kebabCase": [
+        "function kebabCase(text:string):string;"
+      ],
+      "keyBy": [
+        "const keyBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,T>"
+      ],
+      "last": [
+        "function last<T>(array: readonly T[]):T | undefined;"
+      ],
+      "lastChar": [
+        "function lastChar(text:string):string;"
+      ],
+      "lcm": [
+        "function lcm(a:number,b:number):number;",
+        "function lcm(a:bigint,b:bigint):bigint;",
+        "function lcm(a:NumericInput,b:NumericInput):string;"
+      ],
+      "linearSearch": [
+        "const linearSearch:<T>(arr: readonly T[],target:T,compareFn?:Comparator<T>)=>number"
+      ],
+      "listBusinessDays": [
+        "function listBusinessDays(start:CalendarDateInput,end:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult[];"
+      ],
+      "lstrip": [
+        "function lstrip(text:string,chars?:string):string;"
+      ],
+      "mapAsyncIterable": [
+        "function mapAsyncIterable<T,R>(source:AsyncIterable<T>| Iterable<T>,mapper:(item:T,index:number)=>R | PromiseLike<R>,options?:MapAsyncIterableOptions):AsyncGenerator<R,void,undefined>;"
+      ],
+      "mapConcurrent": [
+        "function mapConcurrent<T,R>(items: readonly T[],mapper:(item:T,index:number)=>R | PromiseLike<R>,options:ConcurrentOptions):Promise<R[]>;"
+      ],
+      "mapSettledConcurrent": [
+        "function mapSettledConcurrent<T,R>(items: readonly T[],mapper:(item:T,index:number)=>R | PromiseLike<R>,options:ConcurrentOptions):Promise<PromiseSettledResult<R>[]>;"
+      ],
+      "mapValues": [
+        "const mapValues:<T,R>(obj:Record<string,T>,fn:(value:T,key:string)=>R)=>Record<string,R>"
+      ],
+      "maskString": [
+        "function maskString(text:string,options?:MaskStringOptions):string;"
+      ],
+      "maxBig": [
+        "function maxBig(values: readonly NumericInput[]):string | undefined;"
+      ],
+      "maxBy": [
+        "function maxBy<T,R>(array: readonly T[],selector:(item:T,index:number)=>R,compareFn?:Comparator<R>):T | undefined;"
+      ],
+      "maxMoney": [
+        "function maxMoney(amounts: readonly NumericInput[],options:MoneyOptions):string;"
+      ],
+      "median": [
+        "function median(values: readonly number[]):number;"
+      ],
+      "medianBig": [
+        "function medianBig(values: readonly NumericInput[]):string;"
+      ],
+      "memoize": [
+        "function memoize<F extends AnyFunction>(fn:F,options?:MemoizeOptions<F>):Memoized<F>;"
+      ],
+      "memoizeAsync": [
+        "function memoizeAsync<Args extends unknown[],R>(fn:(...args:Args)=>Promise<R>| R,options?:MemoizeAsyncOptions<Args>):MemoizedAsync<Args,R>;"
+      ],
+      "mergeObjects": [
+        "const mergeObjects:<T extends object,U extends object>(target:T,source:U)=>T & U"
+      ],
+      "mergeSort": [
+        "const mergeSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
+      ],
+      "minBig": [
+        "function minBig(values: readonly NumericInput[]):string | undefined;"
+      ],
+      "minBy": [
+        "function minBy<T,R>(array: readonly T[],selector:(item:T,index:number)=>R,compareFn?:Comparator<R>):T | undefined;"
+      ],
+      "minMoney": [
+        "function minMoney(amounts: readonly NumericInput[],options:MoneyOptions):string;"
+      ],
+      "modulo": [
+        "function modulo(a:number,b:number):number;",
+        "function modulo(a:bigint,b:bigint):bigint;",
+        "function modulo(a:NumericInput,b:NumericInput):string;"
+      ],
+      "multiply": [
+        "function multiply(a:number,b:number):number;",
+        "function multiply(a:bigint,b:bigint):bigint;",
+        "function multiply(a:NumericInput,b:NumericInput):string;"
+      ],
+      "multiplyMoney": [
+        "function multiplyMoney(amount:NumericInput,factor:NumericInput,options:MoneyOptions):string;"
+      ],
+      "negateMoney": [
+        "function negateMoney(amount:NumericInput,options:MoneyOptions):string;"
+      ],
+      "nextBusinessDay": [
+        "function nextBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "normalizeArray": [
+        "function normalizeArray<T>(input:unknown,normalizer:Normalizer<T>,options?:NormalizeArrayOptions):NormalizeArrayResult<T>;"
+      ],
+      "normalizeRecord": [
+        "function normalizeRecord<S extends NormalizationSchema>(input:unknown,schema:S,options?:NormalizeOptions):NormalizeResult<InferNormalized<S>>;"
+      ],
+      "normalizeWhitespace": [
+        "function normalizeWhitespace(text:string):string;"
+      ],
+      "omit": [
+        "const omit:<T extends object,K extends keyof T>(obj:T,keys: readonly K[])=>Omit<T,K>"
+      ],
+      "omitBy": [
+        "function omitBy<T extends object,S extends T[ keyof T]>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>value is S):{[K in keyof T]?:Exclude<T[K],S>;};",
+        "function omitBy<T extends object>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>unknown):Partial<T>;"
+      ],
+      "once": [
+        "function once<F extends AnyFunction>(fn:F):(...args:Parameters<F>)=>ReturnType<F>;"
+      ],
+      "parseBytes": [
+        "function parseBytes(text:string,options:ParseBytesOptions &{bigint:true;}):bigint;",
+        "function parseBytes(text:string,options?:ParseBytesOptions):number;"
+      ],
+      "parseCsv": [
+        "function parseCsv(input:string,options:ParseCsvOptions &{headers:true;}):Record<string,string>[];",
+        "function parseCsv(input:string,options?:ParseCsvOptions &{headers?:false;}):string[][];",
+        "function parseCsv(input:string,options?:ParseCsvOptions):string[][]| Record<string,string>[];"
+      ],
+      "parseDuration": [
+        "function parseDuration(text:string):number;"
+      ],
+      "parseISO": [
+        "const parseISO:(value:string)=>Date"
+      ],
+      "parseIsoDuration": [
+        "function parseIsoDuration(input:string):IsoDurationParts;"
+      ],
+      "parseLocalizedCurrency": [
+        "function parseLocalizedCurrency(value:string,options:LocalizedCurrencyOptions):string;"
+      ],
+      "parseLocalizedNumber": [
+        "function parseLocalizedNumber(value:string,options:LocalizedNumberOptions):string;"
+      ],
+      "parseLocalizedPercent": [
+        "function parseLocalizedPercent(value:string,options:LocalizedPercentOptions):string;"
+      ],
+      "parseQueryString": [
+        "function parseQueryString(query:string):ParsedQuery;"
+      ],
+      "partition": [
+        "const partition:<T>(arr: readonly T[],predicate:(item:T,index:number)=>boolean)=>[T[],T[]]"
+      ],
+      "pascalCase": [
+        "function pascalCase(text:string):string;"
+      ],
+      "percentToRate": [
+        "function percentToRate(percent:NumericInput):string;"
+      ],
+      "percentage": [
+        "function percentage(value:number,total:number,options?:DivideOptions):number;",
+        "function percentage(value:NumericInput,total:NumericInput,options?:DivideOptions):string;"
+      ],
+      "percentageChange": [
+        "function percentageChange(from:NumericInput,to:NumericInput,options?:DivideOptions):string;"
+      ],
+      "percentageOfMoney": [
+        "function percentageOfMoney(amount:NumericInput,percent:NumericInput,options:MoneyOptions):string;"
+      ],
+      "pick": [
+        "const pick:<T extends object,K extends keyof T>(obj:T,keys: readonly K[])=>Pick<T,K>"
+      ],
+      "pickBy": [
+        "function pickBy<T extends object,S extends T[ keyof T]>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>value is S):{[K in keyof T]?:T[K]& S;};",
+        "function pickBy<T extends object>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>unknown):Partial<T>;"
+      ],
+      "pollUntil": [
+        "function pollUntil<T>(fn:(context:PollContext)=>T | PromiseLike<T>,options?:PollUntilOptions<T>):Promise<T>;"
+      ],
+      "power": [
+        "function power(base:number,exponent:number,options?:DivideOptions):number;",
+        "function power(base:bigint,exponent:bigint):bigint;",
+        "function power(base:NumericInput,exponent:NumericInput,options?:DivideOptions):string;"
+      ],
+      "previousBusinessDay": [
+        "function previousBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "prorateMoney": [
+        "function prorateMoney(amount:NumericInput,used:NumericInput,total:NumericInput,options:MoneyOptions):string;"
+      ],
+      "quickSort": [
+        "const quickSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
+      ],
+      "radixSort": [
+        "function radixSort(arr: readonly number[]):number[];",
+        "function radixSort(arr: readonly bigint[]):bigint[];"
+      ],
+      "randomInt": [
+        "function randomInt(min:number,max:number,random?:()=>number):number;",
+        "function randomInt(min:bigint,max:bigint,random?:()=>number):bigint;"
+      ],
+      "range": [
+        "const range:(start:number,end?:number,step?:number)=>number[]"
+      ],
+      "rateToBasisPoints": [
+        "function rateToBasisPoints(rate:NumericInput):string;"
+      ],
+      "rateToPercent": [
+        "function rateToPercent(rate:NumericInput):string;"
+      ],
+      "redactSensitiveFields": [
+        "function redactSensitiveFields<T>(value:T,options:RedactionOptions):Redacted<T>;"
+      ],
+      "removeDiacritics": [
+        "function removeDiacritics(text:string):string;"
+      ],
+      "reverseText": [
+        "function reverseText(text:string):string;"
+      ],
+      "round": [
+        "function round(value:number,decimals?:number,mode?:RoundingMode):number;",
+        "function round(value:bigint,decimals?:number,mode?:RoundingMode):bigint;",
+        "function round(value:string,decimals?:number,mode?:RoundingMode):string;"
+      ],
+      "roundMoney": [
+        "function roundMoney(amount:NumericInput,options:RoundMoneyOptions):string;"
+      ],
+      "rstrip": [
+        "function rstrip(text:string,chars?:string):string;"
+      ],
+      "safeJsonParse": [
+        "function safeJsonParse(text:string,options?:SafeJsonParseOptions):SafeJsonResult<unknown>;"
+      ],
+      "safeJsonStringify": [
+        "function safeJsonStringify(value:unknown,options?:SafeJsonStringifyOptions):SafeJsonResult<string | undefined>;"
+      ],
+      "safeToBigInt": [
+        "function safeToBigInt(value:unknown):bigint | null;"
+      ],
+      "safeToBoolean": [
+        "function safeToBoolean(value:unknown):boolean | null;"
+      ],
+      "safeToCalendarDate": [
+        "function safeToCalendarDate(value:unknown):string | null;"
+      ],
+      "safeToDecimalString": [
+        "function safeToDecimalString(value:unknown):string | null;"
+      ],
+      "safeToInteger": [
+        "function safeToInteger(value:unknown):number | null;"
+      ],
+      "safeToNumber": [
+        "function safeToNumber(value:unknown):number | null;"
+      ],
+      "safeToString": [
+        "function safeToString(value:unknown):string | null;"
+      ],
+      "sample": [
+        "const sample:<T>(arr: readonly T[],random?:()=>number)=>T | undefined"
+      ],
+      "sanitizeFilename": [
+        "function sanitizeFilename(filename:string,options?:SanitizeFilenameOptions):string;"
+      ],
+      "sanitizeUrlForLogging": [
+        "function sanitizeUrlForLogging(value:string,options?:UrlLoggingOptions):string;"
+      ],
+      "selectionSort": [
+        "const selectionSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
+      ],
+      "serializeError": [
+        "function serializeError(error:unknown,options?:SerializeErrorOptions):SerializedError;"
+      ],
+      "setByPath": [
+        "const setByPath:<T extends object>(obj:T,path:ObjectPath,value:unknown)=>T"
+      ],
+      "sha256": [
+        "function sha256(input:string | Uint8Array,options?:DigestOptions):Promise<string>;"
+      ],
+      "shortenString": [
+        "function shortenString(text:string,options?:ShortenStringOptions):string;"
+      ],
+      "shuffle": [
+        "const shuffle:<T>(arr: readonly T[],random?:()=>number)=>T[]"
+      ],
+      "sign": [
+        "function sign(value:NumericInput):-1 | 0 | 1;"
+      ],
+      "slugify": [
+        "function slugify(text:string):string;"
+      ],
+      "snakeCase": [
+        "function snakeCase(text:string):string;"
+      ],
+      "sort": [
+        "function sort<T>(array: readonly T[],compareFn?:Comparator<T>):T[];"
+      ],
+      "sortBy": [
+        "const sortBy:<T>(arr: readonly T[],keySelector:KeySelector<T>,order?:\"asc\" | \"desc\")=>T[]"
+      ],
+      "splitMoney": [
+        "function splitMoney(amount:NumericInput,parts:number,options:MoneyOptions):string[];"
+      ],
+      "sqrt": [
+        "function sqrt(value:number,options?:DivideOptions):number;",
+        "function sqrt(value:NumericInput,options?:DivideOptions):string;"
+      ],
+      "startOfDay": [
+        "function startOfDay(date:DateInput):Date;"
+      ],
+      "startOfDayInTimeZone": [
+        "function startOfDayInTimeZone(date:DateInput,timeZone:string):Date;"
+      ],
+      "startOfISOWeek": [
+        "function startOfISOWeek(date:DateInput):Date;"
+      ],
+      "startOfMonth": [
+        "function startOfMonth(date:DateInput):Date;"
+      ],
+      "startOfWeek": [
+        "function startOfWeek(date:DateInput,options?:WeekOptions):Date;"
+      ],
+      "startOfYear": [
+        "function startOfYear(date:DateInput):Date;"
+      ],
+      "strip": [
+        "function strip(text:string,chars?:string):string;"
+      ],
+      "subCalendarDays": [
+        "function subCalendarDays(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "subCalendarMonths": [
+        "function subCalendarMonths(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "subCalendarYears": [
+        "function subCalendarYears(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "subDays": [
+        "function subDays(date:DateInput,amount:number):Date;"
+      ],
+      "subMonths": [
+        "function subMonths(date:DateInput,amount:number):Date;"
+      ],
+      "subWeeks": [
+        "function subWeeks(date:DateInput,amount:number):Date;"
+      ],
+      "subYears": [
+        "function subYears(date:DateInput,amount:number):Date;"
+      ],
+      "subtract": [
+        "function subtract(a:number,b:number):number;",
+        "function subtract(a:bigint,b:bigint):bigint;",
+        "function subtract(a:NumericInput,b:NumericInput):string;"
+      ],
+      "subtractMoney": [
+        "function subtractMoney(a:NumericInput,b:NumericInput,options:MoneyOptions):string;"
+      ],
+      "sumBig": [
+        "function sumBig(values: readonly NumericInput[]):string;"
+      ],
+      "sumBy": [
+        "function sumBy<T>(array: readonly T[],selector:(item:T,index:number)=>number):number;",
+        "function sumBy<T>(array: readonly T[],selector:(item:T,index:number)=>NumericInput):NumericInput;"
+      ],
+      "sumMoney": [
+        "function sumMoney(amounts: readonly NumericInput[],options:MoneyOptions):string;"
+      ],
+      "sumValueInArray": [
+        "function sumValueInArray(arr: readonly number[]):number;"
+      ],
+      "summary": [
+        "function summary(a:number,b:number):number;",
+        "function summary(a:bigint,b:bigint):bigint;",
+        "function summary(a:NumericInput,b:NumericInput):string;"
+      ],
+      "take": [
+        "function take<T>(array: readonly T[],count:number):T[];"
+      ],
+      "throttle": [
+        "function throttle<F extends AnyFunction>(fn:F,wait:number,options?:ThrottleOptions):Throttled<F>;"
+      ],
+      "title": [
+        "function title(text:string):string;"
+      ],
+      "titleCase": [
+        "function titleCase(text:string):string;"
+      ],
+      "toArray": [
+        "function toArray<T>(value:T | readonly T[]| null | undefined):T[];"
+      ],
+      "toBoolean": [
+        "function toBoolean(value:boolean | number | string):boolean;"
+      ],
+      "toCalendarDateInTimeZone": [
+        "function toCalendarDateInTimeZone(date:DateInput,timeZone:string):string;"
+      ],
+      "toDecimalString": [
+        "function toDecimalString(value:NumericInput):string;"
+      ],
+      "toMinorUnits": [
+        "function toMinorUnits(amount:NumericInput,options:MoneyOptions):bigint;"
+      ],
+      "toNumber": [
+        "function toNumber(value:number | bigint | string):number;"
+      ],
+      "toString": [
+        "function toString(value:unknown):string;"
+      ],
+      "truncateText": [
+        "function truncateText(text:string,maxLength:number,options?:TruncateTextOptions):string;"
+      ],
+      "tryAsync": [
+        "function tryAsync<T>(fnOrPromise:(()=>PromiseLike<T>| T)| PromiseLike<T>):Promise<TryResult<T>>;"
+      ],
+      "trySync": [
+        "function trySync<T>(fn:()=>T):TryResult<T>;"
+      ],
+      "unescapeHtml": [
+        "function unescapeHtml(text:string):string;"
+      ],
+      "unflattenObject": [
+        "const unflattenObject:(obj:Record<string,unknown>,options?:UnflattenObjectOptions)=>Record<string,unknown>"
+      ],
+      "union": [
+        "const union:<T>(...arrays:( readonly T[])[])=>T[]"
+      ],
+      "unique": [
+        "const unique:<T>(arr: readonly T[],keySelector?:KeySelector<T>)=>T[]"
+      ],
+      "utcToZonedParts": [
+        "function utcToZonedParts(date:DateInput,timeZone:string):ZonedDateTimeParts;"
+      ],
+      "verifyHmacSha256": [
+        "function verifyHmacSha256(secret:string | Uint8Array,message:string | Uint8Array,signature:string,options?:VerifyHmacOptions):Promise<boolean>;"
+      ],
+      "wait": [
+        "function wait(time:number,options?:{signal?:AbortSignal | undefined;}):Promise<void>;"
+      ],
+      "withFallback": [
+        "function withFallback<T,F = T>(fn:()=>T | PromiseLike<T>,fallback:F |((error:unknown)=>F | PromiseLike<F>),options?:WithFallbackOptions):Promise<T | F>;"
+      ],
+      "withRetry": [
+        "function withRetry<Data>(fn:()=>Promise<Data>,options?:WithRetryParameters):Promise<Data>;"
+      ],
+      "withTimeout": [
+        "function withTimeout<T>(promise:PromiseLike<T>,ms:number,optionsOrMessage?:string | WithTimeoutOptions):Promise<T>;"
+      ],
+      "zip": [
+        "const zip:<A,B>(a: readonly A[],b: readonly B[])=>[A,B][]"
+      ],
+      "zonedTimeToUtc": [
+        "function zonedTimeToUtc(input:ZonedWallTimeInput,timeZone:string,options?:ZonedTimeToUtcOptions):Date;"
+      ]
+    },
+    "./array": {
+      "averageValueInArray": [
+        "function averageValueInArray(arr: readonly number[],options?:DivideOptions):number;"
+      ],
+      "chunk": [
+        "const chunk:<T>(arr: readonly T[],size:number)=>T[][]"
+      ],
+      "compact": [
+        "const compact:<T>(arr: readonly T[])=>Exclude<T,Falsy>[]"
+      ],
+      "compactNullish": [
+        "const compactNullish:<T>(arr: readonly T[])=>NonNullable<T>[]"
+      ],
+      "countBy": [
+        "const countBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,number>"
+      ],
+      "difference": [
+        "const difference:<T>(arr: readonly T[],values: readonly T[])=>T[]"
+      ],
+      "drop": [
+        "function drop<T>(array: readonly T[],count:number):T[];"
+      ],
+      "enumerate": [
+        "function enumerate<T>(array: readonly T[],startIndex?:number):[number,T][];"
+      ],
+      "filterBy": [
+        "const filterBy:<T,A extends readonly T[]>(arr:A,predicate:(item:T,index:number,array:A)=>boolean)=>T[]"
+      ],
+      "findIndexes": [
+        "const findIndexes:<T,A extends readonly T[]>(arr:A,predicate:(item:T,index:number,array:A)=>boolean)=>number[]"
+      ],
+      "findMax": [
+        "const findMax:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T | undefined"
+      ],
+      "findMin": [
+        "const findMin:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T | undefined"
+      ],
+      "first": [
+        "function first<T>(array: readonly T[]):T | undefined;"
+      ],
+      "flatten": [
+        "const flatten:<T>(arr: readonly ( readonly T[])[])=>T[]"
+      ],
+      "flattenDeep": [
+        "const flattenDeep:(arr: readonly unknown[],depth?:number)=>unknown[]"
+      ],
+      "groupBy": [
+        "const groupBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,T[]>"
+      ],
+      "intersection": [
+        "const intersection:<T>(arr: readonly T[],values: readonly T[])=>T[]"
+      ],
+      "keyBy": [
+        "const keyBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,T>"
+      ],
+      "last": [
+        "function last<T>(array: readonly T[]):T | undefined;"
+      ],
+      "maxBy": [
+        "function maxBy<T,R>(array: readonly T[],selector:(item:T,index:number)=>R,compareFn?:Comparator<R>):T | undefined;"
+      ],
+      "minBy": [
+        "function minBy<T,R>(array: readonly T[],selector:(item:T,index:number)=>R,compareFn?:Comparator<R>):T | undefined;"
+      ],
+      "partition": [
+        "const partition:<T>(arr: readonly T[],predicate:(item:T,index:number)=>boolean)=>[T[],T[]]"
+      ],
+      "range": [
+        "const range:(start:number,end?:number,step?:number)=>number[]"
+      ],
+      "sample": [
+        "const sample:<T>(arr: readonly T[],random?:()=>number)=>T | undefined"
+      ],
+      "shuffle": [
+        "const shuffle:<T>(arr: readonly T[],random?:()=>number)=>T[]"
+      ],
+      "sort": [
+        "function sort<T>(array: readonly T[],compareFn?:Comparator<T>):T[];"
+      ],
+      "sortBy": [
+        "const sortBy:<T>(arr: readonly T[],keySelector:KeySelector<T>,order?:\"asc\" | \"desc\")=>T[]"
+      ],
+      "sumBy": [
+        "function sumBy<T>(array: readonly T[],selector:(item:T,index:number)=>number):number;",
+        "function sumBy<T>(array: readonly T[],selector:(item:T,index:number)=>NumericInput):NumericInput;"
+      ],
+      "sumValueInArray": [
+        "function sumValueInArray(arr: readonly number[]):number;"
+      ],
+      "take": [
+        "function take<T>(array: readonly T[],count:number):T[];"
+      ],
+      "union": [
+        "const union:<T>(...arrays:( readonly T[])[])=>T[]"
+      ],
+      "unique": [
+        "const unique:<T>(arr: readonly T[],keySelector?:KeySelector<T>)=>T[]"
+      ],
+      "zip": [
+        "const zip:<A,B>(a: readonly A[],b: readonly B[])=>[A,B][]"
+      ]
+    },
+    "./async": {
+      "AbortErrorType": [
+        "type AbortErrorType = ErrorType<\"AbortError\">;"
+      ],
+      "BackoffDelayOptions": [
+        "interface BackoffDelayOptions{baseMs?:number;maxMs?:number;factor?:number;jitter?:\"none\" | \"full\" | \"equal\";random?:()=>number;}"
+      ],
+      "BatchAsyncIterableOptions": [
+        "interface BatchAsyncIterableOptions{batchSize:number;signal?:AbortSignal;}"
+      ],
+      "BatchAsyncOptions": [
+        "interface BatchAsyncOptions{batchSize:number;concurrency?:number;signal?:AbortSignal;}"
+      ],
+      "CircuitBreaker": [
+        "type CircuitBreaker =(<T>(fn:()=>T | PromiseLike<T>,options?:CircuitBreakerCallOptions)=>Promise<T>)&{ readonly state:CircuitBreakerState; readonly failureCount:number;getSnapshot():CircuitBreakerSnapshot;reset():void;trip():void;};"
+      ],
+      "CircuitBreakerCallOptions": [
+        "interface CircuitBreakerCallOptions{signal?:AbortSignal;}"
+      ],
+      "CircuitBreakerOptions": [
+        "interface CircuitBreakerOptions{failureThreshold?:number;resetTimeoutMs?:number;successThreshold?:number;halfOpenMaxCalls?:number;shouldRecordFailure?:(error:unknown)=>boolean;onStateChange?:(event:{from:CircuitBreakerState;to:CircuitBreakerState;timestamp:number;})=>void;now?:()=>number;}"
+      ],
+      "CircuitBreakerSnapshot": [
+        "interface CircuitBreakerSnapshot{ readonly state:CircuitBreakerState; readonly failureCount:number; readonly successCount:number; readonly nextAttemptAt:number | null;}"
+      ],
+      "CircuitBreakerState": [
+        "type CircuitBreakerState = \"closed\" | \"open\" | \"half-open\";"
+      ],
+      "ConcurrencyLimitOptions": [
+        "interface ConcurrencyLimitOptions{signal?:AbortSignal;}"
+      ],
+      "ConcurrencyLimiter": [
+        "interface ConcurrencyLimiter{<T>(fn:()=>T | PromiseLike<T>,options?:ConcurrencyLimitOptions):Promise<T>; readonly activeCount:number; readonly pendingCount:number;clear(reason?:unknown):number;}"
+      ],
+      "ConcurrentOptions": [
+        "interface ConcurrentOptions{concurrency:number;signal?:AbortSignal;}"
+      ],
+      "DebounceOptions": [
+        "interface DebounceOptions{leading?:boolean;trailing?:boolean;}"
+      ],
+      "Debounced": [
+        "interface Debounced<F extends AnyFunction>{(...args:Parameters<F>):ReturnType<F>| undefined;cancel():void;flush():ReturnType<F>| undefined;}"
+      ],
+      "DedupeAsyncOptions": [
+        "interface DedupeAsyncOptions<Args extends unknown[]>{key?:(...args:Args)=>unknown;}"
+      ],
+      "DedupedAsync": [
+        "type DedupedAsync<Args extends unknown[],R>=((...args:Args)=>Promise<R>)&{ readonly inFlightCount:number;clear():void;};"
+      ],
+      "ErrorType": [
+        "type ErrorType<Name extends string = \"Error\">= Error &{name:Name;};"
+      ],
+      "MapAsyncIterableOptions": [
+        "interface MapAsyncIterableOptions{concurrency?:number;ordered?:boolean;signal?:AbortSignal;}"
+      ],
+      "MemoizeAsyncOptions": [
+        "interface MemoizeAsyncOptions<Args extends unknown[]>{resolver?:(...args:Args)=>unknown;maxSize?:number;ttlMs?:number;}"
+      ],
+      "MemoizeOptions": [
+        "interface MemoizeOptions<F extends AnyFunction>{resolver?:(...args:Parameters<F>)=>unknown;maxSize?:number;}"
+      ],
+      "Memoized": [
+        "type Memoized<F extends AnyFunction>= F &{cache:Map<unknown,ReturnType<F>>;clear():void;};"
+      ],
+      "MemoizedAsync": [
+        "type MemoizedAsync<Args extends unknown[],R>=((...args:Args)=>Promise<R>)&{ readonly size:number;delete(key:unknown):boolean;clear():void;};"
+      ],
+      "PollContext": [
+        "interface PollContext{attempt:number;signal?:AbortSignal;}"
+      ],
+      "PollUntilOptions": [
+        "interface PollUntilOptions<T>{validate?:(value:T)=>boolean;intervalMs?:number |((context:{attempt:number;})=>number);timeoutMs?:number;maxAttempts?:number;signal?:AbortSignal;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "RateLimitCallOptions": [
+        "interface RateLimitCallOptions{signal?:AbortSignal;}"
+      ],
+      "RateLimiter": [
+        "type RateLimiter =(<T>(fn:()=>T | PromiseLike<T>,options?:RateLimitCallOptions)=>Promise<T>)&{ readonly pendingCount:number; readonly remainingCount:number;clear(reason?:unknown):number;};"
+      ],
+      "RateLimiterOptions": [
+        "interface RateLimiterOptions{limit:number;windowMs:number;maxQueue?:number;}"
+      ],
+      "ThrottleOptions": [
+        "interface ThrottleOptions{leading?:boolean;trailing?:boolean;}"
+      ],
+      "Throttled": [
+        "interface Throttled<F extends AnyFunction>{(...args:Parameters<F>):ReturnType<F>| undefined;cancel():void;}"
+      ],
+      "TokenBucket": [
+        "type TokenBucket =(<T>(fn:()=>Promise<T>| T,options?:TokenBucketCallOptions)=>Promise<T>)&{tryAcquire(cost?:number):boolean; readonly availableTokens:number; readonly pendingCount:number;clear(reason?:unknown):number;};"
+      ],
+      "TokenBucketCallOptions": [
+        "interface TokenBucketCallOptions{cost?:number;signal?:AbortSignal;}"
+      ],
+      "TokenBucketOptions": [
+        "interface TokenBucketOptions{capacity:number;refillTokens:number;refillIntervalMs:number;initialTokens?:number;maxQueue?:number;now?:()=>number;}"
+      ],
+      "TryResult": [
+        "type TryResult<T,E = unknown>={ok:true;value:T;}|{ok:false;error:E;};"
+      ],
+      "WithFallbackOptions": [
+        "interface WithFallbackOptions{shouldFallback?:(error:unknown)=>boolean;onFallback?:(error:unknown)=>void;}"
+      ],
+      "WithRetryErrorType": [
+        "type WithRetryErrorType = ErrorType;"
+      ],
+      "WithRetryOptions": [
+        "type WithRetryOptions = WithRetryParameters;"
+      ],
+      "WithRetryParameters": [
+        "type WithRetryParameters ={delay?:((config:{count:number;error:Error;})=>number)| number | undefined;retryCount?:number | undefined;shouldRetry?:((config:{count:number;error:Error;})=>Promise<boolean>| boolean)| undefined;signal?:AbortSignal | undefined;};"
+      ],
+      "WithTimeoutOptions": [
+        "interface WithTimeoutOptions{message?:string;signal?:AbortSignal;}"
+      ],
+      "batchAsync": [
+        "function batchAsync<T,R>(items: readonly T[],processor:(batch: readonly T[])=>R | PromiseLike<R>,options:BatchAsyncOptions):Promise<R[]>;"
+      ],
+      "batchAsyncIterable": [
+        "function batchAsyncIterable<T>(source:AsyncIterable<T>| Iterable<T>,options:BatchAsyncIterableOptions):AsyncGenerator<T[],void,undefined>;"
+      ],
+      "createBackoffDelay": [
+        "function createBackoffDelay(options?:BackoffDelayOptions):(config:{count:number;error?:unknown;})=>number;"
+      ],
+      "createCircuitBreaker": [
+        "function createCircuitBreaker(options?:CircuitBreakerOptions):CircuitBreaker;"
+      ],
+      "createConcurrencyLimiter": [
+        "function createConcurrencyLimiter(concurrency:number):ConcurrencyLimiter;"
+      ],
+      "createRateLimiter": [
+        "function createRateLimiter(options:RateLimiterOptions):RateLimiter;"
+      ],
+      "createTokenBucket": [
+        "function createTokenBucket(options:TokenBucketOptions):TokenBucket;"
+      ],
+      "debounce": [
+        "function debounce<F extends AnyFunction>(fn:F,wait:number,options?:DebounceOptions):Debounced<F>;"
+      ],
+      "dedupeAsync": [
+        "function dedupeAsync<Args extends unknown[],R>(fn:(...args:Args)=>Promise<R>| R,options?:DedupeAsyncOptions<Args>):DedupedAsync<Args,R>;"
+      ],
+      "getAbortError": [
+        "function getAbortError(signal?:AbortSignal | undefined):AbortErrorType;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "isAbortError": [
+        "function isAbortError(error:unknown):error is AbortErrorType;"
+      ],
+      "mapAsyncIterable": [
+        "function mapAsyncIterable<T,R>(source:AsyncIterable<T>| Iterable<T>,mapper:(item:T,index:number)=>R | PromiseLike<R>,options?:MapAsyncIterableOptions):AsyncGenerator<R,void,undefined>;"
+      ],
+      "mapConcurrent": [
+        "function mapConcurrent<T,R>(items: readonly T[],mapper:(item:T,index:number)=>R | PromiseLike<R>,options:ConcurrentOptions):Promise<R[]>;"
+      ],
+      "mapSettledConcurrent": [
+        "function mapSettledConcurrent<T,R>(items: readonly T[],mapper:(item:T,index:number)=>R | PromiseLike<R>,options:ConcurrentOptions):Promise<PromiseSettledResult<R>[]>;"
+      ],
+      "memoize": [
+        "function memoize<F extends AnyFunction>(fn:F,options?:MemoizeOptions<F>):Memoized<F>;"
+      ],
+      "memoizeAsync": [
+        "function memoizeAsync<Args extends unknown[],R>(fn:(...args:Args)=>Promise<R>| R,options?:MemoizeAsyncOptions<Args>):MemoizedAsync<Args,R>;"
+      ],
+      "once": [
+        "function once<F extends AnyFunction>(fn:F):(...args:Parameters<F>)=>ReturnType<F>;"
+      ],
+      "pollUntil": [
+        "function pollUntil<T>(fn:(context:PollContext)=>T | PromiseLike<T>,options?:PollUntilOptions<T>):Promise<T>;"
+      ],
+      "throttle": [
+        "function throttle<F extends AnyFunction>(fn:F,wait:number,options?:ThrottleOptions):Throttled<F>;"
+      ],
+      "tryAsync": [
+        "function tryAsync<T>(fnOrPromise:(()=>PromiseLike<T>| T)| PromiseLike<T>):Promise<TryResult<T>>;"
+      ],
+      "wait": [
+        "function wait(time:number,options?:{signal?:AbortSignal | undefined;}):Promise<void>;"
+      ],
+      "withFallback": [
+        "function withFallback<T,F = T>(fn:()=>T | PromiseLike<T>,fallback:F |((error:unknown)=>F | PromiseLike<F>),options?:WithFallbackOptions):Promise<T | F>;"
+      ],
+      "withRetry": [
+        "function withRetry<Data>(fn:()=>Promise<Data>,options?:WithRetryParameters):Promise<Data>;"
+      ],
+      "withTimeout": [
+        "function withTimeout<T>(promise:PromiseLike<T>,ms:number,optionsOrMessage?:string | WithTimeoutOptions):Promise<T>;"
+      ]
+    },
+    "./crypto": {
+      "BinaryEncoding": [
+        "type BinaryEncoding = \"hex\" | \"base64url\";"
+      ],
+      "DigestOptions": [
+        "interface DigestOptions{encoding?:BinaryEncoding;}"
+      ],
+      "GenerateTokenOptions": [
+        "interface GenerateTokenOptions{encoding?:BinaryEncoding;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "UuidV7Options": [
+        "interface UuidV7Options{timestamp?:number | Date;}"
+      ],
+      "VerifyHmacOptions": [
+        "interface VerifyHmacOptions extends DigestOptions{prefix?:string;}"
+      ],
+      "constantTimeEqual": [
+        "function constantTimeEqual(a:string | Uint8Array,b:string | Uint8Array):boolean;"
+      ],
+      "decodeBase64Url": [
+        "function decodeBase64Url(input:string):Uint8Array;"
+      ],
+      "encodeBase64Url": [
+        "function encodeBase64Url(input:string | Uint8Array):string;"
+      ],
+      "generateToken": [
+        "function generateToken(byteLength?:number,options?:GenerateTokenOptions):string;"
+      ],
+      "generateUuidV7": [
+        "function generateUuidV7(options?:UuidV7Options):string;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "hmacSha256": [
+        "function hmacSha256(secret:string | Uint8Array,message:string | Uint8Array,options?:DigestOptions):Promise<string>;"
+      ],
+      "sha256": [
+        "function sha256(input:string | Uint8Array,options?:DigestOptions):Promise<string>;"
+      ],
+      "verifyHmacSha256": [
+        "function verifyHmacSha256(secret:string | Uint8Array,message:string | Uint8Array,signature:string,options?:VerifyHmacOptions):Promise<boolean>;"
+      ]
+    },
+    "./date": {
+      "BusinessCalendarOptions": [
+        "interface BusinessCalendarOptions{weekend?: readonly (0 | 1 | 2 | 3 | 4 | 5 | 6)[];holidays?: readonly CalendarDateInput[];}"
+      ],
+      "CalendarDateInput": [
+        "type CalendarDateInput = string;"
+      ],
+      "CalendarDateResult": [
+        "type CalendarDateResult = string;"
+      ],
+      "DateFnsLikeLocale": [
+        "interface DateFnsLikeLocale{code?:string;localize?:{preprocessor?(date:Date,parts:FormatPart[]):FormatPart[];era(era:0 | 1,options?:object):string;quarter(quarter:number,options?:object):string;month(month:number,options?:object):string;day(day:number,options?:object):string;dayPeriod(period:string,options?:object):string;ordinalNumber(value:number,options?:object):string;};formatLong?:{date(options:{width:string;}):string;time(options:{width:string;}):string;dateTime(options:{width:string;}):string;};options?:{weekStartsOn?:number;firstWeekContainsDate?:number;};}"
+      ],
+      "DateInput": [
+        "type DateInput = Date | string | number;"
+      ],
+      "DateInterval": [
+        "interface DateInterval{start:DateInput;end:DateInput;}"
+      ],
+      "DateNowOptions": [
+        "interface DateNowOptions{now?:DateInput;}"
+      ],
+      "EachDayOptions": [
+        "interface EachDayOptions{step?:number;}"
+      ],
+      "FormatDateOptions": [
+        "interface FormatDateOptions extends TokenFormatOptions{locale?:FormatLocale;timeZone?:string;}"
+      ],
+      "FormatLocale": [
+        "type FormatLocale = string | Intl.Locale | DateFnsLikeLocale;"
+      ],
+      "IntervalOverlapOptions": [
+        "interface IntervalOverlapOptions{inclusive?:boolean;}"
+      ],
+      "IsoDurationParts": [
+        "interface IsoDurationParts{sign:1 | -1;years:number;months:number;weeks:number;days:number;hours:number;minutes:number;seconds:number;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "RelativeTimeOptions": [
+        "interface RelativeTimeOptions{locale?:Intl.LocalesArgument;now?:DateInput;numeric?:Intl.RelativeTimeFormatNumeric;}"
+      ],
+      "WeekOptions": [
+        "interface WeekOptions{weekStartsOn?:0 | 1 | 2 | 3 | 4 | 5 | 6;}"
+      ],
+      "addBusinessDays": [
+        "function addBusinessDays(date:CalendarDateInput,amount:number,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "addCalendarDays": [
+        "function addCalendarDays(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "addCalendarMonths": [
+        "function addCalendarMonths(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "addCalendarYears": [
+        "function addCalendarYears(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "addDays": [
+        "function addDays(date:DateInput,amount:number):Date;"
+      ],
+      "addMonths": [
+        "function addMonths(date:DateInput,amount:number):Date;"
+      ],
+      "addWeeks": [
+        "function addWeeks(date:DateInput,amount:number):Date;"
+      ],
+      "addYears": [
+        "function addYears(date:DateInput,amount:number):Date;"
+      ],
+      "areIntervalsOverlapping": [
+        "function areIntervalsOverlapping(left:DateInterval,right:DateInterval,options?:IntervalOverlapOptions):boolean;"
+      ],
+      "clampDate": [
+        "function clampDate(date:DateInput,interval:DateInterval):Date;"
+      ],
+      "compareCalendarDates": [
+        "function compareCalendarDates(a:CalendarDateInput,b:CalendarDateInput):-1 | 0 | 1;"
+      ],
+      "differenceInBusinessDays": [
+        "function differenceInBusinessDays(start:CalendarDateInput,end:CalendarDateInput,options?:BusinessCalendarOptions):number;"
+      ],
+      "differenceInCalendarDateDays": [
+        "function differenceInCalendarDateDays(later:CalendarDateInput,earlier:CalendarDateInput):number;"
+      ],
+      "differenceInCalendarDays": [
+        "function differenceInCalendarDays(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInCalendarMonths": [
+        "function differenceInCalendarMonths(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInDays": [
+        "function differenceInDays(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInMonths": [
+        "function differenceInMonths(later:DateInput,earlier:DateInput):number;"
+      ],
+      "differenceInYears": [
+        "function differenceInYears(later:DateInput,earlier:DateInput):number;"
+      ],
+      "eachDayOfInterval": [
+        "function eachDayOfInterval(interval:DateInterval,options?:EachDayOptions):Date[];"
+      ],
+      "endOfDay": [
+        "function endOfDay(date:DateInput):Date;"
+      ],
+      "endOfISOWeek": [
+        "function endOfISOWeek(date:DateInput):Date;"
+      ],
+      "endOfMonth": [
+        "function endOfMonth(date:DateInput):Date;"
+      ],
+      "endOfWeek": [
+        "function endOfWeek(date:DateInput,options?:WeekOptions):Date;"
+      ],
+      "endOfYear": [
+        "function endOfYear(date:DateInput):Date;"
+      ],
+      "formatDate": [
+        "function formatDate(date:DateInput,formatStr:string,options?:FormatDateOptions):string;"
+      ],
+      "formatIsoDuration": [
+        "function formatIsoDuration(parts:Partial<IsoDurationParts>):string;"
+      ],
+      "formatRelativeTime": [
+        "function formatRelativeTime(date:DateInput,options?:RelativeTimeOptions):string;"
+      ],
+      "getDayOfYear": [
+        "function getDayOfYear(date:DateInput):number;"
+      ],
+      "getDaysInMonth": [
+        "function getDaysInMonth(date:DateInput):number;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "isAfter": [
+        "function isAfter(date:DateInput,dateToCompare:DateInput):boolean;"
+      ],
+      "isBefore": [
+        "function isBefore(date:DateInput,dateToCompare:DateInput):boolean;"
+      ],
+      "isBusinessDay": [
+        "function isBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):boolean;"
+      ],
+      "isEqualDate": [
+        "function isEqualDate(date:DateInput,dateToCompare:DateInput):boolean;"
+      ],
+      "isLeapYear": [
+        "function isLeapYear(date:DateInput):boolean;"
+      ],
+      "isSameDay": [
+        "function isSameDay(dateLeft:DateInput,dateRight:DateInput):boolean;"
+      ],
+      "isSameMonth": [
+        "function isSameMonth(dateLeft:DateInput,dateRight:DateInput):boolean;"
+      ],
+      "isSameYear": [
+        "function isSameYear(dateLeft:DateInput,dateRight:DateInput):boolean;"
+      ],
+      "isToday": [
+        "function isToday(date:DateInput,options?:DateNowOptions):boolean;"
+      ],
+      "isTomorrow": [
+        "function isTomorrow(date:DateInput,options?:DateNowOptions):boolean;"
+      ],
+      "isValidCalendarDate": [
+        "function isValidCalendarDate(value:unknown):value is CalendarDateResult;"
+      ],
+      "isValidDate": [
+        "function isValidDate(value:unknown):value is Date;"
+      ],
+      "isWithinInterval": [
+        "function isWithinInterval(date:DateInput,interval:DateInterval):boolean;"
+      ],
+      "isYesterday": [
+        "function isYesterday(date:DateInput,options?:DateNowOptions):boolean;"
+      ],
+      "listBusinessDays": [
+        "function listBusinessDays(start:CalendarDateInput,end:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult[];"
+      ],
+      "nextBusinessDay": [
+        "function nextBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "parseISO": [
+        "const parseISO:(value:string)=>Date"
+      ],
+      "parseIsoDuration": [
+        "function parseIsoDuration(input:string):IsoDurationParts;"
+      ],
+      "previousBusinessDay": [
+        "function previousBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "startOfDay": [
+        "function startOfDay(date:DateInput):Date;"
+      ],
+      "startOfISOWeek": [
+        "function startOfISOWeek(date:DateInput):Date;"
+      ],
+      "startOfMonth": [
+        "function startOfMonth(date:DateInput):Date;"
+      ],
+      "startOfWeek": [
+        "function startOfWeek(date:DateInput,options?:WeekOptions):Date;"
+      ],
+      "startOfYear": [
+        "function startOfYear(date:DateInput):Date;"
+      ],
+      "subCalendarDays": [
+        "function subCalendarDays(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "subCalendarMonths": [
+        "function subCalendarMonths(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "subCalendarYears": [
+        "function subCalendarYears(date:CalendarDateInput,amount:number):CalendarDateResult;"
+      ],
+      "subDays": [
+        "function subDays(date:DateInput,amount:number):Date;"
+      ],
+      "subMonths": [
+        "function subMonths(date:DateInput,amount:number):Date;"
+      ],
+      "subWeeks": [
+        "function subWeeks(date:DateInput,amount:number):Date;"
+      ],
+      "subYears": [
+        "function subYears(date:DateInput,amount:number):Date;"
+      ]
+    },
+    "./errors": {
+      "CodedError": [
+        "type CodedError<E extends Error>= E &{code:PreciseKitErrorCode;argument?:string;};"
+      ],
+      "NumericErrorCode": [
+        "type NumericErrorCode = \"ERR_INVALID_NUMBER\" | \"ERR_NOT_INTEGER\" | \"ERR_DIVISION_BY_ZERO\" | \"ERR_OVERFLOW\" | \"ERR_UNDERFLOW\" | \"ERR_OUT_OF_RANGE\" | \"ERR_PRECISION_LOSS\" | \"ERR_INVALID_FORMAT\";"
+      ],
+      "NumericRangeError": [
+        "class NumericRangeError extends RangeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "NumericTypeError": [
+        "class NumericTypeError extends TypeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "SerializeErrorOptions": [
+        "interface SerializeErrorOptions{includeStack?:boolean;maxDepth?:number;includeCustomProperties?:boolean;}"
+      ],
+      "SerializedError": [
+        "interface SerializedError{name:string;message:string;code?:string;argument?:string;stack?:string;cause?:unknown;errors?:unknown[];[key:string]:unknown;}"
+      ],
+      "TryResult": [
+        "type TryResult<T,E = unknown>={ok:true;value:T;}|{ok:false;error:E;};"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "serializeError": [
+        "function serializeError(error:unknown,options?:SerializeErrorOptions):SerializedError;"
+      ],
+      "tryAsync": [
+        "function tryAsync<T>(fnOrPromise:(()=>PromiseLike<T>| T)| PromiseLike<T>):Promise<TryResult<T>>;"
+      ],
+      "trySync": [
+        "function trySync<T>(fn:()=>T):TryResult<T>;"
+      ]
+    },
+    "./formatter": {
+      "BytesFormatOptions": [
+        "interface BytesFormatOptions{base?:1000 | 1024;decimals?:number;locale?:Intl.LocalesArgument;}"
+      ],
+      "CompactNumberOptions": [
+        "type CompactNumberOptions = Omit<Intl.NumberFormatOptions,\"notation\">;"
+      ],
+      "CurrencyFormatOptions": [
+        "type CurrencyFormatOptions = Omit<Intl.NumberFormatOptions,\"style\" | \"currency\">;"
+      ],
+      "DateFnsLikeLocale": [
+        "interface DateFnsLikeLocale{code?:string;localize?:{preprocessor?(date:Date,parts:FormatPart[]):FormatPart[];era(era:0 | 1,options?:object):string;quarter(quarter:number,options?:object):string;month(month:number,options?:object):string;day(day:number,options?:object):string;dayPeriod(period:string,options?:object):string;ordinalNumber(value:number,options?:object):string;};formatLong?:{date(options:{width:string;}):string;time(options:{width:string;}):string;dateTime(options:{width:string;}):string;};options?:{weekStartsOn?:number;firstWeekContainsDate?:number;};}"
+      ],
+      "DateInput": [
+        "type DateInput = Date | string | number;"
+      ],
+      "DurationOptions": [
+        "interface DurationOptions{maxUnits?:number;}"
+      ],
+      "FormatDateOptions": [
+        "interface FormatDateOptions extends TokenFormatOptions{locale?:FormatLocale;timeZone?:string;}"
+      ],
+      "FormatLocale": [
+        "type FormatLocale = string | Intl.Locale | DateFnsLikeLocale;"
+      ],
+      "MaskStringOptions": [
+        "interface MaskStringOptions{visibleStart?:number;visibleEnd?:number;mask?:string;}"
+      ],
+      "ParseBytesOptions": [
+        "interface ParseBytesOptions{base?:1000 | 1024;bigint?:boolean;}"
+      ],
+      "PercentFormatOptions": [
+        "type PercentFormatOptions = Omit<Intl.NumberFormatOptions,\"style\">;"
+      ],
+      "RelativeTimeOptions": [
+        "interface RelativeTimeOptions{locale?:Intl.LocalesArgument;now?:DateInput;numeric?:Intl.RelativeTimeFormatNumeric;}"
+      ],
+      "ShortenStringOptions": [
+        "interface ShortenStringOptions{startLength?:number;endLength?:number;separator?:string;}"
+      ],
+      "TruncateTextOptions": [
+        "interface TruncateTextOptions{ellipsis?:string;preserveWords?:boolean;}"
+      ],
+      "UnitFormatOptions": [
+        "type UnitFormatOptions = Omit<Intl.NumberFormatOptions,\"style\" | \"unit\">;"
+      ],
+      "camelCase": [
+        "function camelCase(text:string):string;"
+      ],
+      "capitalize": [
+        "function capitalize(text:string,locale?:Intl.LocalesArgument):string;"
+      ],
+      "countWords": [
+        "function countWords(text:string):number;"
+      ],
+      "escapeHtml": [
+        "function escapeHtml(text:string):string;"
+      ],
+      "escapeRegExp": [
+        "function escapeRegExp(text:string):string;"
+      ],
+      "firstChar": [
+        "function firstChar(text:string):string;"
+      ],
+      "formatBytes": [
+        "function formatBytes(value:NumericInput,options?:BytesFormatOptions):string;"
+      ],
+      "formatCompactNumber": [
+        "function formatCompactNumber(value:NumericInput,locale?:Intl.LocalesArgument,options?:CompactNumberOptions):string;"
+      ],
+      "formatCurrency": [
+        "function formatCurrency(value:NumericInput,currency:string,locale?:Intl.LocalesArgument,options?:CurrencyFormatOptions):string;"
+      ],
+      "formatDate": [
+        "function formatDate(date:DateInput,formatStr:string,options?:FormatDateOptions):string;"
+      ],
+      "formatDuration": [
+        "function formatDuration(milliseconds:NumericInput,options?:DurationOptions):string;"
+      ],
+      "formatNumber": [
+        "const formatNumber:(value:NumericInput,locale?:Intl.LocalesArgument,options?:Intl.NumberFormatOptions)=>string"
+      ],
+      "formatPercent": [
+        "function formatPercent(value:NumericInput,locale?:Intl.LocalesArgument,options?:PercentFormatOptions):string;"
+      ],
+      "formatRelativeTime": [
+        "function formatRelativeTime(date:DateInput,options?:RelativeTimeOptions):string;"
+      ],
+      "formatUnit": [
+        "function formatUnit(value:NumericInput,unit:string,locale?:Intl.LocalesArgument,options?:UnitFormatOptions):string;"
+      ],
+      "getCountryCurrencies": [
+        "function getCountryCurrencies(countryCode:string):string[];"
+      ],
+      "getCurrencyName": [
+        "function getCurrencyName(currency:string,locale?:Intl.LocalesArgument):string;"
+      ],
+      "getCurrencySymbol": [
+        "function getCurrencySymbol(currency:string,locale?:Intl.LocalesArgument,display?:\"symbol\" | \"narrowSymbol\"):string;"
+      ],
+      "isValidDate": [
+        "function isValidDate(value:unknown):value is Date;"
+      ],
+      "kebabCase": [
+        "function kebabCase(text:string):string;"
+      ],
+      "lastChar": [
+        "function lastChar(text:string):string;"
+      ],
+      "lstrip": [
+        "function lstrip(text:string,chars?:string):string;"
+      ],
+      "maskString": [
+        "function maskString(text:string,options?:MaskStringOptions):string;"
+      ],
+      "normalizeWhitespace": [
+        "function normalizeWhitespace(text:string):string;"
+      ],
+      "parseBytes": [
+        "function parseBytes(text:string,options:ParseBytesOptions &{bigint:true;}):bigint;",
+        "function parseBytes(text:string,options?:ParseBytesOptions):number;"
+      ],
+      "parseDuration": [
+        "function parseDuration(text:string):number;"
+      ],
+      "pascalCase": [
+        "function pascalCase(text:string):string;"
+      ],
+      "removeDiacritics": [
+        "function removeDiacritics(text:string):string;"
+      ],
+      "reverseText": [
+        "function reverseText(text:string):string;"
+      ],
+      "rstrip": [
+        "function rstrip(text:string,chars?:string):string;"
+      ],
+      "shortenString": [
+        "function shortenString(text:string,options?:ShortenStringOptions):string;"
+      ],
+      "slugify": [
+        "function slugify(text:string):string;"
+      ],
+      "snakeCase": [
+        "function snakeCase(text:string):string;"
+      ],
+      "strip": [
+        "function strip(text:string,chars?:string):string;"
+      ],
+      "title": [
+        "function title(text:string):string;"
+      ],
+      "titleCase": [
+        "function titleCase(text:string):string;"
+      ],
+      "truncateText": [
+        "function truncateText(text:string,maxLength:number,options?:TruncateTextOptions):string;"
+      ],
+      "unescapeHtml": [
+        "function unescapeHtml(text:string):string;"
+      ]
+    },
+    "./locale": {
+      "LocalizedCurrencyOptions": [
+        "interface LocalizedCurrencyOptions extends LocalizedNumberOptions{currency:string;currencyDisplay?:\"symbol\" | \"code\" | \"narrowSymbol\";currencySign?:\"standard\" | \"accounting\";allowCustomCurrency?:boolean;}"
+      ],
+      "LocalizedNumberOptions": [
+        "interface LocalizedNumberOptions{locale:string;}"
+      ],
+      "LocalizedPercentOptions": [
+        "type LocalizedPercentOptions = LocalizedNumberOptions;"
+      ],
+      "NumericErrorCode": [
+        "type NumericErrorCode = \"ERR_INVALID_NUMBER\" | \"ERR_NOT_INTEGER\" | \"ERR_DIVISION_BY_ZERO\" | \"ERR_OVERFLOW\" | \"ERR_UNDERFLOW\" | \"ERR_OUT_OF_RANGE\" | \"ERR_PRECISION_LOSS\" | \"ERR_INVALID_FORMAT\";"
+      ],
+      "NumericRangeError": [
+        "class NumericRangeError extends RangeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "NumericTypeError": [
+        "class NumericTypeError extends TypeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "parseLocalizedCurrency": [
+        "function parseLocalizedCurrency(value:string,options:LocalizedCurrencyOptions):string;"
+      ],
+      "parseLocalizedNumber": [
+        "function parseLocalizedNumber(value:string,options:LocalizedNumberOptions):string;"
+      ],
+      "parseLocalizedPercent": [
+        "function parseLocalizedPercent(value:string,options:LocalizedPercentOptions):string;"
+      ]
+    },
+    "./math": {
+      "DivideOptions": [
+        "interface DivideOptions{precision?:number;}"
+      ],
+      "NumericErrorCode": [
+        "type NumericErrorCode = \"ERR_INVALID_NUMBER\" | \"ERR_NOT_INTEGER\" | \"ERR_DIVISION_BY_ZERO\" | \"ERR_OVERFLOW\" | \"ERR_UNDERFLOW\" | \"ERR_OUT_OF_RANGE\" | \"ERR_PRECISION_LOSS\" | \"ERR_INVALID_FORMAT\";"
+      ],
+      "NumericInput": [
+        "type NumericInput = number | bigint | string;"
+      ],
+      "NumericRangeError": [
+        "class NumericRangeError extends RangeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "NumericTypeError": [
+        "class NumericTypeError extends TypeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "RoundingMode": [
+        "type RoundingMode = \"half-up\" | \"half-down\" | \"half-even\" | \"up\" | \"down\" | \"ceil\" | \"floor\";"
+      ],
+      "abs": [
+        "function abs(value:number):number;",
+        "function abs(value:bigint):bigint;",
+        "function abs(value:NumericInput):string;"
+      ],
+      "averageBig": [
+        "function averageBig(values: readonly NumericInput[],options?:DivideOptions):string;"
+      ],
+      "basisPointsToRate": [
+        "function basisPointsToRate(bps:NumericInput):string;"
+      ],
+      "clamp": [
+        "function clamp(value:number,min:number,max:number):number;",
+        "function clamp(value:bigint,min:bigint,max:bigint):bigint;",
+        "function clamp(value:NumericInput,min:NumericInput,max:NumericInput):string;"
+      ],
+      "compareNumbers": [
+        "function compareNumbers(a:NumericInput,b:NumericInput):-1 | 0 | 1;"
+      ],
+      "divide": [
+        "function divide(a:number,b:number,options?:DivideOptions):number;",
+        "function divide(a:NumericInput,b:NumericInput,options?:DivideOptions):string;"
+      ],
+      "factorial": [
+        "function factorial(n:number):number;",
+        "function factorial(n:bigint):bigint;",
+        "function factorial(n:string):string;"
+      ],
+      "fibonacci": [
+        "function fibonacci(n:number):number;",
+        "function fibonacci(n:bigint):bigint;",
+        "function fibonacci(n:string):string;"
+      ],
+      "gcd": [
+        "function gcd(a:number,b:number):number;",
+        "function gcd(a:bigint,b:bigint):bigint;",
+        "function gcd(a:NumericInput,b:NumericInput):string;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "isNumeric": [
+        "function isNumeric(value:unknown):value is NumericInput;"
+      ],
+      "isPrime": [
+        "function isPrime(n:NumericInput):boolean;"
+      ],
+      "lcm": [
+        "function lcm(a:number,b:number):number;",
+        "function lcm(a:bigint,b:bigint):bigint;",
+        "function lcm(a:NumericInput,b:NumericInput):string;"
+      ],
+      "maxBig": [
+        "function maxBig(values: readonly NumericInput[]):string | undefined;"
+      ],
+      "median": [
+        "function median(values: readonly number[]):number;"
+      ],
+      "medianBig": [
+        "function medianBig(values: readonly NumericInput[]):string;"
+      ],
+      "minBig": [
+        "function minBig(values: readonly NumericInput[]):string | undefined;"
+      ],
+      "modulo": [
+        "function modulo(a:number,b:number):number;",
+        "function modulo(a:bigint,b:bigint):bigint;",
+        "function modulo(a:NumericInput,b:NumericInput):string;"
+      ],
+      "multiply": [
+        "function multiply(a:number,b:number):number;",
+        "function multiply(a:bigint,b:bigint):bigint;",
+        "function multiply(a:NumericInput,b:NumericInput):string;"
+      ],
+      "percentToRate": [
+        "function percentToRate(percent:NumericInput):string;"
+      ],
+      "percentage": [
+        "function percentage(value:number,total:number,options?:DivideOptions):number;",
+        "function percentage(value:NumericInput,total:NumericInput,options?:DivideOptions):string;"
+      ],
+      "percentageChange": [
+        "function percentageChange(from:NumericInput,to:NumericInput,options?:DivideOptions):string;"
+      ],
+      "power": [
+        "function power(base:number,exponent:number,options?:DivideOptions):number;",
+        "function power(base:bigint,exponent:bigint):bigint;",
+        "function power(base:NumericInput,exponent:NumericInput,options?:DivideOptions):string;"
+      ],
+      "randomInt": [
+        "function randomInt(min:number,max:number,random?:()=>number):number;",
+        "function randomInt(min:bigint,max:bigint,random?:()=>number):bigint;"
+      ],
+      "rateToBasisPoints": [
+        "function rateToBasisPoints(rate:NumericInput):string;"
+      ],
+      "rateToPercent": [
+        "function rateToPercent(rate:NumericInput):string;"
+      ],
+      "round": [
+        "function round(value:number,decimals?:number,mode?:RoundingMode):number;",
+        "function round(value:bigint,decimals?:number,mode?:RoundingMode):bigint;",
+        "function round(value:string,decimals?:number,mode?:RoundingMode):string;"
+      ],
+      "sign": [
+        "function sign(value:NumericInput):-1 | 0 | 1;"
+      ],
+      "sqrt": [
+        "function sqrt(value:number,options?:DivideOptions):number;",
+        "function sqrt(value:NumericInput,options?:DivideOptions):string;"
+      ],
+      "subtract": [
+        "function subtract(a:number,b:number):number;",
+        "function subtract(a:bigint,b:bigint):bigint;",
+        "function subtract(a:NumericInput,b:NumericInput):string;"
+      ],
+      "sumBig": [
+        "function sumBig(values: readonly NumericInput[]):string;"
+      ],
+      "summary": [
+        "function summary(a:number,b:number):number;",
+        "function summary(a:bigint,b:bigint):bigint;",
+        "function summary(a:NumericInput,b:NumericInput):string;"
+      ],
+      "toDecimalString": [
+        "function toDecimalString(value:NumericInput):string;"
+      ]
+    },
+    "./money": {
+      "CompoundInterestOptions": [
+        "interface CompoundInterestOptions extends MoneyOptions{compoundsPerYear?:number;}"
+      ],
+      "CompoundInterestResult": [
+        "interface CompoundInterestResult{principal:string;interest:string;total:string;}"
+      ],
+      "ConvertMoneyOptions": [
+        "interface ConvertMoneyOptions{from:string;to:string;roundingMode?:RoundingMode;fromFractionDigits?:number;toFractionDigits?:number;}"
+      ],
+      "DiscountOptions": [
+        "type DiscountOptions ={ type :\"fixed\" | \"percentage\";value:NumericInput;};"
+      ],
+      "DiscountResult": [
+        "interface DiscountResult{original:string;discount:string;final:string;}"
+      ],
+      "FormatMoneyOptions": [
+        "interface FormatMoneyOptions extends MoneyOptions{locale?:Intl.LocalesArgument;currencyDisplay?:Intl.NumberFormatOptions[\"currencyDisplay\"];currencySign?:Intl.NumberFormatOptions[\"currencySign\"];useGrouping?:Intl.NumberFormatOptions[\"useGrouping\"];}"
+      ],
+      "LoanAmortizationResult": [
+        "interface LoanAmortizationResult{ readonly principal:string; readonly monthlyPayment:string; readonly totalPayment:string; readonly totalInterest:string; readonly schedule: readonly LoanScheduleEntry[];}"
+      ],
+      "LoanScheduleEntry": [
+        "interface LoanScheduleEntry{ readonly period:number; readonly payment:string; readonly principal:string; readonly interest:string; readonly balance:string;}"
+      ],
+      "MoneyHelper": [
+        "interface MoneyHelper{ readonly currency:string; readonly fractionDigits:number;toMinorUnits(amount:NumericInput,overrides?:Partial<MoneyOptions>):bigint;fromMinorUnits(amount:bigint | string,overrides?:Partial<MoneyOptions>):string;add(a:NumericInput,b:NumericInput,overrides?:Partial<MoneyOptions>):string;subtract(a:NumericInput,b:NumericInput,overrides?:Partial<MoneyOptions>):string;sum(amounts: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string;compare(a:NumericInput,b:NumericInput,overrides?:Partial<MoneyOptions>):-1 | 0 | 1;multiply(amount:NumericInput,factor:NumericInput,overrides?:Partial<MoneyOptions>):string;allocate(amount:NumericInput,ratios: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string[];split(amount:NumericInput,parts:number,overrides?:Partial<MoneyOptions>):string[];prorate(amount:NumericInput,used:NumericInput,total:NumericInput,overrides?:Partial<MoneyOptions>):string;percentageOf(amount:NumericInput,percent:NumericInput,overrides?:Partial<MoneyOptions>):string;calculateTax(amount:NumericInput,rate:NumericInput,mode:\"inclusive\" | \"exclusive\",overrides?:Partial<MoneyOptions>):TaxResult;applyDiscount(amount:NumericInput,discount:DiscountOptions,overrides?:Partial<MoneyOptions>):DiscountResult;abs(amount:NumericInput,overrides?:Partial<MoneyOptions>):string;negate(amount:NumericInput,overrides?:Partial<MoneyOptions>):string;min(amounts: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string;max(amounts: readonly NumericInput[],overrides?:Partial<MoneyOptions>):string;isZero(amount:NumericInput,overrides?:Partial<MoneyOptions>):boolean;isPositive(amount:NumericInput,overrides?:Partial<MoneyOptions>):boolean;isNegative(amount:NumericInput,overrides?:Partial<MoneyOptions>):boolean;convert(amount:NumericInput,rate:NumericInput,to:string,overrides?:{toFractionDigits?:number;roundingMode?:RoundingMode;}):string;round(amount:NumericInput,roundingMode?:RoundingMode):string;format(amount:NumericInput,overrides?:Partial<FormatMoneyOptions>):string;}"
+      ],
+      "MoneyOptions": [
+        "interface MoneyOptions{currency:string;roundingMode?:RoundingMode;fractionDigits?:number;}"
+      ],
+      "NumericErrorCode": [
+        "type NumericErrorCode = \"ERR_INVALID_NUMBER\" | \"ERR_NOT_INTEGER\" | \"ERR_DIVISION_BY_ZERO\" | \"ERR_OVERFLOW\" | \"ERR_UNDERFLOW\" | \"ERR_OUT_OF_RANGE\" | \"ERR_PRECISION_LOSS\" | \"ERR_INVALID_FORMAT\";"
+      ],
+      "NumericRangeError": [
+        "class NumericRangeError extends RangeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "NumericTypeError": [
+        "class NumericTypeError extends TypeError{ readonly code:NumericErrorCode; readonly argument?:string;constructor(code:NumericErrorCode,message:string);static[Symbol.hasInstance](value:unknown):boolean;}"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "RoundMoneyOptions": [
+        "interface RoundMoneyOptions extends MoneyOptions{roundingMode:RoundingMode;}"
+      ],
+      "TaxOptions": [
+        "interface TaxOptions extends MoneyOptions{mode:\"inclusive\" | \"exclusive\";}"
+      ],
+      "TaxResult": [
+        "interface TaxResult{subtotal:string;tax:string;total:string;}"
+      ],
+      "absMoney": [
+        "function absMoney(amount:NumericInput,options:MoneyOptions):string;"
+      ],
+      "addMoney": [
+        "function addMoney(a:NumericInput,b:NumericInput,options:MoneyOptions):string;"
+      ],
+      "allocateMoney": [
+        "function allocateMoney(amount:NumericInput,ratios: readonly NumericInput[],options:MoneyOptions):string[];"
+      ],
+      "amortizeLoan": [
+        "function amortizeLoan(principal:NumericInput,annualRate:NumericInput,months:number,options:MoneyOptions):LoanAmortizationResult;"
+      ],
+      "applyDiscount": [
+        "function applyDiscount(amount:NumericInput,discount:DiscountOptions,options:MoneyOptions):DiscountResult;"
+      ],
+      "basisPointsToRate": [
+        "function basisPointsToRate(bps:NumericInput):string;"
+      ],
+      "calculateTax": [
+        "function calculateTax(amount:NumericInput,rate:NumericInput,options:TaxOptions):TaxResult;"
+      ],
+      "compareMoney": [
+        "function compareMoney(a:NumericInput,b:NumericInput,options:MoneyOptions):-1 | 0 | 1;"
+      ],
+      "compoundInterest": [
+        "function compoundInterest(principal:NumericInput,annualRate:NumericInput,years:NumericInput,options:CompoundInterestOptions):CompoundInterestResult;"
+      ],
+      "convertMoney": [
+        "function convertMoney(amount:NumericInput,rate:NumericInput,options:ConvertMoneyOptions):string;"
+      ],
+      "createMoneyHelper": [
+        "function createMoneyHelper(defaults:FormatMoneyOptions):MoneyHelper;"
+      ],
+      "formatMoney": [
+        "function formatMoney(amount:NumericInput,options:FormatMoneyOptions):string;"
+      ],
+      "fromMinorUnits": [
+        "function fromMinorUnits(amount:bigint | string,options:MoneyOptions):string;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "isNegativeMoney": [
+        "function isNegativeMoney(amount:NumericInput,options:MoneyOptions):boolean;"
+      ],
+      "isPositiveMoney": [
+        "function isPositiveMoney(amount:NumericInput,options:MoneyOptions):boolean;"
+      ],
+      "isZeroMoney": [
+        "function isZeroMoney(amount:NumericInput,options:MoneyOptions):boolean;"
+      ],
+      "maxMoney": [
+        "function maxMoney(amounts: readonly NumericInput[],options:MoneyOptions):string;"
+      ],
+      "minMoney": [
+        "function minMoney(amounts: readonly NumericInput[],options:MoneyOptions):string;"
+      ],
+      "multiplyMoney": [
+        "function multiplyMoney(amount:NumericInput,factor:NumericInput,options:MoneyOptions):string;"
+      ],
+      "negateMoney": [
+        "function negateMoney(amount:NumericInput,options:MoneyOptions):string;"
+      ],
+      "percentToRate": [
+        "function percentToRate(percent:NumericInput):string;"
+      ],
+      "percentageOfMoney": [
+        "function percentageOfMoney(amount:NumericInput,percent:NumericInput,options:MoneyOptions):string;"
+      ],
+      "prorateMoney": [
+        "function prorateMoney(amount:NumericInput,used:NumericInput,total:NumericInput,options:MoneyOptions):string;"
+      ],
+      "rateToBasisPoints": [
+        "function rateToBasisPoints(rate:NumericInput):string;"
+      ],
+      "rateToPercent": [
+        "function rateToPercent(rate:NumericInput):string;"
+      ],
+      "roundMoney": [
+        "function roundMoney(amount:NumericInput,options:RoundMoneyOptions):string;"
+      ],
+      "splitMoney": [
+        "function splitMoney(amount:NumericInput,parts:number,options:MoneyOptions):string[];"
+      ],
+      "subtractMoney": [
+        "function subtractMoney(a:NumericInput,b:NumericInput,options:MoneyOptions):string;"
+      ],
+      "sumMoney": [
+        "function sumMoney(amounts: readonly NumericInput[],options:MoneyOptions):string;"
+      ],
+      "toMinorUnits": [
+        "function toMinorUnits(amount:NumericInput,options:MoneyOptions):bigint;"
+      ]
+    },
+    "./normalization": {
+      "ComposableNormalizer": [
+        "type ComposableNormalizer<T>= Normalizer<T>&{ readonly [NESTED_NORMALIZER]:T;};"
+      ],
+      "FieldDescriptor": [
+        "interface FieldDescriptor<F extends FieldNormalizer = FieldNormalizer>{normalize:F;default?:unknown;optional?:boolean;nullable?:boolean;}"
+      ],
+      "FieldNormalizer": [
+        "type FieldNormalizer =(value:never)=>unknown;"
+      ],
+      "InferNormalized": [
+        "type InferNormalized<S extends NormalizationSchema>={[K in keyof S]:InferField<S[K]>;};"
+      ],
+      "NormalizationSchema": [
+        "type NormalizationSchema = Record<string,FieldNormalizer | FieldDescriptor>;"
+      ],
+      "NormalizeArrayOptions": [
+        "interface NormalizeArrayOptions{onError?:\"collect\" | \"fail-fast\";}"
+      ],
+      "NormalizeArrayResult": [
+        "type NormalizeArrayResult<T>={success:true;data:T[];}|{success:false;entries:{index:number;data:T;}[];errors:NormalizeError[];};"
+      ],
+      "NormalizeError": [
+        "interface NormalizeError{path:(string | number)[];code:string;message:string;}"
+      ],
+      "NormalizeOptions": [
+        "interface NormalizeOptions{unknownKeys?:\"strip\" | \"reject\";}"
+      ],
+      "NormalizeResult": [
+        "type NormalizeResult<T>={success:true;data:T;}|{success:false;errors:NormalizeError[];};"
+      ],
+      "Normalizer": [
+        "type Normalizer<T>=(input:unknown)=>NormalizeResult<T>;"
+      ],
+      "createArrayNormalizer": [
+        "function createArrayNormalizer<T>(itemNormalizer:Normalizer<T>,options?:NormalizeArrayOptions):ComposableNormalizer<T[]>;"
+      ],
+      "createRecordNormalizer": [
+        "function createRecordNormalizer<S extends NormalizationSchema>(schema:S,options?:NormalizeOptions):ComposableNormalizer<InferNormalized<S>>;"
+      ],
+      "normalizeArray": [
+        "function normalizeArray<T>(input:unknown,normalizer:Normalizer<T>,options?:NormalizeArrayOptions):NormalizeArrayResult<T>;"
+      ],
+      "normalizeRecord": [
+        "function normalizeRecord<S extends NormalizationSchema>(input:unknown,schema:S,options?:NormalizeOptions):NormalizeResult<InferNormalized<S>>;"
+      ],
+      "safeToBigInt": [
+        "function safeToBigInt(value:unknown):bigint | null;"
+      ],
+      "safeToBoolean": [
+        "function safeToBoolean(value:unknown):boolean | null;"
+      ],
+      "safeToCalendarDate": [
+        "function safeToCalendarDate(value:unknown):string | null;"
+      ],
+      "safeToDecimalString": [
+        "function safeToDecimalString(value:unknown):string | null;"
+      ],
+      "safeToInteger": [
+        "function safeToInteger(value:unknown):number | null;"
+      ],
+      "safeToNumber": [
+        "function safeToNumber(value:unknown):number | null;"
+      ],
+      "safeToString": [
+        "function safeToString(value:unknown):string | null;"
+      ],
+      "toArray": [
+        "function toArray<T>(value:T | readonly T[]| null | undefined):T[];"
+      ],
+      "toBoolean": [
+        "function toBoolean(value:boolean | number | string):boolean;"
+      ],
+      "toNumber": [
+        "function toNumber(value:number | bigint | string):number;"
+      ],
+      "toString": [
+        "function toString(value:unknown):string;"
+      ]
+    },
+    "./object": {
+      "DiffObjectsOptions": [
+        "interface DiffObjectsOptions{delimiter?:string;maxDepth?:number;}"
+      ],
+      "FlattenObjectOptions": [
+        "interface FlattenObjectOptions{delimiter?:string;maxDepth?:number;flattenArrays?:boolean;}"
+      ],
+      "ObjectDiffEntry": [
+        "interface ObjectDiffEntry{path:string;kind:\"added\" | \"removed\" | \"changed\";before?:unknown;after?:unknown;}"
+      ],
+      "UnflattenObjectOptions": [
+        "interface UnflattenObjectOptions{delimiter?:string;maxDepth?:number;}"
+      ],
+      "deepClone": [
+        "const deepClone:<T>(obj:T)=>T"
+      ],
+      "deepEqual": [
+        "const deepEqual:(a:unknown,b:unknown)=>boolean"
+      ],
+      "deepMerge": [
+        "const deepMerge:<T extends object,U extends object>(target:T,source:U)=>T & U"
+      ],
+      "deleteByPath": [
+        "const deleteByPath:<T extends object>(obj:T,path:ObjectPath)=>T"
+      ],
+      "diffObjects": [
+        "const diffObjects:(before:Record<string,unknown>,after:Record<string,unknown>,options?:DiffObjectsOptions)=>ObjectDiffEntry[]"
+      ],
+      "flattenObject": [
+        "const flattenObject:(obj:Record<string,unknown>,options?:FlattenObjectOptions)=>Record<string,unknown>"
+      ],
+      "getByPath": [
+        "const getByPath:(obj:unknown,path:ObjectPath,defaultValue?:unknown)=>unknown"
+      ],
+      "hasByPath": [
+        "const hasByPath:(obj:unknown,path:ObjectPath)=>boolean"
+      ],
+      "isEmpty": [
+        "const isEmpty:(value:unknown)=>boolean"
+      ],
+      "isPlainObject": [
+        "const isPlainObject:(value:unknown)=>value is Record<string,unknown>"
+      ],
+      "mapValues": [
+        "const mapValues:<T,R>(obj:Record<string,T>,fn:(value:T,key:string)=>R)=>Record<string,R>"
+      ],
+      "mergeObjects": [
+        "const mergeObjects:<T extends object,U extends object>(target:T,source:U)=>T & U"
+      ],
+      "omit": [
+        "const omit:<T extends object,K extends keyof T>(obj:T,keys: readonly K[])=>Omit<T,K>"
+      ],
+      "omitBy": [
+        "function omitBy<T extends object,S extends T[ keyof T]>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>value is S):{[K in keyof T]?:Exclude<T[K],S>;};",
+        "function omitBy<T extends object>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>unknown):Partial<T>;"
+      ],
+      "pick": [
+        "const pick:<T extends object,K extends keyof T>(obj:T,keys: readonly K[])=>Pick<T,K>"
+      ],
+      "pickBy": [
+        "function pickBy<T extends object,S extends T[ keyof T]>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>value is S):{[K in keyof T]?:T[K]& S;};",
+        "function pickBy<T extends object>(obj:T,predicate:(value:T[ keyof T],key:PickByKey,obj:T)=>unknown):Partial<T>;"
+      ],
+      "setByPath": [
+        "const setByPath:<T extends object>(obj:T,path:ObjectPath,value:unknown)=>T"
+      ],
+      "unflattenObject": [
+        "const unflattenObject:(obj:Record<string,unknown>,options?:UnflattenObjectOptions)=>Record<string,unknown>"
+      ]
+    },
+    "./runtime": {
+      "hasDOM": [
+        "function hasDOM():boolean;"
+      ],
+      "isBrowser": [
+        "function isBrowser():boolean;"
+      ],
+      "isClient": [
+        "function isClient():boolean;"
+      ],
+      "isNode": [
+        "function isNode():boolean;"
+      ],
+      "isServer": [
+        "function isServer():boolean;"
+      ],
+      "isWebWorker": [
+        "function isWebWorker():boolean;"
+      ]
+    },
+    "./security": {
+      "CsvOptions": [
+        "interface CsvOptions{delimiter?:string;protectFormulas?:boolean;}"
+      ],
+      "ParseCsvOptions": [
+        "interface ParseCsvOptions{delimiter?:string;headers?:boolean;stripBom?:boolean;skipEmptyLines?:boolean;maxBytes?:number;maxRows?:number;}"
+      ],
+      "ParsedQuery": [
+        "type ParsedQuery = Record<string,string | string[]>;"
+      ],
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "QueryValue": [
+        "type QueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];"
+      ],
+      "Redacted": [
+        "type Redacted<T>= T extends Date ? Date:T extends readonly ( infer U)[]?(Redacted<U>| string)[]:T extends object ?{[K in keyof T]:Redacted<T[K]>| string;}:T;"
+      ],
+      "RedactionOptions": [
+        "interface RedactionOptions{keys?: readonly string[];keyPatterns?: readonly RegExp[];caseSensitive?:boolean;replacement?:string;mask?:(value:unknown,key:string)=>string;}"
+      ],
+      "SafeJsonParseOptions": [
+        "interface SafeJsonParseOptions{maxBytes?:number;maxDepth?:number;protoPolicy?:\"preserve\" | \"strip\" | \"reject\";}"
+      ],
+      "SafeJsonResult": [
+        "type SafeJsonResult<T>={ok:true;value:T;}|{ok:false;error:unknown;};"
+      ],
+      "SafeJsonStringifyOptions": [
+        "interface SafeJsonStringifyOptions{space?:string | number;maxBytes?:number;}"
+      ],
+      "SafeRedirectOptions": [
+        "interface SafeRedirectOptions{allowedOrigins?: readonly string[];allowRelative?:boolean;}"
+      ],
+      "SanitizeFilenameOptions": [
+        "interface SanitizeFilenameOptions{replacement?:string;fallback?:string;maxLength?:number;}"
+      ],
+      "SerializeErrorOptions": [
+        "interface SerializeErrorOptions{includeStack?:boolean;maxDepth?:number;includeCustomProperties?:boolean;}"
+      ],
+      "SerializedError": [
+        "interface SerializedError{name:string;message:string;code?:string;argument?:string;stack?:string;cause?:unknown;errors?:unknown[];[key:string]:unknown;}"
+      ],
+      "UrlLoggingOptions": [
+        "interface UrlLoggingOptions{sensitiveQueryKeys?: readonly string[];caseSensitive?:boolean;replacement?:string;preserveFragment?:boolean;}"
+      ],
+      "buildQueryString": [
+        "function buildQueryString(values:Record<string,QueryValue>):string;"
+      ],
+      "constantTimeEqual": [
+        "function constantTimeEqual(a:string | Uint8Array,b:string | Uint8Array):boolean;"
+      ],
+      "escapeCsvCell": [
+        "function escapeCsvCell(value:unknown,options?:CsvOptions):string;"
+      ],
+      "formatCsvRow": [
+        "function formatCsvRow(values: readonly unknown[],options?:CsvOptions):string;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "getSafeRedirectTarget": [
+        "function getSafeRedirectTarget(value:unknown,options:SafeRedirectOptions &{fallback:string;}):string;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "isSafeRedirectUrl": [
+        "function isSafeRedirectUrl(value:string,options?:SafeRedirectOptions):boolean;"
+      ],
+      "isSafeRelativePath": [
+        "function isSafeRelativePath(path:unknown):path is string;"
+      ],
+      "isValidLuhn": [
+        "function isValidLuhn(value:unknown):boolean;"
+      ],
+      "parseCsv": [
+        "function parseCsv(input:string,options:ParseCsvOptions &{headers:true;}):Record<string,string>[];",
+        "function parseCsv(input:string,options?:ParseCsvOptions &{headers?:false;}):string[][];",
+        "function parseCsv(input:string,options?:ParseCsvOptions):string[][]| Record<string,string>[];"
+      ],
+      "parseQueryString": [
+        "function parseQueryString(query:string):ParsedQuery;"
+      ],
+      "redactSensitiveFields": [
+        "function redactSensitiveFields<T>(value:T,options:RedactionOptions):Redacted<T>;"
+      ],
+      "safeJsonParse": [
+        "function safeJsonParse(text:string,options?:SafeJsonParseOptions):SafeJsonResult<unknown>;"
+      ],
+      "safeJsonStringify": [
+        "function safeJsonStringify(value:unknown,options?:SafeJsonStringifyOptions):SafeJsonResult<string | undefined>;"
+      ],
+      "sanitizeFilename": [
+        "function sanitizeFilename(filename:string,options?:SanitizeFilenameOptions):string;"
+      ],
+      "sanitizeUrlForLogging": [
+        "function sanitizeUrlForLogging(value:string,options?:UrlLoggingOptions):string;"
+      ],
+      "serializeError": [
+        "function serializeError(error:unknown,options?:SerializeErrorOptions):SerializedError;"
+      ]
+    },
+    "./text": {
+      "MaskStringOptions": [
+        "interface MaskStringOptions{visibleStart?:number;visibleEnd?:number;mask?:string;}"
+      ],
+      "ShortenStringOptions": [
+        "interface ShortenStringOptions{startLength?:number;endLength?:number;separator?:string;}"
+      ],
+      "TruncateTextOptions": [
+        "interface TruncateTextOptions{ellipsis?:string;preserveWords?:boolean;}"
+      ],
+      "camelCase": [
+        "function camelCase(text:string):string;"
+      ],
+      "capitalize": [
+        "function capitalize(text:string,locale?:Intl.LocalesArgument):string;"
+      ],
+      "countWords": [
+        "function countWords(text:string):number;"
+      ],
+      "escapeHtml": [
+        "function escapeHtml(text:string):string;"
+      ],
+      "escapeRegExp": [
+        "function escapeRegExp(text:string):string;"
+      ],
+      "firstChar": [
+        "function firstChar(text:string):string;"
+      ],
+      "kebabCase": [
+        "function kebabCase(text:string):string;"
+      ],
+      "lastChar": [
+        "function lastChar(text:string):string;"
+      ],
+      "lstrip": [
+        "function lstrip(text:string,chars?:string):string;"
+      ],
+      "maskString": [
+        "function maskString(text:string,options?:MaskStringOptions):string;"
+      ],
+      "normalizeWhitespace": [
+        "function normalizeWhitespace(text:string):string;"
+      ],
+      "pascalCase": [
+        "function pascalCase(text:string):string;"
+      ],
+      "removeDiacritics": [
+        "function removeDiacritics(text:string):string;"
+      ],
+      "reverseText": [
+        "function reverseText(text:string):string;"
+      ],
+      "rstrip": [
+        "function rstrip(text:string,chars?:string):string;"
+      ],
+      "shortenString": [
+        "function shortenString(text:string,options?:ShortenStringOptions):string;"
+      ],
+      "slugify": [
+        "function slugify(text:string):string;"
+      ],
+      "snakeCase": [
+        "function snakeCase(text:string):string;"
+      ],
+      "strip": [
+        "function strip(text:string,chars?:string):string;"
+      ],
+      "title": [
+        "function title(text:string):string;"
+      ],
+      "titleCase": [
+        "function titleCase(text:string):string;"
+      ],
+      "truncateText": [
+        "function truncateText(text:string,maxLength:number,options?:TruncateTextOptions):string;"
+      ],
+      "unescapeHtml": [
+        "function unescapeHtml(text:string):string;"
+      ]
+    },
+    "./timezone": {
+      "PreciseKitErrorCode": [
+        "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "TimeZoneDisambiguation": [
+        "type TimeZoneDisambiguation = \"compatible\" | \"earlier\" | \"later\" | \"reject\";"
+      ],
+      "TimeZoneNameStyle": [
+        "type TimeZoneNameStyle = \"short\" | \"long\" | \"shortOffset\" | \"longOffset\" | \"shortGeneric\" | \"longGeneric\";"
+      ],
+      "TimeZoneOffsetDirection": [
+        "type TimeZoneOffsetDirection = \"utc\" | \"native\";"
+      ],
+      "TimeZoneOffsetOptions": [
+        "interface TimeZoneOffsetOptions{unit?:TimeZoneOffsetUnit;direction?:TimeZoneOffsetDirection;}"
+      ],
+      "TimeZoneOffsetUnit": [
+        "type TimeZoneOffsetUnit = \"seconds\" | \"minutes\" | \"hours\";"
+      ],
+      "ZonedDateTimeParts": [
+        "interface ZonedDateTimeParts{year:number;month:number;day:number;hour:number;minute:number;second:number;millisecond:number;offsetSeconds:number;timeZone:string;}"
+      ],
+      "ZonedTimeToUtcOptions": [
+        "interface ZonedTimeToUtcOptions{disambiguation?:TimeZoneDisambiguation;}"
+      ],
+      "ZonedWallTimeInput": [
+        "type ZonedWallTimeInput = ZonedWallTimeParts | string;"
+      ],
+      "ZonedWallTimeParts": [
+        "interface ZonedWallTimeParts{year:number;month:number;day:number;hour?:number;minute?:number;second?:number;millisecond?:number;}"
+      ],
+      "endOfDayInTimeZone": [
+        "function endOfDayInTimeZone(date:DateInput,timeZone:string):Date;"
+      ],
+      "formatInTimeZone": [
+        "function formatInTimeZone(date:DateInput,timeZone:string,locale?:Intl.LocalesArgument,options?:Intl.DateTimeFormatOptions):string;"
+      ],
+      "getErrorArgument": [
+        "function getErrorArgument(error:unknown):string | undefined;"
+      ],
+      "getErrorCode": [
+        "function getErrorCode(error:unknown):string | undefined;"
+      ],
+      "getTimeZoneName": [
+        "function getTimeZoneName(date:DateInput,timeZone:string,locale?:Intl.LocalesArgument,style?:TimeZoneNameStyle):string;"
+      ],
+      "getTimeZoneOffset": [
+        "function getTimeZoneOffset(date?:DateInput,timeZone?:string,options?:TimeZoneOffsetOptions):number;"
+      ],
+      "hasErrorCode": [
+        "function hasErrorCode(error:unknown):error is Error &{code:string;};",
+        "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "isTimeZone": [
+        "function isTimeZone(value:unknown):value is string;"
+      ],
+      "startOfDayInTimeZone": [
+        "function startOfDayInTimeZone(date:DateInput,timeZone:string):Date;"
+      ],
+      "toCalendarDateInTimeZone": [
+        "function toCalendarDateInTimeZone(date:DateInput,timeZone:string):string;"
+      ],
+      "utcToZonedParts": [
+        "function utcToZonedParts(date:DateInput,timeZone:string):ZonedDateTimeParts;"
+      ],
+      "zonedTimeToUtc": [
+        "function zonedTimeToUtc(input:ZonedWallTimeInput,timeZone:string,options?:ZonedTimeToUtcOptions):Date;"
+      ]
+    },
+    "./validator": {
+      "IsUrlOptions": [
+        "interface IsUrlOptions{protocols?:string[];}"
+      ],
+      "isBoolean": [
+        "function isBoolean(value:unknown):value is boolean;"
+      ],
+      "isDefined": [
+        "function isDefined<T>(value:T | null | undefined):value is T;"
+      ],
+      "isEmail": [
+        "function isEmail(value:unknown):value is string;"
+      ],
+      "isFunction": [
+        "function isFunction(value:unknown):value is (...args:never[])=>unknown;"
+      ],
+      "isNil": [
+        "function isNil(value:unknown):value is null | undefined;"
+      ],
+      "isNumber": [
+        "function isNumber(value:unknown):value is number;"
+      ],
+      "isPromiseLike": [
+        "function isPromiseLike(value:unknown):value is PromiseLike<unknown>;"
+      ],
+      "isString": [
+        "function isString(value:unknown):value is string;"
+      ],
+      "isUrl": [
+        "function isUrl(value:unknown,options?:IsUrlOptions):value is string;"
+      ],
+      "isUuid": [
+        "function isUuid(value:unknown,version?:1 | 2 | 3 | 4 | 5 | 6 | 7 | 8):value is string;"
+      ],
+      "isValidLuhn": [
+        "function isValidLuhn(value:unknown):boolean;"
+      ]
+    }
+  }
+}

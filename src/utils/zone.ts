@@ -139,8 +139,7 @@ export const extractZonedParts = (date: DateInput, timeZone: string): ExtractedZ
   let hour = 0;
   let minute = 0;
   let second = 0;
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
+  for (const part of parts) {
     switch (part.type) {
       case "era": era = part.value; break;
       case "year": year = Number(part.value); break;

@@ -34,22 +34,57 @@ jobs:
       - run: node --test scripts/verify-release-registry.test.mjs
       - run: npm ci
       - run: npm run check
+      - run: npm run test:bench
       - run: npm run docs:sync
       - name: Generated documentation must already be synchronized
         run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json
       - run: npm run test:package
       - run: npm run test:edge
       - run: npm run test:api-surface
+      - run: npm run test:signatures
       - run: npm run test:docs
       - run: npm run test:site
-      - run: npm run bench -- --compare scripts/benchmark-baseline.json
       - run: npm audit --audit-level=low --omit=dev
+      - name: Audit devDependencies and lockfile (high+)
+        run: npm audit --include=dev --audit-level=high
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist
           if-no-files-found: error
           retention-days: 7
+
+  benchmark:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: npm ci
+      - run: npm run build
+      - name: Run statistical benchmark regression gate (interleaved A/B on PR, baseline on push)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
+            BASE_DIR="$(mktemp -d)"
+            trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"' EXIT
+            git worktree add --detach "$BASE_DIR" "$PR_BASE_SHA"
+            (cd "$BASE_DIR" && npm ci && npm run build)
+            node scripts/benchmark.mjs --compare-entry "$BASE_DIR/dist/index.mjs" --warn-regression 10 --max-regression 20
+          else
+            npm run bench:ci
+          fi
 
   packed-consumers:
     needs: verify
@@ -70,6 +105,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run test:bun
+      - run: npm run test:mutations
       - run: npm run test:tarball
 
   # Loads the already-built dist on every supported Node.js line. These jobs deliberately

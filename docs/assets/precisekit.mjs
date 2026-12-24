@@ -153,7 +153,10 @@ var ROUND_HALF_DOWN = 5;
 var ROUND_HALF_EVEN = 6;
 var SMALL_POWERS = [];
 for (let i = 0, p = 1n; i <= 64; i++, p *= 10n) SMALL_POWERS.push(p);
-var pow10 = (n) => n < SMALL_POWERS.length ? SMALL_POWERS[n] : 10n ** BigInt(n);
+var pow10 = (n) => {
+  const cached2 = SMALL_POWERS[n];
+  return cached2 !== void 0 ? cached2 : 10n ** BigInt(n);
+};
 var CHUNK = 2048;
 var CHUNK_POWERS = [10n ** BigInt(CHUNK)];
 var chunkPower = (level) => CHUNK_POWERS[level] ?? (CHUNK_POWERS[level] = chunkPower(level - 1) ** 2n);
@@ -727,7 +730,7 @@ var toDecimal = (value, name) => {
       if (value.length > MAX_STRING_LENGTH) throw overflowError(name);
       const decimal = guardBigInt(() => new Decimal(value), name);
       if (!decimal.isFinite()) throw overflowError(name);
-      if (decimal.isZero() && /[1-9]/.test(value.split(/[eE]/, 1)[0])) throw underflowError(name);
+      if (decimal.isZero() && /[1-9]/.test(value.split(/[eE]/, 1)[0] ?? "")) throw underflowError(name);
       return decimal;
     }
     default:
@@ -863,15 +866,22 @@ function median(values) {
   });
   const sorted = Float64Array.from(values).sort();
   const mid = sorted.length >> 1;
-  if (sorted.length % 2 === 1) return sorted[mid] === 0 ? 0 : sorted[mid];
-  return decimalToNumber(new ExactDecimal(sorted[mid - 1]).add(sorted[mid]).mul(0.5));
+  const hi = sorted[mid] ?? 0;
+  if (sorted.length % 2 === 1) return hi === 0 ? 0 : hi;
+  const lo = sorted[mid - 1] ?? 0;
+  return decimalToNumber(new ExactDecimal(lo).add(hi).mul(0.5));
 }
 function medianBig(values) {
   const parsed = parseAll(values);
   if (parsed.length === 0) return "0";
   parsed.sort((a, b) => a.cmp(b));
   const mid = parsed.length >> 1;
-  return decimalToString(parsed.length % 2 === 1 ? parsed[mid] : parsed[mid - 1].add(parsed[mid]).mul(0.5));
+  const hi = parsed[mid];
+  if (hi === void 0) return "0";
+  if (parsed.length % 2 === 1) return decimalToString(hi);
+  const lo = parsed[mid - 1];
+  if (lo === void 0) return decimalToString(hi);
+  return decimalToString(lo.add(hi).mul(0.5));
 }
 function minBig(values) {
   assertArray(values, "values");
@@ -1337,21 +1347,30 @@ function formatBytes(value, options = {}) {
   const last2 = units.length - 1;
   const { thresholds, factors } = unitTable(base, units.length);
   let index = 0;
-  while (index < last2 && bytes.gte(thresholds[index + 1])) index++;
-  let rounded2 = bytes.mul(factors[index]).toDecimalPlaces(decimals, ROUND_HALF_UP);
+  while (index < last2) {
+    const nextThreshold = thresholds[index + 1];
+    if (nextThreshold === void 0 || !bytes.gte(nextThreshold)) break;
+    index++;
+  }
+  const factor = factors[index];
+  let rounded2 = (factor ? bytes.mul(factor) : bytes).toDecimalPlaces(decimals, ROUND_HALF_UP);
   if (index < last2 && rounded2.gte(base)) {
     index++;
-    rounded2 = bytes.mul(factors[index]).toDecimalPlaces(decimals, ROUND_HALF_UP);
+    const promotedFactor = factors[index];
+    rounded2 = (promotedFactor ? bytes.mul(promotedFactor) : bytes).toDecimalPlaces(decimals, ROUND_HALF_UP);
   }
   const text = getNumberFormat(locale, { maximumFractionDigits: decimals }).format(
     toIntlNumber(rounded2.toFixed(), "value")
   );
-  return `${text} ${units[index]}`;
+  return `${text} ${units[index] ?? "B"}`;
 }
 var splitByteSize = (text) => {
   const input = text.trim();
   let at = input[0] === "+" ? 1 : 0;
-  const isDigit = (index) => input[index] >= "0" && input[index] <= "9";
+  const isDigit = (index) => {
+    const ch = input[index];
+    return ch !== void 0 && ch >= "0" && ch <= "9";
+  };
   const start = at;
   while (isDigit(at)) at++;
   let digits = at - start;
@@ -1369,9 +1388,9 @@ var splitByteSize = (text) => {
     if (end > exponent) at = end;
   }
   const numberEnd = at;
-  while (at < input.length && /\s/.test(input[at])) at++;
+  while (at < input.length && /\s/.test(input.charAt(at))) at++;
   const unitStart = at;
-  while (at < input.length && /[a-z]/i.test(input[at])) at++;
+  while (at < input.length && /[a-z]/i.test(input.charAt(at))) at++;
   if (at !== input.length) return void 0;
   return [input.slice(0, numberEnd), input.slice(unitStart)];
 };
@@ -1388,9 +1407,11 @@ function parseBytes(text, options = {}) {
   const match = splitByteSize(text);
   if (!match) return invalid();
   const unit2 = /^(?:b|([kmgtpezyrq])(i?)b)?$/.exec(match[1].toLowerCase());
-  if (!unit2 || unit2[2] && "rq".includes(unit2[1])) return invalid();
-  const power2 = unit2[1] ? "kmgtpezyrq".indexOf(unit2[1]) + 1 : 0;
-  const bytes = new ExactDecimal(match[0]).mul(new ExactDecimal(unit2[2] ? 1024 : base).pow(power2)).toDecimalPlaces(0);
+  const prefix = unit2?.[1];
+  const binaryFlag = unit2?.[2];
+  if (!unit2 || binaryFlag && prefix !== void 0 && "rq".includes(prefix)) return invalid();
+  const power2 = prefix ? "kmgtpezyrq".indexOf(prefix) + 1 : 0;
+  const bytes = new ExactDecimal(match[0]).mul(new ExactDecimal(binaryFlag ? 1024 : base).pow(power2)).toDecimalPlaces(0);
   if (!bytes.isFinite()) throw overflowError("Size");
   const exact = bytes.toBigInt();
   if (bigint) return exact;
@@ -1485,7 +1506,7 @@ var TRANSLITERATIONS = {
 var TRANSLITERATION_PATTERN = new RegExp(`[${Object.keys(TRANSLITERATIONS).join("")}]`, "g");
 function removeDiacritics(text) {
   assertText(text);
-  return text.normalize("NFD").replace(LATIN_MARKS, "").normalize("NFC").replace(TRANSLITERATION_PATTERN, (char) => TRANSLITERATIONS[char]);
+  return text.normalize("NFD").replace(LATIN_MARKS, "").normalize("NFC").replace(TRANSLITERATION_PATTERN, (char) => TRANSLITERATIONS[char] ?? char);
 }
 function slugify(text) {
   return removeDiacritics(text).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
@@ -1496,7 +1517,7 @@ function capitalize(text, locale) {
   if (locale === void 0) {
     const c0 = text.charCodeAt(0);
     if (c0 >= 32 && c0 <= 126 && c0 !== 105 && (text.length === 1 || text.charCodeAt(1) >= 32 && text.charCodeAt(1) <= 126)) {
-      return c0 >= 97 && c0 <= 122 ? text[0].toUpperCase() + text.slice(1) : text;
+      return c0 >= 97 && c0 <= 122 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
     }
   }
   const first2 = getGraphemeSegmenter().segment(text).containing(0).segment;
@@ -1608,8 +1629,8 @@ var epochDay = (year, month, day) => {
 };
 var weekdayOf = (epoch) => ((epoch + 4) % 7 + 7) % 7;
 var startOfWeek = (epoch, weekStartsOn) => {
-  const weekday2 = weekdayOf(epoch);
-  return epoch - ((weekday2 < weekStartsOn ? 7 : 0) + weekday2 - weekStartsOn);
+  const weekday = weekdayOf(epoch);
+  return epoch - ((weekday < weekStartsOn ? 7 : 0) + weekday - weekStartsOn);
 };
 var weekYearOf = (year, epoch, weekStartsOn, firstWeekContainsDate) => {
   if (epoch >= startOfWeek(epochDay(year + 1, 0, firstWeekContainsDate), weekStartsOn)) return year + 1;
@@ -1637,11 +1658,11 @@ var parseDay = (text, year) => {
   const month = unit(match[2]) - 1;
   const day = unit(match[3]);
   const week = unit(match[4]);
-  const weekday2 = unit(match[5]) - 1;
+  const weekday = unit(match[5]) - 1;
   if (match[4]) {
-    if (week < 1 || week > 53 || weekday2 < 0 || weekday2 > 6) return NaN;
+    if (week < 1 || week > 53 || weekday < 0 || weekday > 6) return NaN;
     const fourth = epochDay(year, 0, 4);
-    return (fourth + (week - 1) * 7 + weekday2 + 1 - (weekdayOf(fourth) || 7)) * DAY_MS;
+    return (fourth + (week - 1) * 7 + weekday + 1 - (weekdayOf(fourth) || 7)) * DAY_MS;
   }
   const days = DAYS_IN_MONTH[month] || (isLeapYear(year) ? 29 : 28);
   if (month < 0 || month > 11 || day < 1 || day > days) return NaN;
@@ -1660,7 +1681,7 @@ var parseClock = (text) => {
 var parseZone = (text) => {
   if (text === "Z") return 0;
   const match = ZONE_RE.exec(text);
-  if (!match) return 0;
+  if (!match || match[2] === void 0) return 0;
   const minutes = match[3] && parseInt(match[3], 10) || 0;
   if (minutes > 59) return NaN;
   return (match[1] === "+" ? -1 : 1) * (parseInt(match[2], 10) * 36e5 + minutes * 6e4);
@@ -1669,22 +1690,23 @@ var parseISO = (value) => {
   const invalid = /* @__PURE__ */ new Date(NaN);
   const pieces = value.split(/[T ]/);
   if (pieces.length > 2) return invalid;
+  const firstPiece = pieces[0] ?? "";
   let dateText;
   let timeText;
-  if (/:/.test(pieces[0])) {
-    timeText = pieces[0];
+  if (/:/.test(firstPiece)) {
+    timeText = firstPiece;
   } else {
-    dateText = pieces[0];
+    dateText = firstPiece;
     timeText = pieces[1];
     if (/[Z ]/i.test(dateText)) {
-      dateText = value.split(/[Z ]/i)[0];
+      dateText = value.split(/[Z ]/i)[0] ?? "";
       timeText = value.slice(dateText.length);
     }
   }
   let zoneText;
   if (timeText) {
     const zone = ZONE_TAIL_RE.exec(timeText);
-    if (zone) {
+    if (zone && zone[1] !== void 0) {
       zoneText = zone[1];
       timeText = timeText.replace(zoneText, "");
     }
@@ -1692,8 +1714,10 @@ var parseISO = (value) => {
   if (!dateText) return invalid;
   const yearMatch = YEAR_RE.exec(dateText);
   if (!yearMatch) return invalid;
-  const year = yearMatch[1] ? parseInt(yearMatch[1], 10) : parseInt(yearMatch[2], 10) * 100;
-  const day = parseDay(dateText.slice((yearMatch[1] || yearMatch[2]).length), year);
+  const yearToken = yearMatch[1] || yearMatch[2];
+  if (yearToken === void 0) return invalid;
+  const year = yearMatch[1] ? parseInt(yearMatch[1], 10) : parseInt(yearToken, 10) * 100;
+  const day = parseDay(dateText.slice(yearToken.length), year);
   if (Number.isNaN(day)) return invalid;
   const clock = timeText ? parseClock(timeText) : 0;
   if (Number.isNaN(clock)) return invalid;
@@ -1727,7 +1751,7 @@ var EN_LONG_DATE_TIME = {
   medium: "{{date}}, {{time}}",
   short: "{{date}}, {{time}}"
 };
-var sliceName = (name, width) => width === "narrow" ? name[0] : width === "short" ? name.slice(0, 2) : width === "abbreviated" ? name.slice(0, 3) : name;
+var sliceName = (name, width) => width === "narrow" ? name.charAt(0) : width === "short" ? name.slice(0, 2) : width === "abbreviated" ? name.slice(0, 3) : name;
 var englishOrdinal = (value) => {
   const rest = value % 100;
   if (rest > 20 || rest < 10) {
@@ -1738,10 +1762,13 @@ var englishOrdinal = (value) => {
   return `${value}th`;
 };
 var englishNames = {
-  era: (era, width) => width === "wide" ? ["Before Christ", "Anno Domini"][era] : width === "narrow" ? ["B", "A"][era] : ["BC", "AD"][era],
+  era: (era, width) => width === "wide" ? era === 0 ? "Before Christ" : "Anno Domini" : width === "narrow" ? era === 0 ? "B" : "A" : era === 0 ? "BC" : "AD",
   quarter: (quarter, width) => width === "wide" ? `${englishOrdinal(quarter)} quarter` : width === "narrow" ? String(quarter) : `Q${quarter}`,
-  month: (month, width) => width === "narrow" ? EN_MONTHS[month][0] : width === "wide" ? EN_MONTHS[month] : EN_MONTHS[month].slice(0, 3),
-  day: (day, width) => sliceName(EN_DAYS[day], width),
+  month: (month, width) => {
+    const name = EN_MONTHS[month] ?? "";
+    return width === "narrow" ? name.charAt(0) : width === "wide" ? name : name.slice(0, 3);
+  },
+  day: (day, width) => sliceName(EN_DAYS[day] ?? "", width),
   dayPeriod: (period, width) => EN_PERIODS[period][width === "abbreviated" || width === "short" ? 0 : width === "wide" ? 1 : 2],
   ordinalNumber: (value) => englishOrdinal(value),
   long: (kind, width) => (kind === "date" ? EN_LONG_DATE : kind === "time" ? EN_LONG_TIME : EN_LONG_DATE_TIME)[width],
@@ -1762,7 +1789,7 @@ var intlNames = (locale) => {
   } catch {
     weekInfo = void 0;
   }
-  return {
+  const result = {
     era: (era, width) => intlName(locale, { era: intlWidth(width) }, new Date(Date.UTC(era ? 2e3 : -2e3, 0, 1)), "era"),
     quarter: englishNames.quarter,
     month: (month, width, context) => intlName(locale, context === "standalone" ? { month: intlWidth(width) } : { month: intlWidth(width), day: "numeric" }, new Date(Date.UTC(2e3, month, 15)), "month"),
@@ -1771,26 +1798,28 @@ var intlNames = (locale) => {
       return width === "short" ? name.slice(0, 2) : name;
     },
     dayPeriod: (period, width) => period === "am" || period === "pm" ? intlName(locale, { hour: "numeric", hour12: true }, new Date(Date.UTC(2e3, 0, 1, period === "am" ? 1 : 13)), "dayPeriod") : englishNames.dayPeriod(period, width, "formatting"),
-    ordinalNumber: (value) => String(value),
-    weekStartsOn: weekInfo?.firstDay === void 0 ? void 0 : weekInfo.firstDay % 7,
-    firstWeekContainsDate: weekInfo?.minimalDays
+    ordinalNumber: (value) => String(value)
   };
+  if (weekInfo?.firstDay !== void 0) result.weekStartsOn = weekInfo.firstDay % 7;
+  if (weekInfo?.minimalDays !== void 0) result.firstWeekContainsDate = weekInfo.minimalDays;
+  return result;
 };
 var adaptDateFns = (locale) => {
   const { localize, formatLong, options } = locale;
   if (!localize) return locale.code ? intlNames(locale.code) : englishNames;
-  return {
+  const result = {
     era: (era, width) => localize.era(era, { width }),
     quarter: (quarter, width, context) => localize.quarter(quarter, { width, context }),
     month: (month, width, context) => localize.month(month, { width, context }),
     day: (day, width, context) => localize.day(day, { width, context }),
     dayPeriod: (period, width, context) => localize.dayPeriod(period, { width, context }),
-    ordinalNumber: (value, ordinalUnit) => localize.ordinalNumber(value, { unit: ordinalUnit }),
-    long: formatLong ? (kind, width) => formatLong[kind]({ width }) : void 0,
-    preprocessor: localize.preprocessor,
-    weekStartsOn: options?.weekStartsOn,
-    firstWeekContainsDate: options?.firstWeekContainsDate
+    ordinalNumber: (value, ordinalUnit) => localize.ordinalNumber(value, { unit: ordinalUnit })
   };
+  if (formatLong) result.long = (kind, width) => formatLong[kind]({ width });
+  if (localize.preprocessor) result.preprocessor = localize.preprocessor;
+  if (options?.weekStartsOn !== void 0) result.weekStartsOn = options.weekStartsOn;
+  if (options?.firstWeekContainsDate !== void 0) result.firstWeekContainsDate = options.firstWeekContainsDate;
+  return result;
 };
 var resolveNames = (locale) => {
   if (locale === void 0) return englishNames;
@@ -1847,7 +1876,7 @@ var tokenize = (pattern, long) => {
   let at = 0;
   while (at < pattern.length) {
     const start = at++;
-    const letter = pattern[start];
+    const letter = pattern.charAt(start);
     if (letter === "'") {
       if (pattern[at] === "'") at++;
       else {
@@ -1876,7 +1905,7 @@ var LETTER_RE = /[a-zA-Z]/;
 var unquote = (text) => text.slice(1, text.endsWith("'") ? -1 : void 0).replace(/''/g, "'");
 var expandLong = (token, names) => {
   const widths = ["short", "medium", "long", "full"];
-  const pick2 = (count) => widths[Math.min(count, 4) - 1];
+  const pick2 = (count) => widths[Math.min(count, 4) - 1] ?? "short";
   const long = names.long ?? englishNames.long;
   if (token[0] === "p") return long("time", pick2(token.length));
   const timeStart = token.indexOf("p");
@@ -1893,11 +1922,11 @@ var formatTokens = (fields, pattern, locale, options = {}) => {
     throw codedRangeError("ERR_OUT_OF_RANGE", "firstWeekContainsDate must be between 1 and 7 inclusively");
   }
   const expanded = tokenize(pattern, true).map((piece) => piece[0] === "P" || piece[0] === "p" ? expandLong(piece, names) : piece).join("");
-  const { year: signedYear, month, date, hours, minutes, seconds, ms, weekday: weekday2, offset } = fields;
+  const { year: signedYear, month, date, hours, minutes, seconds, ms, weekday, offset } = fields;
   const epoch = epochDay(signedYear, month, date);
   const eraYear = signedYear > 0 ? signedYear : 1 - signedYear;
   const hour12 = hours % 12;
-  const localWeekday = (weekday2 - weekStartsOn + 8) % 7 || 7;
+  const localWeekday = (weekday - weekStartsOn + 8) % 7 || 7;
   const ordinal = (value, ordinalUnit) => names.ordinalNumber(value, ordinalUnit);
   const dayPeriodOf = (kind) => {
     if (kind === "ampm") return hours / 12 >= 1 ? "pm" : "am";
@@ -1951,18 +1980,18 @@ var formatTokens = (fields, pattern, locale, options = {}) => {
         return ordinalToken ? ordinal(dayOfYear, "dayOfYear") : pad(dayOfYear, length);
       }
       case "E":
-        return names.day(weekday2, widthOf(length, true), "formatting");
+        return names.day(weekday, widthOf(length, true), "formatting");
       case "i": {
-        const isoWeekday = weekday2 === 0 ? 7 : weekday2;
+        const isoWeekday = weekday === 0 ? 7 : weekday;
         if (ordinalToken) return ordinal(isoWeekday, "day");
         if (length <= 2) return pad(isoWeekday, length);
-        return names.day(weekday2, widthOf(length, true), "formatting");
+        return names.day(weekday, widthOf(length, true), "formatting");
       }
       case "e":
       case "c":
         if (ordinalToken) return ordinal(localWeekday, "day");
         if (length <= 2) return pad(localWeekday, length);
-        return names.day(weekday2, widthOf(length, true), letter === "e" ? "formatting" : "standalone");
+        return names.day(weekday, widthOf(length, true), letter === "e" ? "formatting" : "standalone");
       case "a": {
         const period = dayPeriodOf("ampm");
         if (length <= 2) return names.dayPeriod(period, "abbreviated", "formatting");
@@ -2008,10 +2037,11 @@ var formatTokens = (fields, pattern, locale, options = {}) => {
     }
   };
   let parts = tokenize(expanded, false).map((piece) => {
+    const head = piece.charAt(0);
     if (piece === "''") return { isToken: false, value: "'" };
-    if (piece[0] === "'") return { isToken: false, value: unquote(piece) };
-    if (TOKEN_LETTERS.includes(piece[0])) return { isToken: true, value: piece };
-    if (LETTER_RE.test(piece[0])) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Format string contains an unescaped latin alphabet character \`${piece[0]}\``);
+    if (head === "'") return { isToken: false, value: unquote(piece) };
+    if (TOKEN_LETTERS.includes(head)) return { isToken: true, value: piece };
+    if (LETTER_RE.test(head)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Format string contains an unescaped latin alphabet character \`${head}\``);
     return { isToken: false, value: piece };
   });
   if (names.preprocessor) {
@@ -2152,8 +2182,7 @@ var extractZonedParts = (date, timeZone) => {
   let hour = 0;
   let minute = 0;
   let second = 0;
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
+  for (const part of parts) {
     switch (part.type) {
       case "era":
         era = part.value;
@@ -2273,10 +2302,13 @@ function parseDuration(text) {
     DURATION_PART.lastIndex = position;
     const match = DURATION_PART.exec(source);
     if (!match) return invalid();
-    const size = match[2] === "" ? 1 : DURATION_UNITS[match[2].toLowerCase()];
-    if (size === void 0 || match[2] === "" && (parts > 0 || DURATION_PART.lastIndex < source.length)) return invalid();
+    const rawAmount = match[1];
+    const rawUnit = match[2] ?? "";
+    if (rawAmount === void 0) return invalid();
+    const size = rawUnit === "" ? 1 : DURATION_UNITS[rawUnit.toLowerCase()];
+    if (size === void 0 || rawUnit === "" && (parts > 0 || DURATION_PART.lastIndex < source.length)) return invalid();
     parts++;
-    total = total.add(new ExactDecimal(match[1]).mul(size));
+    total = total.add(new ExactDecimal(rawAmount).mul(size));
     position = DURATION_PART.lastIndex;
   }
   const rounded2 = total.toDecimalPlaces(0);
@@ -2332,11 +2364,11 @@ var HTML_UNESCAPES = {
 };
 function escapeHtml(text) {
   assertText2(text);
-  return text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+  return text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
 }
 function unescapeHtml(text) {
   assertText2(text);
-  return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => HTML_UNESCAPES[entity]);
+  return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => HTML_UNESCAPES[entity] ?? entity);
 }
 function countWords(text) {
   assertText2(text);
@@ -2867,24 +2899,30 @@ function safeJsonStringify(value, options) {
   }
 }
 
-// src/modules/date/business.ts
-var DAY = 864e5;
-var MIN = -719528;
-var MAX = 2932896;
-var weekday = (day) => ((day + 4) % 7 + 7) % 7;
-function parseDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Expected YYYY-MM-DD, received ${describeValue(value)}`);
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
+// src/modules/date/calendar-rules.ts
+var DAY_MS2 = 864e5;
+var MIN_DAY = -719528;
+var MAX_DAY = 2932896;
+var weekdayOfSerial = (day) => ((day + 4) % 7 + 7) % 7;
+function parseCalendarDateSerial(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `Expected YYYY-MM-DD, received ${describeValue(value)}`);
+  }
+  const year = +value.slice(0, 4);
+  const month = +value.slice(5, 7);
+  const day = +value.slice(8);
   const date = /* @__PURE__ */ new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `Invalid Gregorian calendar date: ${describeValue(value)}`);
   }
-  return date.getTime() / DAY;
+  return date.getTime() / DAY_MS2;
 }
-function formatDate2(day) {
-  if (day < MIN || day > MAX) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  return new Date(day * DAY).toISOString().slice(0, 10);
+function formatCalendarDateSerial(day) {
+  if (day < MIN_DAY || day > MAX_DAY) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return new Date(day * DAY_MS2).toISOString().slice(0, 10);
 }
 var DEFAULT_CALENDAR = {
   workdaysPerWeek: 5,
@@ -2893,33 +2931,39 @@ var DEFAULT_CALENDAR = {
     const length = end - start;
     let total = Math.floor(length / 7) * 5;
     for (let i = 0; i < length % 7; i++) {
-      const wd = weekday(start + i);
+      const wd = weekdayOfSerial(start + i);
       if (wd !== 0 && wd !== 6) total++;
     }
     return total;
   },
   isBusiness(day) {
-    const wd = weekday(day);
+    const wd = weekdayOfSerial(day);
     return wd !== 0 && wd !== 6;
   }
 };
-function calendar(options) {
+function normalizeBusinessCalendar(options) {
   assertObject(options, "options");
   if (options.weekend === void 0 && (options.holidays === void 0 || Array.isArray(options.holidays) && options.holidays.length === 0)) {
     return DEFAULT_CALENDAR;
   }
   const weekend = options.weekend ?? [0, 6];
   if (!Array.isArray(weekend) || Array.from(weekend).some((n) => !Number.isInteger(n) || n < 0 || n > 6)) {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.weekend must be an array of integers from 0 through 6, received ${describeValue(weekend)}`);
+    throw codedRangeError(
+      "ERR_INVALID_ARG_VALUE",
+      `options.weekend must be an array of integers from 0 through 6, received ${describeValue(weekend)}`
+    );
   }
   const excluded = new Set(weekend);
-  if (excluded.size === 7) throw codedRangeError("ERR_INVALID_ARG_VALUE", "Calendar must contain a working weekday");
+  if (excluded.size === 7) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Calendar must contain a working weekday");
+  }
   if (options.holidays !== void 0 && !Array.isArray(options.holidays)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.holidays must be an array, received ${describeValue(options.holidays)}`);
   }
-  const holidays = [...new Set(Array.from(options.holidays ?? [], parseDate))].filter((day) => !excluded.has(weekday(day))).sort((a, b) => a - b);
-  const lower = (day) => {
-    let lo = 0, hi = holidays.length;
+  const holidays = [...new Set(Array.from(options.holidays ?? [], parseCalendarDateSerial))].filter((day) => !excluded.has(weekdayOfSerial(day))).sort((a, b) => a - b);
+  const lowerBound = (day) => {
+    let lo = 0;
+    let hi = holidays.length;
     while (lo < hi) {
       const mid = lo + hi >>> 1;
       if (holidays[mid] < day) lo = mid + 1;
@@ -2930,100 +2974,55 @@ function calendar(options) {
   const count = (start, end) => {
     const length = end - start;
     let total = Math.floor(length / 7) * (7 - excluded.size);
-    for (let i = 0; i < length % 7; i++) if (!excluded.has(weekday(start + i))) total++;
-    return total - (lower(end) - lower(start));
+    for (let i = 0; i < length % 7; i++) {
+      if (!excluded.has(weekdayOfSerial(start + i))) total++;
+    }
+    return total - (lowerBound(end) - lowerBound(start));
   };
   return {
     workdaysPerWeek: 7 - excluded.size,
     hasHolidays: holidays.length > 0,
     count,
-    isBusiness: (day) => !excluded.has(weekday(day)) && holidays[lower(day)] !== day
+    isBusiness: (day) => !excluded.has(weekdayOfSerial(day)) && holidays[lowerBound(day)] !== day
   };
 }
-function isBusinessDay(date, options = {}) {
-  return calendar(options).isBusiness(parseDate(date));
-}
-function addBusinessDays(date, amount, options = {}) {
-  const start = parseDate(date), rules = calendar(options);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  if (amount === 0) return date;
-  const positive = amount > 0, target = Math.abs(amount);
-  const available = positive ? MAX - start : start - MIN;
-  if (!rules.hasHolidays) {
-    const fullWeeks = Math.floor((target - 1) / rules.workdaysPerWeek);
-    if (fullWeeks > Math.floor(available / 7)) {
-      throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-    }
-    let remaining = target - fullWeeks * rules.workdaysPerWeek;
-    let day = start + (positive ? fullWeeks * 7 : -fullWeeks * 7);
-    const step = positive ? 1 : -1;
-    while (remaining > 0) {
-      day += step;
-      if (day < MIN || day > MAX) {
-        throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-      }
-      if (rules.isBusiness(day)) remaining--;
-    }
-    return formatDate2(day);
-  }
-  const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
-  if (count(available) < target) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  let low = 1, high = available;
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if (count(mid) >= target) high = mid;
-    else low = mid + 1;
-  }
-  return formatDate2(start + (positive ? low : -low));
-}
-function differenceInBusinessDays(start, end, options = {}) {
-  const a = parseDate(start), b = parseDate(end), rules = calendar(options);
-  return a <= b ? rules.count(a, b) : -rules.count(b, a);
-}
-function nextBusinessDay(date, options = {}) {
-  return addBusinessDays(date, 1, options);
-}
-function previousBusinessDay(date, options = {}) {
-  return addBusinessDays(date, -1, options);
-}
-function listBusinessDays(start, end, options = {}) {
-  const from = parseDate(start);
-  const to = parseDate(end);
-  const rules = calendar(options);
-  if (from > to) return [];
-  const result = [];
-  for (let day = from; day <= to; day++) {
-    if (rules.isBusiness(day)) result.push(formatDate2(day));
-  }
-  return result;
-}
-function isValidCalendarDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const year = +value.slice(0, 4), month = +value.slice(5, 7), day = +value.slice(8);
-  const date = /* @__PURE__ */ new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-function compareCalendarDates(a, b) {
-  const left = parseDate(a);
-  const right = parseDate(b);
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-function addCalendarDays(date, amount) {
-  const start = parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
-  const target = start + amount;
-  if (!Number.isSafeInteger(target)) throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  return formatDate2(target);
-}
+
+// src/modules/date/calendar.ts
 var isGregorianLeapYear = (year) => year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
 var daysInGregorianMonth = (year, monthIndex) => {
   if (monthIndex === 1) return isGregorianLeapYear(year) ? 29 : 28;
   return monthIndex === 3 || monthIndex === 5 || monthIndex === 8 || monthIndex === 10 ? 30 : 31;
 };
+function isValidCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = +value.slice(0, 4);
+  const month = +value.slice(5, 7);
+  const day = +value.slice(8);
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+function compareCalendarDates(a, b) {
+  const left = parseCalendarDateSerial(a);
+  const right = parseCalendarDateSerial(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+function addCalendarDays(date, amount) {
+  const start = parseCalendarDateSerial(date);
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  const target = start + amount;
+  if (!Number.isSafeInteger(target)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return formatCalendarDateSerial(target);
+}
 function addCalendarMonths(date, amount) {
-  parseDate(date);
-  if (!Number.isSafeInteger(amount)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  parseCalendarDateSerial(date);
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
   const year = +date.slice(0, 4);
   const monthIndex = +date.slice(5, 7) - 1;
   const day = +date.slice(8);
@@ -3053,7 +3052,7 @@ function subCalendarMonths(date, amount) {
   return addCalendarMonths(date, negated);
 }
 function addCalendarYears(date, amount) {
-  parseDate(date);
+  parseCalendarDateSerial(date);
   if (!Number.isSafeInteger(amount)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   }
@@ -3078,8 +3077,76 @@ function subCalendarYears(date, amount) {
   return addCalendarYears(date, negated);
 }
 function differenceInCalendarDateDays(later, earlier) {
-  const diff = parseDate(later) - parseDate(earlier);
+  const diff = parseCalendarDateSerial(later) - parseCalendarDateSerial(earlier);
   return diff === 0 ? 0 : diff;
+}
+
+// src/modules/date/business.ts
+function isBusinessDay(date, options = {}) {
+  return normalizeBusinessCalendar(options).isBusiness(parseCalendarDateSerial(date));
+}
+function addBusinessDays(date, amount, options = {}) {
+  const start = parseCalendarDateSerial(date);
+  const rules = normalizeBusinessCalendar(options);
+  if (!Number.isSafeInteger(amount)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
+  }
+  if (amount === 0) return date;
+  const positive = amount > 0;
+  const target = Math.abs(amount);
+  const available = positive ? MAX_DAY - start : start - MIN_DAY;
+  if (!rules.hasHolidays) {
+    const fullWeeks = Math.floor((target - 1) / rules.workdaysPerWeek);
+    if (fullWeeks > Math.floor(available / 7)) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+    }
+    let remaining = target - fullWeeks * rules.workdaysPerWeek;
+    let day = start + (positive ? fullWeeks * 7 : -fullWeeks * 7);
+    const step = positive ? 1 : -1;
+    while (remaining > 0) {
+      day += step;
+      if (day < MIN_DAY || day > MAX_DAY) {
+        throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+      }
+      if (rules.isBusiness(day)) remaining--;
+    }
+    return formatCalendarDateSerial(day);
+  }
+  const count = (distance) => positive ? rules.count(start + 1, start + distance + 1) : rules.count(start - distance, start);
+  if (count(available) < target) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  let low = 1;
+  let high = available;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (count(mid) >= target) high = mid;
+    else low = mid + 1;
+  }
+  return formatCalendarDateSerial(start + (positive ? low : -low));
+}
+function differenceInBusinessDays(start, end, options = {}) {
+  const a = parseCalendarDateSerial(start);
+  const b = parseCalendarDateSerial(end);
+  const rules = normalizeBusinessCalendar(options);
+  return a <= b ? rules.count(a, b) : -rules.count(b, a);
+}
+function nextBusinessDay(date, options = {}) {
+  return addBusinessDays(date, 1, options);
+}
+function previousBusinessDay(date, options = {}) {
+  return addBusinessDays(date, -1, options);
+}
+function listBusinessDays(start, end, options = {}) {
+  const from = parseCalendarDateSerial(start);
+  const to = parseCalendarDateSerial(end);
+  const rules = normalizeBusinessCalendar(options);
+  if (from > to) return [];
+  const result = [];
+  for (let day = from; day <= to; day++) {
+    if (rules.isBusiness(day)) result.push(formatCalendarDateSerial(day));
+  }
+  return result;
 }
 
 // src/modules/helper/conversion.ts
@@ -3254,8 +3321,8 @@ function trySync(fn) {
 }
 async function tryAsync(fnOrPromise) {
   const isFn = typeof fnOrPromise === "function";
-  const isPromiseLike2 = !isFn && typeof fnOrPromise === "object" && fnOrPromise !== null && typeof fnOrPromise.then === "function";
-  if (!isFn && !isPromiseLike2) {
+  const isPromiseLike3 = !isFn && typeof fnOrPromise === "object" && fnOrPromise !== null && typeof fnOrPromise.then === "function";
+  if (!isFn && !isPromiseLike3) {
     throw codedTypeError(
       "ERR_INVALID_ARG_TYPE",
       `fnOrPromise must be a function or PromiseLike, received ${describeValue(fnOrPromise)}`
@@ -3411,6 +3478,46 @@ function serializeError(error2, options = {}) {
   return serializeNode(error2, 0);
 }
 
+// src/modules/algorithms/helpers.ts
+var getInBounds = (arr, index) => arr[index];
+var swapInBounds = (arr, a, b) => {
+  const temp = getInBounds(arr, a);
+  arr[a] = getInBounds(arr, b);
+  arr[b] = temp;
+};
+var merge = (left, right, compareFn) => {
+  const result = [];
+  let leftIndex = 0;
+  let rightIndex = 0;
+  while (leftIndex < left.length && rightIndex < right.length) {
+    const leftVal = getInBounds(left, leftIndex);
+    const rightVal = getInBounds(right, rightIndex);
+    if (compareFn(leftVal, rightVal) <= 0) {
+      result.push(leftVal);
+      leftIndex++;
+    } else {
+      result.push(rightVal);
+      rightIndex++;
+    }
+  }
+  return [...result, ...left.slice(leftIndex), ...right.slice(rightIndex)];
+};
+var heapify = (arr, n, i, compareFn) => {
+  let largest = i;
+  const left = 2 * i + 1;
+  const right = 2 * i + 2;
+  if (left < n && compareFn(getInBounds(arr, left), getInBounds(arr, largest)) > 0) {
+    largest = left;
+  }
+  if (right < n && compareFn(getInBounds(arr, right), getInBounds(arr, largest)) > 0) {
+    largest = right;
+  }
+  if (largest !== i) {
+    swapInBounds(arr, i, largest);
+    heapify(arr, n, largest, compareFn);
+  }
+};
+
 // src/modules/algorithms/search.ts
 var binarySearch = (arr, target, compareFn = defaultCompare) => {
   assertArray(arr, "arr");
@@ -3418,7 +3525,7 @@ var binarySearch = (arr, target, compareFn = defaultCompare) => {
   let right = arr.length - 1;
   while (left <= right) {
     const mid = Math.floor((left + right) / 2);
-    const comparison = compareFn(arr[mid], target);
+    const comparison = compareFn(getInBounds(arr, mid), target);
     if (comparison === 0) {
       return mid;
     } else if (comparison < 0) {
@@ -3432,43 +3539,11 @@ var binarySearch = (arr, target, compareFn = defaultCompare) => {
 var linearSearch = (arr, target, compareFn = defaultCompare) => {
   assertArray(arr, "arr");
   for (let i = 0; i < arr.length; i++) {
-    if (compareFn(arr[i], target) === 0) {
+    if (compareFn(getInBounds(arr, i), target) === 0) {
       return i;
     }
   }
   return -1;
-};
-
-// src/modules/algorithms/helpers.ts
-var merge = (left, right, compareFn) => {
-  const result = [];
-  let leftIndex = 0;
-  let rightIndex = 0;
-  while (leftIndex < left.length && rightIndex < right.length) {
-    if (compareFn(left[leftIndex], right[rightIndex]) <= 0) {
-      result.push(left[leftIndex]);
-      leftIndex++;
-    } else {
-      result.push(right[rightIndex]);
-      rightIndex++;
-    }
-  }
-  return [...result, ...left.slice(leftIndex), ...right.slice(rightIndex)];
-};
-var heapify = (arr, n, i, compareFn) => {
-  let largest = i;
-  const left = 2 * i + 1;
-  const right = 2 * i + 2;
-  if (left < n && compareFn(arr[left], arr[largest]) > 0) {
-    largest = left;
-  }
-  if (right < n && compareFn(arr[right], arr[largest]) > 0) {
-    largest = right;
-  }
-  if (largest !== i) {
-    [arr[i], arr[largest]] = [arr[largest], arr[i]];
-    heapify(arr, n, largest, compareFn);
-  }
 };
 
 // src/modules/algorithms/sort.ts
@@ -3486,7 +3561,7 @@ var assertSafeIntegers = (arr) => {
 var quickSort = (arr, compareFn = defaultCompare) => {
   assertArray(arr, "arr");
   if (arr.length <= 1) return [...arr];
-  const pivot = arr[Math.floor(arr.length / 2)];
+  const pivot = getInBounds(arr, Math.floor(arr.length / 2));
   const left = [];
   const equal = [];
   const right = [];
@@ -3514,10 +3589,10 @@ var insertionSort = (arr, compareFn = defaultCompare) => {
   assertArray(arr, "arr");
   const result = [...arr];
   for (let i = 1; i < result.length; i++) {
-    const current = result[i];
+    const current = getInBounds(result, i);
     let j = i - 1;
-    while (j >= 0 && compareFn(result[j], current) > 0) {
-      result[j + 1] = result[j];
+    while (j >= 0 && compareFn(getInBounds(result, j), current) > 0) {
+      result[j + 1] = getInBounds(result, j);
       j--;
     }
     result[j + 1] = current;
@@ -3530,12 +3605,12 @@ var selectionSort = (arr, compareFn = defaultCompare) => {
   for (let i = 0; i < result.length - 1; i++) {
     let minIndex = i;
     for (let j = i + 1; j < result.length; j++) {
-      if (compareFn(result[j], result[minIndex]) < 0) {
+      if (compareFn(getInBounds(result, j), getInBounds(result, minIndex)) < 0) {
         minIndex = j;
       }
     }
     if (minIndex !== i) {
-      [result[i], result[minIndex]] = [result[minIndex], result[i]];
+      swapInBounds(result, i, minIndex);
     }
   }
   return result;
@@ -3547,8 +3622,8 @@ var bubbleSort = (arr, compareFn = defaultCompare) => {
   for (let i = 0; i < result.length - 1; i++) {
     swapped = false;
     for (let j = 0; j < result.length - i - 1; j++) {
-      if (compareFn(result[j], result[j + 1]) > 0) {
-        [result[j], result[j + 1]] = [result[j + 1], result[j]];
+      if (compareFn(getInBounds(result, j), getInBounds(result, j + 1)) > 0) {
+        swapInBounds(result, j, j + 1);
         swapped = true;
       }
     }
@@ -3564,16 +3639,18 @@ var heapSort = (arr, compareFn = defaultCompare) => {
     heapify(result, n, i, compareFn);
   }
   for (let i = n - 1; i > 0; i--) {
-    [result[0], result[i]] = [result[i], result[0]];
+    swapInBounds(result, 0, i);
     heapify(result, i, 0, compareFn);
   }
   return result;
 };
+var u32At = (arr, index) => arr[index];
+var f64At = (arr, index) => arr[index];
 var countingSort = (arr) => {
   assertSafeIntegers(arr);
   if (arr.length <= 1) return [...arr];
   let min = arr[0];
-  let max = arr[0];
+  let max = min;
   for (const num of arr) {
     if (num < min) min = num;
     if (num > max) max = num;
@@ -3585,11 +3662,20 @@ var countingSort = (arr) => {
     );
   }
   const count = new Uint32Array(range2 + 1);
-  for (const num of arr) count[num - min]++;
-  for (let i = 1; i <= range2; i++) count[i] += count[i - 1];
+  for (const num of arr) {
+    const bucket = num - min;
+    count[bucket] = u32At(count, bucket) + 1;
+  }
+  for (let i = 1; i <= range2; i++) {
+    count[i] = u32At(count, i) + u32At(count, i - 1);
+  }
   const result = new Array(arr.length);
   for (let i = arr.length - 1; i >= 0; i--) {
-    result[--count[arr[i] - min]] = arr[i];
+    const value = arr[i];
+    const bucket = value - min;
+    const slot = u32At(count, bucket) - 1;
+    count[bucket] = slot;
+    result[slot] = value;
   }
   return result;
 };
@@ -3601,10 +3687,19 @@ var radixSortMagnitudes = (values) => {
   const count = new Uint32Array(256);
   for (let divisor = 1; divisor <= max; divisor *= 256) {
     count.fill(0);
-    for (let i = 0; i < source.length; i++) count[Math.floor(source[i] / divisor) % 256]++;
-    for (let i = 1; i < 256; i++) count[i] += count[i - 1];
+    for (let i = 0; i < source.length; i++) {
+      const byte = Math.floor(f64At(source, i) / divisor) % 256;
+      count[byte] = u32At(count, byte) + 1;
+    }
+    for (let i = 1; i < 256; i++) {
+      count[i] = u32At(count, i) + u32At(count, i - 1);
+    }
     for (let i = source.length - 1; i >= 0; i--) {
-      target[--count[Math.floor(source[i] / divisor) % 256]] = source[i];
+      const value = f64At(source, i);
+      const byte = Math.floor(value / divisor) % 256;
+      const slot = u32At(count, byte) - 1;
+      count[byte] = slot;
+      target[slot] = value;
     }
     [source, target] = [target, source];
   }
@@ -3618,10 +3713,19 @@ var radixSortBigMagnitudes = (values) => {
   const count = new Uint32Array(65536);
   for (let shift = 0n; max >> shift > 0n; shift += 16n) {
     count.fill(0);
-    for (const v of source) count[Number(v >> shift & 0xffffn)]++;
-    for (let i = 1; i < 65536; i++) count[i] += count[i - 1];
+    for (const v of source) {
+      const chunk2 = Number(v >> shift & 0xffffn);
+      count[chunk2] = u32At(count, chunk2) + 1;
+    }
+    for (let i = 1; i < 65536; i++) {
+      count[i] = u32At(count, i) + u32At(count, i - 1);
+    }
     for (let i = source.length - 1; i >= 0; i--) {
-      target[--count[Number(source[i] >> shift & 0xffffn)]] = source[i];
+      const value = source[i];
+      const chunk2 = Number(value >> shift & 0xffffn);
+      const slot = u32At(count, chunk2) - 1;
+      count[chunk2] = slot;
+      target[slot] = value;
     }
     [source, target] = [target, source];
   }
@@ -3767,7 +3871,9 @@ var hasByPath = (obj, path) => {
   let current = obj;
   for (let depth = 0; depth < keys.length; depth++) {
     if (typeof current !== "object" && typeof current !== "function" || current === null) return false;
-    const descriptor = Object.getOwnPropertyDescriptor(current, keys[depth]);
+    const key = keys[depth];
+    if (key === void 0) return false;
+    const descriptor = Object.getOwnPropertyDescriptor(current, key);
     if (descriptor === void 0) return false;
     if (depth === keys.length - 1) return true;
     if (!("value" in descriptor)) return false;
@@ -4092,10 +4198,12 @@ var groupBy = (arr, keySelector) => {
   assertFunction(keySelector, "keySelector");
   return arr.reduce((result, item) => {
     const key = String(keySelector(item));
-    if (!Object.prototype.hasOwnProperty.call(result, key)) {
-      result[key] = [];
+    let bucket = Object.prototype.hasOwnProperty.call(result, key) ? result[key] : void 0;
+    if (bucket === void 0) {
+      bucket = [];
+      result[key] = bucket;
     }
-    result[key].push(item);
+    bucket.push(item);
     return result;
   }, /* @__PURE__ */ Object.create(null));
 };
@@ -4155,7 +4263,12 @@ var keyBy = (arr, keySelector) => {
 var zip = (a, b) => {
   assertArray(a, "a");
   assertArray(b, "b");
-  return Array.from({ length: Math.min(a.length, b.length) }, (_, i) => [a[i], b[i]]);
+  const len = Math.min(a.length, b.length);
+  const pairs = new Array(len);
+  for (let i = 0; i < len; i++) {
+    pairs[i] = [a[i], b[i]];
+  }
+  return pairs;
 };
 var MAX_RANGE_LENGTH = 1e7;
 var range = (start, end, step) => {
@@ -4187,7 +4300,9 @@ var shuffle = (arr, random = Math.random) => {
   const result = [...arr];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(draw(random) * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
+    const temp = result[i];
+    result[i] = result[j];
+    result[j] = temp;
   }
   return result;
 };
@@ -4534,7 +4649,10 @@ var UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-([1-8])[0-9a-f]{3}-[89ab][0-9a-f]{3
 function isEmail(value) {
   if (typeof value !== "string" || value.length > 254) return false;
   if (!EMAIL_PATTERN.test(value)) return false;
-  const [local, domain] = value.split("@");
+  const atIndex = value.indexOf("@");
+  if (atIndex <= 0) return false;
+  const local = value.slice(0, atIndex);
+  const domain = value.slice(atIndex + 1);
   return local.length <= 64 && !local.startsWith(".") && !local.endsWith(".") && !local.includes("..") && !domain.startsWith(".") && !domain.startsWith("-") && !domain.includes("..");
 }
 function isUrl(value, options = {}) {
@@ -4581,8 +4699,57 @@ function isValidLuhn(value) {
   return sum % 10 === 0;
 }
 
-// src/modules/timezone/index.ts
+// src/modules/timezone/parts.ts
+function utcToZonedParts(date, timeZone) {
+  const parts = extractZonedParts(date, timeZone);
+  return { ...parts, timeZone };
+}
+function isTimeZone(value) {
+  if (typeof value !== "string") return false;
+  try {
+    getOffsetFormatter(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function getTimeZoneOffset(date = /* @__PURE__ */ new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone, options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { unit: unit2 = "minutes", direction = "utc" } = options;
+  if (unit2 !== "seconds" && unit2 !== "minutes" && unit2 !== "hours") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.unit must be "seconds", "minutes", or "hours", received ${describeValue(unit2)}`);
+  }
+  if (direction !== "utc" && direction !== "native") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.direction must be "utc" or "native", received ${describeValue(direction)}`);
+  }
+  const seconds = getOffsetSeconds(date, timeZone);
+  const signedSeconds = direction === "native" ? -seconds : seconds;
+  const divisor = unit2 === "seconds" ? 1 : unit2 === "minutes" ? 60 : 3600;
+  const offset = signedSeconds / divisor;
+  return offset === 0 ? 0 : offset;
+}
+function getTimeZoneName(date, timeZone, locale = "en-US", style = "short") {
+  getOffsetFormatter(timeZone);
+  const parts = getDateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
+  return parts.find(({ type }) => type === "timeZoneName")?.value ?? "";
+}
+function formatInTimeZone(date, timeZone, locale = "en-US", options = { dateStyle: "medium", timeStyle: "medium" }) {
+  getOffsetFormatter(timeZone);
+  return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
+}
+function toCalendarDateInTimeZone(date, timeZone) {
+  const parts = extractZonedParts(date, timeZone);
+  if (parts.year < 0 || parts.year > 9999) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
+  }
+  return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+}
+
+// src/modules/timezone/dst.ts
 var WALL_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/;
+var DAY_MS3 = 864e5;
 var timeZoneRangeError = (code, message) => codedRangeError(code, message);
 function assertBoundedInt(value, name, min, max) {
   if (typeof value !== "number" || !Number.isInteger(value)) {
@@ -4631,10 +4798,6 @@ function parseWallTime(input) {
   }
   return { year, month, day, hour, minute, second, millisecond, wallMs };
 }
-function utcToZonedParts(date, timeZone) {
-  const parts = extractZonedParts(date, timeZone);
-  return { ...parts, timeZone };
-}
 function zonedTimeToUtc(input, timeZone, options = {}) {
   if (typeof timeZone !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
@@ -4646,7 +4809,10 @@ function zonedTimeToUtc(input, timeZone, options = {}) {
   }
   const disambiguation = options.disambiguation ?? "compatible";
   if (disambiguation !== "compatible" && disambiguation !== "earlier" && disambiguation !== "later" && disambiguation !== "reject") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.disambiguation must be "compatible", "earlier", "later", or "reject", received ${describeValue(disambiguation)}`);
+    throw codedRangeError(
+      "ERR_INVALID_ARG_VALUE",
+      `options.disambiguation must be "compatible", "earlier", "later", or "reject", received ${describeValue(disambiguation)}`
+    );
   }
   const wall = parseWallTime(input);
   const { year, month, day, hour, minute, second, millisecond, wallMs } = wall;
@@ -4655,14 +4821,13 @@ function zonedTimeToUtc(input, timeZone, options = {}) {
   }
   const off0 = getOffsetSeconds(wallMs, timeZone);
   const approxUtc = wallMs - off0 * 1e3;
-  const DAY_MS2 = 864e5;
   const probeOffsets = /* @__PURE__ */ new Set([
     off0,
     getOffsetSeconds(approxUtc, timeZone),
-    getOffsetSeconds(approxUtc - DAY_MS2, timeZone),
-    getOffsetSeconds(approxUtc + DAY_MS2, timeZone),
-    getOffsetSeconds(approxUtc - 2 * DAY_MS2, timeZone),
-    getOffsetSeconds(approxUtc + 2 * DAY_MS2, timeZone)
+    getOffsetSeconds(approxUtc - DAY_MS3, timeZone),
+    getOffsetSeconds(approxUtc + DAY_MS3, timeZone),
+    getOffsetSeconds(approxUtc - 2 * DAY_MS3, timeZone),
+    getOffsetSeconds(approxUtc + 2 * DAY_MS3, timeZone)
   ]);
   const matched = /* @__PURE__ */ new Set();
   for (const offset of probeOffsets) {
@@ -4683,44 +4848,9 @@ function zonedTimeToUtc(input, timeZone, options = {}) {
   if (disambiguation === "reject") {
     throw timeZoneRangeError("ERR_NONEXISTENT_TIME", `Non-existent wall-clock time in ${timeZone} due to DST gap`);
   }
-  const offBefore = getOffsetSeconds(approxUtc - 2 * DAY_MS2, timeZone);
-  const offAfter = getOffsetSeconds(approxUtc + 2 * DAY_MS2, timeZone);
+  const offBefore = getOffsetSeconds(approxUtc - 2 * DAY_MS3, timeZone);
+  const offAfter = getOffsetSeconds(approxUtc + 2 * DAY_MS3, timeZone);
   return new Date(wallMs - (disambiguation === "earlier" ? offAfter : offBefore) * 1e3);
-}
-function isTimeZone(value) {
-  if (typeof value !== "string") return false;
-  try {
-    getOffsetFormatter(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-function getTimeZoneOffset(date = /* @__PURE__ */ new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone, options = {}) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
-  const { unit: unit2 = "minutes", direction = "utc" } = options;
-  if (unit2 !== "seconds" && unit2 !== "minutes" && unit2 !== "hours") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.unit must be "seconds", "minutes", or "hours", received ${describeValue(unit2)}`);
-  }
-  if (direction !== "utc" && direction !== "native") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.direction must be "utc" or "native", received ${describeValue(direction)}`);
-  }
-  const seconds = getOffsetSeconds(date, timeZone);
-  const signedSeconds = direction === "native" ? -seconds : seconds;
-  const divisor = unit2 === "seconds" ? 1 : unit2 === "minutes" ? 60 : 3600;
-  const offset = signedSeconds / divisor;
-  return offset === 0 ? 0 : offset;
-}
-function getTimeZoneName(date, timeZone, locale = "en-US", style = "short") {
-  getOffsetFormatter(timeZone);
-  const parts = getDateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
-  return parts.find(({ type }) => type === "timeZoneName")?.value ?? "";
-}
-function formatInTimeZone(date, timeZone, locale = "en-US", options = { dateStyle: "medium", timeStyle: "medium" }) {
-  getOffsetFormatter(timeZone);
-  return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
 }
 function startOfDayInTimeZone(date, timeZone) {
   const parts = utcToZonedParts(date, timeZone);
@@ -4754,13 +4884,6 @@ function endOfDayInTimeZone(date, timeZone) {
     { disambiguation: "compatible" }
   );
   return new Date(nextStart.getTime() - 1);
-}
-function toCalendarDateInTimeZone(date, timeZone) {
-  const parts = extractZonedParts(date, timeZone);
-  if (parts.year < 0 || parts.year > 9999) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }
 
 // src/modules/date/index.ts
@@ -5026,23 +5149,23 @@ function eachDayOfInterval(interval, options = {}) {
 // src/modules/runtime/index.ts
 var globalObject = () => globalThis;
 function isBrowser() {
-  const windowLike = globalObject().window;
+  const windowLike = globalObject()["window"];
   return typeof windowLike === "object" && windowLike !== null && typeof windowLike.document === "object";
 }
 function hasDOM() {
-  const documentLike = globalObject().document;
+  const documentLike = globalObject()["document"];
   return typeof documentLike === "object" && documentLike !== null && typeof documentLike.createElement === "function";
 }
 function isWebWorker() {
-  const workerGlobalScope = globalObject().WorkerGlobalScope;
-  const selfLike = globalObject().self;
+  const workerGlobalScope = globalObject()["WorkerGlobalScope"];
+  const selfLike = globalObject()["self"];
   return typeof workerGlobalScope === "function" && typeof selfLike === "object" && selfLike !== null && selfLike instanceof workerGlobalScope;
 }
 function isNode() {
-  const processLike = globalObject().process;
+  const processLike = globalObject()["process"];
   return typeof processLike?.versions?.node === "string";
 }
-var isBun = () => typeof globalObject().Bun === "object" && globalObject().Bun !== null;
+var isBun = () => typeof globalObject()["Bun"] === "object" && globalObject()["Bun"] !== null;
 function isClient() {
   return isBrowser() || isWebWorker();
 }
@@ -5050,25 +5173,35 @@ function isServer() {
   return isNode() || isBun();
 }
 
-// src/modules/money/index.ts
-var modes = ["up", "down", "ceil", "floor", "half-up", "half-down", "half-even"];
+// src/modules/money/core.ts
+var ROUNDING_MODES2 = [
+  "up",
+  "down",
+  "ceil",
+  "floor",
+  "half-up",
+  "half-down",
+  "half-even"
+];
 var POW10_SCALE = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
 var MAX_FAST_RENDER = 9007199254740991n;
 var scaleCache = /* @__PURE__ */ new Map();
-var MONEY_FORMAT_CACHE_LIMIT = 64;
-var moneyFormatCache = /* @__PURE__ */ new Map();
-var lastMoneyFormatKey;
+var PLAIN_SHORT_MONEY = /^[+-]?\d{1,30}(?:\.\d{1,18})?$/;
 function scale2(options) {
-  if (!options || typeof options.currency !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
+  if (!options || typeof options.currency !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `currency must be a string, received ${describeValue(options?.currency)}`);
+  }
   const code = options.currency.toUpperCase();
   const custom = options.fractionDigits;
   if (custom !== void 0) {
-    if (typeof custom !== "number") throw codedTypeError("ERR_INVALID_ARG_TYPE", `fractionDigits must be a number, received ${describeValue(custom)}`);
+    if (typeof custom !== "number") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `fractionDigits must be a number, received ${describeValue(custom)}`);
+    }
     if (!Number.isInteger(custom) || custom < 0 || custom > 18) {
       throw codedRangeError("ERR_OUT_OF_RANGE", `fractionDigits must be an integer from 0 through 18, received ${describeValue(custom)}`);
     }
   }
-  if (options.roundingMode !== void 0 && !modes.includes(options.roundingMode)) {
+  if (options.roundingMode !== void 0 && !ROUNDING_MODES2.includes(options.roundingMode)) {
     throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
   }
   if (!isSupportedCurrency(code)) {
@@ -5092,36 +5225,30 @@ function decimalToRatio(d) {
   return guardBigInt(() => {
     const signed = d.neg ? -d.c : d.c;
     if (d.x >= 0) {
-      return [signed * (d.x <= 18 ? POW10_SCALE[d.x] : 10n ** BigInt(d.x)), 1n];
+      const factor = d.x <= 18 ? POW10_SCALE[d.x] : 10n ** BigInt(d.x);
+      return [signed * factor, 1n];
     }
     const shift = -d.x;
-    return [signed, shift <= 18 ? POW10_SCALE[shift] : 10n ** BigInt(shift)];
+    const denom = shift <= 18 ? POW10_SCALE[shift] : 10n ** BigInt(shift);
+    return [signed, denom];
   });
 }
 function ratio(value, name) {
   return decimalToRatio(toDecimal(value, name));
 }
 function decimalToMinorUnits(d, digits, mode) {
-  const signed = d.neg ? -d.c : d.c;
-  if (signed === 0n) return 0n;
-  const scaledExp = d.e + digits;
-  if (scaledExp > MAX_EXPONENT2) {
+  if (d.c === 0n) return 0n;
+  if (d.e + digits > MAX_EXPONENT2) {
     throw new NumericRangeError("ERR_OVERFLOW", "Money result exceeds supported decimal precision range");
-  }
-  if (scaledExp < -1) {
-    if (mode === "up") return d.neg ? -1n : 1n;
-    if (mode === "ceil") return d.neg ? 0n : 1n;
-    if (mode === "floor") return d.neg ? -1n : 0n;
-    return 0n;
   }
   const shift = d.x + digits;
   if (shift >= 0) {
     const factor = shift <= 18 ? POW10_SCALE[shift] : 10n ** BigInt(shift);
-    return checkBigInt(signed * factor, "Money result");
+    return checkBigInt(d.c * factor, "Money result");
   }
   const drop2 = -shift;
   const divisor = drop2 <= 18 ? POW10_SCALE[drop2] : 10n ** BigInt(drop2);
-  return rounded(signed, divisor, mode);
+  return rounded(d.c, divisor, mode);
 }
 function gcdBigInt(a, b) {
   let x = a < 0n ? -a : a;
@@ -5135,13 +5262,27 @@ function gcdBigInt(a, b) {
 }
 function rounded(n, d, mode) {
   const neg = n < 0n;
-  const a = neg ? -n : n;
-  let q = a / d;
-  const r = a % d;
+  const absN = neg ? -n : n;
+  let q = absN / d;
+  const r = absN % d;
   if (r !== 0n) {
     if (mode === void 0) throw outOfRange("Amount exceeds currency precision; provide roundingMode");
-    const up = mode === "up" || mode === "ceil" && !neg || mode === "floor" && neg || mode.startsWith("half-") && (r * 2n > d || r * 2n === d && (mode === "half-up" || mode === "half-even" && q % 2n !== 0n));
-    if (up) q++;
+    let roundAway = false;
+    if (mode === "up") {
+      roundAway = true;
+    } else if (mode === "ceil") {
+      roundAway = !neg;
+    } else if (mode === "floor") {
+      roundAway = neg;
+    } else if (mode === "half-up" || mode === "half-down" || mode === "half-even") {
+      const twiceRem = r * 2n;
+      if (twiceRem > d) {
+        roundAway = true;
+      } else if (twiceRem === d) {
+        roundAway = mode === "half-up" || mode === "half-even" && q % 2n !== 0n;
+      }
+    }
+    if (roundAway) q++;
   }
   return checkBigInt(neg ? -q : q, "Money result");
 }
@@ -5159,7 +5300,6 @@ function render(value, digits) {
   const text = (value < 0n ? -value : value).toString().padStart(digits + 1, "0");
   return (value < 0n ? "-" : "") + (digits ? text.slice(0, -digits) + "." + text.slice(-digits) : text);
 }
-var PLAIN_SHORT_MONEY = /^[+-]?\d{1,30}(?:\.\d{1,18})?$/;
 function toMinorUnits(amount, options) {
   const digits = scale2(options);
   if (typeof amount === "string" && amount.length <= 36 && PLAIN_SHORT_MONEY.test(amount)) {
@@ -5176,62 +5316,27 @@ function toMinorUnits(amount, options) {
     }
   }
   const [n, d] = ratio(amount, "amount");
-  return guardBigInt(() => rounded(n * POW10_SCALE[digits], d, options.roundingMode));
+  const factor = POW10_SCALE[digits];
+  return guardBigInt(() => rounded(n * factor, d, options.roundingMode));
 }
 function fromMinorUnits(amount, options) {
   const digits = scale2(options);
-  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) throw codedTypeError("ERR_INVALID_ARG_TYPE", `minor units must be bigint or integer string, received ${describeValue(amount)}`);
+  if (typeof amount !== "bigint" && (typeof amount !== "string" || !/^[+-]?\d+$/.test(amount))) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `minor units must be bigint or integer string, received ${describeValue(amount)}`);
+  }
   const value = toDecimal(amount, "amount").toBigInt();
   return render(value, digits);
 }
-function allocateMoney(amount, ratios, options) {
+function roundMoney(amount, options) {
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `roundMoney options must be an object, received ${describeValue(options)}`);
+  }
+  if (options.roundingMode === void 0) throw outOfRange("roundingMode is required for roundMoney");
   const digits = scale2(options);
-  const units = toMinorUnits(amount, options);
-  if (!Array.isArray(ratios) || ratios.length === 0) throw outOfRange("ratios must be nonempty");
-  const parsed = Array.from(ratios, (v) => toDecimal(v, "ratio"));
-  if (parsed.some((v) => v.neg && !v.isZero())) throw outOfRange("ratios must be nonnegative");
-  const exp = parsed.reduce((min, v) => Math.min(min, v.x), 0);
-  return guardBigInt(() => {
-    const weights = parsed.map((v) => v.c * 10n ** BigInt(v.x - exp));
-    const total = weights.reduce((a, b) => a + b, 0n);
-    if (!total) throw outOfRange("ratio total must be positive");
-    const magnitude = units < 0n ? -units : units;
-    const shares = weights.map((w) => magnitude * w / total);
-    let left = magnitude - shares.reduce((a, b) => a + b, 0n);
-    const order = weights.map((w, i) => ({ i, remainder: magnitude * w % total })).sort((a, b) => a.remainder > b.remainder ? -1 : a.remainder < b.remainder ? 1 : a.i - b.i);
-    for (const { i } of order) {
-      if (left === 0n) break;
-      shares[i]++;
-      left--;
-    }
-    return shares.map((v) => render(units < 0n ? -v : v, digits));
-  });
+  return render(toMinorUnits(amount, options), digits);
 }
-function calculateTax(amount, rate, options) {
-  const digits = scale2(options);
-  const units = toMinorUnits(amount, options);
-  const [n, d] = ratio(rate, "rate");
-  if (n < 0n || !["inclusive", "exclusive"].includes(options.mode)) throw outOfRange("Invalid tax options");
-  return guardBigInt(() => {
-    const subtotal = options.mode === "inclusive" ? rounded(units * d, d + n, options.roundingMode ?? "half-even") : units;
-    const tax = options.mode === "inclusive" ? units - subtotal : rounded(units * n, d, options.roundingMode ?? "half-even");
-    return { subtotal: render(subtotal, digits), tax: render(tax, digits), total: render(subtotal + tax, digits) };
-  });
-}
-function applyDiscount(amount, discount, options) {
-  const digits = scale2(options);
-  const units = toMinorUnits(amount, options);
-  const original = toDecimal(amount, "amount");
-  if (original.neg && !original.isZero() || !discount || !["fixed", "percentage"].includes(discount.type)) throw outOfRange("Invalid discount");
-  const [n, d] = ratio(discount.value, "discount");
-  if (n < 0n || discount.type === "percentage" && n > 100n * d) throw outOfRange("Invalid discount value");
-  return guardBigInt(() => {
-    if (discount.type === "fixed" && toDecimal(discount.value, "discount").gt(original)) throw outOfRange("Discount exceeds original amount");
-    const reduction = discount.type === "fixed" ? toMinorUnits(discount.value, options) : rounded(units * n, d * 100n, options.roundingMode ?? "half-even");
-    if (reduction > units) throw outOfRange("Discount exceeds original amount");
-    return { original: render(units, digits), discount: render(reduction, digits), final: render(units - reduction, digits) };
-  });
-}
+
+// src/modules/money/arithmetic.ts
 function addMoney(a, b, options) {
   const digits = scale2(options);
   const left = toMinorUnits(a, options);
@@ -5246,7 +5351,9 @@ function subtractMoney(a, b, options) {
 }
 function sumMoney(amounts, options) {
   const digits = scale2(options);
-  if (!Array.isArray(amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
+  if (!Array.isArray(amounts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `amounts must be an array, received ${describeValue(amounts)}`);
+  }
   let total = 0n;
   for (let i = 0; i < amounts.length; i++) {
     if (!(i in amounts)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "amounts must not contain sparse slots");
@@ -5264,89 +5371,6 @@ function multiplyMoney(amount, factor, options) {
   const units = toMinorUnits(amount, options);
   const [n, d] = ratio(factor, "factor");
   return guardBigInt(() => render(rounded(units * n, d, options.roundingMode ?? "half-even"), digits));
-}
-function convertMoney(amount, rate, options) {
-  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `convertMoney options must be an object, received ${describeValue(options)}`);
-  const fromOptions = { currency: options.from, roundingMode: options.roundingMode, fractionDigits: options.fromFractionDigits };
-  const toOptions = { currency: options.to, roundingMode: options.roundingMode, fractionDigits: options.toFractionDigits };
-  const fromDigits = scale2(fromOptions);
-  const toDigits = scale2(toOptions);
-  const fromUnits = toMinorUnits(amount, fromOptions);
-  const [n, d] = ratio(rate, "rate");
-  if (n <= 0n) throw outOfRange("Exchange rate must be positive");
-  return guardBigInt(() => {
-    const numerator = fromUnits * n * POW10_SCALE[toDigits];
-    const denominator = d * POW10_SCALE[fromDigits];
-    return render(rounded(numerator, denominator, options.roundingMode ?? "half-even"), toDigits);
-  });
-}
-function roundMoney(amount, options) {
-  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `roundMoney options must be an object, received ${describeValue(options)}`);
-  if (options.roundingMode === void 0) throw outOfRange("roundingMode is required for roundMoney");
-  const digits = scale2(options);
-  return render(toMinorUnits(amount, options), digits);
-}
-function formatMoney(amount, options) {
-  if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `formatMoney options must be an object, received ${describeValue(options)}`);
-  const digits = scale2(options);
-  const fixed = render(toMinorUnits(amount, options), digits);
-  const code = options.currency.toUpperCase();
-  const locale = options.locale ?? "en-US";
-  const intlValue = toCanonicalIntlNumber(fixed, "amount");
-  if (typeof locale === "string" && options.currencyDisplay === void 0 && options.currencySign === void 0 && options.useGrouping === void 0) {
-    const fastKey = `${locale}\0${code}\0${digits}`;
-    let formatter = moneyFormatCache.get(fastKey);
-    if (formatter !== void 0) {
-      if (lastMoneyFormatKey !== fastKey) {
-        moneyFormatCache.delete(fastKey);
-        moneyFormatCache.set(fastKey, formatter);
-        lastMoneyFormatKey = fastKey;
-      }
-      return formatter.format(intlValue);
-    }
-    formatter = new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: code,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits
-    });
-    moneyFormatCache.set(fastKey, formatter);
-    lastMoneyFormatKey = fastKey;
-    if (moneyFormatCache.size > MONEY_FORMAT_CACHE_LIMIT) {
-      moneyFormatCache.delete(moneyFormatCache.keys().next().value);
-    }
-    return formatter.format(intlValue);
-  }
-  const formatOptions = {
-    style: "currency",
-    currency: code,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits
-  };
-  if (options.currencyDisplay !== void 0) formatOptions.currencyDisplay = options.currencyDisplay;
-  if (options.currencySign !== void 0) formatOptions.currencySign = options.currencySign;
-  if (options.useGrouping !== void 0) formatOptions.useGrouping = options.useGrouping;
-  return getNumberFormat(locale, formatOptions).format(intlValue);
-}
-function splitMoney(amount, parts, options) {
-  const digits = scale2(options);
-  if (typeof parts !== "number" || !Number.isInteger(parts)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `parts must be an integer, received ${describeValue(parts)}`);
-  }
-  if (parts < 1 || parts > 1e6) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `parts must be an integer from 1 through 1000000, received ${describeValue(parts)}`);
-  }
-  const total = toMinorUnits(amount, options);
-  const count = BigInt(parts);
-  const base = total / count;
-  const rem = total % count;
-  const step = rem >= 0n ? 1n : -1n;
-  const extra = Number(rem < 0n ? -rem : rem);
-  const out = new Array(parts);
-  for (let i = 0; i < parts; i++) {
-    out[i] = render(i < extra ? base + step : base, digits);
-  }
-  return out;
 }
 function prorateMoney(amount, used, total, options) {
   const digits = scale2(options);
@@ -5418,8 +5442,338 @@ function percentageOfMoney(amount, percent, options) {
   const [n, d] = ratio(percent, "percent");
   return guardBigInt(() => render(rounded(units * n, d * 100n, options.roundingMode ?? "half-even"), digits));
 }
+
+// src/modules/money/allocation.ts
+function compareRemainderDescThenIndexAsc(a, b) {
+  if (a.remainder > b.remainder) return -1;
+  if (a.remainder < b.remainder) return 1;
+  return a.index - b.index;
+}
+function allocateMoney(amount, ratios, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  if (!Array.isArray(ratios) || ratios.length === 0) throw outOfRange("ratios must be nonempty");
+  const parsed = Array.from(ratios, (v) => toDecimal(v, "ratio"));
+  if (parsed.some((v) => v.neg && !v.isZero())) throw outOfRange("ratios must be nonnegative");
+  const minExponent = parsed.reduce((min, v) => Math.min(min, v.x), 0);
+  return guardBigInt(() => {
+    const weights = parsed.map((v) => v.c * 10n ** BigInt(v.x - minExponent));
+    const totalWeight = weights.reduce((acc, weight) => acc + weight, 0n);
+    if (totalWeight === 0n) throw outOfRange("ratio total must be positive");
+    const isNegative = units < 0n;
+    const magnitude = isNegative ? -units : units;
+    const shares = weights.map((weight) => magnitude * weight / totalWeight);
+    const allocatedBase = shares.reduce((acc, share) => acc + share, 0n);
+    let remainingUnits = magnitude - allocatedBase;
+    const rankedRemainders = weights.map((weight, index) => ({ index, remainder: magnitude * weight % totalWeight })).sort(compareRemainderDescThenIndexAsc);
+    for (const entry of rankedRemainders) {
+      if (remainingUnits === 0n) break;
+      shares[entry.index] = shares[entry.index] + 1n;
+      remainingUnits--;
+    }
+    return shares.map((share) => render(isNegative ? -share : share, digits));
+  });
+}
+function splitMoney(amount, parts, options) {
+  const digits = scale2(options);
+  if (typeof parts !== "number" || !Number.isInteger(parts)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `parts must be an integer, received ${describeValue(parts)}`);
+  }
+  if (parts < 1 || parts > 1e6) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `parts must be an integer from 1 through 1000000, received ${describeValue(parts)}`);
+  }
+  const total = toMinorUnits(amount, options);
+  const count = BigInt(parts);
+  const base = total / count;
+  const rem = total % count;
+  const step = rem >= 0n ? 1n : -1n;
+  const extra = Number(rem < 0n ? -rem : rem);
+  const out = new Array(parts);
+  for (let i = 0; i < parts; i++) {
+    out[i] = render(i < extra ? base + step : base, digits);
+  }
+  return out;
+}
+
+// src/modules/money/tax-discount.ts
+function calculateTax(amount, rate, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  const [n, d] = ratio(rate, "rate");
+  if (n < 0n || !["inclusive", "exclusive"].includes(options.mode)) {
+    throw outOfRange("Invalid tax options");
+  }
+  const mode = options.roundingMode ?? "half-even";
+  return guardBigInt(() => {
+    const subtotal = options.mode === "inclusive" ? rounded(units * d, d + n, mode) : units;
+    const tax = options.mode === "inclusive" ? units - subtotal : rounded(units * n, d, mode);
+    return {
+      subtotal: render(subtotal, digits),
+      tax: render(tax, digits),
+      total: render(subtotal + tax, digits)
+    };
+  });
+}
+function applyDiscount(amount, discount, options) {
+  const digits = scale2(options);
+  const units = toMinorUnits(amount, options);
+  const original = toDecimal(amount, "amount");
+  if (original.neg && !original.isZero() || !discount || !["fixed", "percentage"].includes(discount.type)) {
+    throw outOfRange("Invalid discount");
+  }
+  const [n, d] = ratio(discount.value, "discount");
+  if (n < 0n || discount.type === "percentage" && n > 100n * d) {
+    throw outOfRange("Invalid discount value");
+  }
+  return guardBigInt(() => {
+    if (discount.type === "fixed" && toDecimal(discount.value, "discount").gt(original)) {
+      throw outOfRange("Discount exceeds original amount");
+    }
+    const reduction = discount.type === "fixed" ? toMinorUnits(discount.value, options) : rounded(units * n, d * 100n, options.roundingMode ?? "half-even");
+    if (reduction > units) throw outOfRange("Discount exceeds original amount");
+    return {
+      original: render(units, digits),
+      discount: render(reduction, digits),
+      final: render(units - reduction, digits)
+    };
+  });
+}
+
+// src/modules/money/conversion.ts
+function convertMoney(amount, rate, options) {
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `convertMoney options must be an object, received ${describeValue(options)}`);
+  }
+  const fromOptions = { currency: options.from };
+  if (options.roundingMode !== void 0) fromOptions.roundingMode = options.roundingMode;
+  if (options.fromFractionDigits !== void 0) fromOptions.fractionDigits = options.fromFractionDigits;
+  const toOptions = { currency: options.to };
+  if (options.roundingMode !== void 0) toOptions.roundingMode = options.roundingMode;
+  if (options.toFractionDigits !== void 0) toOptions.fractionDigits = options.toFractionDigits;
+  const fromDigits = scale2(fromOptions);
+  const toDigits = scale2(toOptions);
+  const fromUnits = toMinorUnits(amount, fromOptions);
+  const [n, d] = ratio(rate, "rate");
+  if (n <= 0n) throw outOfRange("Exchange rate must be positive");
+  return guardBigInt(() => {
+    const numerator = fromUnits * n * POW10_SCALE[toDigits];
+    const denominator = d * POW10_SCALE[fromDigits];
+    return render(rounded(numerator, denominator, options.roundingMode ?? "half-even"), toDigits);
+  });
+}
+
+// src/modules/money/format.ts
+var MONEY_FORMAT_CACHE_LIMIT = 64;
+var moneyFormatCache = /* @__PURE__ */ new Map();
+var lastMoneyFormatKey;
+function formatMoney(amount, options) {
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `formatMoney options must be an object, received ${describeValue(options)}`);
+  }
+  const digits = scale2(options);
+  const fixed = render(toMinorUnits(amount, options), digits);
+  const code = options.currency.toUpperCase();
+  const locale = options.locale ?? "en-US";
+  const intlValue = toCanonicalIntlNumber(fixed, "amount");
+  if (typeof locale === "string" && options.currencyDisplay === void 0 && options.currencySign === void 0 && options.useGrouping === void 0) {
+    const fastKey = `${locale}\0${code}\0${digits}`;
+    let formatter = moneyFormatCache.get(fastKey);
+    if (formatter !== void 0) {
+      if (lastMoneyFormatKey !== fastKey) {
+        moneyFormatCache.delete(fastKey);
+        moneyFormatCache.set(fastKey, formatter);
+        lastMoneyFormatKey = fastKey;
+      }
+      return formatter.format(intlValue);
+    }
+    formatter = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+    moneyFormatCache.set(fastKey, formatter);
+    lastMoneyFormatKey = fastKey;
+    if (moneyFormatCache.size > MONEY_FORMAT_CACHE_LIMIT) {
+      const oldestKey = moneyFormatCache.keys().next().value;
+      if (oldestKey !== void 0) moneyFormatCache.delete(oldestKey);
+    }
+    return formatter.format(intlValue);
+  }
+  const formatOptions = {
+    style: "currency",
+    currency: code,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  };
+  if (options.currencyDisplay !== void 0) formatOptions.currencyDisplay = options.currencyDisplay;
+  if (options.currencySign !== void 0) formatOptions.currencySign = options.currencySign;
+  if (options.useGrouping !== void 0) formatOptions.useGrouping = options.useGrouping;
+  return getNumberFormat(locale, formatOptions).format(intlValue);
+}
+
+// src/modules/money/finance.ts
 var FIN_WORK_PRECISION = 60;
 var FIN_ONE = /* @__PURE__ */ new Decimal("1");
+var FIN_HALF = /* @__PURE__ */ new Decimal("0.5");
+var FIN_BOUNDARY_MARGIN = /* @__PURE__ */ new Decimal("1e-15");
+var FIN_ONE_MINUS_MARGIN = /* @__PURE__ */ new Decimal("0.999999999999999");
+var MAX_RATIONAL_RATE_SCALE = 2e3;
+var FAST_RATIONAL_BIT_BUDGET = 32768;
+var MAX_RATIONAL_BIT_BUDGET = 262144;
+function bigIntBitLength(value) {
+  return value === 0n ? 0 : value.toString(16).length * 4;
+}
+function bigIntUpperDigitCount(value) {
+  if (value <= MAX_FAST_RENDER) return String(Number(value)).length;
+  return Math.ceil(bigIntBitLength(value) * 0.30103) + 1;
+}
+function roundPositiveSubTenth(mode) {
+  return mode === "up" || mode === "ceil" ? 1n : 0n;
+}
+function isStrictlySubTenthInterest(balanceMinor, rateDec) {
+  return bigIntUpperDigitCount(balanceMinor) + rateDec.e <= -2;
+}
+function roundTinyPositiveShift(principalMinor, monthsBig, mode) {
+  const q = principalMinor / monthsBig;
+  const rem = principalMinor % monthsBig;
+  if (rem * 2n < monthsBig) {
+    return mode === "up" || mode === "ceil" ? q + 1n : q;
+  }
+  return mode === "down" || mode === "floor" ? q : q + 1n;
+}
+function isSafelyAwayFromRoundingBoundary(exactInMinorUnits) {
+  const integerPart = exactInMinorUnits.toDecimalPlaces(0, 1);
+  const frac = exactInMinorUnits.sub(integerPart);
+  if (frac.lt(FIN_BOUNDARY_MARGIN) || frac.gt(FIN_ONE_MINUS_MARGIN)) {
+    return false;
+  }
+  const distToHalf = frac.sub(FIN_HALF);
+  const absDistToHalf = distToHalf.isNeg() ? distToHalf.negated() : distToHalf;
+  return absDistToHalf.gt(FIN_BOUNDARY_MARGIN);
+}
+function tryReducePeriodRate(rateDec, periodsPerYear) {
+  if (rateDec.x < -MAX_RATIONAL_RATE_SCALE || rateDec.x > MAX_RATIONAL_RATE_SCALE) {
+    return void 0;
+  }
+  const [rawRateNum, rateDen] = decimalToRatio(rateDec);
+  const rawPeriodDen = rateDen * periodsPerYear;
+  const g = gcdBigInt(rawRateNum, rawPeriodDen);
+  return [rawRateNum / g, rawPeriodDen / g];
+}
+function evaluateWithAdaptivePrecision(initialPrec, digits, mode, evaluateAt, fallbackRational, precisionLossMessage) {
+  const scaleFactor = Decimal.from(false, 1n, digits);
+  let workPrec = initialPrec;
+  while (workPrec <= MAX_PRECISION) {
+    const exact = evaluateAt(workPrec);
+    if (exact !== void 0) {
+      const scaled = exact.mul(scaleFactor);
+      if (scaled.e + 20 < workPrec && isSafelyAwayFromRoundingBoundary(scaled)) {
+        return decimalToMinorUnits(exact, digits, mode);
+      }
+    }
+    if (workPrec >= MAX_PRECISION) break;
+    workPrec = Math.min(MAX_PRECISION, workPrec * 2);
+  }
+  const rationalResult = fallbackRational();
+  if (rationalResult !== void 0) return rationalResult;
+  throw new NumericRangeError("ERR_PRECISION_LOSS", precisionLossMessage);
+}
+function computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsPerYear, totalPeriods, digits, mode) {
+  const principalDigits = bigIntUpperDigitCount(principalMinor);
+  if (rateDec.e + yearsDec.e <= -4 && principalDigits + rateDec.e + yearsDec.e <= -4) {
+    return checkBigInt(principalMinor + roundPositiveSubTenth(mode), "Money result");
+  }
+  if (rateDec.e > 0 && rateDec.e * totalPeriods > MAX_EXPONENT2) {
+    throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
+  }
+  const reduced = tryReducePeriodRate(rateDec, BigInt(compoundsPerYear));
+  const evalRational = (budget) => {
+    if (reduced === void 0) return void 0;
+    const [a, b] = reduced;
+    const ab = a + b;
+    if (bigIntBitLength(ab) * totalPeriods > budget) return void 0;
+    const nBig = BigInt(totalPeriods);
+    return rounded(principalMinor * ab ** nBig, b ** nBig, mode);
+  };
+  const fastRational = evalRational(FAST_RATIONAL_BIT_BUDGET);
+  if (fastRational !== void 0) return fastRational;
+  const principalExact = Decimal.from(false, principalMinor, -digits);
+  const initialPrec = Math.max(FIN_WORK_PRECISION + 20, principalDigits + Math.max(0, -rateDec.e) + 40);
+  return evaluateWithAdaptivePrecision(
+    initialPrec,
+    digits,
+    mode,
+    (workPrec) => {
+      const ratePerPeriod = rateDec.div(compoundsPerYear, workPrec);
+      const growth = FIN_ONE.add(ratePerPeriod).pow(totalPeriods, workPrec);
+      const totalExact = principalExact.mul(growth);
+      if (!growth.isFinite() || !totalExact.isFinite()) {
+        throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
+      }
+      return totalExact;
+    },
+    () => evalRational(MAX_RATIONAL_BIT_BUDGET),
+    "compoundInterest result sits too close to a rounding boundary to guarantee exact rounding within precision limits"
+  );
+}
+function roundPeriodInterest(balanceMinor, rateDec, reducedMonthlyRate, mode) {
+  if (rateDec.isZero() || balanceMinor === 0n) return 0n;
+  if (reducedMonthlyRate !== void 0) {
+    return rounded(balanceMinor * reducedMonthlyRate[0], reducedMonthlyRate[1], mode);
+  }
+  if (isStrictlySubTenthInterest(balanceMinor, rateDec)) {
+    return roundPositiveSubTenth(mode);
+  }
+  const [rawRateNum, rateDen] = decimalToRatio(rateDec);
+  const rawMonthlyDen = rateDen * 12n;
+  const g = gcdBigInt(rawRateNum, rawMonthlyDen);
+  return rounded(balanceMinor * (rawRateNum / g), rawMonthlyDen / g, mode);
+}
+function computeMultiPeriodPaymentMinor(principalMinor, rateDec, months, digits, mode, reducedMonthlyRate) {
+  const principalDigits = bigIntUpperDigitCount(principalMinor);
+  if (principalDigits + rateDec.e <= -6) {
+    return checkBigInt(roundTinyPositiveShift(principalMinor, BigInt(months), mode), "Money result");
+  }
+  if (rateDec.e > 0 && rateDec.e * months > MAX_EXPONENT2) {
+    throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+  }
+  const evalRational = (budget) => {
+    if (reducedMonthlyRate === void 0) return void 0;
+    const [a, b] = reducedMonthlyRate;
+    const ab = a + b;
+    if (bigIntBitLength(ab) * months > budget) return void 0;
+    const nBig = BigInt(months);
+    const abN = ab ** nBig;
+    const bN = b ** nBig;
+    return rounded(principalMinor * a * abN, b * (abN - bN), mode);
+  };
+  const fastRational = evalRational(FAST_RATIONAL_BIT_BUDGET);
+  if (fastRational !== void 0) return fastRational;
+  const principalExact = Decimal.from(false, principalMinor, -digits);
+  const initialPrec = Math.max(FIN_WORK_PRECISION + 20, principalDigits + Math.max(0, -rateDec.e) + 40);
+  return evaluateWithAdaptivePrecision(
+    initialPrec,
+    digits,
+    mode,
+    (workPrec) => {
+      const monthlyRate = rateDec.div(12, workPrec);
+      const powN = FIN_ONE.add(monthlyRate).pow(months, workPrec);
+      const denom = powN.sub(FIN_ONE);
+      if (!powN.isFinite()) {
+        throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+      }
+      if (denom.isZero()) return void 0;
+      const pmtExact = principalExact.mul(monthlyRate).mul(powN).div(denom, workPrec);
+      if (!pmtExact.isFinite()) {
+        throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+      }
+      return pmtExact;
+    },
+    () => evalRational(MAX_RATIONAL_BIT_BUDGET),
+    "amortizeLoan monthly payment sits too close to a rounding boundary to guarantee exact rounding within precision limits"
+  );
+}
 function compoundInterest(principal, annualRate, years, options) {
   const digits = scale2(options);
   const mode = options.roundingMode ?? "half-even";
@@ -5458,24 +5812,9 @@ function compoundInterest(principal, annualRate, years, options) {
   if (totalPeriods === 0 || rateDec.isZero() || principalMinor === 0n) {
     return { principal: principalText, interest: render(0n, digits), total: principalText };
   }
-  const totalMinor = guardBigInt(() => {
-    if (rateDec.e > 0 && rateDec.e * totalPeriods > MAX_EXPONENT2) {
-      throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
-    }
-    const principalExact = Decimal.from(false, principalMinor, -digits);
-    if (rateDec.e < -50) {
-      const interestExact = principalExact.mul(rateDec).mul(yearsDec);
-      const interestMinor2 = decimalToMinorUnits(interestExact, digits, mode);
-      return checkBigInt(principalMinor + interestMinor2, "Money result");
-    }
-    const ratePerPeriod = rateDec.div(compoundsPerYear, FIN_WORK_PRECISION);
-    const growth = FIN_ONE.add(ratePerPeriod).pow(totalPeriods, FIN_WORK_PRECISION);
-    const totalExact = principalExact.mul(growth);
-    if (!growth.isFinite() || !totalExact.isFinite()) {
-      throw new NumericRangeError("ERR_OVERFLOW", "compoundInterest result exceeds supported decimal precision range");
-    }
-    return decimalToMinorUnits(totalExact, digits, mode);
-  });
+  const totalMinor = guardBigInt(
+    () => computeCompoundTotalMinor(principalMinor, rateDec, yearsDec, compoundsPerYear, totalPeriods, digits, mode)
+  );
   const interestMinor = totalMinor - principalMinor;
   return {
     principal: principalText,
@@ -5514,40 +5853,40 @@ function amortizeLoan(principal, annualRate, months, options) {
     }));
     return { principal: zeroText, monthlyPayment: zeroText, totalPayment: zeroText, totalInterest: zeroText, schedule: schedule3 };
   }
-  const tinyRate = !rateDec.isZero() && rateDec.e < -50;
-  if (!rateDec.isZero() && rateDec.e > 0 && rateDec.e * months > MAX_EXPONENT2) {
-    throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
+  const reducedMonthlyRate = rateDec.isZero() ? void 0 : guardBigInt(() => tryReducePeriodRate(rateDec, 12n));
+  if (months === 1) {
+    const interestMinor = guardBigInt(
+      () => roundPeriodInterest(principalMinor, rateDec, reducedMonthlyRate, mode)
+    );
+    const paymentMinor = checkBigInt(principalMinor + interestMinor, "Money result");
+    const principalText = render(principalMinor, digits);
+    const interestText = interestMinor === 0n ? zeroText : render(interestMinor, digits);
+    const paymentText = paymentMinor === 0n ? zeroText : render(paymentMinor, digits);
+    return {
+      principal: principalText,
+      monthlyPayment: paymentText,
+      totalPayment: paymentText,
+      totalInterest: interestText,
+      schedule: [
+        {
+          period: 1,
+          payment: paymentText,
+          principal: principalText,
+          interest: interestText,
+          balance: zeroText
+        }
+      ]
+    };
   }
-  let rateNum = 0n;
-  let monthlyRateDen = 1n;
-  if (!rateDec.isZero() && !tinyRate) {
-    const [rawRateNum, rateDen] = decimalToRatio(rateDec);
-    const rawMonthlyDen = rateDen * 12n;
-    const rateGcd = gcdBigInt(rawRateNum, rawMonthlyDen);
-    rateNum = rawRateNum / rateGcd;
-    monthlyRateDen = rawMonthlyDen / rateGcd;
-  }
-  let monthlyPaymentMinor;
-  if (rateDec.isZero() || tinyRate) {
-    monthlyPaymentMinor = rounded(principalMinor, BigInt(months), mode);
-  } else {
-    monthlyPaymentMinor = guardBigInt(() => {
-      const monthlyRate = rateDec.div(12, FIN_WORK_PRECISION);
-      const powN = FIN_ONE.add(monthlyRate).pow(months, FIN_WORK_PRECISION);
-      const principalExact = Decimal.from(false, principalMinor, -digits);
-      const pmtExact = principalExact.mul(monthlyRate).mul(powN).div(powN.sub(FIN_ONE), FIN_WORK_PRECISION);
-      if (!powN.isFinite() || !pmtExact.isFinite()) {
-        throw new NumericRangeError("ERR_OVERFLOW", "amortizeLoan calculation exceeds supported decimal precision range");
-      }
-      return decimalToMinorUnits(pmtExact, digits, mode);
-    });
-  }
+  const monthlyPaymentMinor = rateDec.isZero() ? rounded(principalMinor, BigInt(months), mode) : guardBigInt(
+    () => computeMultiPeriodPaymentMinor(principalMinor, rateDec, months, digits, mode, reducedMonthlyRate)
+  );
   const schedule2 = new Array(months);
   let balance = principalMinor;
   let totalPaymentMinor = 0n;
   let totalInterestMinor = 0n;
   for (let period = 1; period <= months; period++) {
-    const interestMinor = rateDec.isZero() ? 0n : tinyRate ? decimalToMinorUnits(Decimal.from(false, balance, -digits).mul(rateDec).div(12, FIN_WORK_PRECISION), digits, mode) : rounded(balance * rateNum, monthlyRateDen, mode);
+    const interestMinor = rateDec.isZero() ? 0n : guardBigInt(() => roundPeriodInterest(balance, rateDec, reducedMonthlyRate, mode));
     let principalPaid;
     let paymentMinor;
     if (period === months || balance === 0n) {
@@ -5584,18 +5923,28 @@ function amortizeLoan(principal, annualRate, months, options) {
     schedule: schedule2
   };
 }
+
+// src/modules/money/helper.ts
 function createMoneyHelper(defaults) {
   if (!defaults || typeof defaults !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `defaults must be an object, received ${describeValue(defaults)}`);
   }
   const digits = scale2(defaults);
   const currency = defaults.currency.toUpperCase();
-  const base = {
-    currency,
-    fractionDigits: defaults.fractionDigits,
-    roundingMode: defaults.roundingMode
+  const base = { currency };
+  if (defaults.fractionDigits !== void 0) base.fractionDigits = defaults.fractionDigits;
+  if (defaults.roundingMode !== void 0) base.roundingMode = defaults.roundingMode;
+  const mergeOpts = (overrides) => {
+    if (!overrides) return base;
+    const merged = {
+      currency: overrides.currency ?? base.currency
+    };
+    const frac = overrides.fractionDigits ?? base.fractionDigits;
+    if (frac !== void 0) merged.fractionDigits = frac;
+    const rounding = overrides.roundingMode ?? base.roundingMode;
+    if (rounding !== void 0) merged.roundingMode = rounding;
+    return merged;
   };
-  const mergeOpts = (overrides) => overrides ? { ...base, ...overrides } : base;
   return Object.freeze({
     currency,
     fractionDigits: digits,
@@ -5619,13 +5968,14 @@ function createMoneyHelper(defaults) {
     isZero: (amount, overrides) => isZeroMoney(amount, mergeOpts(overrides)),
     isPositive: (amount, overrides) => isPositiveMoney(amount, mergeOpts(overrides)),
     isNegative: (amount, overrides) => isNegativeMoney(amount, mergeOpts(overrides)),
-    convert: (amount, rate, to, overrides) => convertMoney(amount, rate, {
-      from: currency,
-      fromFractionDigits: defaults.fractionDigits,
-      to,
-      toFractionDigits: overrides?.toFractionDigits,
-      roundingMode: overrides?.roundingMode ?? defaults.roundingMode
-    }),
+    convert: (amount, rate, to, overrides) => {
+      const opts = { from: currency, to };
+      if (defaults.fractionDigits !== void 0) opts.fromFractionDigits = defaults.fractionDigits;
+      if (overrides?.toFractionDigits !== void 0) opts.toFractionDigits = overrides.toFractionDigits;
+      const rounding = overrides?.roundingMode ?? defaults.roundingMode;
+      if (rounding !== void 0) opts.roundingMode = rounding;
+      return convertMoney(amount, rate, opts);
+    },
     round: (amount, roundingMode) => {
       const mode = roundingMode ?? defaults.roundingMode;
       return roundMoney(amount, { ...base, roundingMode: mode });
@@ -5653,14 +6003,18 @@ function getLocaleProfile(locale, format) {
   const digitFormatter = new Intl.NumberFormat(locale, { useGrouping: false });
   for (let i = 0; i < 10; i++) digits.set(digitFormatter.format(i), String(i));
   const lengths = groupParts.filter((p) => p.type === "integer").map((p) => [...p.value].length);
-  const primary = lengths[lengths.length - 1];
+  const primary = lengths[lengths.length - 1] ?? 3;
   const secondary = lengths[lengths.length - 2] ?? primary;
   const numericTypes = /* @__PURE__ */ new Set(["integer", "group", "decimal", "fraction"]);
   const affixes = [12345.6, -12345.6].map((sample2) => {
     const parts = formatter.formatToParts(sample2);
     const start = parts.findIndex((p) => numericTypes.has(p.type));
     let end = parts.length - 1;
-    while (!numericTypes.has(parts[end].type)) end--;
+    while (end > 0) {
+      const part = parts[end];
+      if (part === void 0 || numericTypes.has(part.type)) break;
+      end--;
+    }
     return {
       prefix: parts.slice(0, start).map((p) => p.value).join(""),
       suffix: parts.slice(end + 1).map((p) => p.value).join(""),
@@ -5747,7 +6101,9 @@ function parse(value, options, style, currencyOptions) {
   const integerGroups = groups.map(decode);
   if (integerGroups.some((g) => !g)) throw outOfRange("Empty digit group");
   if (groups.length > 1) {
-    if (integerGroups[integerGroups.length - 1].length !== primary || integerGroups[0].length > secondary || integerGroups.slice(1, -1).some((g) => g.length !== secondary)) throw outOfRange("Malformed grouping");
+    const firstGroup = integerGroups[0] ?? "";
+    const lastGroup = integerGroups[integerGroups.length - 1] ?? "";
+    if (lastGroup.length !== primary || firstGroup.length > secondary || integerGroups.slice(1, -1).some((g) => g.length !== secondary)) throw outOfRange("Malformed grouping");
     const totalDigits = integerGroups.reduce((n, g) => n + g.length, 0);
     const sampleExponent = totalDigits - (style === "percent" ? 3 : 1);
     if (totalDigits <= 15 && sampleExponent >= 0) {
@@ -5759,7 +6115,8 @@ function parse(value, options, style, currencyOptions) {
       if (!usesGrouping) throw outOfRange("Grouping not used at this magnitude");
     }
   }
-  const fraction = fractions.length === 2 ? decode(fractions[1]) : "";
+  const fracText = fractions[1];
+  const fraction = fractions.length === 2 && fracText !== void 0 ? decode(fracText) : "";
   const canonical = (negative ? "-" : "") + integerGroups.join("") + (fraction ? "." + fraction : "");
   const parsed = toDecimal(canonical, "value");
   if (style !== "percent" || parsed.isZero()) return decimalToString(parsed);
@@ -5839,7 +6196,7 @@ function normalizeRecord(input, schema, options = {}) {
         continue;
       }
       const descriptor = fields[key];
-      if (!("value" in descriptor)) {
+      if (!descriptor || !("value" in descriptor)) {
         errors.push(error([key], "ACCESSOR"));
         continue;
       }
@@ -5950,15 +6307,17 @@ function normalizeArray(input, normalizer, options = {}) {
             const item = Object.getOwnPropertyDescriptor(issues.value, i);
             if (!item || !("value" in item) || !plain(item.value)) throw new TypeError();
             const fields = Object.getOwnPropertyDescriptors(item.value);
-            if (!fields.path || !("value" in fields.path) || !Array.isArray(fields.path.value) || !fields.code || !("value" in fields.code) || typeof fields.code.value !== "string") throw new TypeError();
-            const pathLength = arrayLength(fields.path.value);
+            const pathField = fields["path"];
+            const codeField = fields["code"];
+            if (!pathField || !("value" in pathField) || !Array.isArray(pathField.value) || !codeField || !("value" in codeField) || typeof codeField.value !== "string") throw new TypeError();
+            const pathLength = arrayLength(pathField.value);
             const path = [index];
             for (let p = 0; p < pathLength; p++) {
-              const segment = Object.getOwnPropertyDescriptor(fields.path.value, p);
+              const segment = Object.getOwnPropertyDescriptor(pathField.value, p);
               if (!segment || !("value" in segment) || typeof segment.value !== "string" && (typeof segment.value !== "number" || !Number.isSafeInteger(segment.value))) throw new TypeError();
               path.push(segment.value);
             }
-            validated.push(error(path, fields.code.value));
+            validated.push(error(path, codeField.value));
           }
           errors.push(...validated);
         } else throw new TypeError();
@@ -5981,7 +6340,7 @@ function tryCompileRecordSchema(schema, options) {
     for (const key of Reflect.ownKeys(descriptors)) {
       if (typeof key !== "string" || unsafe.has(key)) return null;
       const descriptor = descriptors[key];
-      if (!("value" in descriptor)) return null;
+      if (!descriptor || !("value" in descriptor)) return null;
       const field = descriptor.value;
       let fn = field;
       let fallback;
@@ -6028,8 +6387,8 @@ function createRecordNormalizer(schema, options = {}) {
     try {
       if (!plain(input)) return { success: false, errors: [error([], "INVALID_RECORD")] };
       const { fields, knownKeys, rejectUnknown } = compiled;
-      for (let i = 0; i < fields.length; i++) {
-        applyCompiledField(input, fields[i], data, errors);
+      for (const field of fields) {
+        applyCompiledField(input, field, data, errors);
       }
       for (const key of Reflect.ownKeys(input)) {
         const own = Object.getOwnPropertyDescriptor(input, key);
@@ -6715,10 +7074,111 @@ async function verifyHmacSha256(secret, message, signature, options = {}) {
   return constantTimeEqual(expected, normalizedCandidate);
 }
 
+// src/modules/function/concurrency-limiter.ts
+function assertPositiveConcurrency(value) {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "concurrency must be a positive safe integer");
+  }
+}
+function createConcurrencyLimiter(concurrency) {
+  assertPositiveConcurrency(concurrency);
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    while (active < concurrency && queue.length > 0) {
+      const entry = queue.shift();
+      entry?.run();
+    }
+  };
+  const limiter = ((fn, options = {}) => {
+    if (typeof fn !== "function") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `fn must be a function, received ${describeValue(fn)}`);
+    }
+    if (!options || typeof options !== "object") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+    }
+    const { signal } = options;
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const cancel = (reason) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(reason);
+      };
+      const onAbort = () => {
+        if (settled) return;
+        const index = queue.indexOf(entry);
+        if (index >= 0) queue.splice(index, 1);
+        cancel(signal?.reason);
+      };
+      const run = () => {
+        if (settled) return;
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        settled = true;
+        cleanup();
+        active++;
+        let result;
+        try {
+          result = fn();
+        } catch (error2) {
+          active--;
+          reject(error2);
+          next();
+          return;
+        }
+        Promise.resolve(result).then(
+          (value) => {
+            active--;
+            resolve(value);
+            next();
+          },
+          (error2) => {
+            active--;
+            reject(error2);
+            next();
+          }
+        );
+      };
+      const entry = { run, cancel };
+      if (active < concurrency) {
+        run();
+      } else {
+        signal?.addEventListener("abort", onAbort, { once: true });
+        queue.push(entry);
+      }
+    });
+  });
+  limiter.clear = (reason) => {
+    const count = queue.length;
+    if (count === 0) return 0;
+    const pending = queue.splice(0, count);
+    const error2 = reason !== void 0 ? reason : getAbortError();
+    for (let i = 0; i < pending.length; i++) {
+      pending[i].cancel(error2);
+    }
+    return count;
+  };
+  Object.defineProperties(limiter, {
+    activeCount: { get: () => active, enumerable: true },
+    pendingCount: { get: () => queue.length, enumerable: true }
+  });
+  return limiter;
+}
+
 // src/modules/function/concurrent.ts
 function assertItemsAndCallback(items, callback, name) {
-  if (!Array.isArray(items)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `items must be an array, received ${describeValue(items)}`);
-  if (typeof callback !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a function, received ${describeValue(callback)}`);
+  if (!Array.isArray(items)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `items must be an array, received ${describeValue(items)}`);
+  }
+  if (typeof callback !== "function") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a function, received ${describeValue(callback)}`);
+  }
 }
 function positiveInteger(value, name) {
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -6811,99 +7271,20 @@ function batchAsync(items, processor, options) {
   assertObject(options, "options");
   const { batchSize } = options;
   positiveInteger(batchSize, "batchSize");
-  return schedule(Math.ceil(items.length / batchSize), (i) => {
-    const start = i * batchSize;
-    return processor(items.slice(start, start + batchSize));
-  }, { concurrency: options.concurrency ?? 1, signal: options.signal }, false);
-}
-function createConcurrencyLimiter(concurrency) {
-  positiveInteger(concurrency, "concurrency");
-  let active = 0;
-  const queue = [];
-  const next = () => {
-    while (active < concurrency && queue.length > 0) {
-      const entry = queue.shift();
-      entry?.run();
-    }
-  };
-  const limiter = ((fn, options = {}) => {
-    if (typeof fn !== "function") throw codedTypeError("ERR_INVALID_ARG_TYPE", `fn must be a function, received ${describeValue(fn)}`);
-    if (!options || typeof options !== "object") throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-    const { signal } = options;
-    if (signal?.aborted) return Promise.reject(signal.reason);
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const cleanup = () => signal?.removeEventListener("abort", onAbort);
-      const cancel = (reason) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(reason);
-      };
-      const onAbort = () => {
-        if (settled) return;
-        const index = queue.indexOf(entry);
-        if (index >= 0) queue.splice(index, 1);
-        cancel(signal?.reason);
-      };
-      const run = () => {
-        if (settled) return;
-        if (signal?.aborted) {
-          onAbort();
-          return;
-        }
-        settled = true;
-        cleanup();
-        active++;
-        let result;
-        try {
-          result = fn();
-        } catch (error2) {
-          active--;
-          reject(error2);
-          next();
-          return;
-        }
-        Promise.resolve(result).then(
-          (value) => {
-            active--;
-            resolve(value);
-            next();
-          },
-          (error2) => {
-            active--;
-            reject(error2);
-            next();
-          }
-        );
-      };
-      const entry = { run, cancel };
-      if (active < concurrency) {
-        run();
-      } else {
-        signal?.addEventListener("abort", onAbort, { once: true });
-        queue.push(entry);
-      }
-    });
-  });
-  limiter.clear = (reason) => {
-    const count = queue.length;
-    if (count === 0) return 0;
-    const pending = queue.splice(0, count);
-    const error2 = reason !== void 0 ? reason : getAbortError();
-    for (let i = 0; i < pending.length; i++) {
-      pending[i].cancel(error2);
-    }
-    return count;
-  };
-  Object.defineProperties(limiter, {
-    activeCount: { get: () => active, enumerable: true },
-    pendingCount: { get: () => queue.length, enumerable: true }
-  });
-  return limiter;
+  const concurrentOpts = { concurrency: options.concurrency ?? 1 };
+  if (options.signal !== void 0) concurrentOpts.signal = options.signal;
+  return schedule(
+    Math.ceil(items.length / batchSize),
+    (i) => {
+      const start = i * batchSize;
+      return processor(items.slice(start, start + batchSize));
+    },
+    concurrentOpts,
+    false
+  );
 }
 
-// src/modules/function/resilience.ts
+// src/modules/function/dedupe.ts
 var NO_ARG_KEY = /* @__PURE__ */ Symbol("precisekit.noArgKey");
 function dedupeAsync(fn, options = {}) {
   assertFunction(fn, "fn");
@@ -6932,6 +7313,58 @@ function dedupeAsync(fn, options = {}) {
   wrapped.clear = () => inFlight.clear();
   return wrapped;
 }
+function memoizeAsync(fn, options = {}) {
+  assertFunction(fn, "fn");
+  if (!options || typeof options !== "object") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
+  }
+  const { resolver, maxSize = Infinity, ttlMs = Infinity } = options;
+  if (resolver !== void 0) assertFunction(resolver, "options.resolver");
+  if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxSize must be a positive integer, received ${describeValue(maxSize)}`);
+  }
+  if (ttlMs !== Infinity) {
+    assertFiniteNumber(ttlMs, "options.ttlMs");
+    if (ttlMs <= 0) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `options.ttlMs must be greater than 0, received ${describeValue(ttlMs)}`);
+    }
+  }
+  const cache = /* @__PURE__ */ new Map();
+  const wrapped = function(...args) {
+    const key = resolver ? resolver(...args) : args.length > 0 ? args[0] : NO_ARG_KEY;
+    const now = Date.now();
+    const existing = cache.get(key);
+    if (existing !== void 0) {
+      if (now < existing.expiresAt) {
+        cache.delete(key);
+        cache.set(key, existing);
+        return existing.promise;
+      }
+      cache.delete(key);
+    }
+    const promise = Promise.resolve().then(() => fn.apply(this, args));
+    const expiresAt = ttlMs === Infinity ? Infinity : now + ttlMs;
+    const entry = { promise, expiresAt };
+    cache.set(key, entry);
+    if (cache.size > maxSize) {
+      const oldestKey = cache.keys().next().value;
+      cache.delete(oldestKey);
+    }
+    promise.then(void 0, () => {
+      if (cache.get(key) === entry) cache.delete(key);
+    });
+    return promise;
+  };
+  Object.defineProperty(wrapped, "size", {
+    get: () => cache.size,
+    enumerable: true
+  });
+  wrapped.delete = (key) => cache.delete(key);
+  wrapped.clear = () => cache.clear();
+  return wrapped;
+}
+
+// src/modules/function/rate-limiter.ts
 function createRateLimiter(options) {
   if (!options || typeof options !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
@@ -7093,56 +7526,8 @@ function createRateLimiter(options) {
   });
   return limiter;
 }
-function memoizeAsync(fn, options = {}) {
-  assertFunction(fn, "fn");
-  if (!options || typeof options !== "object") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
-  const { resolver, maxSize = Infinity, ttlMs = Infinity } = options;
-  if (resolver !== void 0) assertFunction(resolver, "options.resolver");
-  if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxSize must be a positive integer, received ${describeValue(maxSize)}`);
-  }
-  if (ttlMs !== Infinity) {
-    assertFiniteNumber(ttlMs, "options.ttlMs");
-    if (ttlMs <= 0) {
-      throw codedRangeError("ERR_OUT_OF_RANGE", `options.ttlMs must be greater than 0, received ${describeValue(ttlMs)}`);
-    }
-  }
-  const cache = /* @__PURE__ */ new Map();
-  const wrapped = function(...args) {
-    const key = resolver ? resolver(...args) : args.length > 0 ? args[0] : NO_ARG_KEY;
-    const now = Date.now();
-    const existing = cache.get(key);
-    if (existing !== void 0) {
-      if (now < existing.expiresAt) {
-        cache.delete(key);
-        cache.set(key, existing);
-        return existing.promise;
-      }
-      cache.delete(key);
-    }
-    const promise = Promise.resolve().then(() => fn.apply(this, args));
-    const expiresAt = ttlMs === Infinity ? Infinity : now + ttlMs;
-    const entry = { promise, expiresAt };
-    cache.set(key, entry);
-    if (cache.size > maxSize) {
-      const oldestKey = cache.keys().next().value;
-      cache.delete(oldestKey);
-    }
-    promise.then(void 0, () => {
-      if (cache.get(key) === entry) cache.delete(key);
-    });
-    return promise;
-  };
-  Object.defineProperty(wrapped, "size", {
-    get: () => cache.size,
-    enumerable: true
-  });
-  wrapped.delete = (key) => cache.delete(key);
-  wrapped.clear = () => cache.clear();
-  return wrapped;
-}
+
+// src/modules/function/polling.ts
 var createTimeoutError = (message) => {
   const error2 = new Error(message);
   error2.name = "TimeoutError";
@@ -7230,7 +7615,8 @@ async function pollUntil(fn, options = {}) {
     if (deadline !== Infinity && Date.now() >= deadline) {
       throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
     }
-    const result = await raceTimeout(Promise.resolve().then(() => fn({ attempt, signal })));
+    const context = signal !== void 0 ? { attempt, signal } : { attempt };
+    const result = await raceTimeout(Promise.resolve().then(() => fn(context)));
     if (validate(result)) return result;
     if (maxAttempts !== void 0 && attempt + 1 >= maxAttempts) {
       throw codedRangeError(
@@ -7255,6 +7641,8 @@ async function pollUntil(fn, options = {}) {
     }
   }
 }
+
+// src/modules/function/circuit-breaker.ts
 function createCircuitOpenError(message = "Circuit breaker is open") {
   const error2 = new Error(message);
   error2.name = "CircuitOpenError";
@@ -7407,6 +7795,8 @@ function createCircuitBreaker(options = {}) {
   };
   return execute;
 }
+
+// src/modules/function/fallback.ts
 async function withFallback(fn, fallback, options = {}) {
   assertFunction(fn, "fn");
   if (!options || typeof options !== "object" || Array.isArray(options)) {
@@ -7427,7 +7817,7 @@ async function withFallback(fn, fallback, options = {}) {
   }
 }
 
-// src/modules/function/stream.ts
+// src/modules/function/stream-internal.ts
 function getAsyncOrSyncIterator(source) {
   if (source === null || typeof source !== "object" && typeof source !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
@@ -7438,13 +7828,42 @@ function getAsyncOrSyncIterator(source) {
   if (typeof syncMethod === "function") return syncMethod.call(source);
   throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
 }
-function validateSignal(signal) {
+function validateStreamSignal(signal) {
   if (signal === void 0) return void 0;
   if (!signal || typeof signal !== "object" || typeof signal.aborted !== "boolean") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
   }
   return signal;
 }
+function isPromiseLike2(value) {
+  return value !== null && (typeof value === "object" || typeof value === "function") && typeof value.then === "function";
+}
+function createIteratorCloser(iterator) {
+  let returnCalled = false;
+  return {
+    async close(detach) {
+      if (returnCalled || typeof iterator.return !== "function") return;
+      returnCalled = true;
+      if (detach) {
+        try {
+          const res = iterator.return();
+          if (isPromiseLike2(res)) {
+            Promise.resolve(res).catch(() => {
+            });
+          }
+        } catch {
+        }
+        return;
+      }
+      try {
+        await iterator.return();
+      } catch {
+      }
+    }
+  };
+}
+
+// src/modules/function/stream-map.ts
 function mapAsyncIterable(source, mapper, options = {}) {
   const iterator = getAsyncOrSyncIterator(source);
   assertFunction(mapper, "mapper");
@@ -7459,15 +7878,17 @@ function mapAsyncIterable(source, mapper, options = {}) {
   if (typeof ordered !== "boolean") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.ordered must be a boolean, received ${describeValue(ordered)}`);
   }
-  const signal = validateSignal(options.signal);
+  const signal = validateStreamSignal(options.signal);
+  const closer = createIteratorCloser(iterator);
   return (async function* () {
     if (signal?.aborted) {
-      await iterator.return?.();
+      await closer.close(false);
       throw signal.reason ?? getAbortError();
     }
     let sourceDone = false;
     let closed = false;
     let pulling = false;
+    let pullPending = false;
     let nextInputIndex = 0;
     let nextYieldIndex = 0;
     let inFlight = 0;
@@ -7484,19 +7905,30 @@ function mapAsyncIterable(source, mapper, options = {}) {
       notifyWaiter = resolve;
     });
     const onAbort = () => {
-      if (!fatalError) fatalError = { value: signal?.reason ?? getAbortError() };
+      if (fatalError === void 0) fatalError = { value: signal?.reason ?? getAbortError() };
       wake();
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     const pump = () => {
-      if (closed || pulling || sourceDone || fatalError) return;
+      if (closed || pulling || sourceDone || fatalError !== void 0) return;
       if (inFlight + orderedBuffer.size + unorderedQueue.length >= concurrency) return;
       pulling = true;
       void (async () => {
         try {
-          while (!closed && !sourceDone && !fatalError && inFlight + orderedBuffer.size + unorderedQueue.length < concurrency) {
-            const step = await iterator.next();
-            if (closed || fatalError) break;
+          while (!closed && !sourceDone && fatalError === void 0 && inFlight + orderedBuffer.size + unorderedQueue.length < concurrency) {
+            const rawNext = iterator.next();
+            let step;
+            if (isPromiseLike2(rawNext)) {
+              pullPending = true;
+              try {
+                step = await rawNext;
+              } finally {
+                pullPending = false;
+              }
+            } else {
+              step = rawNext;
+            }
+            if (closed || fatalError !== void 0) break;
             if (step.done) {
               sourceDone = true;
               wake();
@@ -7507,7 +7939,7 @@ function mapAsyncIterable(source, mapper, options = {}) {
             Promise.resolve().then(() => mapper(step.value, idx)).then(
               (result) => {
                 inFlight--;
-                if (!closed && !fatalError) {
+                if (!closed && fatalError === void 0) {
                   if (ordered) orderedBuffer.set(idx, result);
                   else unorderedQueue.push(result);
                 }
@@ -7515,17 +7947,17 @@ function mapAsyncIterable(source, mapper, options = {}) {
               },
               (err) => {
                 inFlight--;
-                if (!closed && !fatalError) fatalError = { value: err };
+                if (!closed && fatalError === void 0) fatalError = { value: err };
                 wake();
               }
             );
           }
         } catch (err) {
-          if (!closed && !fatalError) fatalError = { value: err };
+          if (!closed && fatalError === void 0) fatalError = { value: err };
           wake();
         } finally {
           pulling = false;
-          if (!closed && !sourceDone && !fatalError && inFlight + orderedBuffer.size + unorderedQueue.length < concurrency) {
+          if (!closed && !sourceDone && fatalError === void 0 && inFlight + orderedBuffer.size + unorderedQueue.length < concurrency) {
             pump();
           }
         }
@@ -7533,7 +7965,7 @@ function mapAsyncIterable(source, mapper, options = {}) {
     };
     try {
       while (true) {
-        if (fatalError) throw fatalError.value;
+        if (fatalError !== void 0) throw fatalError.value;
         pump();
         if (ordered && orderedBuffer.has(nextYieldIndex)) {
           const val = orderedBuffer.get(nextYieldIndex);
@@ -7554,20 +7986,14 @@ function mapAsyncIterable(source, mapper, options = {}) {
     } finally {
       closed = true;
       signal?.removeEventListener("abort", onAbort);
-      if (!sourceDone && typeof iterator.return === "function") {
-        if (signal?.aborted) {
-          Promise.resolve().then(() => iterator.return()).catch(() => {
-          });
-        } else {
-          try {
-            await iterator.return();
-          } catch {
-          }
-        }
+      if (!sourceDone) {
+        await closer.close(pullPending || Boolean(signal?.aborted));
       }
     }
   })();
 }
+
+// src/modules/function/stream-batch.ts
 function batchAsyncIterable(source, options) {
   const iterator = getAsyncOrSyncIterator(source);
   if (!options || typeof options !== "object" || Array.isArray(options)) {
@@ -7578,13 +8004,15 @@ function batchAsyncIterable(source, options) {
   if (batchSize < 1) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.batchSize must be a positive integer, received ${describeValue(batchSize)}`);
   }
-  const signal = validateSignal(options.signal);
+  const signal = validateStreamSignal(options.signal);
+  const closer = createIteratorCloser(iterator);
   return (async function* () {
     if (signal?.aborted) {
-      await iterator.return?.();
+      await closer.close(false);
       throw signal.reason ?? getAbortError();
     }
     let done = false;
+    let pullPending = false;
     let batch = [];
     let abortReject;
     const onAbort = () => {
@@ -7599,8 +8027,19 @@ function batchAsyncIterable(source, options) {
     try {
       while (true) {
         if (signal?.aborted) throw signal.reason ?? getAbortError();
-        const nextPromise = Promise.resolve(iterator.next());
-        const step = abortPromise ? await Promise.race([nextPromise, abortPromise]) : await nextPromise;
+        const rawNext = iterator.next();
+        let step;
+        if (isPromiseLike2(rawNext)) {
+          pullPending = true;
+          const trackedNext = Promise.resolve(rawNext).finally(() => {
+            pullPending = false;
+          });
+          trackedNext.catch(() => {
+          });
+          step = abortPromise ? await Promise.race([trackedNext, abortPromise]) : await trackedNext;
+        } else {
+          step = rawNext;
+        }
         if (signal?.aborted) throw signal.reason ?? getAbortError();
         if (step.done) {
           done = true;
@@ -7620,19 +8059,20 @@ function batchAsyncIterable(source, options) {
       }
     } finally {
       signal?.removeEventListener("abort", onAbort);
-      if (!done && typeof iterator.return === "function") {
-        if (signal?.aborted) {
-          Promise.resolve().then(() => iterator.return()).catch(() => {
-          });
-        } else {
-          try {
-            await iterator.return();
-          } catch {
-          }
-        }
+      if (!done) {
+        await closer.close(pullPending || Boolean(signal?.aborted));
       }
     }
   })();
+}
+
+// src/modules/function/token-bucket.ts
+function validateBucketSignal(signal) {
+  if (signal === void 0) return void 0;
+  if (!signal || typeof signal !== "object" || typeof signal.aborted !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
+  }
+  return signal;
 }
 function createTokenBucket(options) {
   if (!options || typeof options !== "object" || Array.isArray(options)) {
@@ -7735,7 +8175,7 @@ function createTokenBucket(options) {
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
     }
     const cost = validateCost(callOptions.cost);
-    const signal = validateSignal(callOptions.signal);
+    const signal = validateBucketSignal(callOptions.signal);
     if (signal?.aborted) {
       return Promise.reject(signal.reason ?? getAbortError());
     }

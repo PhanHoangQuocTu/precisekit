@@ -2,6 +2,31 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.4
+
+### Fixed — Exact Financial Rounding & Async Stream Cleanup
+
+- **Exact single-period & multi-period `amortizeLoan()` and `compoundInterest()` (`src/modules/money/finance.ts`):** eliminated intermediate fixed-precision division drift in monthly rate powers (`annualRate / 12`), fixing all 54 single-period `half-even` midpoint mismatches (including `3.00 @ 0.10`, `9.00 @ 0.02`, `15.00 @ 0.10`, `21.00 @ 0.02`). Single-period loans (`months === 1`) now compute period interest directly so `monthlyPayment`, `schedule[0].payment`, and `totalPayment` reconcile identically under the documented `P + round(I)` convention; multi-period loans and `compoundInterest` use reduced exact BigInt rationals within a bounded bit budget, error-bounded adaptive high-precision fallback with `ERR_PRECISION_LOSS` on unresolvable boundaries, and exact `O(1)` bounds for ultra-tiny rates even with large principals.
+- **Deadlock-free `mapAsyncIterable()` & `batchAsyncIterable()` cleanup (`src/modules/function/stream-map.ts`, `stream-batch.ts`, `stream-internal.ts`):** separated closing, pending upstream `iterator.next()`, and cleanup state so mapper throws/rejections, consumer `break` / `return()`, or `AbortSignal` exits no longer hang forever awaiting a queued `iterator.return()` behind a stuck AsyncGenerator `next()`. Calls `iterator.return()` at most once, detaches cleanup safely with rejection absorption only when a pull is pending or aborted, preserves normal awaited cleanup when safe, and preserves original errors (including falsy rejection reasons and pre-aborted signals even if `return()` throws).
+
+### Internal Modularization & Dependency Boundaries
+
+- **Focused domain modules (`src/modules/money/`, `function/`, `date/`, `timezone/`):** decomposed large monolithic files into single-responsibility internal modules (`money/{types,core,arithmetic,allocation,tax-discount,conversion,format,finance,helper}.ts`, `function/{dedupe,rate-limiter,polling,circuit-breaker,fallback,stream-internal,stream-map,stream-batch,token-bucket,concurrency-limiter}.ts`, `date/{calendar-rules,calendar,business}.ts`, `timezone/{types,parts,dst}.ts`) behind thin compatible facades with zero public API changes, rewritten readable allocation comparator, and automated AST module-boundary & cycle verification (`scripts/verify-module-boundaries.mjs`).
+
+### TypeScript Strictness & SemVer Declaration Guard
+
+- **Strict compiler options & test typechecking (`tsconfig.json`, `tsconfig.test.json`, `scripts/types/tsconfig.exact.json`):** enabled `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, and `noPropertyAccessFromIndexSignature` across dual TypeScript 7 (`typescript-native`) and TypeScript 6 (`tsc`) checks for both source and test trees, plus strict consumer fixtures with `exactOptionalPropertyTypes` enabled.
+- **Public declaration signature guard (`api-signatures.json`, `scripts/verify-type-signatures.mjs`):** added AST-normalized `.d.ts`/`.d.mts` comparison locking root and all 16 subpath signatures against the `1.3.3` SemVer baseline with automated negative mutation tests (`npm run test:signatures`).
+
+### Testing, Coverage & Mutation Gates
+
+- **Domain-organized test suites & deterministic Bun discovery (`src/__tests__/`, `scripts/run-bun-tests.mjs`, `jest.config.js`):** reorganized tests into domain directories (`money`, `math`, `async`, `date`, `timezone`, `locale`, `security`, `object`, `text`, `errors`, `core`), replaced the manual Bun file list with deterministic recursive discovery verifying Jest-only exclusions against staleness, added enforced `coverageThreshold.global` (`97%` statements, `93%` branches, `94%` functions, `98%` lines), added an independent BigInt rational oracle covering 2,000 single-period and 22,000 multi-period loan cases plus 450 seeded differential cases (`scripts/stress-money.mjs` for large stress runs), and added targeted mutation testing (`npm run test:mutations`).
+
+### Performance, Security, CI & Shared Agent Tooling
+
+- **Statistical benchmark regression gate (`scripts/benchmark.mjs`, `scripts/benchmark.test.mjs`, `scripts/benchmark-baseline.json`):** upgraded to harness v2 with stable benchmark IDs, PreciseKit vs control separation, warmup + multi-sample median/MAD reporting, confirmation re-measurement, interleaved A/B comparison on PRs, and blocking `bench:ci` thresholds (`--warn-regression 10 --max-regression 20`) measured against the `1.3.3` baseline.
+- **Security, CI & shared AI agent guides (`.github/workflows/`, `SECURITY.md`, `CONTRIBUTING.md`, `.agents/`, `GEMINI.md`, `AGENTS.md`, `CLAUDE.md`):** added `audit:dev` (`npm audit --include=dev --audit-level=high`), boundary/limit tests (`src/__tests__/security/boundaries-and-limits.test.ts`), JSR tag/version consistency check in `publish-jsr.yml`, publish-gate alignment, and unified project rules + local `karpathy-guidelines` skill verified by `npm run verify:agents`.
+
 ## 1.3.3
 
 ### Improved — Fintech & Currency Performance

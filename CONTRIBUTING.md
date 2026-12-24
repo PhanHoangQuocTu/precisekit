@@ -32,17 +32,22 @@ Run the checks that match your change. Report anything you could not run.
 
 | Command | When |
 | --- | --- |
-| `npm test -- --runInBand` | Any code change (start with the nearest test file) |
-| `npm run check` | Always for code changes: typecheck, lint, Jest, build, consumer types, API surface lock and Edge VM smoke |
+| `npm test -- --runInBand` | Any code change (start with the nearest domain test file under `src/__tests__/<domain>/`) |
+| `npm run check` | Always for code changes: dual TS7/TS6 typecheck (source + tests), lint, module boundaries, agent reference checks, Jest full coverage, build, consumer types (`exactOptionalPropertyTypes` on/off), API surface & signature locks, and Edge VM smoke |
 | `npm run docs:sync` | After a build, when docs, API data or public behavior changed. It must leave no diff in `docs`, `README.md`, `llms.txt` or `.github/repository-metadata.json` other than what you intend |
 | `npm run test:package` | Exports, types, cross-entry `instanceof` or build changes |
-| `npm run test:api-surface` | Verify SemVer public API contract against `api-surface.json` |
+| `npm run test:api-surface` | Verify SemVer public runtime/type export surface against `api-surface.json` |
+| `npm run test:signatures` | Verify normalized public `.d.ts`/`.d.mts` signatures against `api-signatures.json` |
+| `npm run verify:boundaries` | Verify zero runtime cycles and module isolation invariants |
+| `npm run test:mutations` | Run targeted mutation testing for money rounding/allocation and async stream/cancellation |
+| `npm run bench:ci` | Run statistical benchmark regression gate (5+ samples, median + MAD, -10% warn / -20% fail) |
 | `npm run test:edge` | Verify zero Node/DOM globals in a WinterCG/Edge VM |
 | `npm run test:docs` | Documentation examples, API data and docs-sync transition |
-| `npm run test:site` | Documentation site, 6 SEO guides, `llms.txt`, `context7.json`, `jsr.json` and playground consistency |
-| `npm run test:bun` | Run the Bun runtime test suite |
-| `npm run test:deno` | Verify built ESM root and 15 subpaths on Deno (when Deno is installed) |
+| `npm run test:site` | Documentation site, 9 SEO guides, `llms.txt`, `context7.json`, `jsr.json` and playground consistency |
+| `npm run test:bun` | Run recursive Bun runtime test discovery (`scripts/run-bun-tests.mjs`) |
+| `npm run test:deno` | Verify built ESM root and 16 subpaths on Deno (when Deno is installed) |
 | `npm run test:tarball` | Pack, install with npm, Yarn, pnpm and Bun, and check exports and types (needs Bun) |
+| `npm run audit` / `npm run audit:dev` | Verify zero production vulnerabilities and zero high+ devDependency advisories |
 
 ## Adding a public function
 

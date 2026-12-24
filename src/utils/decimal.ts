@@ -29,7 +29,10 @@ export type DecimalValue = Decimal | number | bigint | string;
 
 const SMALL_POWERS: bigint[] = [];
 for (let i = 0, p = 1n; i <= 64; i++, p *= 10n) SMALL_POWERS.push(p);
-const pow10 = (n: number): bigint => (n < SMALL_POWERS.length ? SMALL_POWERS[n] : 10n ** BigInt(n));
+const pow10 = (n: number): bigint => {
+  const cached = SMALL_POWERS[n];
+  return cached !== undefined ? cached : 10n ** BigInt(n);
+};
 
 /**
  * Decimal text of very large bigints. Engines convert in quadratic time (JavaScriptCore needs seconds for
@@ -50,7 +53,7 @@ const paddedDigits = (n: bigint, level: number): string => {
 
 /** Decimal digits of a non-negative bigint. */
 const digitsOf = (n: bigint): string => {
-  if (n < CHUNK_POWERS[0]) return n.toString();
+  if (n < (CHUNK_POWERS[0] as bigint)) return n.toString();
   // Bit length from the (linear-time) hex form bounds the digit count; never build a power larger than n.
   const bound = Math.ceil(n.toString(16).length * 4 * Math.LOG10E * Math.LN2) + 1;
   let level = 1;
@@ -551,7 +554,12 @@ export class Decimal {
     if (this.c === 0n) return this.neg ? -0 : 0;
     if (this.c <= MAX_SAFE && this.x >= -22 && this.x <= 22) {
       const num = Number(this.c);
-      const scaled = this.x === 0 ? num : this.x > 0 ? num * POW10_NUM[this.x] : num / POW10_NUM[-this.x];
+      const scaled =
+        this.x === 0
+          ? num
+          : this.x > 0
+            ? num * (POW10_NUM[this.x] as number)
+            : num / (POW10_NUM[-this.x] as number);
       return this.neg ? -scaled : scaled;
     }
     const { c, x } = this.trimmed();

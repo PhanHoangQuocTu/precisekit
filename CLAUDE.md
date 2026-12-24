@@ -1,12 +1,12 @@
 # CLAUDE.md — @fatdevcon/precisekit
 
-> Repository-wide instructions for Claude Code. This is a **published, zero-runtime-dependency TypeScript utility library**, not an application. Prioritize correctness, public SemVer 2.0.0 compatibility, security, clean consumer bundles, and machine-verified quality.
+> Repository-wide instructions for Claude Code. This is a **published, zero-runtime-dependency TypeScript utility library**, not an application. Prioritize correctness, public SemVer 2.0.0 compatibility, security, clean consumer bundles, and machine-verified quality. Also follow the shared cross-agent guide in `.agents/rules/precisekit-guidelines.md` and `.agents/skills/karpathy-guidelines/SKILL.md`.
 
 ## Project facts — verify against the working tree
 
-- **Package & layout:** `@fatdevcon/precisekit`; public entry `src/index.ts`; modules under `src/modules/`; curated subpath barrels under `src/entries/`; shared internals under `src/utils/`; types under `src/types/`; tests under `src/__tests__/`.
-- **Stack & build:** TypeScript (TS 7 native + TS 6), `tsup` two-pass ESM/CJS (`minify: false`, `treeshake: true`; Pass 1 standalone `dist/index.*` with `splitting: false`, Pass 2 16 subpaths `dist/subpaths/*` with `splitting: true`), Rollup DTS, Jest, Bun, Deno, Chromium, Edge VM, ESLint, npm, CodeQL, GitHub Actions, static `docs/` site/playground/guides, and AI/registry metadata (`llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, `api-surface.json`).
-- **Invariants:** **zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles), `sideEffects: false`, readable unminified dist (never flip `minify` to shrink `dist`; measure real consumer bundles via `npm run test:bundle`), Node.js `>=20.0.0`, Bun, Deno, modern browsers, WinterCG/Edge, and strict **SemVer 2.0.0 (`1.x`)** locked by `api-surface.json`.
+- **Package & layout:** `@fatdevcon/precisekit`; public entry `src/index.ts`; modular implementation under `src/modules/`; curated subpath barrels under `src/entries/`; shared internals under `src/utils/`; types under `src/types/`; domain-organized tests under `src/__tests__/<domain>/`.
+- **Stack & build:** TypeScript (TS 7 native + TS 6, 7 strict compiler checks + `tsconfig.test.json`), `tsup` two-pass ESM/CJS (`minify: false`, `treeshake: true`; Pass 1 standalone `dist/index.*` with `splitting: false`, Pass 2 16 subpaths `dist/subpaths/*` with `splitting: true`), Rollup DTS, Jest (enforced global coverage thresholds), recursive Bun discovery (`scripts/run-bun-tests.mjs`), Deno, Chromium, Edge VM, ESLint, npm, CodeQL, GitHub Actions, static `docs/` site/playground/guides, and AI/registry metadata (`llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, `api-surface.json`, `api-signatures.json`).
+- **Invariants:** **zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles), `sideEffects: false`, readable unminified dist (never flip `minify` to shrink `dist`; measure real consumer bundles via `npm run test:bundle`), Node.js `>=20.0.0`, Bun, Deno, modern browsers, WinterCG/Edge, and strict **SemVer 2.0.0 (`1.x`)** locked by `api-surface.json` and `api-signatures.json`.
 - Always read local `package.json` for authoritative version, scripts, exports, and engines.
 
 ## Risk tiers — match effort to scope (avoid wasted tokens)

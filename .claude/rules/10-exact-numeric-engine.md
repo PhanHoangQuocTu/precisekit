@@ -5,10 +5,11 @@ paths:
   - "src/**/*numeric*"
   - "src/**/*decimal*"
   - "src/**/*bigint*"
-  - "src/__tests__/*numeric*"
-  - "src/__tests__/*decimal*"
-  - "src/__tests__/*differential*"
-  - "src/__tests__/*edge-cases*"
+  - "src/__tests__/**/*numeric*"
+  - "src/__tests__/**/*decimal*"
+  - "src/__tests__/**/*differential*"
+  - "src/__tests__/**/*edge-cases*"
+  - "src/__tests__/money/**/*"
 ---
 
 # Exact decimal, BigInt and numeric contract invariants

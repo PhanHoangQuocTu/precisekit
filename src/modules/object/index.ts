@@ -131,7 +131,7 @@ const mapValues = <T, R>(
   assertFunction(fn, "fn");
   const result: Record<string, R> = {};
   for (const key of Object.keys(obj)) {
-    if (!UNSAFE_KEYS.has(key)) result[key] = fn(obj[key], key);
+    if (!UNSAFE_KEYS.has(key)) result[key] = fn(obj[key] as T, key);
   }
   return result;
 };
@@ -215,7 +215,9 @@ const hasByPath = (obj: unknown, path: ObjectPath): boolean => {
   let current: unknown = obj;
   for (let depth = 0; depth < keys.length; depth++) {
     if ((typeof current !== "object" && typeof current !== "function") || current === null) return false;
-    const descriptor = Object.getOwnPropertyDescriptor(current, keys[depth]);
+    const key = keys[depth];
+    if (key === undefined) return false;
+    const descriptor = Object.getOwnPropertyDescriptor(current, key);
     if (descriptor === undefined) return false;
     if (depth === keys.length - 1) return true;
     if (!("value" in descriptor)) return false;
@@ -236,7 +238,7 @@ const setByPath = <T extends object>(obj: T, path: ObjectPath, value: unknown): 
   const unsafe = keys.find((key) => UNSAFE_KEYS.has(key));
   if (unsafe !== undefined) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe}"`);
   const write = (node: unknown, depth: number): unknown => {
-    const key = keys[depth];
+    const key = keys[depth] as string;
     let copy: Record<string, unknown>;
     if (Array.isArray(node)) copy = [...node] as unknown as Record<string, unknown>;
     else if (isPlainObject(node)) copy = { ...node };
@@ -309,7 +311,7 @@ const deleteByPath = <T extends object>(obj: T, path: ObjectPath): T => {
   if (unsafe !== undefined) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe}"`);
 
   const remove = (node: unknown, depth: number): unknown => {
-    const key = keys[depth];
+    const key = keys[depth] as string;
     let copy: Record<string, unknown>;
     if (Array.isArray(node)) copy = [...node] as unknown as Record<string, unknown>;
     else if (isPlainObject(node)) copy = { ...node };
@@ -465,7 +467,7 @@ const unflattenObject = (
     }
     let cursor = root;
     for (let i = 0; i < parts.length - 1; i++) {
-      const segment = parts[i];
+      const segment = parts[i] as string;
       if (!hasOwn(cursor, segment)) {
         const next: Record<string, unknown> = {};
         setOwn(cursor, segment, next);
@@ -478,7 +480,7 @@ const unflattenObject = (
         cursor = existing;
       }
     }
-    const leaf = parts[parts.length - 1];
+    const leaf = parts[parts.length - 1] as string;
     if (hasOwn(cursor, leaf) && isPlainObject(cursor[leaf])) {
       throw codedRangeError("ERR_INVALID_ARG_VALUE", `conflicting path at "${fullKey}"`);
     }

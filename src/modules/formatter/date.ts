@@ -72,11 +72,14 @@ export function parseDuration(text: string): number {
     DURATION_PART.lastIndex = position;
     const match = DURATION_PART.exec(source);
     if (!match) return invalid();
-    const size = match[2] === "" ? 1 : DURATION_UNITS[match[2].toLowerCase()];
+    const rawAmount = match[1];
+    const rawUnit = match[2] ?? "";
+    if (rawAmount === undefined) return invalid();
+    const size = rawUnit === "" ? 1 : DURATION_UNITS[rawUnit.toLowerCase()];
     // A bare number means milliseconds, but only when it is the whole text.
-    if (size === undefined || (match[2] === "" && (parts > 0 || DURATION_PART.lastIndex < source.length))) return invalid();
+    if (size === undefined || (rawUnit === "" && (parts > 0 || DURATION_PART.lastIndex < source.length))) return invalid();
     parts++;
-    total = total.add(new ExactDecimal(match[1]).mul(size));
+    total = total.add(new ExactDecimal(rawAmount).mul(size));
     position = DURATION_PART.lastIndex;
   }
   const rounded = total.toDecimalPlaces(0);

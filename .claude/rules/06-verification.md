@@ -6,13 +6,21 @@
 
 | Command | Purpose |
 | --- | --- |
-| `npm run typecheck` | Dual TS compiler check (`typescript-native` TS 7 + TS 6) |
+| `npm run typecheck` | Dual TS compiler check (`typescript-native` TS 7 + TS 6) on `tsconfig.json` |
+| `npm run typecheck:test` | Dual TS compiler check on `tsconfig.test.json` (`src/__tests__/**/*.ts`) |
 | `npm run lint` | ESLint `src` |
-| `npm test -- --runInBand` | Jest suite |
-| `npm run test:types` | Strict NodeNext consumer declaration tests (`scripts/types/consumer.{mts,cts}`) |
-| `npm run test:api-surface` | SemVer 2.0.0 contract lock check against `api-surface.json` |
+| `npm run verify:boundaries` | Dependency graph & zero-cycle module boundary guard (`scripts/verify-module-boundaries.mjs`) |
+| `npm run verify:agents` | Validate Codex/Claude/Antigravity guide paths, scripts, and stale-version locks (`scripts/verify-agent-guides.mjs`) |
+| `npm test -- --runInBand` | Jest suite with enforced global coverage thresholds |
+| `npm run test:types` | Strict NodeNext consumer declaration tests (`scripts/types/tsconfig.json` & `scripts/types/tsconfig.exact.json`) |
+| `npm run test:api-surface` | SemVer 2.0.0 runtime/type export lock check against `api-surface.json` |
+| `npm run test:signatures` | Normalized `.d.ts`/`.d.mts` signature guard against `api-signatures.json` + negative tests |
+| `npm run test:mutations` | Targeted mutation testing for money rounding/allocation and async stream/cancellation |
+| `npm run test:bench` | Unit & end-to-end negative tests for the benchmark regression gate |
+| `npm run bench:ci` | Statistical benchmark regression gate (5+ samples, median + MAD, -10% warn / -20% fail) |
 | `npm run test:edge` | WinterCG / Edge VM smoke check (zero Node/DOM globals) |
-| `npm run check` | `typecheck` + `lint` + Jest + build + `test:types` + `test:api-surface` + `test:edge` |
+| `npm run check` | Full core gate: dual typecheck (source + tests), lint, boundaries, agent guides, Jest coverage, build, consumer types, API surface, type signatures, and Edge VM |
+| `npm run audit` / `npm run audit:dev` | Zero-vulnerability production audit (`--omit=dev`) and high+ devDependency/lockfile audit (`--include=dev`) |
 | `npm run test:coverage` | Jest coverage where useful |
 | `npm run test:package` | Built package ESM/CJS root + 16 subpaths, cross-entry `instanceof` and export parity |
 | `npm run test:bun` | Bun runtime test suite |

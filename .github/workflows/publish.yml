@@ -112,21 +112,26 @@ jobs:
         with:
           bun-version: 1.5.0
 
-      # Same gate as `prepublishOnly`, plus the Bun and tarball consumer checks.
+      # Same gate as `prepublishOnly`, plus Bun, mutation, signature, audit, and tarball consumer checks.
       - run: node --test scripts/verify-release-registry.test.mjs
       - run: npm ci
       - run: npm run check
+      - run: npm run test:bench
+      - run: npm run bench:ci
       - run: npm run docs:sync
       - name: Generated documentation must already be synchronized
         run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json
       - run: npm run test:package
       - run: npm run test:edge
       - run: npm run test:api-surface
+      - run: npm run test:signatures
       - run: npm run test:docs
       - run: npm run test:site
       - run: npm run test:bun
+      - run: npm run test:mutations
       - run: npm run test:tarball
       - run: npm audit --audit-level=low --omit=dev
+      - run: npm audit --include=dev --audit-level=high
 
       # No NODE_AUTH_TOKEN / NPM_TOKEN: npm authenticates through OIDC and attaches a signed
       # provenance attestation. --ignore-scripts because the gate above already ran the same

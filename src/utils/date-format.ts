@@ -90,7 +90,7 @@ const parseClock = (text: string): number => {
 const parseZone = (text: string): number => {
   if (text === "Z") return 0;
   const match = ZONE_RE.exec(text);
-  if (!match) return 0;
+  if (!match || match[2] === undefined) return 0;
   const minutes = (match[3] && parseInt(match[3], 10)) || 0;
   if (minutes > 59) return NaN;
   return (match[1] === "+" ? -1 : 1) * (parseInt(match[2], 10) * 3_600_000 + minutes * 60_000);
@@ -105,22 +105,23 @@ export const parseISO = (value: string): Date => {
   const invalid = new Date(NaN);
   const pieces = value.split(/[T ]/);
   if (pieces.length > 2) return invalid;
+  const firstPiece = pieces[0] ?? "";
   let dateText: string | undefined;
   let timeText: string | undefined;
-  if (/:/.test(pieces[0])) {
-    timeText = pieces[0];
+  if (/:/.test(firstPiece)) {
+    timeText = firstPiece;
   } else {
-    dateText = pieces[0];
+    dateText = firstPiece;
     timeText = pieces[1];
     if (/[Z ]/i.test(dateText)) {
-      dateText = value.split(/[Z ]/i)[0];
+      dateText = value.split(/[Z ]/i)[0] ?? "";
       timeText = value.slice(dateText.length);
     }
   }
   let zoneText: string | undefined;
   if (timeText) {
     const zone = ZONE_TAIL_RE.exec(timeText);
-    if (zone) {
+    if (zone && zone[1] !== undefined) {
       zoneText = zone[1];
       timeText = timeText.replace(zoneText, "");
     }
@@ -128,8 +129,10 @@ export const parseISO = (value: string): Date => {
   if (!dateText) return invalid;
   const yearMatch = YEAR_RE.exec(dateText);
   if (!yearMatch) return invalid;
-  const year = yearMatch[1] ? parseInt(yearMatch[1], 10) : parseInt(yearMatch[2], 10) * 100;
-  const day = parseDay(dateText.slice((yearMatch[1] || yearMatch[2]).length), year);
+  const yearToken = yearMatch[1] || yearMatch[2];
+  if (yearToken === undefined) return invalid;
+  const year = yearMatch[1] ? parseInt(yearMatch[1], 10) : parseInt(yearToken, 10) * 100;
+  const day = parseDay(dateText.slice(yearToken.length), year);
   if (Number.isNaN(day)) return invalid;
   const clock = timeText ? parseClock(timeText) : 0;
   if (Number.isNaN(clock)) return invalid;
@@ -213,7 +216,7 @@ const EN_LONG_DATE_TIME = {
 };
 
 const sliceName = (name: string, width: Width): string =>
-  width === "narrow" ? name[0] : width === "short" ? name.slice(0, 2) : width === "abbreviated" ? name.slice(0, 3) : name;
+  width === "narrow" ? name.charAt(0) : width === "short" ? name.slice(0, 2) : width === "abbreviated" ? name.slice(0, 3) : name;
 
 const englishOrdinal = (value: number): string => {
   const rest = value % 100;
@@ -226,10 +229,13 @@ const englishOrdinal = (value: number): string => {
 };
 
 const englishNames: Names = {
-  era: (era, width) => (width === "wide" ? ["Before Christ", "Anno Domini"][era] : width === "narrow" ? ["B", "A"][era] : ["BC", "AD"][era]),
+  era: (era, width) => (width === "wide" ? (era === 0 ? "Before Christ" : "Anno Domini") : width === "narrow" ? (era === 0 ? "B" : "A") : (era === 0 ? "BC" : "AD")),
   quarter: (quarter, width) => (width === "wide" ? `${englishOrdinal(quarter)} quarter` : width === "narrow" ? String(quarter) : `Q${quarter}`),
-  month: (month, width) => (width === "narrow" ? EN_MONTHS[month][0] : width === "wide" ? EN_MONTHS[month] : EN_MONTHS[month].slice(0, 3)),
-  day: (day, width) => sliceName(EN_DAYS[day], width),
+  month: (month, width) => {
+    const name = EN_MONTHS[month] ?? "";
+    return width === "narrow" ? name.charAt(0) : width === "wide" ? name : name.slice(0, 3);
+  },
+  day: (day, width) => sliceName(EN_DAYS[day] ?? "", width),
   dayPeriod: (period, width) => EN_PERIODS[period][width === "abbreviated" || width === "short" ? 0 : width === "wide" ? 1 : 2],
   ordinalNumber: (value) => englishOrdinal(value),
   long: (kind, width) => (kind === "date" ? EN_LONG_DATE : kind === "time" ? EN_LONG_TIME : EN_LONG_DATE_TIME)[width],
@@ -252,7 +258,7 @@ const intlNames = (locale: string | Intl.Locale): Names => {
   } catch {
     weekInfo = undefined;
   }
-  return {
+  const result: Names = {
     era: (era, width) => intlName(locale, { era: intlWidth(width) }, new Date(Date.UTC(era ? 2000 : -2000, 0, 1)), "era"),
     quarter: englishNames.quarter,
     month: (month, width, context) =>
@@ -266,26 +272,28 @@ const intlNames = (locale: string | Intl.Locale): Names => {
         ? intlName(locale, { hour: "numeric", hour12: true }, new Date(Date.UTC(2000, 0, 1, period === "am" ? 1 : 13)), "dayPeriod")
         : englishNames.dayPeriod(period, width, "formatting"),
     ordinalNumber: (value) => String(value),
-    weekStartsOn: weekInfo?.firstDay === undefined ? undefined : weekInfo.firstDay % 7,
-    firstWeekContainsDate: weekInfo?.minimalDays,
   };
+  if (weekInfo?.firstDay !== undefined) result.weekStartsOn = weekInfo.firstDay % 7;
+  if (weekInfo?.minimalDays !== undefined) result.firstWeekContainsDate = weekInfo.minimalDays;
+  return result;
 };
 
 const adaptDateFns = (locale: DateFnsLikeLocale): Names => {
   const { localize, formatLong, options } = locale;
   if (!localize) return locale.code ? intlNames(locale.code) : englishNames;
-  return {
+  const result: Names = {
     era: (era, width) => localize.era(era, { width }),
     quarter: (quarter, width, context) => localize.quarter(quarter, { width, context }),
     month: (month, width, context) => localize.month(month, { width, context }),
     day: (day, width, context) => localize.day(day, { width, context }),
     dayPeriod: (period, width, context) => localize.dayPeriod(period, { width, context }),
     ordinalNumber: (value, ordinalUnit) => localize.ordinalNumber(value, { unit: ordinalUnit }),
-    long: formatLong ? (kind, width) => formatLong[kind]({ width }) : undefined,
-    preprocessor: localize.preprocessor,
-    weekStartsOn: options?.weekStartsOn,
-    firstWeekContainsDate: options?.firstWeekContainsDate,
   };
+  if (formatLong) result.long = (kind, width) => formatLong[kind]({ width });
+  if (localize.preprocessor) result.preprocessor = localize.preprocessor;
+  if (options?.weekStartsOn !== undefined) result.weekStartsOn = options.weekStartsOn;
+  if (options?.firstWeekContainsDate !== undefined) result.firstWeekContainsDate = options.firstWeekContainsDate;
+  return result;
 };
 
 const resolveNames = (locale: FormatLocale | undefined): Names => {
@@ -382,7 +390,7 @@ const tokenize = (pattern: string, long: boolean): string[] => {
   let at = 0;
   while (at < pattern.length) {
     const start = at++;
-    const letter = pattern[start];
+    const letter = pattern.charAt(start);
     if (letter === "'") {
       if (pattern[at] === "'") at++;
       else {
@@ -414,7 +422,7 @@ const unquote = (text: string): string => text.slice(1, text.endsWith("'") ? -1 
 
 const expandLong = (token: string, names: Names): string => {
   const widths = ["short", "medium", "long", "full"] as const;
-  const pick = (count: number): (typeof widths)[number] => widths[Math.min(count, 4) - 1];
+  const pick = (count: number): (typeof widths)[number] => widths[Math.min(count, 4) - 1] ?? "short";
   const long = names.long ?? englishNames.long!;
   if (token[0] === "p") return long("time", pick(token.length));
   const timeStart = token.indexOf("p");
@@ -561,10 +569,11 @@ export const formatTokens = (fields: Fields, pattern: string, locale?: FormatLoc
   };
 
   let parts: FormatPart[] = tokenize(expanded, false).map((piece) => {
+    const head = piece.charAt(0);
     if (piece === "''") return { isToken: false, value: "'" };
-    if (piece[0] === "'") return { isToken: false, value: unquote(piece) };
-    if (TOKEN_LETTERS.includes(piece[0])) return { isToken: true, value: piece };
-    if (LETTER_RE.test(piece[0])) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Format string contains an unescaped latin alphabet character \`${piece[0]}\``);
+    if (head === "'") return { isToken: false, value: unquote(piece) };
+    if (TOKEN_LETTERS.includes(head)) return { isToken: true, value: piece };
+    if (LETTER_RE.test(head)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `Format string contains an unescaped latin alphabet character \`${head}\``);
     return { isToken: false, value: piece };
   });
   if (names.preprocessor) {

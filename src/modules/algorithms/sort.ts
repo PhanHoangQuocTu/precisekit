@@ -2,7 +2,7 @@ import type { Comparator } from "../../types";
 import { assertArray, describeValue } from "../../utils/validate";
 import { invalidNumber, outOfRange } from "../../utils/numeric";
 import { defaultCompare } from "../../utils/compare";
-import { heapify, merge } from "./helpers";
+import { getInBounds, heapify, merge, swapInBounds } from "./helpers";
 
 // Widest value range (max - min) counting sort will allocate counters for
 const MAX_COUNTING_SORT_RANGE = 10_000_000;
@@ -28,7 +28,7 @@ const quickSort = <T>(
 
   // Middle pivot + three-way partition: avoids O(n²) on sorted input and
   // on arrays with many duplicates
-  const pivot = arr[Math.floor(arr.length / 2)];
+  const pivot = getInBounds(arr, Math.floor(arr.length / 2));
   const left: T[] = [];
   const equal: T[] = [];
   const right: T[] = [];
@@ -70,10 +70,10 @@ export const insertionSort = <T>(
   assertArray(arr, "arr");
   const result = [...arr];
   for (let i = 1; i < result.length; i++) {
-    const current = result[i];
+    const current = getInBounds(result, i);
     let j = i - 1;
-    while (j >= 0 && compareFn(result[j], current) > 0) {
-      result[j + 1] = result[j];
+    while (j >= 0 && compareFn(getInBounds(result, j), current) > 0) {
+      result[j + 1] = getInBounds(result, j);
       j--;
     }
     result[j + 1] = current;
@@ -91,12 +91,12 @@ export const selectionSort = <T>(
   for (let i = 0; i < result.length - 1; i++) {
     let minIndex = i;
     for (let j = i + 1; j < result.length; j++) {
-      if (compareFn(result[j], result[minIndex]) < 0) {
+      if (compareFn(getInBounds(result, j), getInBounds(result, minIndex)) < 0) {
         minIndex = j;
       }
     }
     if (minIndex !== i) {
-      [result[i], result[minIndex]] = [result[minIndex], result[i]];
+      swapInBounds(result, i, minIndex);
     }
   }
   return result;
@@ -114,8 +114,8 @@ export const bubbleSort = <T>(
   for (let i = 0; i < result.length - 1; i++) {
     swapped = false;
     for (let j = 0; j < result.length - i - 1; j++) {
-      if (compareFn(result[j], result[j + 1]) > 0) {
-        [result[j], result[j + 1]] = [result[j + 1], result[j]];
+      if (compareFn(getInBounds(result, j), getInBounds(result, j + 1)) > 0) {
+        swapInBounds(result, j, j + 1);
         swapped = true;
       }
     }
@@ -141,20 +141,23 @@ export const heapSort = <T>(
 
   // Extract elements from heap one by one
   for (let i = n - 1; i > 0; i--) {
-    [result[0], result[i]] = [result[i], result[0]];
+    swapInBounds(result, 0, i);
     heapify(result, i, 0, compareFn);
   }
 
   return result;
 };
 
+const u32At = (arr: Uint32Array, index: number): number => arr[index] as number;
+const f64At = (arr: Float64Array, index: number): number => arr[index] as number;
+
 /** Stable linear-time `O(n + k)` counting sort for safe integers (including negatives) within bounded range. */
 export const countingSort = (arr: readonly number[]): number[] => {
   assertSafeIntegers(arr);
   if (arr.length <= 1) return [...arr];
 
-  let min = arr[0];
-  let max = arr[0];
+  let min = arr[0] as number;
+  let max = min;
   for (const num of arr) {
     if (num < min) min = num;
     if (num > max) max = num;
@@ -167,13 +170,22 @@ export const countingSort = (arr: readonly number[]): number[] => {
   }
 
   const count = new Uint32Array(range + 1);
-  for (const num of arr) count[num - min]++;
-  for (let i = 1; i <= range; i++) count[i] += count[i - 1];
+  for (const num of arr) {
+    const bucket = num - min;
+    count[bucket] = u32At(count, bucket) + 1;
+  }
+  for (let i = 1; i <= range; i++) {
+    count[i] = u32At(count, i) + u32At(count, i - 1);
+  }
 
   // Walk backwards so equal values keep their relative order
   const result = new Array<number>(arr.length);
   for (let i = arr.length - 1; i >= 0; i--) {
-    result[--count[arr[i] - min]] = arr[i];
+    const value = arr[i] as number;
+    const bucket = value - min;
+    const slot = u32At(count, bucket) - 1;
+    count[bucket] = slot;
+    result[slot] = value;
   }
   return result;
 };
@@ -187,10 +199,19 @@ const radixSortMagnitudes = (values: Float64Array): Float64Array => {
   const count = new Uint32Array(256);
   for (let divisor = 1; divisor <= max; divisor *= 256) {
     count.fill(0);
-    for (let i = 0; i < source.length; i++) count[Math.floor(source[i] / divisor) % 256]++;
-    for (let i = 1; i < 256; i++) count[i] += count[i - 1];
+    for (let i = 0; i < source.length; i++) {
+      const byte = Math.floor(f64At(source, i) / divisor) % 256;
+      count[byte] = u32At(count, byte) + 1;
+    }
+    for (let i = 1; i < 256; i++) {
+      count[i] = u32At(count, i) + u32At(count, i - 1);
+    }
     for (let i = source.length - 1; i >= 0; i--) {
-      target[--count[Math.floor(source[i] / divisor) % 256]] = source[i];
+      const value = f64At(source, i);
+      const byte = Math.floor(value / divisor) % 256;
+      const slot = u32At(count, byte) - 1;
+      count[byte] = slot;
+      target[slot] = value;
     }
     [source, target] = [target, source];
   }
@@ -206,10 +227,19 @@ const radixSortBigMagnitudes = (values: bigint[]): bigint[] => {
   const count = new Uint32Array(65536);
   for (let shift = 0n; max >> shift > 0n; shift += 16n) {
     count.fill(0);
-    for (const v of source) count[Number((v >> shift) & 0xffffn)]++;
-    for (let i = 1; i < 65536; i++) count[i] += count[i - 1];
+    for (const v of source) {
+      const chunk = Number((v >> shift) & 0xffffn);
+      count[chunk] = u32At(count, chunk) + 1;
+    }
+    for (let i = 1; i < 65536; i++) {
+      count[i] = u32At(count, i) + u32At(count, i - 1);
+    }
     for (let i = source.length - 1; i >= 0; i--) {
-      target[--count[Number((source[i] >> shift) & 0xffffn)]] = source[i];
+      const value = source[i] as bigint;
+      const chunk = Number((value >> shift) & 0xffffn);
+      const slot = u32At(count, chunk) - 1;
+      count[chunk] = slot;
+      target[slot] = value;
     }
     [source, target] = [target, source];
   }

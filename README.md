@@ -118,7 +118,7 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 - **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and linear-time `isValidLuhn`.
 - **RFC 4180 CSV parsing & ISO 8601 durations (`@fatdevcon/precisekit/security`, `/date`):** added single-pass `parseCsv` (BOM stripping, multiline quotes, `maxBytes`/`maxRows` DoS guards, prototype-safe `headers: true`) plus `parseIsoDuration` and `formatIsoDuration`.
 - **Async streaming backpressure & Token Bucket (`@fatdevcon/precisekit/async`):** added pull-based `mapAsyncIterable` (bounded concurrency, ordered/unordered, upstream `iterator.return()` cleanup), `batchAsyncIterable`, and burst-friendly `createTokenBucket`.
-- **9 static SEO guides, JSR 100/100 docs, live async Web Crypto Playground & performance (`1.3.0`–`1.3.3`):** expanded static guides from `6 → 9` (`12` sitemap URLs), achieved **100/100 JSR Score** and **0 Socket Security alerts**, added a `Deno / JSR` install tab, live `sha256`/`hmacSha256`/`verifyHmacSha256` execution in **`Crypto & Fintech`**, a dedicated **`CSV & ISO Duration`** Playground tab, and accelerated `parseCsv` (+31%), `addBusinessDays` (+72% `O(1)` fast path), `amortizeLoan` (+84%), `getCurrencySymbol` (bounded true-LRU), and `getCurrencyName` (8× true-LRU).
+- **9 static SEO guides, JSR docs, live async Web Crypto Playground & v1.3.4 reliability hardening (`1.3.0`–`1.3.4`):** expanded static guides from `6 → 9` (`12` sitemap URLs), added a `Deno / JSR` install tab, live `sha256`/`hmacSha256`/`verifyHmacSha256` execution in **`Crypto & Fintech`**, a dedicated **`CSV & ISO Duration`** Playground tab, exact single-period/multi-period `amortizeLoan` & `compoundInterest` rounding, deadlock-free `mapAsyncIterable`/`batchAsyncIterable` cleanup, strict 7-flag TypeScript checking, AST SemVer signature locking (`api-signatures.json`), and a statistical benchmark regression gate.
 
 Earlier releases (including `1.2.0`–`1.2.4`, `1.1.0`, and `1.0.0`) are listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -180,12 +180,20 @@ unflattenObject(flattenObject({ user: { name: "An" } })); // { user: { name: "An
 ## Money without hidden rounding
 
 ```ts
-import { toMinorUnits, calculateTax, percentToRate, createMoneyHelper } from "@fatdevcon/precisekit/money";
+import { toMinorUnits, calculateTax, percentToRate, amortizeLoan, createMoneyHelper } from "@fatdevcon/precisekit/money";
 
 toMinorUnits("123.45", { currency: "USD" }); // 12345n
 toMinorUnits("1.005", { currency: "USD", roundingMode: "half-even" }); // 100n
 calculateTax("100.00", percentToRate("8.25"), { currency: "USD", mode: "exclusive" });
 // { subtotal: "100.00", tax: "8.25", total: "108.25" }
+
+// Single-period loan: exact half-even midpoint (3.00 * 0.10 / 12 = 0.025 -> 0.02)
+amortizeLoan("3.00", "0.10", 1, { currency: "USD" });
+// { monthlyPayment: "3.02", totalPayment: "3.02", totalInterest: "0.02", schedule: [{ period: 1, payment: "3.02", principal: "3.00", interest: "0.02", balance: "0.00" }] }
+
+// Multi-period loan: fixed monthly payment with exact final-installment reconciliation
+amortizeLoan("1000.00", "0.06", 12, { currency: "USD" });
+// { monthlyPayment: "86.07", totalPayment: "1032.80", totalInterest: "32.80", schedule: [/* 12 rows ending at balance "0.00" */] }
 
 const usd = createMoneyHelper({ currency: "USD", locale: "en-US" });
 usd.split("10.00", 3);               // ["3.34", "3.33", "3.33"]
@@ -194,9 +202,14 @@ usd.convert("100.00", "25450", "VND"); // "2545000"
 usd.format("1234.50");               // "$1,234.50"
 ```
 
-Excess input precision rejects unless `roundingMode` is explicit. Generated tax
-and percentage discounts default to half-even. Tax rate `"0.08"` means 8%;
-discount percentage `"15"` means 15%. Discounts above the original reject.
+Excess input precision rejects unless `roundingMode` is explicit. Generated tax,
+percentage discounts, `compoundInterest`, and `amortizeLoan` default to `half-even`.
+For single-period loans (`months === 1`), `amortizeLoan` applies `principal + round(periodInterest)`
+so `monthlyPayment`, `schedule[0].payment`, and `totalPayment` always match; multi-period loans
+(`months` 2–1200) adjust the final payment so `sum(principal) === principal` and ending balance is `"0.00"`.
+Decimal intermediate exponents and working precision are bounded (`ERR_OVERFLOW` / `ERR_PRECISION_LOSS`
+throw explicitly if an input exceeds exact representable limits rather than silently rounding wrong).
+Tax rate `"0.08"` means 8%; discount percentage `"15"` means 15%. Discounts above the original reject.
 Currency support uses the bundled active-tender snapshot and ICU decimal scales;
 these helpers do not implement jurisdiction-specific accounting or tax law.
 
@@ -255,13 +268,19 @@ grouping, exponent and compact notation reject.
 
 ```ts
 import {
-  mapConcurrent, batchAsync, dedupeAsync, createRateLimiter,
+  mapConcurrent, mapAsyncIterable, batchAsync, dedupeAsync, createRateLimiter,
   createCircuitBreaker, withFallback, memoizeAsync, pollUntil,
 } from "@fatdevcon/precisekit/async";
 import { hasErrorCode } from "@fatdevcon/precisekit/errors";
 
 const values = await mapConcurrent([1, 2, 3], async n => n * 2, { concurrency: 2 });
 const sizes = await batchAsync(values, async batch => batch.length, { batchSize: 2 });
+
+// Streaming with early break / AbortSignal cleanup (never deadlocks behind a pending upstream pull)
+const controller = new AbortController();
+for await (const doubled of mapAsyncIterable([1, 2, 3, 4], async (n) => n * 2, { concurrency: 2, signal: controller.signal })) {
+  if (doubled === 4) break; // stops pulling, invokes upstream iterator.return() at most once
+}
 
 const fetchUser = dedupeAsync(async (id: string) => ({ id }));
 const limiter = createRateLimiter({ limit: 10, windowMs: 1000, maxQueue: 50 });
@@ -277,7 +296,13 @@ const job = await pollUntil(() => ({ ready: true }), { validate: r => r.ready, t
 
 Results retain input order. Fail-fast and abort stop new scheduling while
 in-flight tasks continue with rejection handlers attached. Abort rejects with
-the signal reason. `mapSettledConcurrent` collects task failures; abort still
+the signal reason. In `mapAsyncIterable` and `batchAsyncIterable`, consumer
+`break`, `return()`, mapper errors, and `AbortSignal` trigger upstream
+`iterator.return()` at most once; if an upstream `AsyncGenerator` is blocked inside
+a pending `next()` call, the consumer exits promptly while cleanup is detached
+safely (JavaScript cannot forcibly cancel an arbitrary non-cancellable upstream
+Promise, so pass `signal` to upstream I/O when immediate upstream cancellation is
+needed). `mapSettledConcurrent` collects task failures; abort still
 rejects the whole operation. `dedupeAsync` shares in-flight promises per key,
 `memoizeAsync` uses LRU + TTL and automatically evicts rejected promises,
 `createRateLimiter` enforces a sliding time window with timer cleanup,
@@ -466,6 +491,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.3.3 → 1.3.4`:** drop-in patch release with zero breaking changes, zero new dependencies, and identical public runtime exports and TypeScript signatures (`api-surface.json` + `api-signatures.json`). Note: single-period `amortizeLoan(..., 1, ...)` calls that previously suffered intermediate midpoint drift (e.g., `"3.00"` at `"0.10"` returning `"3.03"` instead of `"3.02"`) now return the exact rounded value.
 - **Upgrading `0.10.x → 1.0.0`:** see the [v1.0 migration guide](docs/migration-v1.md) (`sleep → wait`, `retry → withRetry`, internal sort helpers removed, Node.js 20+, `KeySelector<T>` returns `unknown`).
 - **Historical `@fatdevcon/utilities@0.4.2 → @fatdevcon/precisekit@0.5.0`:** replace the installation and import name; see [docs/migration-from-utilities.md](docs/migration-from-utilities.md).
 
