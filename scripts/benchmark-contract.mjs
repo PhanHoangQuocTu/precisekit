@@ -1,6 +1,6 @@
 // Reviewed independently of measured reports. Change identities when inputs change.
 export const baseline = { version: "1.4.1", commit: "21df82f4a6545831b8f5a1987f8b266583e32d5b" };
-export const policy = { harnessVersion: 4, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15, confirmations: 3 };
+export const policy = { harnessVersion: 5, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15, confirmations: 3 };
 export const workloads = [
   ["math.summary", "precisekit summary(0.1, 0.2)", 50_000, "precisekit", true],
 
@@ -40,8 +40,8 @@ export const workloads = [
   ["validator.isValidLuhn", "isValidLuhn (16-digit card)", 250_000, "precisekit", true],
   ["text.truncateReverseAscii", "truncateText + reverseText (ASCII fast)", 50_000, "precisekit", true],
   // Introduced in 1.4.0. A workload newer than the baseline release is measured, but not compared.
-  ["crypto.signJwtHs256", "signJwtHs256 (2 claims)", 4_000, "precisekit", true, "1.4.0"],
-  ["crypto.verifyJwtHs256", "verifyJwtHs256 (valid token)", 4_000, "precisekit", true, "1.4.0"],
+  ["crypto.signJwtHs256", "signJwtHs256 (2 claims, 8 in flight)", 4_000, "precisekit", true, "1.4.0"],
+  ["crypto.verifyJwtHs256", "verifyJwtHs256 (valid token, 8 in flight)", 4_000, "precisekit", true, "1.4.0"],
   ["crypto.decodeJwt", "decodeJwt", 2_000, "precisekit", true, "1.4.0"],
   ["crypto.generateUlid", "generateUlid (same process)", 2_000, "precisekit", true, "1.4.0"],
   ["crypto.extractUlidTimestamp", "extractUlidTimestamp", 20_000, "precisekit", true, "1.4.0"],

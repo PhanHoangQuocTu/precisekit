@@ -208,7 +208,9 @@ async function sample(spec) {
   const start = performance.now();
   let operations = 0;
   do {
-    if (spec.async) {
+    if (spec.inFlight) {
+      for (let i = 0; i < spec.iterations; i += spec.inFlight) sink = await Promise.all(Array.from({ length: spec.inFlight }, spec.fn));
+    } else if (spec.async) {
       for (let i = 0; i < spec.iterations; i++) sink = await spec.fn();
     } else {
       for (let i = 0; i < spec.iterations; i++) sink = spec.fn();
@@ -272,7 +274,10 @@ async function main(args) {
     const added = expected.filter(w => w.since === "1.4.0");
     const operations = added.length > 0 ? await createV140Operations(api) : {};
     for (const workload of added) {
-      specs.push({ ...workload, fn: operations[workload.id], async: workload.id.includes("Jwt") && workload.id !== "crypto.decodeJwt" });
+      // Awaiting one Web Crypto call at a time mostly measures how fast the system wakes a pool thread, which varies widely
+      // on shared CI machines. Several calls in flight keep the pool busy, so the samples reflect the work itself.
+      const inFlight = ["crypto.signJwtHs256", "crypto.verifyJwtHs256"].includes(workload.id) ? 8 : undefined;
+      specs.push({ ...workload, fn: operations[workload.id], inFlight });
       requireValid(typeof operations[workload.id] === "function", "missing operation " + workload.id);
     }
     requireValid(new Set(specs.map(s => s.id)).size === specs.length && specs.length === expected.length, "workload inventory");

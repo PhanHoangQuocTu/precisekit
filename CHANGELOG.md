@@ -14,7 +14,7 @@ Patch release. The exports, type signatures, 16 subpaths, 15 error codes, result
 
 ### Quality Engineering
 
-- **Benchmark gate:** a result that is too noisy to judge is measured up to two more times before it blocks, so a busy CI machine fails a release less often. The 10%, 20% and 15% thresholds are unchanged. A regression still fails after one confirmation, and noise that persists still blocks.
+- **Benchmark gate:** a result that is too noisy to judge is measured up to two more times before it blocks, so a busy CI machine fails a release less often. The 10%, 20% and 15% thresholds are unchanged. A regression still fails after one confirmation, and noise that persists still blocks. The JWT workloads keep eight calls in flight, because awaiting one at a time mostly measured thread wake-ups.
 
 ## 1.4.1
 
