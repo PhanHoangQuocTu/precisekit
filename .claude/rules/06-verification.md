@@ -26,9 +26,9 @@
 | `npm run test:bun` | Bun runtime test suite |
 | `npm run test:deno` | Deno runtime ESM root + 16 subpaths smoke check (requires Deno) |
 | `npm run test:browser` | Headless Chromium verification of docs/playground (requires Chrome/Chromium) |
-| `npm run docs:sync` | Sync `docs/assets/precisekit.mjs`, `docs/index.html`, `docs/bundle-data.json`, 9 SEO guides, `llms.txt`, `docs/llms-full.txt`, `sitemap.xml`, `README.md` markers, and `.github/repository-metadata.json` |
+| `npm run docs:sync` | Sync `docs/assets/precisekit.mjs`, `docs/index.html`, `docs/bundle-data.json`, 13 SEO guides, `llms.txt`, `docs/llms-full.txt`, `sitemap.xml`, `README.md` markers, and `.github/repository-metadata.json` |
 | `npm run test:docs` | Verify documentation API examples/data consistency and docs-sync release transition |
-| `npm run test:site` | Site metadata, 9 SEO guides, `llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, anchors, crawlers, version and synced playground |
+| `npm run test:site` | Site metadata, 13 SEO guides, `llms.txt`, `docs/llms-full.txt`, `context7.json`, `jsr.json`, anchors, crawlers, version and synced playground |
 | `npm run test:bundle` | Measure full-root, named imports and 16 subpaths via esbuild (`scripts/measure-bundle.mjs`) |
 | `npm run bench` | Development measurements. Use `npm run bench:ci` for the reviewed revision in `scripts/benchmark-contract.mjs` |
 | `npm run audit` | Zero-vulnerability audit of production dependencies (`--omit=dev`) |

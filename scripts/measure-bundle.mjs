@@ -3,11 +3,23 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 import { runInNewContext } from "node:vm";
 import { build, version as esbuildVersion } from "esbuild";
+
+/** Hard Brotli limits in bytes. Raising one is a reviewed decision, never a side effect of a feature. */
+export const budgets = { root: 74_000, crypto: 7_500, money: 14_000, date: 15_000, security: 7_000 };
+
+/** Messages for every missing measurement or exceeded limit; empty when the report is within budget. */
+export function checkBudgets(report, limits = budgets) {
+  return Object.entries(limits).flatMap(([name, limit]) => {
+    const size = (name === "root" ? report.artifacts?.["index.mjs"] : report.subpaths?.[name])?.brotli;
+    if (!Number.isInteger(size) || size <= 0) return [`${name}: no Brotli measurement`];
+    return size > limit ? [`${name}: ${size} B Brotli exceeds the limit of ${limit} B`] : [];
+  });
+}
 
 export async function measureBundle(entry = resolve("dist/index.mjs")) {
 const api = await import(pathToFileURL(entry));
@@ -50,12 +62,28 @@ const fixtures = {
   amortizeLoan: ["amortizeLoan"],
   createTokenBucket: ["createTokenBucket"],
   serializeError: ["serializeError"],
+  createMoneyHelper: ["createMoneyHelper"],
+  parseTokenUnits: ["parseTokenUnits"],
+  formatTokenUnits: ["formatTokenUnits"],
+  netPresentValue: ["netPresentValue"],
+  generateUlid: ["generateUlid"],
+  verifyJwtHs256: ["verifyJwtHs256"],
+  encodeHex: ["encodeHex"],
+  nextCronDate: ["nextCronDate"],
+  stringifyCsv: ["stringifyCsv"],
+};
+/** The same named imports taken from their subpath. */
+const subpathFixtures = {
+  money: ["createMoneyHelper", "parseTokenUnits", "formatTokenUnits", "netPresentValue"],
+  crypto: ["generateUlid", "verifyJwtHs256", "encodeHex"],
+  date: ["nextCronDate"],
+  security: ["stringifyCsv"],
 };
 const sizes = bytes => ({ raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, brotli: brotliCompressSync(bytes).length });
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const report = { name: manifest.name, version: manifest.version, node: process.version, esbuild: esbuildVersion,
   schemaVersion: 1, entry: "dist/index.mjs", esmSha256: createHash("sha256").update(await readFile(entry)).digest("hex"), exportCount: Object.keys(api).length,
-  artifacts: {}, subpaths: {}, consumers: {} };
+  artifacts: {}, subpaths: {}, consumers: {}, subpathConsumers: {} };
 for (const name of ["index.mjs", "index.js", "index.d.ts", "index.d.mts"]) {
   report.artifacts[name] = sizes(await readFile(new URL(name, pathToFileURL(entry))));
 }
@@ -104,6 +132,19 @@ for (const [name, names] of Object.entries(fixtures)) {
   }
   report.consumers[name] = sizes(code);
 }
+for (const [subpath, names] of Object.entries(subpathFixtures)) {
+  const subEntry = resolve(dirname(entry), "subpaths", `${subpath}.mjs`);
+  const subApi = await import(pathToFileURL(subEntry)).catch(() => ({}));
+  for (const name of names) {
+    if (!(name in subApi)) continue;
+    const bundle = await build({
+      stdin: { contents: `import { ${name} } from ${JSON.stringify(subEntry)}; globalThis.consumer = ${name};`, resolveDir: process.cwd() },
+      bundle: true, write: false, platform: "browser", format: "iife", target: "es2020", minify: true, treeShaking: true,
+    });
+    assert.deepEqual(bundle.warnings, [], `${subpath}/${name} must bundle with zero esbuild warnings`);
+    report.subpathConsumers[`${subpath}/${name}`] = sizes(bundle.outputFiles[0].contents);
+  }
+}
 return report;
 }
 
@@ -114,4 +155,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = await measureBundle(resolve(args[0] ?? "dist/index.mjs"));
   console.log(JSON.stringify(report, null, 2));
   if (output) await writeFile(resolve(output), JSON.stringify(report, null, 2) + "\n");
+  const failures = checkBudgets(report);
+  if (failures.length > 0) {
+    console.error("Bundle budget exceeded:\n" + failures.join("\n"));
+    process.exitCode = 1;
+  }
 }

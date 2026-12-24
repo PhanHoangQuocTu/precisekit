@@ -3,6 +3,7 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { classify, mutate } from "./mutation-results.mjs";
+import { budgets, checkBudgets } from "./measure-bundle.mjs";
 import { checkIdentity, checkResults, checkVersion, gates, jobs } from "./release-gates.mjs";
 
 const read = file => readFileSync(file, "utf8");
@@ -72,4 +73,15 @@ test("mutations require unique edits and positive evidence of executed assertion
   assert.equal(classify(spawnSync("missing-precisekit-runner", [])), "INFRA_ERROR");
   assert.equal(classify(spawnSync(process.execPath, ["-v"], { cwd: "missing-precisekit-dir" })), "INFRA_ERROR");
   assert.equal(classify(spawnSync(process.execPath, ["-e", "const = ;"], { encoding: "utf8" })), "INVALID_BUILD");
+});
+
+test("bundle budgets reject one byte over any limit and a missing measurement", () => {
+  const report = extra => ({ artifacts: { "index.mjs": { brotli: budgets.root + (extra.root ?? 0) } },
+    subpaths: Object.fromEntries(Object.entries(budgets).filter(([name]) => name !== "root").map(([name, limit]) => [name, { brotli: limit + (extra[name] ?? 0) }])) });
+  assert.deepEqual(checkBudgets(report({})), []);
+  for (const name of Object.keys(budgets)) {
+    assert.match(checkBudgets(report({ [name]: 1 })).join(), new RegExp(`^${name}: \\d+ B Brotli exceeds`));
+  }
+  assert.equal(checkBudgets({}).length, Object.keys(budgets).length);
+  assert.equal(checkBudgets({ ...report({}), subpaths: {} }).length, Object.keys(budgets).length - 1);
 });

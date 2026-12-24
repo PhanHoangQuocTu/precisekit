@@ -1401,15 +1401,15 @@ function parseBytes(text, options = {}) {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `text must be a string, received ${describeValue(text)}`);
   }
   if (base !== 1e3 && base !== 1024) throw outOfRange("base must be 1000 or 1024");
-  const invalid = () => {
+  const invalid2 = () => {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `Cannot read ${describeValue(text)} as a size such as "1.5 GB" or "512 KiB"`);
   };
   const match = splitByteSize(text);
-  if (!match) return invalid();
+  if (!match) return invalid2();
   const unit2 = /^(?:b|([kmgtpezyrq])(i?)b)?$/.exec(match[1].toLowerCase());
   const prefix = unit2?.[1];
   const binaryFlag = unit2?.[2];
-  if (!unit2 || binaryFlag && prefix !== void 0 && "rq".includes(prefix)) return invalid();
+  if (!unit2 || binaryFlag && prefix !== void 0 && "rq".includes(prefix)) return invalid2();
   const power2 = prefix ? "kmgtpezyrq".indexOf(prefix) + 1 : 0;
   const bytes = new ExactDecimal(match[0]).mul(new ExactDecimal(binaryFlag ? 1024 : base).pow(power2)).toDecimalPlaces(0);
   if (!bytes.isFinite()) throw overflowError("Size");
@@ -1687,9 +1687,9 @@ var parseZone = (text) => {
   return (match[1] === "+" ? -1 : 1) * (parseInt(match[2], 10) * 36e5 + minutes * 6e4);
 };
 var parseISO = (value) => {
-  const invalid = /* @__PURE__ */ new Date(NaN);
+  const invalid2 = /* @__PURE__ */ new Date(NaN);
   const pieces = value.split(/[T ]/);
-  if (pieces.length > 2) return invalid;
+  if (pieces.length > 2) return invalid2;
   const firstPiece = pieces[0] ?? "";
   let dateText;
   let timeText;
@@ -1711,16 +1711,16 @@ var parseISO = (value) => {
       timeText = timeText.replace(zoneText, "");
     }
   }
-  if (!dateText) return invalid;
+  if (!dateText) return invalid2;
   const yearMatch = YEAR_RE.exec(dateText);
-  if (!yearMatch) return invalid;
+  if (!yearMatch) return invalid2;
   const yearToken = yearMatch[1] || yearMatch[2];
-  if (yearToken === void 0) return invalid;
+  if (yearToken === void 0) return invalid2;
   const year = yearMatch[1] ? parseInt(yearMatch[1], 10) : parseInt(yearToken, 10) * 100;
   const day = parseDay(dateText.slice(yearToken.length), year);
-  if (Number.isNaN(day)) return invalid;
+  if (Number.isNaN(day)) return invalid2;
   const clock = timeText ? parseClock(timeText) : 0;
-  if (Number.isNaN(clock)) return invalid;
+  if (Number.isNaN(clock)) return invalid2;
   if (zoneText === void 0) {
     const wall = new Date(day + clock);
     const local = /* @__PURE__ */ new Date(0);
@@ -1729,7 +1729,7 @@ var parseISO = (value) => {
     return local;
   }
   const offset = parseZone(zoneText);
-  return Number.isNaN(offset) ? invalid : new Date(day + clock + offset);
+  return Number.isNaN(offset) ? invalid2 : new Date(day + clock + offset);
 };
 var EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var EN_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -1934,7 +1934,7 @@ var formatTokens = (fields, pattern, locale, options = {}) => {
     return hours >= 17 ? "evening" : hours >= 12 ? "afternoon" : hours >= 4 ? "morning" : "night";
   };
   const widthOf = (length, short = false) => length <= 3 ? "abbreviated" : length === 5 ? "narrow" : length === 6 && short ? "short" : "wide";
-  const render2 = (token) => {
+  const render3 = (token) => {
     const letter = token[0];
     const length = token.length;
     const ordinalToken = token[1] === "o" && length === 2;
@@ -2058,7 +2058,7 @@ var formatTokens = (fields, pattern, locale, options = {}) => {
     if (!options.useAdditionalDayOfYearTokens && (value === "D" || value === "DD")) {
       throw codedRangeError("ERR_INVALID_ARG_VALUE", `Use \`${value.toLowerCase()}\` instead of \`${value}\` (in \`${pattern}\`) for formatting days of the month; pass useAdditionalDayOfYearTokens to allow it`);
     }
-    return render2(value);
+    return render3(value);
   }).join("");
 };
 
@@ -2290,23 +2290,23 @@ function parseDuration(text) {
   if (typeof text !== "string") {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `text must be a string, received ${describeValue(text)}`);
   }
-  const invalid = () => {
+  const invalid2 = () => {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `Cannot read ${describeValue(text)} as a duration such as "1h 2m 3s"`);
   };
   const source = text.trim();
-  if (source === "") return invalid();
+  if (source === "") return invalid2();
   let total = new ExactDecimal(0);
   let position = 0;
   let parts = 0;
   while (position < source.length) {
     DURATION_PART.lastIndex = position;
     const match = DURATION_PART.exec(source);
-    if (!match) return invalid();
+    if (!match) return invalid2();
     const rawAmount = match[1];
     const rawUnit = match[2] ?? "";
-    if (rawAmount === void 0) return invalid();
+    if (rawAmount === void 0) return invalid2();
     const size = rawUnit === "" ? 1 : DURATION_UNITS[rawUnit.toLowerCase()];
-    if (size === void 0 || rawUnit === "" && (parts > 0 || DURATION_PART.lastIndex < source.length)) return invalid();
+    if (size === void 0 || rawUnit === "" && (parts > 0 || DURATION_PART.lastIndex < source.length)) return invalid2();
     parts++;
     total = total.add(new ExactDecimal(rawAmount).mul(size));
     position = DURATION_PART.lastIndex;
@@ -5191,6 +5191,11 @@ var ROUNDING_MODES2 = [
   "half-down",
   "half-even"
 ];
+function assertRoundingMode(mode) {
+  if (mode !== void 0 && !ROUNDING_MODES2.includes(mode)) {
+    throw outOfRange(`Invalid roundingMode: ${describeValue(mode)}`);
+  }
+}
 var POW10_SCALE = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
 var MAX_FAST_RENDER = 9007199254740991n;
 var scaleCache = /* @__PURE__ */ new Map();
@@ -5209,9 +5214,7 @@ function scale2(options) {
       throw codedRangeError("ERR_OUT_OF_RANGE", `fractionDigits must be an integer from 0 through 18, received ${describeValue(custom)}`);
     }
   }
-  if (options.roundingMode !== void 0 && !ROUNDING_MODES2.includes(options.roundingMode)) {
-    throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
-  }
+  assertRoundingMode(options.roundingMode);
   if (!isSupportedCurrency(code)) {
     if (custom === void 0) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
     if (!/^[A-Z]{3}$/.test(code)) {
@@ -5390,6 +5393,17 @@ function prorateMoney(amount, used, total, options) {
   return guardBigInt(
     () => render(rounded(units * un * td, ud * tn, options.roundingMode ?? "half-even"), digits)
   );
+}
+function prorateByDays(amount, activeDays, totalDays, options) {
+  assertInteger(activeDays, "activeDays");
+  assertInteger(totalDays, "totalDays");
+  if (totalDays < 1 || totalDays > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `totalDays must be a positive safe integer, received ${describeValue(totalDays)}`);
+  }
+  if (activeDays < 0 || activeDays > totalDays) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `activeDays must be between 0 and totalDays (${totalDays}), received ${describeValue(activeDays)}`);
+  }
+  return prorateMoney(amount, activeDays, totalDays, options);
 }
 function absMoney(amount, options) {
   const digits = scale2(options);
@@ -5936,6 +5950,285 @@ function amortizeLoan(principal, annualRate, months, options) {
   };
 }
 
+// src/modules/money/valuation-internal.ts
+var MAX_SIDE_DIGITS = 1e3;
+function toBoundedDecimal(value, name) {
+  const decimal = toDecimal(value, name).trimmed();
+  if (!decimal.isZero() && (decimal.e >= MAX_SIDE_DIGITS || decimal.x < -MAX_SIDE_DIGITS)) {
+    throw outOfRange(`${name} must have at most ${MAX_SIDE_DIGITS} digits on each side of the decimal point`);
+  }
+  return decimal;
+}
+function scaleCashFlows(cashFlows, min, max) {
+  if (!Array.isArray(cashFlows)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `cashFlows must be an array, received ${describeValue(cashFlows)}`);
+  }
+  if (cashFlows.length < min || cashFlows.length > max) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `cashFlows must contain between ${min} and ${max} entries, received ${cashFlows.length}`);
+  }
+  const values = [];
+  let places = 0;
+  for (let i = 0; i < cashFlows.length; i++) {
+    if (!(i in cashFlows)) throw codedTypeError("ERR_INVALID_ARG_TYPE", "cashFlows must not contain sparse slots");
+    const value = toBoundedDecimal(cashFlows[i], `cashFlows[${i}]`);
+    values.push(value);
+    if (!value.isZero()) places = Math.max(places, -value.x);
+  }
+  const flows = values.map((value) => {
+    if (value.isZero()) return 0n;
+    const magnitude = value.c * 10n ** BigInt(value.x + places);
+    return value.neg ? -magnitude : magnitude;
+  });
+  return { flows, places };
+}
+
+// src/modules/money/valuation.ts
+var MAX_CASH_FLOWS = 1e4;
+var GUARD_BITS = [192, 1024, 4096];
+var MAX_GROWTH_BITS = 16384;
+var precisionLoss = () => new NumericRangeError("ERR_PRECISION_LOSS", "netPresentValue cannot guarantee correct rounding within its precision budget");
+var exactNumerator = (flows, num, den) => {
+  let total = flows[flows.length - 1];
+  let power2 = 1n;
+  for (let t = flows.length - 2; t >= 0; t--) {
+    power2 *= num;
+    total = total * den + flows[t] * power2;
+  }
+  return total;
+};
+var boundSum = (flows, num, den, bits) => {
+  const width = BigInt(bits);
+  const discountLow = (den << width) / num;
+  const discountHigh = discountLow + 1n;
+  let low = 0n;
+  let high = 0n;
+  for (let t = flows.length - 1; t >= 0; t--) {
+    const flow = flows[t] << width;
+    low = (low * (low >= 0n ? discountLow : discountHigh) >> width) + flow;
+    high = -(-high * (high >= 0n ? discountHigh : discountLow) >> width) + flow;
+  }
+  return [low, high];
+};
+var growthBits = (periods, num, den) => {
+  if (den <= num) return 0;
+  const ratio2 = Number((den << 64n) / num) / 2 ** 64;
+  return Math.ceil(periods * (Number.isFinite(ratio2) ? Math.log2(ratio2) : bigIntBitLength(den) - bigIntBitLength(num)));
+};
+var evaluate = (flows, places, num, den, digits, mode) => {
+  const last2 = flows.length - 1;
+  const minor = 10n ** BigInt(digits);
+  const flowUnit = 10n ** BigInt(places);
+  if (last2 * bigIntBitLength(num > den ? num : den) <= MAX_RATIONAL_BIT_BUDGET) {
+    return rounded(exactNumerator(flows, num, den) * minor, num ** BigInt(last2) * flowUnit, mode);
+  }
+  const growth = growthBits(last2, num, den);
+  if (growth > MAX_GROWTH_BITS) throw precisionLoss();
+  for (const guard of GUARD_BITS) {
+    const bits = growth + guard;
+    const [low, high] = boundSum(flows, num, den, bits);
+    const unit2 = flowUnit << BigInt(bits);
+    const result = rounded(low * minor, unit2, mode);
+    if (result === rounded(high * minor, unit2, mode)) return result;
+  }
+  throw precisionLoss();
+};
+function netPresentValue(rate, cashFlows, options) {
+  const digits = scale2(options);
+  const { initialAtZero = true } = options;
+  if (typeof initialAtZero !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.initialAtZero must be a boolean, received ${describeValue(initialAtZero)}`);
+  }
+  const [rateNum, rateDen] = decimalToRatio(toBoundedDecimal(rate, "rate"));
+  if (rateNum + rateDen <= 0n) throw outOfRange(`rate must be greater than -1, received ${describeValue(rate)}`);
+  const { flows, places } = scaleCashFlows(cashFlows, 1, MAX_CASH_FLOWS);
+  if (!initialAtZero) flows.unshift(0n);
+  const divisor = gcdBigInt(rateNum + rateDen, rateDen);
+  return render(
+    evaluate(flows, places, (rateNum + rateDen) / divisor, rateDen / divisor, digits, options.roundingMode ?? "half-even"),
+    digits
+  );
+}
+
+// src/modules/money/irr.ts
+var MAX_CASH_FLOWS2 = 1200;
+var precisionLoss2 = () => new NumericRangeError("ERR_PRECISION_LOSS", "internalRateOfReturn did not reach a proven result within its iteration or precision budget");
+var option = (value, name, fallback, min, max) => {
+  if (value === void 0) return fallback;
+  assertInteger(value, name);
+  if (value < min || value > max) {
+    throw outOfRange(`${name} must be between ${min} and ${max}, received ${describeValue(value)}`);
+  }
+  return value;
+};
+var conventionalFlows = (flows) => {
+  let first2 = 0;
+  let last2 = flows.length - 1;
+  while (first2 <= last2 && flows[first2] === 0n) first2++;
+  while (last2 >= first2 && flows[last2] === 0n) last2--;
+  let changes = 0;
+  let negative;
+  for (let i = first2; i <= last2; i++) {
+    const flow = flows[i];
+    if (flow === 0n) continue;
+    if (negative !== void 0 && negative !== flow < 0n) changes++;
+    negative = flow < 0n;
+  }
+  if (changes === 0) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "cashFlows must contain at least one positive and one negative entry");
+  }
+  if (changes > 1) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "cashFlows must change sign exactly once; other sequences can have several rates of return");
+  }
+  return flows.slice(first2, last2 + 1);
+};
+var locateRoot = (flows, grid, maxIterations) => {
+  const above = flows[0] > 0n;
+  const terms = [];
+  let power2 = 1n;
+  for (const flow of flows) {
+    terms.push(flow * power2);
+    power2 *= grid;
+  }
+  let remaining = maxIterations;
+  const probe = (point2) => {
+    if (remaining-- <= 0 || bigIntBitLength(point2) * (flows.length - 1) > MAX_RATIONAL_BIT_BUDGET) throw precisionLoss2();
+    let value = 0n;
+    let slope = 0n;
+    for (const term of terms) {
+      slope = slope * point2 + value;
+      value = value * point2 + term;
+    }
+    if (value === 0n) return { side: 0, next: void 0 };
+    return { side: value > 0n === above ? 1 : -1, next: slope === 0n ? void 0 : point2 - value / slope };
+  };
+  let low = 0n;
+  let high;
+  let lowNext;
+  let highNext;
+  let point = grid;
+  let expansion = 1n;
+  let bisect = false;
+  for (; ; ) {
+    const width = high === void 0 ? void 0 : high - low;
+    const { side, next } = probe(point);
+    if (side === 0) return { floor: point, exact: true };
+    if (side < 0) {
+      low = point;
+      lowNext = next;
+    } else {
+      high = point;
+      highNext = next;
+    }
+    if (high === void 0) {
+      point <<= expansion;
+      expansion *= 2n;
+      continue;
+    }
+    if (high - low === 1n) return { floor: low, exact: false };
+    bisect = !bisect && width !== void 0 && (high - low) * 2n > width;
+    const estimate = highNext !== void 0 && highNext >= low && highNext <= high ? highNext : lowNext;
+    if (bisect || estimate === void 0 || estimate < low || estimate > high) point = low + high >> 1n;
+    else point = estimate === low ? low + 1n : estimate === high ? high - 1n : estimate;
+  }
+};
+function internalRateOfReturn(cashFlows, options = {}) {
+  assertObject(options, "options");
+  const decimals = option(options.decimals, "options.decimals", 6, 0, 18);
+  const maxIterations = option(options.maxIterations, "options.maxIterations", 100, 1, 1e3);
+  assertRoundingMode(options.roundingMode);
+  const mode = options.roundingMode ?? "half-even";
+  const flows = conventionalFlows(scaleCashFlows(cashFlows, 2, MAX_CASH_FLOWS2).flows);
+  const grid = 2n * 10n ** BigInt(decimals);
+  const { floor, exact } = locateRoot(flows, grid, maxIterations);
+  const halfSteps = floor - grid;
+  return render(exact ? rounded(halfSteps, 2n, mode) : rounded(halfSteps * 2n + 1n, 4n, mode), decimals);
+}
+
+// src/modules/money/units.ts
+var MAX_TOKEN_DECIMALS = 78;
+var MAX_TOKEN_DIGITS = 1024;
+var INTEGER_RE = /^[+-]?\d+$/;
+var pow102 = (exponent) => 10n ** BigInt(exponent);
+var digitLimit;
+var integerInRange = (value, name, max) => {
+  assertInteger(value, name);
+  if (value < 0 || value > max) {
+    throw outOfRange(`${name} must be between 0 and ${max}, received ${describeValue(value)}`);
+  }
+  return value;
+};
+var tooLong = (name) => outOfRange(`${name} must have at most ${MAX_TOKEN_DIGITS} digits`);
+var assertTokenSize = (value, name) => {
+  const limit = digitLimit ?? (digitLimit = pow102(MAX_TOKEN_DIGITS));
+  if (value >= limit || value <= -limit) throw tooLong(name);
+  return value;
+};
+var resolveMode = (options) => {
+  assertObject(options, "options");
+  assertRoundingMode(options.roundingMode);
+  return options.roundingMode;
+};
+var divide2 = (numerator, denominator, mode) => {
+  if (mode === void 0 && numerator % denominator !== 0n) {
+    throw new NumericRangeError("ERR_PRECISION_LOSS", "Value has non-zero digits below the smallest unit; provide roundingMode");
+  }
+  return rounded(numerator, denominator, mode);
+};
+var toUnits = (units) => {
+  if (typeof units === "bigint") return assertTokenSize(units, "units");
+  if (typeof units !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `units must be a bigint or integer string, received ${describeValue(units)}`);
+  }
+  if (units.length > MAX_TOKEN_DIGITS) throw tooLong("units");
+  if (!INTEGER_RE.test(units)) {
+    throw new NumericTypeError("ERR_INVALID_NUMBER", `units must be a bigint or integer string, received ${describeValue(units)}`);
+  }
+  return BigInt(units.startsWith("+") ? units.slice(1) : units);
+};
+function parseTokenUnits(amount, decimals, options = {}) {
+  const scale3 = integerInRange(decimals, "decimals", MAX_TOKEN_DECIMALS);
+  const mode = resolveMode(options);
+  if (typeof amount === "string" && amount.length > MAX_TOKEN_DIGITS) throw tooLong("amount");
+  if (typeof amount === "bigint") assertTokenSize(amount, "amount");
+  if (typeof amount === "number" && Number.isInteger(amount) && !Number.isSafeInteger(amount)) {
+    throw new NumericRangeError("ERR_PRECISION_LOSS", "amount must be a safe integer when given as a number; pass a string or bigint");
+  }
+  const value = toDecimal(amount, "amount").trimmed();
+  if (value.isZero()) return 0n;
+  if (value.e + scale3 >= MAX_TOKEN_DIGITS) throw tooLong("amount");
+  const sign3 = value.neg ? -1n : 1n;
+  const shift = value.x + scale3;
+  if (shift >= 0) return sign3 * value.c * pow102(shift);
+  if (value.e + scale3 < -1) return divide2(sign3, 10n, mode);
+  return divide2(sign3 * value.c, pow102(-shift), mode);
+}
+function formatTokenUnits(units, decimals, options = {}) {
+  const scale3 = integerInRange(decimals, "decimals", MAX_TOKEN_DECIMALS);
+  const mode = resolveMode(options);
+  const { trimTrailingZeros = true } = options;
+  if (typeof trimTrailingZeros !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.trimTrailingZeros must be a boolean, received ${describeValue(trimTrailingZeros)}`);
+  }
+  const max = options.maxFractionDigits === void 0 ? scale3 : integerInRange(options.maxFractionDigits, "options.maxFractionDigits", scale3);
+  const min = options.minFractionDigits === void 0 ? 0 : integerInRange(options.minFractionDigits, "options.minFractionDigits", scale3);
+  if (min > max) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", "options.minFractionDigits must not exceed options.maxFractionDigits");
+  }
+  const value = divide2(toUnits(units), pow102(scale3 - max), mode);
+  const digits = (value < 0n ? -value : value).toString().padStart(max + 1, "0");
+  const point = digits.length - max;
+  let end = digits.length;
+  if (trimTrailingZeros) while (end > point + min && digits.charCodeAt(end - 1) === 48) end--;
+  return (value < 0n ? "-" : "") + digits.slice(0, point) + (end > point ? `.${digits.slice(point, end)}` : "");
+}
+function convertTokenUnits(units, fromDecimals, toDecimals, options = {}) {
+  const from = integerInRange(fromDecimals, "fromDecimals", MAX_TOKEN_DECIMALS);
+  const to = integerInRange(toDecimals, "toDecimals", MAX_TOKEN_DECIMALS);
+  const mode = resolveMode(options);
+  const value = toUnits(units);
+  return to >= from ? value * pow102(to - from) : divide2(value, pow102(from - to), mode);
+}
+
 // src/modules/money/helper.ts
 function createMoneyHelper(defaults) {
   if (!defaults || typeof defaults !== "object") {
@@ -5992,7 +6285,18 @@ function createMoneyHelper(defaults) {
       const mode = roundingMode ?? defaults.roundingMode;
       return roundMoney(amount, { ...base, roundingMode: mode });
     },
-    format: (amount, overrides) => formatMoney(amount, overrides ? { ...defaults, ...overrides } : defaults)
+    format: (amount, overrides) => formatMoney(amount, overrides ? { ...defaults, ...overrides } : defaults),
+    compoundInterest: (principal, annualRate, years, overrides) => {
+      const opts = { ...mergeOpts(overrides) };
+      if (overrides?.compoundsPerYear !== void 0) opts.compoundsPerYear = overrides.compoundsPerYear;
+      return compoundInterest(principal, annualRate, years, opts);
+    },
+    amortizeLoan: (principal, annualRate, months, overrides) => amortizeLoan(principal, annualRate, months, mergeOpts(overrides)),
+    netPresentValue: (rate, cashFlows, overrides) => {
+      const opts = { ...mergeOpts(overrides) };
+      if (overrides?.initialAtZero !== void 0) opts.initialAtZero = overrides.initialAtZero;
+      return netPresentValue(rate, cashFlows, opts);
+    }
   });
 }
 
@@ -6269,8 +6573,8 @@ function normalizeRecord(input, schema, options = {}) {
       );
     }
     for (const key of Reflect.ownKeys(input)) {
-      const own = Object.getOwnPropertyDescriptor(input, key);
-      if (own && !("value" in own)) errors.push(error([String(key)], "ACCESSOR"));
+      const own2 = Object.getOwnPropertyDescriptor(input, key);
+      if (own2 && !("value" in own2)) errors.push(error([String(key)], "ACCESSOR"));
       else if (options.unknownKeys === "reject" && (typeof key !== "string" || !Object.prototype.hasOwnProperty.call(fields, key))) errors.push(error([String(key)], "UNKNOWN_FIELD"));
     }
   } catch {
@@ -6403,8 +6707,8 @@ function createRecordNormalizer(schema, options = {}) {
         applyCompiledField(input, field, data, errors);
       }
       for (const key of Reflect.ownKeys(input)) {
-        const own = Object.getOwnPropertyDescriptor(input, key);
-        if (own && !("value" in own)) errors.push(error([String(key)], "ACCESSOR"));
+        const own2 = Object.getOwnPropertyDescriptor(input, key);
+        if (own2 && !("value" in own2)) errors.push(error([String(key)], "ACCESSOR"));
         else if (rejectUnknown && (typeof key !== "string" || !knownKeys.has(key))) errors.push(error([String(key)], "UNKNOWN_FIELD"));
       }
     } catch {
@@ -6616,8 +6920,9 @@ function isSafeRelativePath(path) {
   return true;
 }
 
-// src/modules/security/csv.ts
-var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
+// src/modules/security/csv-options.ts
+var DEFAULT_CSV_MAX_BYTES = 1048576;
+var DEFAULT_CSV_MAX_ROWS = 1e5;
 var resolveCsvOptions = (options) => {
   if (!options || typeof options !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
@@ -6631,6 +6936,9 @@ var resolveCsvOptions = (options) => {
   }
   return { delimiter, protectFormulas };
 };
+
+// src/modules/security/csv.ts
+var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
 function escapeCsvCell(value, options = {}) {
   const { delimiter, protectFormulas } = resolveCsvOptions(options);
   if (value === null || value === void 0) return "";
@@ -6660,8 +6968,6 @@ function formatCsvRow(values, options = {}) {
   const resolved = resolveCsvOptions(options);
   return values.map((cell) => escapeCsvCell(cell, resolved)).join(resolved.delimiter);
 }
-var DEFAULT_CSV_MAX_BYTES = 1048576;
-var DEFAULT_CSV_MAX_ROWS = 1e5;
 function parseCsv(input, options = {}) {
   if (typeof input !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
@@ -6840,6 +7146,127 @@ function parseCsv(input, options = {}) {
   return records;
 }
 
+// src/modules/security/csv-stringify.ts
+var resolveLimit = (value, name, fallback) => {
+  if (value === void 0) return fallback;
+  assertInteger(value, `options.${name}`);
+  if (value < 1 || value > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.${name} must be a positive safe integer, received ${describeValue(value)}`);
+  }
+  return value;
+};
+var exceeds = (name, limit) => codedRangeError("ERR_OUT_OF_RANGE", `CSV output exceeds options.${name} (${limit})`);
+var resolveHeaderList = (headers) => {
+  const names = [];
+  for (let i = 0; i < headers.length; i++) {
+    const name = headers[i];
+    if (typeof name !== "string") {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean or an array of strings; entry ${i} is ${describeValue(name)}`);
+    }
+    names.push(name);
+  }
+  if (names.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.headers must not be an empty array");
+  if (new Set(names).size !== names.length) throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.headers must not contain duplicates");
+  return names;
+};
+var assertPlainObject = (row, index) => {
+  if (typeof row === "object" && row !== null) {
+    const prototype = Object.getPrototypeOf(row);
+    if (prototype === null || Object.getPrototypeOf(prototype) === null) return row;
+  }
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `rows must contain only arrays or only plain objects; row ${index} is neither`);
+};
+var readField = (row, key, index) => {
+  const descriptor = Object.getOwnPropertyDescriptor(row, key);
+  if (!descriptor?.enumerable) return void 0;
+  if (!("value" in descriptor)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `rows must contain only data properties; row ${index} has an accessor for ${describeValue(key)}`);
+  }
+  return descriptor.value;
+};
+function stringifyCsv(rows, options = {}) {
+  assertArray(rows, "rows");
+  assertObject(options, "options");
+  const cellOptions = resolveCsvOptions(options);
+  const { delimiter } = cellOptions;
+  const { headers, newline = "\n", includeBom = false } = options;
+  if (newline !== "\n" && newline !== "\r\n") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.newline must be "\\n" or "\\r\\n", received ${describeValue(newline)}`);
+  }
+  if (typeof includeBom !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeBom must be a boolean, received ${describeValue(includeBom)}`);
+  }
+  if (headers !== void 0 && typeof headers !== "boolean" && !Array.isArray(headers)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean or an array of strings, received ${describeValue(headers)}`);
+  }
+  const maxRows = resolveLimit(options.maxRows, "maxRows", DEFAULT_CSV_MAX_ROWS);
+  const maxBytes = resolveLimit(options.maxBytes, "maxBytes", DEFAULT_CSV_MAX_BYTES);
+  const maxColumns = resolveLimit(options.maxColumns, "maxColumns", 1024);
+  const maxCells = resolveLimit(options.maxCells, "maxCells", 1e6);
+  if (rows.length > maxRows) throw exceeds("maxRows", maxRows);
+  const lines = [];
+  let bytes = includeBom ? 3 : 0;
+  let cells = 0;
+  const separatorBytes = utf8ByteLength(delimiter);
+  const writeRecord = (values) => {
+    if (values.length > maxColumns) throw exceeds("maxColumns", maxColumns);
+    cells += values.length;
+    if (cells > maxCells) throw exceeds("maxCells", maxCells);
+    bytes += (values.length - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    const fields = [];
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i];
+      if (typeof value === "string" && bytes + value.length > maxBytes) throw exceeds("maxBytes", maxBytes);
+      let field = escapeCsvCell(value, cellOptions);
+      const isBlankRecord = field === "" && values.length === 1;
+      const looksLikeBom = lines.length === 0 && i === 0 && !includeBom && field.charCodeAt(0) === 65279;
+      if (isBlankRecord || looksLikeBom) field = `"${field}"`;
+      bytes += utf8ByteLength(field);
+      if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
+      fields.push(field);
+    }
+    lines.push(fields.join(delimiter));
+  };
+  const list = Array.isArray(headers) ? resolveHeaderList(headers) : void 0;
+  if (list) writeRecord(list);
+  const arrayRows = rows.length > 0 && Array.isArray(rows[0]);
+  if (arrayRows && headers === true) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.headers must be false or a list of names when rows are arrays");
+  }
+  let columns = list;
+  let known;
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    if (arrayRows) {
+      if (!Array.isArray(row)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `rows must contain only arrays or only plain objects; row ${index} is not an array`);
+      if (row.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have at least one column; row ${index} is empty`);
+      if (list && row.length !== list.length) {
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have one cell per header (${list.length}); row ${index} has ${row.length}`);
+      }
+      writeRecord(row);
+      continue;
+    }
+    if (Array.isArray(row)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `rows must contain only arrays or only plain objects; row ${index} is an array`);
+    const record = assertPlainObject(row, index);
+    if (!list) {
+      const keys = Object.keys(record);
+      if (!columns) {
+        if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have at least one column; row ${index} is empty`);
+        columns = keys;
+        known = new Set(keys);
+        if (headers !== false) writeRecord(keys);
+      }
+      const extra = keys.find((key) => !known.has(key));
+      if (extra !== void 0) {
+        throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must share the first row's keys; row ${index} adds ${describeValue(extra)}. Pass options.headers to select fields`);
+      }
+    }
+    writeRecord(columns.map((key) => readField(record, key, index)));
+  }
+  const text = lines.join(newline);
+  return includeBom ? `\uFEFF${text}` : text;
+}
+
 // src/modules/crypto/base64url.ts
 var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 var BASE64URL_DECODE = /* @__PURE__ */ (() => {
@@ -6958,9 +7385,76 @@ function getWebCrypto() {
   }
   return webCrypto;
 }
+function getSubtleCrypto() {
+  const webCrypto = getWebCrypto();
+  if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto SubtleCrypto (globalThis.crypto.subtle) is unavailable in this runtime");
+  }
+  return webCrypto.subtle;
+}
+function toBytes(input) {
+  if (typeof input === "string") return encodeUtf8(input);
+  if (input instanceof Uint8Array) return input;
+  throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string or Uint8Array, received ${describeValue(input)}`);
+}
+function assertText4(input, name) {
+  if (typeof input !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received a value of type ${typeof input}`);
+  }
+}
+function resolveIntegerOption(value, name, fallback, min, max) {
+  if (value === void 0) return fallback;
+  assertInteger(value, name);
+  if (value < min || value > max) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be between ${min} and ${max}, received ${describeValue(value)}`);
+  }
+  return value;
+}
+function resolveChoice(value, name, fallback, choices) {
+  if (value === void 0) return fallback;
+  if (!choices.includes(value)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `${name} must be one of ${choices.map((c) => `"${c}"`).join(", ")}, received ${describeValue(value)}`);
+  }
+  return value;
+}
+function resolveFlag(value, name, fallback) {
+  if (value === void 0) return fallback;
+  if (typeof value !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a boolean, received ${describeValue(value)}`);
+  }
+  return value;
+}
+var DEFAULT_DECODED_BYTES = 1048576;
+var MAX_DECODED_BYTES = 67108864;
+function assertDecodedSize(size, maxBytes) {
+  if (size > maxBytes) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `input decodes to ${size} bytes and exceeds the limit of ${maxBytes}`);
+  }
+}
+var MAX_ID_TIMESTAMP = 281474976710655;
+function resolveIdTimestamp(timestamp) {
+  let ms;
+  if (timestamp instanceof Date) {
+    ms = timestamp.getTime();
+    if (!Number.isFinite(ms)) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.timestamp must be a valid Date");
+    }
+  } else if (typeof timestamp === "number") {
+    if (!Number.isInteger(timestamp)) {
+      throw codedTypeError("ERR_NOT_INTEGER", `options.timestamp must be an integer millisecond timestamp, received ${describeValue(timestamp)}`);
+    }
+    ms = timestamp;
+  } else {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.timestamp must be a number or Date, received ${describeValue(timestamp)}`);
+  }
+  if (ms < 0 || ms > MAX_ID_TIMESTAMP) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_ID_TIMESTAMP}, received ${describeValue(ms)}`);
+  }
+  return ms;
+}
+var CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 // src/modules/crypto/uuidv7.ts
-var MAX_UUIDV7_TIMESTAMP = 281474976710655;
 var MAX_UUIDV7_BACKWARD_DRIFT_MS = 1e4;
 var lastUuidV7Ms = -1;
 var lastUuidV7Seq = 0;
@@ -6969,25 +7463,7 @@ function generateUuidV7(options = {}) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
   const hasExplicitTimestamp = options.timestamp !== void 0;
-  let ms;
-  if (!hasExplicitTimestamp) {
-    ms = Date.now();
-  } else if (options.timestamp instanceof Date) {
-    ms = options.timestamp.getTime();
-    if (!Number.isFinite(ms)) {
-      throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.timestamp must be a valid Date");
-    }
-  } else if (typeof options.timestamp === "number") {
-    if (!Number.isInteger(options.timestamp)) {
-      throw codedTypeError("ERR_NOT_INTEGER", `options.timestamp must be an integer millisecond timestamp, received ${describeValue(options.timestamp)}`);
-    }
-    ms = options.timestamp;
-  } else {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.timestamp must be a number or Date, received ${describeValue(options.timestamp)}`);
-  }
-  if (ms < 0 || ms > MAX_UUIDV7_TIMESTAMP) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_UUIDV7_TIMESTAMP}, received ${describeValue(ms)}`);
-  }
+  let ms = resolveIdTimestamp(hasExplicitTimestamp ? options.timestamp : Date.now());
   const bytes = new Uint8Array(16);
   getWebCrypto().getRandomValues(bytes);
   if (!hasExplicitTimestamp) {
@@ -6997,9 +7473,9 @@ function generateUuidV7(options = {}) {
     } else {
       lastUuidV7Seq++;
       if (lastUuidV7Seq > 4095) {
-        if (lastUuidV7Ms >= MAX_UUIDV7_TIMESTAMP) {
+        if (lastUuidV7Ms >= MAX_ID_TIMESTAMP) {
           lastUuidV7Seq = 4095;
-          throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_UUIDV7_TIMESTAMP}, received ${describeValue(lastUuidV7Ms + 1)}`);
+          throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_ID_TIMESTAMP}, received ${describeValue(lastUuidV7Ms + 1)}`);
         }
         lastUuidV7Ms++;
         lastUuidV7Seq = (bytes[6] & 7) << 8 | bytes[7];
@@ -7021,6 +7497,14 @@ function generateUuidV7(options = {}) {
   bytes[8] = bytes[8] & 63 | 128;
   const hex = bytesToHex(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+var UUIDV7_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function extractUuidV7Timestamp(uuid) {
+  assertText4(uuid, "uuid");
+  if (uuid.length !== 36 || !UUIDV7_RE.test(uuid)) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "uuid must be an RFC 9562 version 7 UUID");
+  }
+  return Number.parseInt(uuid.slice(0, 8) + uuid.slice(9, 13), 16);
 }
 
 // src/modules/crypto/token.ts
@@ -7051,13 +7535,6 @@ function toLowerAscii(value) {
     out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i];
   }
   return out;
-}
-function getSubtleCrypto() {
-  const webCrypto = getWebCrypto();
-  if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto SubtleCrypto (globalThis.crypto.subtle) is unavailable in this runtime");
-  }
-  return webCrypto.subtle;
 }
 async function sha256(input, options = {}) {
   const bytes = toOwnedBytes(input, "input");
@@ -7094,12 +7571,573 @@ async function verifyHmacSha256(secret, message, signature, options = {}) {
   if (typeof prefix !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.prefix must be a string, received ${describeValue(prefix)}`);
   }
-  const expected = await hmacSha256(secret, message, { encoding });
+  const expected2 = await hmacSha256(secret, message, { encoding });
   if (typeof signature !== "string") return false;
   if (prefix.length > 0 && !signature.startsWith(prefix)) return false;
   const candidate = prefix.length > 0 ? signature.slice(prefix.length) : signature;
   const normalizedCandidate = encoding === "hex" ? toLowerAscii(candidate) : candidate;
-  return constantTimeEqual(expected, normalizedCandidate);
+  return constantTimeEqual(expected2, normalizedCandidate);
+}
+
+// src/modules/crypto/base32.ts
+var RFC4648 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+var ALPHABETS = ["rfc4648", "crockford"];
+function encodeBase32(input, options = {}) {
+  assertObject(options, "options");
+  const alphabet = resolveChoice(options.alphabet, "options.alphabet", "rfc4648", ALPHABETS);
+  const padding = resolveFlag(options.padding, "options.padding", alphabet === "rfc4648");
+  const symbols = alphabet === "rfc4648" ? RFC4648 : CROCKFORD;
+  const bytes = toBytes(input);
+  let out = "";
+  let buffer = 0;
+  let bits = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    buffer = (buffer << 8 | bytes[i]) & 4095;
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      out += symbols[buffer >>> bits & 31];
+    }
+  }
+  if (bits > 0) out += symbols[buffer << 5 - bits & 31];
+  return padding ? out.padEnd(Math.ceil(out.length / 8) * 8, "=") : out;
+}
+function decodeBase32(input, options = {}) {
+  assertText4(input, "input");
+  assertObject(options, "options");
+  const alphabet = resolveChoice(options.alphabet, "options.alphabet", "rfc4648", ALPHABETS);
+  const maxBytes = resolveIntegerOption(options.maxBytes, "options.maxBytes", DEFAULT_DECODED_BYTES, 1, MAX_DECODED_BYTES);
+  let length = input.length;
+  while (length > 0 && input.length - length < 7 && input.charCodeAt(length - 1) === 61) length--;
+  const tail = length % 8;
+  const padded = length !== input.length;
+  if (padded && (input.length % 8 !== 0 || tail === 0) || tail === 1 || tail === 3 || tail === 6) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "input must have a valid Base32 length and either complete padding or none");
+  }
+  const size = Math.floor(length * 5 / 8);
+  assertDecodedSize(size, maxBytes);
+  const symbols = alphabet === "rfc4648" ? RFC4648 : CROCKFORD;
+  const lookup = new Int8Array(128).fill(-1);
+  for (let i = 0; i < 32; i++) {
+    lookup[symbols.charCodeAt(i)] = i;
+    lookup[symbols.charCodeAt(i) | 32] = i;
+  }
+  if (alphabet === "crockford") {
+    for (const alias of "IiLl") lookup[alias.charCodeAt(0)] = 1;
+    for (const alias of "Oo") lookup[alias.charCodeAt(0)] = 0;
+  }
+  const out = new Uint8Array(size);
+  let buffer = 0;
+  let bits = 0;
+  let written = 0;
+  for (let i = 0; i < length; i++) {
+    const value = lookup[input.charCodeAt(i)] ?? -1;
+    if (value < 0) throw codedTypeError("ERR_INVALID_FORMAT", `input must contain only Base32 characters; invalid character at index ${i}`);
+    buffer = (buffer << 5 | value) & 4095;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      out[written++] = buffer >>> bits & 255;
+    }
+  }
+  if ((buffer & (1 << bits) - 1) !== 0) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "input must not have non-zero trailing bits");
+  }
+  return out;
+}
+
+// src/modules/crypto/base58.ts
+var BITCOIN = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+var RIPPLE = "rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz";
+var MAX_BYTES = 4096;
+var CHARS_PER_BYTE = 1.3657;
+var ENCODE_LIMB = 656356768;
+var DECODE_LIMB = 16777216;
+var resolveBase58 = (options) => {
+  assertObject(options, "options");
+  const alphabet = resolveChoice(options.alphabet, "options.alphabet", "bitcoin", ["bitcoin", "ripple"]);
+  return {
+    symbols: alphabet === "bitcoin" ? BITCOIN : RIPPLE,
+    maxBytes: resolveIntegerOption(options.maxBytes, "options.maxBytes", MAX_BYTES, 1, MAX_BYTES)
+  };
+};
+var multiplyAdd = (limbs, factor, carry, base) => {
+  for (let i = 0; i < limbs.length; i++) {
+    const value = limbs[i] * factor + carry;
+    carry = Math.floor(value / base);
+    limbs[i] = value - carry * base;
+  }
+  if (carry > 0) limbs.push(carry);
+};
+function encodeBase58(input, options = {}) {
+  const { symbols, maxBytes } = resolveBase58(options);
+  if (typeof input === "string" && input.length > maxBytes) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
+  }
+  const bytes = toBytes(input);
+  if (bytes.length > maxBytes) throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
+  let zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  const limbs = [];
+  for (let i = zeros; i < bytes.length; i++) multiplyAdd(limbs, 256, bytes[i], ENCODE_LIMB);
+  let digits = "";
+  for (let i = 0; i < limbs.length; i++) {
+    let limb = limbs[i];
+    const last2 = i === limbs.length - 1;
+    for (let d = 0; last2 ? limb > 0 : d < 5; d++) {
+      digits = symbols[limb % 58] + digits;
+      limb = Math.floor(limb / 58);
+    }
+  }
+  return symbols[0].repeat(zeros) + digits;
+}
+function decodeBase58(input, options = {}) {
+  assertText4(input, "input");
+  const { symbols, maxBytes } = resolveBase58(options);
+  if (input.length > Math.ceil(maxBytes * CHARS_PER_BYTE)) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} decoded bytes`);
+  }
+  let zeros = 0;
+  while (zeros < input.length && input[zeros] === symbols[0]) zeros++;
+  const limbs = [];
+  for (let i = zeros; i < input.length; i++) {
+    const value = symbols.indexOf(input[i]);
+    if (value < 0) throw codedTypeError("ERR_INVALID_FORMAT", `input must contain only Base58 characters; invalid character at index ${i}`);
+    multiplyAdd(limbs, 58, value, DECODE_LIMB);
+  }
+  const tail = [];
+  for (const limb of limbs) tail.push(limb & 255, limb >>> 8 & 255, limb >>> 16);
+  while (tail.length > 0 && tail[tail.length - 1] === 0) tail.pop();
+  assertDecodedSize(zeros + tail.length, maxBytes);
+  const out = new Uint8Array(zeros + tail.length);
+  for (let i = 0; i < tail.length; i++) out[out.length - 1 - i] = tail[i];
+  return out;
+}
+
+// src/modules/crypto/hex.ts
+var nibble = (code) => {
+  if (code >= 48 && code <= 57) return code - 48;
+  const lower = code | 32;
+  return lower >= 97 && lower <= 102 ? lower - 87 : -1;
+};
+function encodeHex(input, options = {}) {
+  assertObject(options, "options");
+  const prefix = resolveFlag(options.prefix, "options.prefix", false);
+  return (prefix ? "0x" : "") + bytesToHex(toBytes(input));
+}
+function decodeHex(input, options = {}) {
+  assertText4(input, "input");
+  assertObject(options, "options");
+  const prefix = resolveChoice(options.prefix, "options.prefix", "optional", ["optional", "required", "forbidden"]);
+  const maxBytes = resolveIntegerOption(options.maxBytes, "options.maxBytes", DEFAULT_DECODED_BYTES, 1, MAX_DECODED_BYTES);
+  const prefixed = input.startsWith("0x");
+  if (prefix === "required" && !prefixed) throw codedTypeError("ERR_INVALID_FORMAT", 'input must start with "0x"');
+  if (prefix === "forbidden" && prefixed) throw codedTypeError("ERR_INVALID_FORMAT", 'input must not start with "0x"');
+  const start = prefixed ? 2 : 0;
+  const digits = input.length - start;
+  if (digits % 2 !== 0) throw codedTypeError("ERR_INVALID_FORMAT", "input must contain an even number of hexadecimal digits");
+  assertDecodedSize(digits / 2, maxBytes);
+  const out = new Uint8Array(digits / 2);
+  for (let i = 0; i < out.length; i++) {
+    const high = nibble(input.charCodeAt(start + 2 * i));
+    const low = nibble(input.charCodeAt(start + 2 * i + 1));
+    if (high < 0 || low < 0) {
+      throw codedTypeError("ERR_INVALID_FORMAT", `input must contain only hexadecimal digits; invalid character near index ${start + 2 * i}`);
+    }
+    out[i] = high << 4 | low;
+  }
+  return out;
+}
+
+// src/modules/crypto/ulid.ts
+var MAX_BACKWARD_DRIFT_MS = 1e4;
+var RANDOM_LIMIT = 1208925819614629174706176n;
+var ULID_RE = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
+var lastMs = -1;
+var lastRandom = 0n;
+var randomBits = () => {
+  const bytes = new Uint8Array(10);
+  getWebCrypto().getRandomValues(bytes);
+  let value = 0n;
+  for (const byte of bytes) value = value << 8n | BigInt(byte);
+  return value;
+};
+var render2 = (ms, random) => {
+  let value = BigInt(ms) << 80n | random;
+  let out = "";
+  for (let i = 0; i < 26; i++) {
+    out = CROCKFORD[Number(value & 31n)] + out;
+    value >>= 5n;
+  }
+  return out;
+};
+function generateUlid(options = {}) {
+  assertObject(options, "options");
+  if (options.timestamp !== void 0) return render2(resolveIdTimestamp(options.timestamp), randomBits());
+  const now = resolveIdTimestamp(Date.now());
+  if (now > lastMs || lastMs - now > MAX_BACKWARD_DRIFT_MS) {
+    const random = randomBits();
+    lastMs = now;
+    lastRandom = random;
+  } else if (lastRandom + 1n < RANDOM_LIMIT) {
+    lastRandom++;
+  } else {
+    if (lastMs >= MAX_ID_TIMESTAMP) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", "ULID space for the largest supported timestamp is exhausted");
+    }
+    const random = randomBits();
+    lastMs++;
+    lastRandom = random;
+  }
+  return render2(lastMs, lastRandom);
+}
+function extractUlidTimestamp(ulid) {
+  assertText4(ulid, "ulid");
+  if (ulid.length !== 26 || !ULID_RE.test(ulid)) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "ulid must be a 26-character Crockford Base32 ULID");
+  }
+  let ms = 0;
+  for (let i = 0; i < 10; i++) ms = ms * 32 + CROCKFORD.indexOf(ulid[i].toUpperCase());
+  return ms;
+}
+
+// src/modules/crypto/address.ts
+var HEX_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+var ASCII_RE = /^[\x20-\x7e]*$/;
+function isHexAddress(value) {
+  return typeof value === "string" && value.length === 42 && HEX_ADDRESS_RE.test(value);
+}
+function shortenAddress(address, options = {}) {
+  if (typeof address !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `address must be a string, received ${describeValue(address)}`);
+  }
+  assertObject(options, "options");
+  const prefix = resolveIntegerOption(options.prefixLength, "options.prefixLength", 6, 0, 256);
+  const suffix = resolveIntegerOption(options.suffixLength, "options.suffixLength", 4, 0, 256);
+  const ellipsis = options.ellipsis === void 0 ? "\u2026" : options.ellipsis;
+  if (typeof ellipsis !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.ellipsis must be a string, received ${describeValue(ellipsis)}`);
+  }
+  if (ellipsis.length > 16) throw codedRangeError("ERR_OUT_OF_RANGE", "options.ellipsis must be at most 16 UTF-16 units long");
+  const split = (text) => ASCII_RE.test(text) ? text.split("") : Array.from(getGraphemeSegmenter().segment(text), (part) => part.segment);
+  const characters = split(address);
+  if (characters.length <= prefix + suffix + split(ellipsis).length) return address;
+  return characters.slice(0, prefix).join("") + ellipsis + characters.slice(characters.length - suffix).join("");
+}
+
+// src/modules/crypto/jwt-claims.ts
+var own = (record, key) => Object.prototype.hasOwnProperty.call(record, key) ? record[key] : void 0;
+function resolveNow(now) {
+  if (now === void 0) return Math.floor(Date.now() / 1e3);
+  return assertSeconds(now, "options.now");
+}
+function assertSeconds(value, name) {
+  if (typeof value !== "number") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a number of seconds, received a value of type ${typeof value}`);
+  }
+  if (!Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be a finite, non-negative number of seconds`);
+  }
+  return value;
+}
+function hasValidClaimTypes(payload) {
+  const claim = (name) => own(payload, name);
+  for (const name of ["iss", "sub", "jti"]) {
+    if (claim(name) !== void 0 && typeof claim(name) !== "string") return false;
+  }
+  for (const name of ["exp", "nbf", "iat"]) {
+    if (claim(name) !== void 0 && !Number.isFinite(claim(name))) return false;
+  }
+  const aud = claim("aud");
+  if (aud !== void 0 && typeof aud !== "string") {
+    if (!Array.isArray(aud) || aud.length === 0 || !aud.every((value) => typeof value === "string")) return false;
+  }
+  const exp = claim("exp");
+  const nbf = claim("nbf");
+  return exp === void 0 || nbf === void 0 || nbf < exp;
+}
+var expected = (options, key) => {
+  if (!(key in options)) return void 0;
+  const value = options[key];
+  if (typeof value !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.${key} must be a string when present, received a value of type ${typeof value}`);
+  }
+  if (value === "") throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.${key} must not be empty`);
+  return value;
+};
+var stringList = (value, name) => {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an array of strings when present`);
+  }
+  if (value.length === 0 || value.length > 100 || value.includes("")) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `${name} must have 1 to 100 non-empty entries`);
+  }
+  return [...value];
+};
+function resolveClaimPolicy(options) {
+  const audience = options.audience;
+  if ("maxAgeSec" in options && options.maxAgeSec === void 0) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", "options.maxAgeSec must be a number when present");
+  }
+  return {
+    issuer: expected(options, "issuer"),
+    audience: "audience" in options ? stringList(typeof audience === "string" ? [audience] : audience, "options.audience") : void 0,
+    subject: expected(options, "subject"),
+    required: "requiredClaims" in options ? stringList(options.requiredClaims, "options.requiredClaims") : [],
+    maxAge: options.maxAgeSec === void 0 ? void 0 : assertSeconds(options.maxAgeSec, "options.maxAgeSec"),
+    tolerance: resolveIntegerOption(options.clockToleranceSec, "options.clockToleranceSec", 0, 0, 300),
+    now: resolveNow(options.now)
+  };
+}
+function findClaimFailure(payload, policy) {
+  if (!hasValidClaimTypes(payload)) return "invalid_claims";
+  const { issuer, audience, subject, maxAge, tolerance, now } = policy;
+  const required = [...policy.required];
+  if (issuer !== void 0) required.push("iss");
+  if (audience !== void 0) required.push("aud");
+  if (subject !== void 0) required.push("sub");
+  if (maxAge !== void 0) required.push("iat");
+  if (required.some((name) => own(payload, name) === void 0)) return "missing_claim";
+  const exp = own(payload, "exp");
+  const nbf = own(payload, "nbf");
+  const iat = own(payload, "iat");
+  if (exp !== void 0 && now >= exp + tolerance) return "expired";
+  if (nbf !== void 0 && now < nbf - tolerance) return "not_active";
+  if (iat !== void 0 && iat > now + tolerance) return "invalid_claims";
+  if (maxAge !== void 0 && now - iat > maxAge + tolerance) return "max_age_exceeded";
+  if (issuer !== void 0 && own(payload, "iss") !== issuer) return "issuer_mismatch";
+  if (audience !== void 0) {
+    const aud = own(payload, "aud");
+    const actual = typeof aud === "string" ? [aud] : aud;
+    if (!actual.some((value) => audience.includes(value))) return "audience_mismatch";
+  }
+  if (subject !== void 0 && own(payload, "sub") !== subject) return "subject_mismatch";
+  return void 0;
+}
+
+// src/modules/crypto/jwt-json.ts
+var MAX_DEPTH = 32;
+var MAX_MEMBERS = 1e3;
+var hasSafeStructure = (text) => {
+  const stack = [];
+  let expectKey = false;
+  let members = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '"') {
+      const start = i++;
+      while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+      if (!expectKey) continue;
+      expectKey = false;
+      const keys = stack[stack.length - 1];
+      const key = JSON.parse(text.slice(start, i + 1));
+      if (!keys || keys.has(key) || ++members > MAX_MEMBERS) return false;
+      keys.add(key);
+    } else if (char === "{" || char === "[") {
+      if (stack.length >= MAX_DEPTH) return false;
+      stack.push(char === "{" ? /* @__PURE__ */ new Set() : null);
+      expectKey = char === "{";
+    } else if (char === "}" || char === "]") {
+      stack.pop();
+      expectKey = false;
+    } else if (char === ",") {
+      expectKey = Boolean(stack[stack.length - 1]);
+      if (!expectKey && ++members > MAX_MEMBERS) return false;
+    }
+  }
+  return true;
+};
+function parseJsonObject(bytes) {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    if (!hasSafeStructure(text)) return void 0;
+    const value = JSON.parse(text);
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+var unsupported = (what) => codedTypeError("ERR_INVALID_ARG_TYPE", `payload must contain only JSON values; found ${what}`);
+function copyJsonObject(payload) {
+  let members = 0;
+  const ancestors = /* @__PURE__ */ new Set();
+  const copy = (value) => {
+    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw unsupported("a non-finite number");
+      return value;
+    }
+    if (typeof value !== "object") throw unsupported(typeof value);
+    if (ancestors.has(value)) throw unsupported("a circular reference");
+    if (ancestors.size >= MAX_DEPTH) throw codedRangeError("ERR_OUT_OF_RANGE", `payload must not be nested deeper than ${MAX_DEPTH} levels`);
+    const isArray = Array.isArray(value);
+    const prototype = Object.getPrototypeOf(value);
+    if (!isArray && prototype !== null && Object.getPrototypeOf(prototype) !== null) throw unsupported("a class instance");
+    ancestors.add(value);
+    const read = (key) => {
+      if (++members > MAX_MEMBERS) throw codedRangeError("ERR_OUT_OF_RANGE", `payload must not have more than ${MAX_MEMBERS} members`);
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor) throw unsupported("an array hole");
+      if (!("value" in descriptor)) throw unsupported("an accessor property");
+      return copy(descriptor.value);
+    };
+    let result;
+    if (isArray) {
+      const items = [];
+      for (let i = 0; i < value.length; i++) items.push(read(i));
+      result = items;
+    } else {
+      const record = /* @__PURE__ */ Object.create(null);
+      for (const key of Reflect.ownKeys(value)) {
+        if (!Object.prototype.propertyIsEnumerable.call(value, key)) continue;
+        if (typeof key === "symbol") throw unsupported("a symbol key");
+        record[key] = read(key);
+      }
+      result = record;
+    }
+    ancestors.delete(value);
+    return result;
+  };
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", "payload must be a plain object");
+  }
+  return copy(payload);
+}
+
+// src/modules/crypto/jwt.ts
+var DEFAULT_MAX_BYTES = 16384;
+var MAX_BYTES2 = 65536;
+var MIN_SECRET_BYTES = 32;
+var HMAC = { name: "HMAC", hash: "SHA-256" };
+var REFUSED_HEADERS = ["crit", "b64", "jku", "jwk", "x5u", "x5c"];
+var resolveMaxBytes = (value) => resolveIntegerOption(value, "options.maxBytes", DEFAULT_MAX_BYTES, 1, MAX_BYTES2);
+var resolveSecret = (secret) => {
+  if (typeof secret !== "string" && !(secret instanceof Uint8Array)) {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", "secret must be a string or Uint8Array");
+  }
+  const bytes = toOwnedBytes(secret, "secret");
+  if (bytes.byteLength < MIN_SECRET_BYTES) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `secret must be at least ${MIN_SECRET_BYTES} bytes long for HS256`);
+  }
+  return bytes;
+};
+var importKey = async (secret, usage) => {
+  try {
+    return await getSubtleCrypto().importKey("raw", secret, HMAC, false, [usage]);
+  } finally {
+    secret.fill(0);
+  }
+};
+var decodeSegment = (segment) => {
+  try {
+    return decodeBase64Url(segment);
+  } catch {
+    return void 0;
+  }
+};
+var readCompact = (token, maxBytes) => {
+  if (token.length > maxBytes || utf8ByteLength(token) > maxBytes) return "token_too_large";
+  const segments = token.split(".");
+  const [headerText, payloadText, signatureText] = segments;
+  if (segments.length !== 3 || !headerText || !payloadText) return "malformed";
+  const headerBytes = decodeSegment(headerText);
+  const payload = decodeSegment(payloadText);
+  const signature = decodeSegment(signatureText);
+  const header = headerBytes && parseJsonObject(headerBytes);
+  if (!header || !payload || !signature) return "malformed";
+  if (own(header, "alg") !== "HS256") return "unsupported_algorithm";
+  const typ = own(header, "typ");
+  const kid = own(header, "kid");
+  if (REFUSED_HEADERS.some((name) => own(header, name) !== void 0) || typ !== void 0 && (typeof typ !== "string" || typ.toUpperCase() !== "JWT") || kid !== void 0 && typeof kid !== "string") {
+    return "unsupported_header";
+  }
+  if (signature.length !== 32) return "malformed";
+  return {
+    header,
+    payload,
+    signature,
+    signingInput: `${headerText}.${payloadText}`
+  };
+};
+async function signJwtHs256(payload, secret, options = {}) {
+  assertObject(options, "options");
+  const { expiresInSec, notBeforeSec, issuedAt, kid } = options;
+  const now = resolveNow(options.now);
+  const maxBytes = resolveMaxBytes(options.maxBytes);
+  const claims = copyJsonObject(payload);
+  const setClaim = (name, value, option2) => {
+    if (name in claims) {
+      throw codedRangeError("ERR_INVALID_ARG_VALUE", `${option2} must not be combined with a payload that already has "${name}"`);
+    }
+    claims[name] = value;
+  };
+  if (issuedAt === false) {
+    if ("iat" in claims) throw codedRangeError("ERR_INVALID_ARG_VALUE", 'options.issuedAt must not be false when the payload has "iat"');
+  } else if (issuedAt !== void 0) {
+    setClaim("iat", assertSeconds(issuedAt, "options.issuedAt"), "options.issuedAt");
+  } else if (!("iat" in claims)) {
+    claims["iat"] = now;
+  }
+  if (notBeforeSec !== void 0) {
+    setClaim("nbf", now + resolveIntegerOption(notBeforeSec, "options.notBeforeSec", 0, 0, Number.MAX_SAFE_INTEGER), "options.notBeforeSec");
+  }
+  if (expiresInSec !== void 0) {
+    setClaim("exp", now + resolveIntegerOption(expiresInSec, "options.expiresInSec", 0, 1, Number.MAX_SAFE_INTEGER), "options.expiresInSec");
+  }
+  if (!hasValidClaimTypes(claims)) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "payload must use RFC 7519 types for iss, sub, aud, exp, nbf, iat and jti, with nbf before exp");
+  }
+  const header = { alg: "HS256", typ: "JWT" };
+  if (kid !== void 0) {
+    if (typeof kid !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", "options.kid must be a string");
+    if (kid.length < 1 || kid.length > 256) throw codedRangeError("ERR_OUT_OF_RANGE", "options.kid must be 1 to 256 UTF-16 units long");
+    header.kid = kid;
+  }
+  const keyBytes = resolveSecret(secret);
+  const signingInput = `${encodeBase64Url(JSON.stringify(header))}.${encodeBase64Url(JSON.stringify(claims))}`;
+  if (signingInput.length + 44 > maxBytes) {
+    keyBytes.fill(0);
+    throw codedRangeError("ERR_OUT_OF_RANGE", `payload must fit in a token of at most ${maxBytes} bytes`);
+  }
+  const key = await importKey(keyBytes, "sign");
+  const signature = await getSubtleCrypto().sign("HMAC", key, toOwnedBytes(signingInput, "token"));
+  return `${signingInput}.${encodeBase64Url(new Uint8Array(signature))}`;
+}
+async function verifyJwtHs256(token, secret, options = {}) {
+  assertObject(options, "options");
+  const policy = resolveClaimPolicy(options);
+  const maxBytes = resolveMaxBytes(options.maxBytes);
+  assertText4(token, "token");
+  const keyBytes = resolveSecret(secret);
+  const compact2 = readCompact(token, maxBytes);
+  if (typeof compact2 === "string") {
+    keyBytes.fill(0);
+    return { valid: false, reason: compact2 };
+  }
+  const key = await importKey(keyBytes, "verify");
+  const authentic = await getSubtleCrypto().verify(
+    "HMAC",
+    key,
+    toOwnedBytes(compact2.signature, "signature"),
+    toOwnedBytes(compact2.signingInput, "token")
+  );
+  if (!authentic) return { valid: false, reason: "invalid_signature" };
+  const payload = parseJsonObject(compact2.payload);
+  if (!payload) return { valid: false, reason: "malformed" };
+  const reason = findClaimFailure(payload, policy);
+  return reason === void 0 ? { valid: true, header: compact2.header, payload } : { valid: false, reason };
+}
+function decodeJwt(token, options = {}) {
+  assertText4(token, "token");
+  assertObject(options, "options");
+  const maxBytes = resolveMaxBytes(options.maxBytes);
+  const compact2 = readCompact(token, maxBytes);
+  if (compact2 === "token_too_large") throw codedRangeError("ERR_OUT_OF_RANGE", `token must be at most ${maxBytes} bytes long`);
+  const payload = typeof compact2 === "string" ? void 0 : parseJsonObject(compact2.payload);
+  if (typeof compact2 === "string" || !payload) {
+    throw codedTypeError("ERR_INVALID_FORMAT", `token must be a compact HS256 JWT (${typeof compact2 === "string" ? compact2 : "malformed"})`);
+  }
+  return { header: compact2.header, payload };
 }
 
 // src/modules/function/concurrency-limiter.ts
@@ -8464,4 +9502,230 @@ function formatIsoDuration(parts) {
   return timePart.length > 0 ? `${prefix}${datePart}T${timePart}` : `${prefix}${datePart}`;
 }
 
-export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, amortizeLoan, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, basisPointsToRate, batchAsync, batchAsyncIterable, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, compoundInterest, constantTimeEqual, convertMoney, countBy, countWords, countingSort, createArrayNormalizer, createBackoffDelay, createCircuitBreaker, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, createTokenBucket, debounce, decodeBase64Url, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, encodeBase64Url, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatIsoDuration, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatUnit, fromMinorUnits, gcd, generateToken, generateUuidV7, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, hmacSha256, insertionSort, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidDate, isValidLuhn, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapAsyncIterable, mapConcurrent, mapSettledConcurrent, mapValues, maskString, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, nextBusinessDay, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseCsv, parseDuration, parseISO, parseIsoDuration, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, partition, pascalCase, percentToRate, percentage, percentageChange, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateMoney, quickSort, radixSort, randomInt, range, rateToBasisPoints, rateToPercent, redactSensitiveFields, removeDiacritics, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, sha256, shortenString, shuffle, sign, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, verifyHmacSha256, wait, withFallback, withRetry, withTimeout, zip, zonedTimeToUtc };
+// src/modules/date/cron/parser.ts
+var MAX_LENGTH = 1024;
+var MAX_ITEMS = 256;
+var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+var WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+var MONTH_LENGTHS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+var expandMacro = (text) => {
+  switch (text.toLowerCase()) {
+    case "@yearly":
+    case "@annually":
+      return "0 0 1 1 *";
+    case "@monthly":
+      return "0 0 1 * *";
+    case "@weekly":
+      return "0 0 * * 0";
+    case "@daily":
+    case "@midnight":
+      return "0 0 * * *";
+    case "@hourly":
+      return "0 * * * *";
+    default:
+      return void 0;
+  }
+};
+var FIELDS = [
+  { name: "minute", min: 0, max: 59 },
+  { name: "hour", min: 0, max: 23 },
+  { name: "day-of-month", min: 1, max: 31 },
+  { name: "month", min: 1, max: 12, names: MONTHS },
+  { name: "day-of-week", min: 0, max: 7, names: WEEKDAYS }
+];
+var invalid = (message) => codedTypeError("ERR_INVALID_FORMAT", `Invalid Cron expression: ${message}`);
+var parseValue = (text, field) => {
+  const index = field.names?.indexOf(text.toUpperCase()) ?? -1;
+  const value = index >= 0 ? index + field.min : /^\d{1,2}$/.test(text) ? Number(text) : -1;
+  if (value < field.min || value > field.max) {
+    throw invalid(`${field.name} has an unsupported value ${describeValue(text)}`);
+  }
+  return value;
+};
+var parseItem = (item, field, values) => {
+  const [range2 = "", stepText, ...extra] = item.split("/");
+  const isWildcard = range2 === "*";
+  const bounds = range2.split("-");
+  if (extra.length > 0 || bounds.length > 2 || range2 === "") throw invalid(`${field.name} has a malformed item ${describeValue(item)}`);
+  let step = 1;
+  if (stepText !== void 0) {
+    if (!isWildcard && bounds.length !== 2) throw invalid(`${field.name} needs "*" or a range before "/"`);
+    step = /^\d{1,2}$/.test(stepText) ? Number(stepText) : 0;
+    if (step < 1 || step > field.max) throw invalid(`${field.name} has an unsupported step ${describeValue(stepText)}`);
+  }
+  const start = isWildcard ? field.min : parseValue(bounds[0], field);
+  const end = isWildcard ? field.max === 7 ? 6 : field.max : bounds.length === 2 ? parseValue(bounds[1], field) : start;
+  if (start > end) throw invalid(`${field.name} has a reversed range ${describeValue(item)}`);
+  for (let value = start; value <= end; value += step) values.add(field.max === 7 ? value % 7 : value);
+};
+function parseCron(expression) {
+  if (typeof expression !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `expression must be a string, received ${describeValue(expression)}`);
+  }
+  if (expression.length > MAX_LENGTH) throw codedRangeError("ERR_OUT_OF_RANGE", `expression must be at most ${MAX_LENGTH} characters long`);
+  const source = expression.trim();
+  const text = source.startsWith("@") ? expandMacro(source) : source;
+  if (text === void 0) throw invalid(`unsupported macro ${describeValue(source)}`);
+  const parts = text.split(/[ \t]+/);
+  if (parts.length !== FIELDS.length) throw invalid(`expected 5 fields, received ${text === "" ? 0 : parts.length}`);
+  let items = 0;
+  const [minutes, hours, daysOfMonth, months, daysOfWeek] = parts.map((part, index) => {
+    const values = /* @__PURE__ */ new Set();
+    const list = part.split(",");
+    items += list.length;
+    if (items > MAX_ITEMS) throw codedRangeError("ERR_OUT_OF_RANGE", `expression must have at most ${MAX_ITEMS} list items`);
+    for (const item of list) parseItem(item, FIELDS[index], values);
+    return Object.freeze([...values].sort((a, b) => a - b));
+  });
+  const dayOfMonthRestricted = !parts[2].startsWith("*");
+  const dayOfWeekRestricted = !parts[4].startsWith("*");
+  if (!(dayOfMonthRestricted && dayOfWeekRestricted) && !months.some((month) => daysOfMonth[0] <= MONTH_LENGTHS[month - 1])) {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", "expression must allow at least one existing calendar date");
+  }
+  return Object.freeze({
+    expression: source,
+    minutes,
+    hours,
+    daysOfMonth,
+    months,
+    daysOfWeek,
+    dayOfMonthRestricted,
+    dayOfWeekRestricted
+  });
+}
+function isValidCron(expression) {
+  try {
+    parseCron(expression);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function resolveCron(cron) {
+  if (typeof cron === "string") return parseCron(cron);
+  if (typeof cron !== "object" || cron === null || typeof cron.expression !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `cron must be an expression string or the result of parseCron, received ${describeValue(cron)}`);
+  }
+  return parseCron(cron.expression);
+}
+
+// src/modules/date/cron/calendar.ts
+var DAY_MS4 = 864e5;
+var civilMidnight = (year, month, day) => utcMsFromParts(year, month, day, 0, 0, 0);
+function matchesDay(cron, midnight) {
+  const date = new Date(midnight);
+  if (!cron.months.includes(date.getUTCMonth() + 1)) return false;
+  const inMonth = cron.daysOfMonth.includes(date.getUTCDate());
+  const inWeek = cron.daysOfWeek.includes(date.getUTCDay());
+  return cron.dayOfMonthRestricted && cron.dayOfWeekRestricted ? inMonth || inWeek : inMonth && inWeek;
+}
+function resolveInstant(value, name) {
+  if (!(value instanceof Date) && typeof value !== "number") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a Date or epoch milliseconds, received ${describeValue(value)}`);
+  }
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) throw codedRangeError("ERR_INVALID_ARG_VALUE", `${name} must be a valid date`);
+  return time;
+}
+
+// src/modules/date/cron/matcher.ts
+function matchesCron(cron, date, options = {}) {
+  const parsed = resolveCron(cron);
+  const instant = resolveInstant(date, "date");
+  assertObject(options, "options");
+  const { year, month, day, hour, minute } = extractZonedParts(instant, options.timeZone === void 0 ? "UTC" : options.timeZone);
+  return parsed.minutes.includes(minute) && parsed.hours.includes(hour) && matchesDay(parsed, civilMidnight(year, month, day));
+}
+
+// src/modules/date/cron/search.ts
+var MINUTE_MS = 6e4;
+var MAX_OFFSET_MS = 576e5;
+var MAX_DATE_MS2 = 864e13;
+var offsetsAround = (midnight, timeZone, fixed) => {
+  if (fixed !== void 0) return [fixed * 1e3];
+  const probes = [midnight - MAX_OFFSET_MS, midnight + DAY_MS4 / 2, midnight + DAY_MS4 + MAX_OFFSET_MS];
+  const inRange = probes.filter((probe) => Math.abs(probe) <= MAX_DATE_MS2);
+  return [...new Set(inRange.map((probe) => getOffsetSeconds(probe, timeZone) * 1e3))];
+};
+var collectDay = (cron, midnight, offsets, timeZone, fold, out) => {
+  for (const hour of cron.hours) {
+    for (const minute of cron.minutes) {
+      const wall = midnight + (hour * 60 + minute) * MINUTE_MS;
+      if (offsets.length === 1) {
+        out.push(wall - offsets[0]);
+        continue;
+      }
+      const instants = offsets.map((offset) => wall - offset).filter((instant, index) => Math.abs(instant) <= MAX_DATE_MS2 && getOffsetSeconds(instant, timeZone) * 1e3 === offsets[index]).sort((a, b) => a - b);
+      if (fold === "both") out.push(...instants);
+      else if (instants.length > 0) out.push(fold === "earlier" ? instants[0] : instants[instants.length - 1]);
+    }
+  }
+};
+function* matchingDays(cron, midnight, limit) {
+  for (let day = midnight; day <= limit; ) {
+    const date = new Date(day);
+    if (!cron.months.includes(date.getUTCMonth() + 1)) {
+      day = civilMidnight(date.getUTCFullYear(), date.getUTCMonth() + 2, 1);
+      continue;
+    }
+    if (matchesDay(cron, day)) yield day;
+    day += DAY_MS4;
+  }
+}
+function* occurrences(cron, from, deadline, timeZone, fold) {
+  const { year, month, day } = extractZonedParts(from, timeZone);
+  const fixed = resolveFixedOffsetSeconds(timeZone);
+  const start = Math.max(civilMidnight(year, month, day) - DAY_MS4, -MAX_DATE_MS2);
+  let pending = [];
+  let pendingDay = Number.NaN;
+  const flush = () => {
+    const ready = [...new Set(pending)].filter((time) => time > from && time <= deadline).sort((a, b) => a - b);
+    pending = [];
+    return ready;
+  };
+  for (const midnight of matchingDays(cron, start, deadline + MAX_OFFSET_MS)) {
+    if (midnight - pendingDay !== DAY_MS4) yield* flush();
+    const offsets = offsetsAround(midnight, timeZone, fixed);
+    collectDay(cron, midnight, offsets, timeZone, fold, pending);
+    pendingDay = midnight;
+    if (offsets.length === 1) yield* flush();
+  }
+  yield* flush();
+}
+var search = (cron, count, options) => {
+  const parsed = resolveCron(cron);
+  assertObject(options, "options");
+  const from = options.from === void 0 ? Date.now() : resolveInstant(options.from, "options.from");
+  const { timeZone = "UTC", fold = "both", maxYears = 8 } = options;
+  if (fold !== "both" && fold !== "earlier" && fold !== "later") {
+    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.fold must be "both", "earlier" or "later", received ${describeValue(fold)}`);
+  }
+  assertInteger(maxYears, "options.maxYears");
+  if (maxYears < 1 || maxYears > 100) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxYears must be between 1 and 100, received ${describeValue(maxYears)}`);
+  }
+  const horizon = new Date(from);
+  horizon.setUTCFullYear(horizon.getUTCFullYear() + maxYears);
+  const deadline = Number.isNaN(horizon.getTime()) ? MAX_DATE_MS2 : horizon.getTime();
+  const found = [];
+  for (const time of occurrences(parsed, from, deadline, timeZone, fold)) {
+    found.push(new Date(time));
+    if (found.length === count) return found;
+  }
+  throw codedRangeError(
+    "ERR_OUT_OF_RANGE",
+    `Cron search found ${found.length} of ${count} occurrences within ${maxYears} years; later ones may exist, raise options.maxYears`
+  );
+};
+function nextCronDate(cron, options = {}) {
+  return search(cron, 1, options)[0];
+}
+function nextCronOccurrences(cron, count, options = {}) {
+  assertInteger(count, "count");
+  if (count < 1 || count > 1e4) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `count must be between 1 and 10000, received ${describeValue(count)}`);
+  }
+  return search(cron, count, options);
+}
+
+export { NumericRangeError, NumericTypeError, abs, absMoney, addBusinessDays, addCalendarDays, addCalendarMonths, addCalendarYears, addDays, addMoney, addMonths, addWeeks, addYears, allocateMoney, amortizeLoan, applyDiscount, areIntervalsOverlapping, averageBig, averageValueInArray, basisPointsToRate, batchAsync, batchAsyncIterable, binarySearch, bubbleSort, buildQueryString, calculateTax, camelCase, capitalize, chunk, clamp, clampDate, compact, compactNullish, compareCalendarDates, compareMoney, compareNumbers, compoundInterest, constantTimeEqual, convertMoney, convertTokenUnits, countBy, countWords, countingSort, createArrayNormalizer, createBackoffDelay, createCircuitBreaker, createConcurrencyLimiter, createMoneyHelper, createRateLimiter, createRecordNormalizer, createTokenBucket, debounce, decodeBase32, decodeBase58, decodeBase64Url, decodeHex, decodeJwt, dedupeAsync, deepClone, deepEqual, deepMerge, deleteByPath, diffObjects, difference, differenceInBusinessDays, differenceInCalendarDateDays, differenceInCalendarDays, differenceInCalendarMonths, differenceInDays, differenceInMonths, differenceInYears, divide, drop, eachDayOfInterval, encodeBase32, encodeBase58, encodeBase64Url, encodeHex, endOfDay, endOfDayInTimeZone, endOfISOWeek, endOfMonth, endOfWeek, endOfYear, enumerate, escapeCsvCell, escapeHtml, escapeRegExp, extractUlidTimestamp, extractUuidV7Timestamp, factorial, fibonacci, filterBy, findIndexes, findMax, findMin, first, firstChar, flatten, flattenDeep, flattenObject, formatBytes, formatCompactNumber, formatCsvRow, formatCurrency, formatDate, formatDuration, formatInTimeZone, formatIsoDuration, formatMoney, formatNumber, formatPercent, formatRelativeTime, formatTokenUnits, formatUnit, fromMinorUnits, gcd, generateToken, generateUlid, generateUuidV7, getAbortError, getByPath, getCountryCurrencies, getCurrencyName, getCurrencySymbol, getDayOfYear, getDaysInMonth, getErrorArgument, getErrorCode, getSafeRedirectTarget, getTimeZoneName, getTimeZoneOffset, groupBy, hasByPath, hasDOM, hasErrorCode, heapSort, hmacSha256, insertionSort, internalRateOfReturn, intersection, isAbortError, isAfter, isBefore, isBoolean, isBrowser, isBusinessDay, isClient, isDefined, isEmail, isEmpty, isEqualDate, isFunction, isHexAddress, isLeapYear2 as isLeapYear, isNegativeMoney, isNil, isNode, isNumber, isNumeric, isPlainObject3 as isPlainObject, isPositiveMoney, isPrime, isPromiseLike, isSafeRedirectUrl, isSafeRelativePath, isSameDay, isSameMonth, isSameYear, isServer, isString, isTimeZone, isToday, isTomorrow, isUrl, isUuid, isValidCalendarDate, isValidCron, isValidDate, isValidLuhn, isWebWorker, isWithinInterval, isYesterday, isZeroMoney, kebabCase, keyBy, last, lastChar, lcm, linearSearch, listBusinessDays, lstrip, mapAsyncIterable, mapConcurrent, mapSettledConcurrent, mapValues, maskString, matchesCron, maxBig, maxBy, maxMoney, median, medianBig, memoize, memoizeAsync, mergeObjects, mergeSort, minBig, minBy, minMoney, modulo, multiply, multiplyMoney, negateMoney, netPresentValue, nextBusinessDay, nextCronDate, nextCronOccurrences, normalizeArray, normalizeRecord, normalizeWhitespace, omit, omitBy, once, parseBytes, parseCron, parseCsv, parseDuration, parseISO, parseIsoDuration, parseLocalizedCurrency, parseLocalizedNumber, parseLocalizedPercent, parseQueryString, parseTokenUnits, partition, pascalCase, percentToRate, percentage, percentageChange, percentageOfMoney, pick, pickBy, pollUntil, power, previousBusinessDay, prorateByDays, prorateMoney, quickSort, radixSort, randomInt, range, rateToBasisPoints, rateToPercent, redactSensitiveFields, removeDiacritics, reverseText, round, roundMoney, rstrip, safeJsonParse, safeJsonStringify, safeToBigInt, safeToBoolean, safeToCalendarDate, safeToDecimalString, safeToInteger, safeToNumber, safeToString, sample, sanitizeFilename, sanitizeUrlForLogging, selectionSort, serializeError, setByPath, sha256, shortenAddress, shortenString, shuffle, sign, signJwtHs256, slugify, snakeCase, sort, sortBy, splitMoney, sqrt, startOfDay, startOfDayInTimeZone, startOfISOWeek, startOfMonth, startOfWeek2 as startOfWeek, startOfYear, stringifyCsv, strip, subCalendarDays, subCalendarMonths, subCalendarYears, subDays, subMonths, subWeeks, subYears, subtract, subtractMoney, sumBig, sumBy, sumMoney, sumValueInArray, summary, take, throttle, title, titleCase, toArray, toBoolean, toCalendarDateInTimeZone, toDecimalString, toMinorUnits, toNumber, toString, truncateText, tryAsync, trySync, unescapeHtml, unflattenObject, union, unique, utcToZonedParts, verifyHmacSha256, verifyJwtHs256, wait, withFallback, withRetry, withTimeout, zip, zonedTimeToUtc };

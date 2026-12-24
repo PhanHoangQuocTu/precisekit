@@ -35,3 +35,4 @@ export * from "./modules/function/resilience";
 export * from "./modules/function/stream";
 export * from "./modules/date/business";
 export * from "./modules/date/iso-duration";
+export * from "./modules/date/cron";

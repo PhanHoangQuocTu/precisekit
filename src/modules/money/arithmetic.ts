@@ -1,5 +1,5 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
+import { assertInteger, describeValue } from "../../utils/validate";
 import { guardBigInt } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
 import type { MoneyOptions } from "./types";
@@ -108,6 +108,27 @@ export function prorateMoney(
   return guardBigInt(() =>
     render(rounded(units * un * td, ud * tn, options.roundingMode ?? "half-even"), digits),
   );
+}
+
+/** Prorate an amount by whole days: `amount * activeDays / totalDays`, exact and rounded once (default: half-even).
+ * Same arithmetic as {@link prorateMoney}, but the day counts must be integers with `0 <= activeDays <= totalDays`.
+ * Counting the days, including whether both end dates count, is the caller's responsibility.
+ * @param amount Amount for the whole period; may be negative, for example for credits.
+ * @param activeDays Days charged, from 0 to `totalDays`.
+ * @param totalDays Days in the period, at least 1.
+ * @throws TypeError `ERR_NOT_INTEGER` for fractional days; RangeError `ERR_OUT_OF_RANGE` for day counts outside the period.
+ * @example prorateByDays("29.00", 10, 29, { currency: "USD" }) // "10.00"
+ */
+export function prorateByDays(amount: NumericInput, activeDays: number, totalDays: number, options: MoneyOptions): string {
+  assertInteger(activeDays, "activeDays");
+  assertInteger(totalDays, "totalDays");
+  if (totalDays < 1 || totalDays > Number.MAX_SAFE_INTEGER) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `totalDays must be a positive safe integer, received ${describeValue(totalDays)}`);
+  }
+  if (activeDays < 0 || activeDays > totalDays) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `activeDays must be between 0 and totalDays (${totalDays}), received ${describeValue(activeDays)}`);
+  }
+  return prorateMoney(amount, activeDays, totalDays, options);
 }
 
 /** Return the absolute value of an exact monetary amount formatted at the currency's scale.

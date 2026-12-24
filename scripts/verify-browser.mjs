@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { smokeV140 } from "./smoke-v140.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = join(root, "dist");
@@ -37,6 +38,7 @@ if (!existsSync(join(dist, "index.mjs"))) {
 const page = `<!doctype html><meta charset="utf-8"><title>precisekit</title><pre id="result">pending</pre>
 <script type="module">
 const out = { env: { process: typeof process, Buffer: typeof Buffer, segmenter: typeof Intl.Segmenter, displayNames: typeof Intl.DisplayNames }, checks: [] };
+const smokeV140 = ${smokeV140};
 const check = (name, run) => { try { const value = run(); out.checks.push({ name, ok: value === true, value: value === true ? undefined : String(value) }); }
   catch (error) { out.checks.push({ name, ok: false, value: String(error && error.message || error) }); } };
 try {
@@ -119,6 +121,8 @@ try {
     k.formatIsoDuration(k.parseIsoDuration("PT1H30M")) === "PT1H30M" &&
     browserStreamed.join() === "10,20"
   );
+  const v140 = [...await smokeV140(k), ...await smokeV140({ ...cryptoSub, ...money, ...dateSub, ...await import("/dist/subpaths/security.mjs") })];
+  check("v1.4.0 suite through root and subpaths", () => v140.length === 0 || v140.join("; "));
 } catch (error) {
   out.checks.push({ name: "import dist/index.mjs", ok: false, value: String(error && error.message || error) });
 }

@@ -67,6 +67,12 @@ export interface CompoundInterestOptions extends MoneyOptions {
   compoundsPerYear?: number;
 }
 
+/** Options for {@link netPresentValue}. */
+export interface NetPresentValueOptions extends MoneyOptions {
+  /** `true`: the first cash flow is at time 0 and is not discounted. `false`: it is at the end of period 1. Default: `true`. */
+  initialAtZero?: boolean;
+}
+
 /** Result returned by {@link compoundInterest} where `principal + interest === total`. */
 export interface CompoundInterestResult {
   principal: string;
@@ -124,4 +130,24 @@ export interface MoneyHelper {
   ): string;
   round(amount: NumericInput, roundingMode?: RoundingMode): string;
   format(amount: NumericInput, overrides?: Partial<FormatMoneyOptions>): string;
+}
+
+/**
+ * Helper returned by {@link createMoneyHelper}: {@link MoneyHelper} plus financial functions.
+ * It is a separate interface so that existing hand-written `MoneyHelper` implementations keep compiling.
+ */
+export interface ExtendedMoneyHelper extends MoneyHelper {
+  compoundInterest(
+    principal: NumericInput,
+    annualRate: NumericInput,
+    years: NumericInput,
+    overrides?: Partial<CompoundInterestOptions>,
+  ): CompoundInterestResult;
+  amortizeLoan(
+    principal: NumericInput,
+    annualRate: NumericInput,
+    months: number,
+    overrides?: Partial<MoneyOptions>,
+  ): LoanAmortizationResult;
+  netPresentValue(rate: NumericInput, cashFlows: readonly NumericInput[], overrides?: Partial<NetPresentValueOptions>): string;
 }

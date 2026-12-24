@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { smokeV140 } from "./smoke-v140.mjs";
 
 const require = createRequire(import.meta.url);
 const metadataUrl = process.argv[2]
@@ -13,6 +14,7 @@ assert.equal(metadata.name, "@fatdevcon/precisekit", "package identity must matc
 assert.match(metadata.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "package version must be a valid SemVer release");
 assert.equal(metadata.dependencies, undefined, "the package must have no runtime dependencies");
 assert.equal(metadata.peerDependencies, undefined);
+assert.equal(metadata.optionalDependencies, undefined);
 assert.equal(metadata.publishConfig?.provenance, true, "publishConfig.provenance must be explicitly enabled");
 for (const [scriptName, scriptCmd] of Object.entries(metadata.scripts ?? {})) {
   assert.equal(/\bnode\s+-e\b/.test(String(scriptCmd)), false, `package.json script "${scriptName}" must not embed inline node -e`);
@@ -217,6 +219,8 @@ for (const api of [esm, cjs]) {
   const bucket = api.createTokenBucket({ capacity: 2, refillTokens: 1, refillIntervalMs: 1000 });
   assert.equal(bucket.tryAcquire(2), true);
   assert.equal(bucket.tryAcquire(1), false);
+  // v1.4.0 APIs
+  assert.deepEqual(await smokeV140(api), []);
 }
 assert.deepEqual(Object.keys(esm).filter(key => key !== "default").sort(), Object.keys(cjs).sort());
 const subpaths = [
@@ -265,6 +269,10 @@ for (const [subpath, sampleExport] of subpaths) {
   assert.equal(typeof subCjs[sampleExport], "function", `${subpath} CJS missing ${sampleExport}`);
   assert.deepEqual(Object.keys(subEsm).filter(key => key !== "default").sort(), Object.keys(subCjs).sort(), `${subpath} ESM/CJS export mismatch`);
 }
+// v1.4.0 functions work from the subpaths that document them, in both module formats.
+const v140Subpaths = ["crypto", "money", "date", "security"];
+assert.deepEqual(await smokeV140(Object.assign({}, ...await Promise.all(v140Subpaths.map(name => import(`${metadata.name}/${name}`))))), []);
+assert.deepEqual(await smokeV140(Object.assign({}, ...v140Subpaths.map(name => require(`${metadata.name}/${name}`)))), []);
 // v1.1.0 cross-entry instanceof verification (root <-> subpath, ESM <-> CJS)
 const mathSubEsm = await import(`${metadata.name}/math`);
 const errorsSubEsm = await import(`${metadata.name}/errors`);

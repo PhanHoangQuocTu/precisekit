@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a101c">
+<meta name="robots" content="index,follow">
+<title>Sign &amp; Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready) – PreciseKit</title>
+<meta name="description" content="Sign, verify and inspect HS256 JSON Web Tokens with Web Crypto in Node.js, Bun, Deno, browsers and Edge runtimes, with strict algorithm, claim and size checks and zero runtime dependencies.">
+<meta name="keywords" content="jwt hs256 typescript, web crypto jwt verify, cloudflare workers jwt, edge runtime jwt, verify jwt without node crypto, zero dependency jwt">
+<meta name="author" content="Phan Hoàng Quốc Tú">
+<link rel="canonical" href="https://phanhoangquoctu.github.io/precisekit/guides/jwt-hs256-web-crypto-typescript/">
+<link rel="author" href="../../humans.txt">
+<link rel="me" href="https://github.com/PhanHoangQuocTu">
+<link rel="me" href="https://www.linkedin.com/in/phanhoangquoctu/">
+<link rel="me" href="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:type" content="article">
+<meta property="article:author" content="https://www.facebook.com/phanhoangquoctu">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="PreciseKit">
+<meta property="og:title" content="Sign &amp; Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)">
+<meta property="og:description" content="Sign, verify and inspect HS256 JSON Web Tokens with Web Crypto in Node.js, Bun, Deno, browsers and Edge runtimes, with strict algorithm, claim and size checks and zero runtime dependencies.">
+<meta property="og:url" content="https://phanhoangquoctu.github.io/precisekit/guides/jwt-hs256-web-crypto-typescript/">
+<meta property="og:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sign &amp; Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sign &amp; Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)">
+<meta name="twitter:description" content="Sign, verify and inspect HS256 JSON Web Tokens with Web Crypto in Node.js, Bun, Deno, browsers and Edge runtimes, with strict algorithm, claim and size checks and zero runtime dependencies.">
+<meta name="twitter:image" content="https://phanhoangquoctu.github.io/precisekit/assets/og-image.png">
+<meta name="twitter:image:alt" content="Sign &amp; Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)">
+<script>try{var t=localStorage.getItem("fdc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Sign & Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)","description":"Sign, verify and inspect HS256 JSON Web Tokens with Web Crypto in Node.js, Bun, Deno, browsers and Edge runtimes, with strict algorithm, claim and size checks and zero runtime dependencies.","url":"https://phanhoangquoctu.github.io/precisekit/guides/jwt-hs256-web-crypto-typescript/","datePublished":"2026-12-22","dateModified":"2026-12-24","mainEntityOfPage":{"@type":"WebPage","@id":"https://phanhoangquoctu.github.io/precisekit/guides/jwt-hs256-web-crypto-typescript/"},"image":"https://phanhoangquoctu.github.io/precisekit/assets/og-image.png","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","jobTitle":"Software Engineer & Open Source Author","knowsAbout":["TypeScript","JavaScript","Financial Software","Web Security","Edge Computing"],"url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"publisher":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","jobTitle":"Software Engineer & Open Source Author","knowsAbout":["TypeScript","JavaScript","Financial Software","Web Security","Edge Computing"],"url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]},"about":{"@type":"SoftwareSourceCode","name":"PreciseKit","alternateName":"@fatdevcon/precisekit","softwareVersion":"1.4.0","codeRepository":"https://github.com/PhanHoangQuocTu/precisekit","author":{"@type":"Person","@id":"https://github.com/PhanHoangQuocTu#person","name":"Phan Hoàng Quốc Tú","alternateName":"PhanHoangQuocTu","jobTitle":"Software Engineer & Open Source Author","knowsAbout":["TypeScript","JavaScript","Financial Software","Web Security","Edge Computing"],"url":"https://github.com/PhanHoangQuocTu","email":"mailto:tuphan694@gmail.com","sameAs":["https://github.com/PhanHoangQuocTu","https://www.linkedin.com/in/phanhoangquoctu/","https://www.facebook.com/phanhoangquoctu"]}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"PreciseKit","item":"https://phanhoangquoctu.github.io/precisekit/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://phanhoangquoctu.github.io/precisekit/#guides"},{"@type":"ListItem","position":3,"name":"JWT HS256 with Web Crypto","item":"https://phanhoangquoctu.github.io/precisekit/guides/jwt-hs256-web-crypto-typescript/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does signJwtHs256 set an expiration by default?","acceptedAnswer":{"@type":"Answer","text":"No. Pass expiresInSec, and list exp in requiredClaims when verifying, so that a token without an expiration is refused."}},{"@type":"Question","name":"Can I use it with RS256, ES256 or a JWKS endpoint?","acceptedAnswer":{"@type":"Answer","text":"No. Only compact HS256 tokens are supported. Use a dedicated asymmetric JWT library for identity providers and public keys."}},{"@type":"Question","name":"How do I rotate the secret?","acceptedAnswer":{"@type":"Answer","text":"Set kid when signing. When verifying, read the unverified kid with decodeJwt, use it only to pick a key from your own fixed list, and then call verifyJwtHs256 with that key."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="../../" aria-label="@fatdevcon/precisekit home"><span>@fatdevcon/</span>precisekit</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="../../#install">Install</a>
+      <a href="../../#playground">Playground</a>
+      <a href="../../#api">API</a>
+      <a href="../../#guides">Guides</a>
+      <a href="../../llms.txt">llms.txt</a>
+    </nav>
+    <div class="bar-tools">
+      <a class="icon-link" href="https://github.com/PhanHoangQuocTu/precisekit" rel="noopener"><span>GitHub</span></a>
+      <a class="icon-link" href="https://www.npmjs.com/package/@fatdevcon/precisekit" rel="noopener"><span>npm</span></a>
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"><svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section class="block">
+    <div class="wrap">
+      <p><a href="../../#guides">&larr; All PreciseKit guides</a> · <code>@fatdevcon/precisekit@1.4.0</code> · By <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a></p>
+      <div class="head">
+        <h1>Sign &amp; Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)</h1>
+        <p>HS256 suits a service that both issues and checks its own tokens, or a few services that can safely share one key. PreciseKit covers exactly that case with Web Crypto: it accepts one algorithm, checks the signature before it reads any claim, and returns a typed result instead of a payload you might trust by mistake.</p>
+      </div>
+      <div class="chips"><span class="chip"><code>@fatdevcon/precisekit/crypto</code> (7.3 kB Brotli)</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install</h2>
+        <p>Zero runtime dependencies. Works in Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.</p>
+      </div>
+      <div class="code"><pre><code>npm install @fatdevcon/precisekit</code></pre><button class="copy" type="button" aria-label="Copy install command">Copy</button></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Key guarantees</h2>
+      </div>
+      <div class="inventory">
+        <div class="inv-row"><div><h3>One accepted algorithm</h3></div><div><p>alg must be HS256. none, RS256, crit, b64 and embedded or remote key headers are refused, which closes algorithm-confusion attacks.</p></div></div>
+        <div class="inv-row"><div><h3>Signature first</h3></div><div><p>Claims are parsed only after crypto.subtle.verify accepts the original bytes. Duplicate JSON keys, deep nesting and oversized tokens are rejected.</p></div></div>
+        <div class="inv-row"><div><h3>Explicit outcomes</h3></div><div><p>verifyJwtHs256 resolves to { valid: true, payload } or { valid: false, reason }. Configuration mistakes, such as a secret under 32 bytes, throw.</p></div></div>
+        <div class="inv-row"><div><h3>Know the limits</h3></div><div><p>Everyone who can verify an HS256 token can also create one. Tokens are readable, not encrypted, and stay valid until they expire unless you keep a revocation list. Use an asymmetric JWT library when third parties verify your tokens.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Issue and check a short-lived access token (TypeScript)</h2>
+      </div>
+      <div class="code"><pre><code>import { decodeJwt, generateToken, signJwtHs256, verifyJwtHs256 } from &quot;@fatdevcon/precisekit/crypto&quot;;
+
+// Load the real secret from your platform's secret store. generateToken() creates a suitable 256-bit value.
+const secret = generateToken();
+
+const token = await signJwtHs256(
+  { iss: &quot;https://auth.example&quot;, aud: &quot;api&quot;, sub: &quot;user_1&quot; },
+  secret,
+  { expiresInSec: 900 },
+);
+
+const result = await verifyJwtHs256(token, secret, {
+  issuer: &quot;https://auth.example&quot;,
+  audience: &quot;api&quot;,
+  requiredClaims: [&quot;exp&quot;, &quot;sub&quot;],
+  clockToleranceSec: 30,
+});
+
+if (result.valid) {
+  console.log(result.payload.sub); // &quot;user_1&quot;
+} else {
+  console.log(result.reason); // for example &quot;expired&quot;; log it, but answer clients with a plain 401
+}
+
+// Diagnostics only: decodeJwt does not check the signature.
+const unverified = decodeJwt(token).header.alg; // &quot;HS256&quot;</code></pre><button class="copy" type="button" aria-label="Copy example code">Copy</button></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Primary APIs</h2>
+      </div>
+      <div class="scroll">
+        <table class="size-table">
+          <thead><tr><th scope="col">Functions</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>signJwtHs256</code></th><td>Sign claims with a secret of at least 32 bytes; optional expiration, activation time and key ID.</td></tr>
+            <tr><th scope="row"><code>verifyJwtHs256</code></th><td>Check signature, time claims, issuer, audience, subject, age and required claims.</td></tr>
+            <tr><th scope="row"><code>decodeJwt</code></th><td>Read an unverified token for debugging.</td></tr>
+            <tr><th scope="row"><code>generateToken</code></th><td>Create a random secret.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Does signJwtHs256 set an expiration by default?</summary><p>No. Pass expiresInSec, and list exp in requiredClaims when verifying, so that a token without an expiration is refused.</p></details>
+        <details><summary>Can I use it with RS256, ES256 or a JWKS endpoint?</summary><p>No. Only compact HS256 tokens are supported. Use a dedicated asymmetric JWT library for identity providers and public keys.</p></details>
+        <details><summary>How do I rotate the secret?</summary><p>Set kid when signing. When verifying, read the unverified kid with decodeJwt, use it only to pick a key from your own fixed list, and then call verifyJwtHs256 with that key.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="head">
+        <h2>Related guides</h2>
+      </div>
+      <div class="chips"><a class="chip" href="../exact-money-typescript/">Exact Money &amp; Billing</a><a class="chip" href="../decimal-math-javascript/">Exact Decimal &amp; BigInt Math</a><a class="chip" href="../iana-timezone-dst-business-days/">Timezones, DST &amp; Business Days</a><a class="chip" href="../csv-injection-filename-security/">Boundary Security &amp; Safe Data</a><a class="chip" href="../async-rate-limiter-circuit-breaker/">Async Resilience &amp; Concurrency</a><a class="chip" href="../edge-cloudflare-workers-utilities/">Edge, Workers &amp; Framework Recipes</a><a class="chip" href="../web-crypto-uuidv7-webhook-hmac-edge/">Web Crypto, UUIDv7 &amp; HMAC</a><a class="chip" href="../rfc4180-csv-parse-iso-duration-typescript/">RFC 4180 CSV &amp; ISO Durations</a><a class="chip" href="../fintech-loan-amortization-async-streaming/">Fintech Loans &amp; Async Streams</a><a class="chip" href="../dst-safe-cron-timezone-typescript/">DST-Safe Cron Schedules</a><a class="chip" href="../exact-web3-token-units-typescript/">Exact Web3 Token Units</a><a class="chip" href="../npv-irr-cash-flow-typescript/">Exact NPV &amp; IRR</a><a class="chip" href="../../#playground">Open live Playground</a><a class="chip" href="../../llms.txt">llms.txt for AI</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT licensed. Version 1.4.0. Created by <a href="https://github.com/PhanHoangQuocTu" rel="me noopener">Phan Hoàng Quốc Tú</a>.</span>
+    <nav aria-label="Project links">
+      <a href="../../">Home</a>
+      <a href="../../llms.txt">llms.txt</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit/blob/master/LICENSE">License</a>
+      <a href="https://www.npmjs.com/package/@fatdevcon/precisekit">npm</a>
+      <a href="https://github.com/PhanHoangQuocTu/precisekit">GitHub</a>
+      <a href="https://www.linkedin.com/in/phanhoangquoctu/" rel="me noopener">LinkedIn</a>
+      <a href="https://www.facebook.com/phanhoangquoctu" rel="me noopener">Facebook</a>
+      <a href="mailto:tuphan694@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
+<script type="module" src="../../assets/guide.js"></script>
+</body>
+</html>

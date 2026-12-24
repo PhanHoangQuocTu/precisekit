@@ -1,6 +1,7 @@
 // Exercise release controls only against disposable files. Run after building and syncing docs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -45,8 +46,16 @@ try {
   const wrong = "declare function round(value: boolean";
   changed("dist/index.d.ts", signature, wrong, () => changed("dist/index.d.mts", signature, wrong,
     () => verify("type-signatures", /CHANGED signature for "round"/)));
+  changed("package.json", '"engines"', '"dependencies": { "left-pad": "1.0.0" }, "engines"', () => verify("package", /runtime dependencies/));
   changed("package.json", '"./crypto":', '"./removed":', () => verify("package", /ERR_PACKAGE_PATH_NOT_EXPORTED/));
   changed("docs/index.html", /"softwareVersion":"[^"]+"/, '"softwareVersion":"0.0.0"', () => verify("site", /structured data/));
+  changed("docs/index.html", /<span id="api-count">\d+/, '<span id="api-count">1', () => verify("site", /count/i));
+  changed("dist/index.mjs", /$/, "\n// newer build", () => verify("site", /docs:sync|playground|bundle/i));
+  changed("CHANGELOG.md", "## " + JSON.parse(read("package.json")).version, "## 0.0.0", () => run(["scripts/sync-docs.mjs"], /CHANGELOG\.md must describe/));
+  changed("README.md", /precisekit\/crypto` \(\d/, "precisekit/crypto` (9", () => verify("site", /stale size for \.\/crypto/));
+  const bulk = randomBytes(12_000).toString("base64");
+  changed("dist/subpaths/crypto.mjs", /$/, `\nexport const bulk = "${bulk}";\n`,
+    () => run(["scripts/measure-bundle.mjs"], /crypto: \d+ B Brotli exceeds the limit/));
   write("src/control-a.ts", 'import "./control-b";');
   write("src/control-b.ts", 'import "./control-a";');
   verify("module-boundaries", /Runtime circular dependency/);
@@ -60,6 +69,9 @@ try {
   run([...jest, "--no-coverage"]);
   changed(suite, "toBe(1)", "toBe(2)", () => run([...jest, "--no-coverage"], /Expected: 2/));
   run([...jest, "--coverageReporters=json-summary", '--coverageThreshold={"global":{"branches":100}}'], /Coverage for branches .*does not meet .*threshold \(100%\)/i);
+
+  // The configured thresholds themselves must reject a suite that covers almost nothing.
+  run([...jest, "--coverageReporters=json-summary"], /Coverage for branches .*does not meet .*threshold \(96%\)/i);
 
   if (process.platform !== "win32") {
     // Restrict PATH to fixture executables so a dry run can never reach release services.

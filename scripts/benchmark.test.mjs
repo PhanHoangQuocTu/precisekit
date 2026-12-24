@@ -10,7 +10,8 @@ import {
   HARNESS_VERSION,
 } from "./benchmark.mjs";
 
-import { workloads } from "./benchmark-contract.mjs";
+import { baseline, isCandidateOnly, workloads } from "./benchmark-contract.mjs";
+import { createV140Operations } from "./benchmark-v140.mjs";
 
 const latency = { ...workloads[0], id: "lat.op", direction: "lower-is-better", unit: "us/op" };
 
@@ -24,7 +25,7 @@ function makeRow(overrides = {}) {
 function makeReport(rows) {
   return {
     harnessVersion: HARNESS_VERSION, schemaVersion: 1, name: "@fatdevcon/precisekit",
-    version: "1.3.4", commit: "a".repeat(40), artifact: "b".repeat(64), mode: "interleaved",
+    version: baseline.version, commit: "a".repeat(40), artifact: "b".repeat(64), mode: "interleaved",
     node: process.version, platform: process.platform, arch: process.arch, cpuModel: "fixture",
     rows: rows[0]?.id === latency.id ? rows : [...rows, ...workloads
       .filter(w => w.id !== "math.summary" && !rows.some(row => row.id === w.id)).map(makeRow)],
@@ -129,6 +130,37 @@ test("control-only slowdown never fails PreciseKit gate", () => {
   const res = compareBenchmarkReports(candidate, baseline);
   assert.equal(res.passed, true);
   assert.equal(res.comparisons.find(row => row.id === "control.decimaljs.add").decision, "CONTROL");
+});
+
+test("workloads newer than the baseline are measured but cannot hide an existing one", async () => {
+  const added = workloads.filter(workload => isCandidateOnly(workload));
+  const full = makeReport([makeRow()]);
+  const base = { ...full, rows: full.rows.filter(row => !added.some(({ id }) => id === row.id)) };
+  const result = compareBenchmarkReports(full, base);
+  assert.equal(result.passed, true);
+  assert.deepEqual(result.additions.map(({ id, decision }) => [id, decision]), added.map(({ id }) => [id, "NEW"]));
+  assert.equal(result.comparisons.length + added.length, workloads.length);
+
+  // A new workload still needs a valid row, and an existing one is still required on both sides.
+  const without = (report, id) => ({ ...report, rows: report.rows.filter(row => row.id !== id) });
+  for (const { id } of added) assert.throws(() => compareBenchmarkReports(without(full, id), base), /Missing required benchmark row/);
+  for (const { id } of workloads.filter(workload => !isCandidateOnly(workload))) {
+    assert.throws(() => compareBenchmarkReports(full, without(base, id)), /Missing required benchmark row/);
+    assert.throws(() => compareBenchmarkReports(without(full, id), base), /Missing required benchmark row/);
+  }
+  const relabelled = { ...full, rows: full.rows.map(row => row.id === "math.summary" ? { ...row, since: "9.0.0" } : row) };
+  assert.equal(compareBenchmarkReports(relabelled, base).comparisons[0].id, "math.summary");
+
+  // The status ends when the baseline release contains the workload.
+  for (const workload of added) assert.equal(isCandidateOnly(workload, workload.since), false);
+  assert.equal(isCandidateOnly({ since: "1.4.0" }, "1.3.99"), true);
+  assert.equal(isCandidateOnly(workloads[0]), false);
+
+  const operations = await createV140Operations(await import("../dist/index.mjs"));
+  assert.deepEqual(Object.keys(operations).sort(), added.map(({ id }) => id).sort());
+  for (const [id, run] of Object.entries(operations)) assert.notEqual(await run(), undefined, id);
+  assert.equal(operations["crypto.base58.oversized"](), "ERR_OUT_OF_RANGE");
+  assert.equal((await operations["crypto.verifyJwtHs256"]()).valid, true);
 });
 
 test("noisy outlier handling via median + MAD ignores a single spike", () => {

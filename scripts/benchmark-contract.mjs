@@ -1,6 +1,6 @@
 // Reviewed independently of measured reports. Change identities when inputs change.
-export const baseline = { version: "1.3.4", commit: "f8f2e8faa120f6c0356571aebe7e3153fc2a4542" };
-export const policy = { harnessVersion: 3, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15 };
+export const baseline = { version: "1.3.5", commit: "7bda25848ad9c4c080c2fce04bbd132f55b45c84" };
+export const policy = { harnessVersion: 4, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15 };
 export const workloads = [
   ["math.summary", "precisekit summary(0.1, 0.2)", 50_000, "precisekit", true],
 
@@ -39,6 +39,48 @@ export const workloads = [
   ["crypto.encodeBase64Url", "encodeBase64Url (32-byte UTF-8)", 50_000, "precisekit", true],
   ["validator.isValidLuhn", "isValidLuhn (16-digit card)", 250_000, "precisekit", true],
   ["text.truncateReverseAscii", "truncateText + reverseText (ASCII fast)", 50_000, "precisekit", true],
-].map(([id, name, iterations, category, required]) => ({
-  id, name, iterations, category, required, direction: "higher-is-better", unit: "ops/sec",
+  // Introduced in 1.4.0. Measured, but not compared until the baseline release contains them.
+  ["crypto.signJwtHs256", "signJwtHs256 (2 claims)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.verifyJwtHs256", "verifyJwtHs256 (valid token)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.decodeJwt", "decodeJwt", 2_000, "precisekit", true, "1.4.0"],
+  ["crypto.generateUlid", "generateUlid (same process)", 2_000, "precisekit", true, "1.4.0"],
+  ["crypto.extractUlidTimestamp", "extractUlidTimestamp", 20_000, "precisekit", true, "1.4.0"],
+  ["crypto.extractUuidV7Timestamp", "extractUuidV7Timestamp", 20_000, "precisekit", true, "1.4.0"],
+  ["crypto.encodeBase32.1k", "encodeBase32 (1 KiB)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.decodeBase32.1k", "decodeBase32 (1 KiB)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.encodeHex.1k", "encodeHex (1 KiB)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.decodeHex.1k", "decodeHex (1 KiB)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.base58.8b", "Base58 round trip (8 B)", 2_000, "precisekit", true, "1.4.0"],
+  ["crypto.base58.32b", "Base58 round trip (32 B)", 500, "precisekit", true, "1.4.0"],
+  ["crypto.base58.64b", "Base58 round trip (64 B)", 200, "precisekit", true, "1.4.0"],
+  ["crypto.base58.256b", "Base58 round trip (256 B)", 20, "precisekit", true, "1.4.0"],
+  ["crypto.base58.1k", "Base58 round trip (1 KiB)", 2, "precisekit", true, "1.4.0"],
+  ["crypto.base58.max", "Base58 round trip (4 KiB limit)", 1, "precisekit", true, "1.4.0"],
+  ["crypto.base58.oversized", "decodeBase58 (1 MB rejected)", 1_000, "precisekit", true, "1.4.0"],
+  ["money.parseTokenUnits", "parseTokenUnits (18 decimals)", 5_000, "precisekit", true, "1.4.0"],
+  ["money.formatTokenUnits", "formatTokenUnits (18 decimals)", 5_000, "precisekit", true, "1.4.0"],
+  ["money.convertTokenUnits", "convertTokenUnits (6 to 18)", 5_000, "precisekit", true, "1.4.0"],
+  ["money.netPresentValue.13", "netPresentValue (13 flows)", 200, "precisekit", true, "1.4.0"],
+  ["money.netPresentValue.max", "netPresentValue (10,000 flows)", 1, "precisekit", true, "1.4.0"],
+  ["money.internalRateOfReturn.13", "internalRateOfReturn (13 flows)", 50, "precisekit", true, "1.4.0"],
+  ["money.internalRateOfReturn.max", "internalRateOfReturn (1,200 flows)", 1, "precisekit", true, "1.4.0"],
+  ["money.prorateByDays", "prorateByDays", 2_000, "precisekit", true, "1.4.0"],
+  ["date.parseCron", "parseCron", 500, "precisekit", true, "1.4.0"],
+  ["date.matchesCron", "matchesCron (parsed, UTC)", 500, "precisekit", true, "1.4.0"],
+  ["date.nextCronDate.dense", "nextCronDate (business hours, UTC)", 200, "precisekit", true, "1.4.0"],
+  ["date.nextCronDate.sparse", "nextCronDate (29 February)", 50, "precisekit", true, "1.4.0"],
+  ["date.nextCronDate.dst", "nextCronDate (DST gap, New York)", 50, "precisekit", true, "1.4.0"],
+  ["date.nextCronOccurrences.max", "nextCronOccurrences (10,000 minutes)", 1, "precisekit", true, "1.4.0"],
+  ["security.stringifyCsv.1000", "stringifyCsv (1,000 object rows)", 5, "precisekit", true, "1.4.0"],
+].map(([id, name, iterations, category, required, since]) => ({
+  id, name, iterations, category, required, direction: "higher-is-better", unit: "ops/sec", ...(since && { since }),
 }));
+
+const order = version => version.split("-")[0].split(".").reduce((total, part) => total * 10_000 + Number(part), 0);
+
+/**
+ * True for a workload whose functions do not exist in the reviewed baseline release. It must still produce valid samples.
+ * The status follows from the versions, so it ends by itself when `baseline` moves to that release.
+ */
+export const isCandidateOnly = (workload, release = baseline.version) =>
+  workload.since !== undefined && order(workload.since) > order(release);

@@ -28,6 +28,7 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "isEmail", "isUrl", "isUuid", "isValidLuhn", "isNil", "isDefined", "isString", "isNumber", "isBoolean",
   "safeJsonParse", "safeJsonStringify", "buildQueryString", "parseQueryString",
   "toMinorUnits", "fromMinorUnits", "allocateMoney", "splitMoney", "prorateMoney", "percentageOfMoney", "compoundInterest", "amortizeLoan",
+  "parseTokenUnits", "formatTokenUnits", "convertTokenUnits", "netPresentValue", "internalRateOfReturn", "prorateByDays",
   "calculateTax", "applyDiscount", "addMoney", "subtractMoney", "sumMoney", "compareMoney", "multiplyMoney",
   "convertMoney", "roundMoney", "formatMoney", "absMoney", "negateMoney", "minMoney", "maxMoney", "isZeroMoney", "isPositiveMoney", "isNegativeMoney",
   "parseLocalizedNumber", "parseLocalizedCurrency", "parseLocalizedPercent",
@@ -35,11 +36,14 @@ export const PLAYGROUND_FUNCTIONS = new Set([
   "isValidCalendarDate", "compareCalendarDates", "addCalendarDays", "subCalendarDays", "addCalendarMonths", "subCalendarMonths", "addCalendarYears", "subCalendarYears", "differenceInCalendarDateDays",
   "isSafeRedirectUrl", "getSafeRedirectTarget", "redactSensitiveFields", "sanitizeUrlForLogging",
   "constantTimeEqual", "sanitizeFilename", "isSafeRelativePath", "escapeCsvCell", "formatCsvRow", "parseCsv", "serializeError", "getErrorCode",
+  "parseCron", "isValidCron", "matchesCron", "nextCronDate", "nextCronOccurrences", "stringifyCsv",
   "generateUuidV7", "generateToken", "encodeBase64Url", "decodeBase64Url",
+  "decodeJwt", "generateUlid", "extractUlidTimestamp", "extractUuidV7Timestamp", "encodeBase32", "decodeBase32", "encodeBase58", "decodeBase58",
+  "encodeHex", "decodeHex", "isHexAddress", "shortenAddress",
 ]);
 
 export const PLAYGROUND_ASYNC_FUNCTIONS = new Set([
-  "sha256", "hmacSha256", "verifyHmacSha256",
+  "sha256", "hmacSha256", "verifyHmacSha256", "signJwtHs256", "verifyJwtHs256",
 ]);
 
 const MAX_SOURCE_LENGTH = 10_000;

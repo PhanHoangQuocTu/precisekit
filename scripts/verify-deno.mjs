@@ -17,6 +17,7 @@ import * as text from "../dist/subpaths/text.mjs";
 import * as validator from "../dist/subpaths/validator.mjs";
 import * as errors from "../dist/subpaths/errors.mjs";
 import * as runtime from "../dist/subpaths/runtime.mjs";
+import { smokeV140 } from "./smoke-v140.mjs";
 
 function eq(actual, expected, msg = "") {
   if (actual !== expected) {
@@ -84,6 +85,10 @@ eq(security.parseCsv("a,b\n1,2", { headers: true })[0].b, "2", "parseCsv");
 eq(date.formatIsoDuration(date.parseIsoDuration("PT1H30M")), "PT1H30M", "isoDuration");
 const denoBucket = asyncMod.createTokenBucket({ capacity: 1, refillTokens: 1, refillIntervalMs: 1000 });
 eq(denoBucket.tryAcquire(), true, "createTokenBucket");
+
+// v1.4.0: the same suite through the root and through the subpaths
+eq((await smokeV140(root)).join("; "), "", "v1.4.0 root");
+eq((await smokeV140({ ...cryptoMod, ...money, ...date, ...security })).join("; "), "", "v1.4.0 subpaths");
 
 const version = globalThis.Deno?.version?.deno ?? "unknown";
 console.log(`Deno ${version} verified: ${Object.keys(root).length} root exports, 16 subpaths, cross-entry instanceof, Web Crypto, fintech, CSV, ISO duration, and async streaming.`);

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { build } from "esbuild";
+import { smokeV140 } from "./smoke-v140.mjs";
 
 const entry = resolve("dist/index.mjs");
 const bundle = await build({
@@ -122,4 +123,8 @@ const edgeBucket = k.createTokenBucket({ capacity: 1, refillTokens: 1, refillInt
 assert.equal(edgeBucket.tryAcquire(), true);
 assert.equal(edgeBucket.tryAcquire(), false);
 
-console.log("Edge / WinterCG smoke verified: 46 checks passed with zero Node/DOM globals.");
+// v1.4.0 checks, evaluated inside the realm so that no outer global can leak in.
+const v140 = await runInNewContext(`(${smokeV140})(globalThis.__precisekit)`, edgeContext, { timeout: 5000 });
+assert.deepEqual(Array.from(v140), []);
+
+console.log("Edge / WinterCG smoke verified: core checks and the v1.4.0 suite passed with zero Node/DOM globals.");

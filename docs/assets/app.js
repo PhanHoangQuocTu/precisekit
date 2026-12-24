@@ -302,8 +302,42 @@ basisPointsToRate(50)
 compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 })
 amortizeLoan("1000.00", "0.06", 12, { currency: "USD" })
 isValidLuhn("79927398713")`,
+  "JWT HS256": `// DISPOSABLE DEMO KEY. Never paste a real secret or a real token here. Nothing is stored or sent.
+signJwtHs256({ sub: "user_1" }, "demo-only-key-demo-only-key-demo-", { now: 1700000000, expiresInSec: 900 })
+verifyJwtHs256(signJwtHs256({ sub: "user_1" }, "demo-only-key-demo-only-key-demo-", { now: 1700000000, expiresInSec: 900 }), "demo-only-key-demo-only-key-demo-", { now: 1700000100 })
+verifyJwtHs256(signJwtHs256({ sub: "user_1" }, "demo-only-key-demo-only-key-demo-", { now: 1700000000, expiresInSec: 900 }), "demo-only-key-demo-only-key-demo-", { now: 1700009999 })`,
+  "ULID & encodings": `// Sortable IDs and strict text encodings. Encoding is not encryption.
+generateUlid()
+extractUlidTimestamp("01ARZ3NDEKTSV4RRFFQ69G5FAV")
+extractUuidV7Timestamp("017f22e2-79b0-7cc3-98c4-dc0c0c07398f")
+encodeBase32("foobar")
+encodeBase32("foobar", { alphabet: "crockford" })
+encodeBase58("Hello World!")
+encodeHex("Hi", { prefix: true })`,
+  "Token units": `// Exact base units with bigint. Lossy steps need a rounding mode.
+parseTokenUnits("1.5", 18)
+parseTokenUnits("1.2345678", 6)
+parseTokenUnits("1.2345678", 6, { roundingMode: "down" })
+formatTokenUnits(1500000000000000000n, 18)
+formatTokenUnits("1500000", 6, { minFractionDigits: 2 })
+convertTokenUnits(1500000n, 6, 18)
+isHexAddress("0x52908400098527886E0F7030069857D2E4169EE7")
+shortenAddress("0x52908400098527886E0F7030069857D2E4169EE7")`,
+  Cron: `// Five-field Cron on the wall clock of an IANA zone. 1772946000000 is 2026-03-08T05:00:00Z.
+isValidCron("0 0 31 2 *")
+parseCron("0 9 * * MON-FRI")
+matchesCron("0 9 * * *", 1767578430000, { timeZone: "Asia/Ho_Chi_Minh" })
+nextCronDate("30 2 * * *", { from: 1772946000000, timeZone: "America/New_York" })
+nextCronOccurrences("0 9 * * MON-FRI", 3, { from: 1772946000000, timeZone: "America/New_York" })`,
+  "NPV & IRR": `// Equally spaced cash flows; the first one is at time 0.
+netPresentValue("0.10", ["-1000", "600", "600"], { currency: "USD" })
+netPresentValue("0.10", ["-1000", "600", "600"], { currency: "USD", initialAtZero: false })
+internalRateOfReturn(["-1000", "600", "600"])
+internalRateOfReturn(["-100", "230", "-132"])
+prorateByDays("29.00", 10, 29, { currency: "USD" })`,
   "CSV & ISO Duration": `// RFC 4180 CSV parsing, formula-safe export, ISO 8601 durations & currency metadata.
 parseCsv("name,amount\\nAlice,10.50\\n\\"Bob, Jr.\\",20.00", { headers: true })
+stringifyCsv([{ name: "Alice", note: "=1+1" }, { name: "Bob, Jr.", note: null }])
 formatCsvRow(["=SUM(A1:A9)", "Alice, Bob", 42.5])
 parseIsoDuration("P1Y2M3DT4H5M6.5S")
 formatIsoDuration({ days: 1, hours: 2, minutes: 30 })

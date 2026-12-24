@@ -6,9 +6,9 @@
 //   node scripts/verify-mutations.mjs
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { classify, mutate } from "./mutation-results.mjs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 
 const ROOT = resolve(process.cwd());
 
@@ -121,29 +121,115 @@ for (const [id, target, replacement] of [
     tests: ["scripts/benchmark.test.mjs"] });
 }
 
-const workRoot = mkdtempSync(resolve(tmpdir(), "precisekit mutations "));
-function evaluate(tests) {
+for (const [id, domain, file, target, replacement, suite] of [
+  ["M17-jwt-algorithm", "crypto", "crypto/jwt.ts", "if (own(header, \"alg\") !== \"HS256\") return",
+    "if (own(header, \"alg\") === \"none\") return", "crypto/jwt"],
+  ["M18-jwt-signature-result", "crypto", "crypto/jwt.ts", "if (!authentic) return",
+    "if (authentic === undefined) return", "crypto/jwt"],
+  ["M19-jwt-secret-length", "crypto", "crypto/jwt.ts", "bytes.byteLength < MIN_SECRET_BYTES",
+    "bytes.byteLength < MIN_SECRET_BYTES - 1", "crypto/jwt"],
+  ["M20-jwt-expiry-boundary", "crypto", "crypto/jwt-claims.ts", "now >= exp + tolerance",
+    "now > exp + tolerance", "crypto/jwt"],
+  ["M21-jwt-audience", "crypto", "crypto/jwt-claims.ts", "if (!actual.some((value) => audience.includes(value)))",
+    "if (actual.length === 0)", "crypto/jwt"],
+  ["M22-base32-trailing-bits", "crypto", "crypto/base32.ts", "(buffer & ((1 << bits) - 1)) !== 0",
+    "(buffer & ((1 << bits) - 1)) < 0", "crypto/encodings"],
+  ["M23-base58-leading-zeros", "crypto", "crypto/base58.ts", "symbols[0]!.repeat(zeros) + digits",
+    "symbols[0]!.repeat(Math.min(zeros, 1)) + digits", "crypto/encodings"],
+  ["M24-ulid-monotonic", "crypto", "crypto/ulid.ts", "    lastRandom++;",
+    "    lastRandom = randomBits();", "crypto/identifiers"],
+  ["M25-uuidv7-version", "crypto", "crypto/uuidv7.ts", "-7[0-9a-f]{3}-[89ab]",
+    "-[0-9a-f]{4}-[89ab]", "crypto/identifiers"],
+  ["M26-token-precision-loss", "money", "money/units.ts", "if (mode === undefined && numerator % denominator !== 0n)",
+    "if (mode === undefined && denominator === 0n)", "money/units"],
+  ["M27-token-negative-rounding", "money", "money/units.ts", "return divide(sign * value.c, pow10(-shift), mode);",
+    "return sign * divide(value.c, pow10(-shift), mode);", "money/units"],
+  ["M28-token-scale", "money", "money/units.ts", "value * pow10(to - from)",
+    "value * pow10(to)", "money/units"],
+  ["M29-npv-first-period", "money", "money/valuation.ts", "if (!initialAtZero) flows.unshift(0n);",
+    "if (initialAtZero) flows.unshift(0n);", "money/valuation"],
+  ["M30-npv-final-rounding", "money", "money/valuation.ts", "options.roundingMode ?? \"half-even\"",
+    "\"half-even\"", "money/valuation"],
+  ["M31-irr-sign-changes", "money", "money/irr.ts", "if (changes > 1)",
+    "if (changes > 2)", "money/valuation"],
+  ["M32-irr-convergence", "money", "money/irr.ts", "if (high - low === 1n)",
+    "if (high - low <= 3n)", "money/valuation"],
+  ["M33-cron-day-or", "date", "date/cron/calendar.ts", "? inMonth || inWeek :",
+    "? inMonth && inWeek :", "date/cron-parser"],
+  ["M34-cron-strictly-after", "date", "date/cron/search.ts", "time > from &&",
+    "time >= from &&", "date/cron-search"],
+  ["M35-cron-gap", "date", "date/cron/search.ts", " && getOffsetSeconds(instant, timeZone) * 1000 === offsets[index]",
+    " && index < offsets.length", "date/cron-search"],
+  ["M36-cron-fold", "date", "date/cron/search.ts", "fold === \"earlier\" ? instants[0]!",
+    "fold === \"later\" ? instants[0]!", "date/cron-search"],
+  ["M37-csv-formula", "security", "security/csv-stringify.ts", "escapeCsvCell(value, cellOptions)",
+    "escapeCsvCell(value, { ...cellOptions, protectFormulas: false })", "security/stringify-csv"],
+  ["M38-csv-header-formula", "security", "security/csv-stringify.ts", "escapeCsvCell(value, cellOptions)",
+    "escapeCsvCell(value, { ...cellOptions, protectFormulas: cellOptions.protectFormulas && lines.length > 0 })", "security/stringify-csv"],
+  ["M39-csv-utf8-bytes", "security", "security/csv-stringify.ts", "bytes += utf8ByteLength(field);",
+    "bytes += field.length;", "security/stringify-csv"],
+]) {
+  MUTANTS.push({ id, domain, file: "src/modules/" + file, target, replacement, tests: [`src/__tests__/${suite}.test.ts`] });
+}
+
+// Every worker mutates its own copy, so concurrent mutants never see each other's edits.
+const workers = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 3)));
+const workRoots = Array.from({ length: workers }, () => mkdtempSync(resolve(tmpdir(), "precisekit mutations ")));
+
+/** Same result shape as `spawnSync`, which `classify` expects. */
+function execute(args, cwd) {
+  return new Promise(done => {
+    const child = spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    let error;
+    const timer = setTimeout(() => {
+      error = Object.assign(new Error("timed out"), { code: "ETIMEDOUT" });
+      child.kill("SIGKILL");
+    }, 60_000);
+    child.stdout.setEncoding("utf8").on("data", chunk => { stdout += chunk; });
+    child.stderr.setEncoding("utf8").on("data", chunk => { stderr += chunk; });
+    child.on("error", failure => { error ??= failure; clearTimeout(timer); done({ status: null, signal: null, stdout, stderr, error }); });
+    child.on("close", (status, signal) => { clearTimeout(timer); done({ status, signal, stdout, stderr, error }); });
+  });
+}
+
+/** Runs `task(item, workRoot)` for all items with one item per copy at a time; results keep the input order. */
+async function distribute(items, task) {
+  const results = [];
+  let next = 0;
+  await Promise.all(workRoots.map(async workRoot => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await task(items[index], workRoot);
+    }
+  }));
+  return results;
+}
+
+async function evaluate(tests, workRoot) {
   const args = tests[0].endsWith(".mjs")
     ? ["--test", "--test-reporter=tap", "--test-name-pattern=mandatory metadata|both dispersions|threshold boundaries", ...tests]
     : [resolve(ROOT, "node_modules/jest/bin/jest.js"), "--json", "--runInBand", "--no-coverage", "--runTestsByPath", ...tests];
-  const run = spawnSync(process.execPath, args, { cwd: workRoot, encoding: "utf8", timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
+  const run = await execute(args, workRoot);
   const status = classify(run, tests.length);
   if (!["SURVIVED", "KILLED"].includes(status)) console.error(run.error ?? run.stderr?.slice(0, 500), run.stdout?.slice(0, 300));
   return status;
 }
 
 try {
-  for (const file of ["src", "scripts", "package.json", "tsconfig.json", "jest.config.js"]) {
-    cpSync(resolve(ROOT, file), resolve(workRoot, file), { recursive: true });
+  for (const workRoot of workRoots) {
+    for (const file of ["src", "scripts", "package.json", "tsconfig.json", "jest.config.js"]) {
+      cpSync(resolve(ROOT, file), resolve(workRoot, file), { recursive: true });
+    }
+    symlinkSync(resolve(ROOT, "node_modules"), resolve(workRoot, "node_modules"), process.platform === "win32" ? "junction" : "dir");
   }
-  symlinkSync(resolve(ROOT, "node_modules"), resolve(workRoot, "node_modules"), process.platform === "win32" ? "junction" : "dir");
-  for (const tests of new Set(MUTANTS.map(m => JSON.stringify(m.tests)))) {
-    const status = evaluate(JSON.parse(tests));
+  await distribute([...new Set(MUTANTS.map(m => JSON.stringify(m.tests)))], async (tests, workRoot) => {
+    const status = await evaluate(JSON.parse(tests), workRoot);
     if (status !== "SURVIVED") throw new Error(`Baseline failed: ${tests} (${status})`);
     console.log("VALID BASELINE", tests);
-  }
-  const results = [];
-  for (const mutant of MUTANTS) {
+  });
+  const results = await distribute(MUTANTS, async (mutant, workRoot) => {
     const path = resolve(workRoot, mutant.file);
     const original = readFileSync(path, "utf8");
     const changed = mutate(original.replaceAll("\r\n", "\n"), mutant);
@@ -151,18 +237,18 @@ try {
     if (changed !== undefined) {
       try {
         writeFileSync(path, changed);
-        if (readFileSync(path, "utf8") === changed) status = evaluate(mutant.tests);
+        if (readFileSync(path, "utf8") === changed) status = await evaluate(mutant.tests, workRoot);
       } finally {
         writeFileSync(path, original);
       }
     }
-    results.push(status);
     console.log(status, mutant.id);
-  }
+    return status;
+  });
   const killed = results.filter(s => s === "KILLED").length;
   const valid = killed + results.filter(s => s === "SURVIVED").length;
   console.log(`${killed}/${valid} valid mutants killed, ${results.length - valid} unevaluated`);
   if (!killed || killed !== MUTANTS.length) process.exitCode = 1;
 } finally {
-  rmSync(workRoot, { recursive: true, force: true });
+  for (const workRoot of workRoots) rmSync(workRoot, { recursive: true, force: true });
 }

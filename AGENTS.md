@@ -6,7 +6,7 @@ This repository is a **published, zero-runtime-dependency TypeScript utility lib
 
 - Public entry `src/index.ts`; modular implementation under `src/modules/` (see module map in `.agents/rules/precisekit-guidelines.md`); curated subpath barrels under `src/entries/` (16 domain subpaths); domain-organized tests under `src/__tests__/<domain>/`.
 - JS builds: **tsup** (two-pass ESM/CJS, `minify: false`, `treeshake: true`); declarations: **Rollup DTS**; tests: **Jest** (enforced coverage thresholds) + recursive **Bun** discovery (`scripts/run-bun-tests.mjs`), Edge VM, Deno, Chromium, targeted mutation testing (`scripts/verify-mutations.mjs`), and statistical benchmarks (`scripts/benchmark.mjs`); checks: dual TypeScript (`typescript-native` TS 7 + TS 6 on both `tsconfig.json` and `tsconfig.test.json`), ESLint, module boundary guard (`scripts/verify-module-boundaries.mjs`), `api-surface.json` + `api-signatures.json` SemVer locks, and CodeQL.
-- Release artifacts include npm package metadata, `jsr.json`, `CHANGELOG.md`, `README.md`, `llms.txt`, `context7.json`, static `docs/` (site, playground bundle, 9 SEO guides, `humans.txt`, `llms-full.txt`, `sitemap.xml`, `bundle-data.json`).
+- Release artifacts include npm package metadata, `jsr.json`, `CHANGELOG.md`, `README.md`, `llms.txt`, `context7.json`, static `docs/` (site, playground bundle, 13 SEO guides, `humans.txt`, `llms-full.txt`, `sitemap.xml`, `bundle-data.json`).
 - Supported runtimes: **Node.js >=20**, Bun, Deno, modern browsers through bundlers, and WinterCG/Edge under strict **SemVer 2.0.0 (`1.x`)**.
 - Invariant: **zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles). Always read local `package.json` for authoritative metadata.
 

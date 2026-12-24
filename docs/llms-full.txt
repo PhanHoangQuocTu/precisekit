@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.3.5) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.4.0) — Full API Reference
 
-> Complete machine-readable API reference (310 functions) for @fatdevcon/precisekit@1.3.5. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.0. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -257,11 +257,75 @@ compoundInterest("1000.00", "0.05", 2, { currency: "USD", compoundsPerYear: 12 }
 amortizeLoan("100.00", "0", 3, { currency: "USD" }).schedule[2].balance; // "0.00"
 ```
 
+### `parseTokenUnits`
+- **Signature:** `parseTokenUnits(amount: NumericInput, decimals: number, options?: TokenRoundingOptions): bigint`
+- **Summary:** Convert a decimal token amount to integer base units, for example ether to wei. Dropping a non-zero digit throws ERR_PRECISION_LOSS unless roundingMode is given. Unsafe integer numbers are rejected; strings are limited to 1,024 characters.
+- **Parameters:** `amount: NumericInput` — Decimal amount. Prefer a string; a fractional number uses its shortest JavaScript text.; `decimals: number` — Token decimals, 0 through 78.; `options: TokenRoundingOptions` (default: {}) — Optional roundingMode.
+- **Returns:** bigint base units.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+parseTokenUnits("1.5", 18); // 1500000000000000000n
+parseTokenUnits("1.2345678", 6); // throws ERR_PRECISION_LOSS
+parseTokenUnits("1.2345678", 6, { roundingMode: "down" }); // 1234567n
+```
+
+### `formatTokenUnits`
+- **Signature:** `formatTokenUnits(units: bigint | string, decimals: number, options?: FormatTokenUnitsOptions): string`
+- **Summary:** Render integer base units as a plain decimal string, never with an exponent or a negative zero. Trailing zeros are removed by default. Hiding a non-zero digit through maxFractionDigits needs roundingMode.
+- **Parameters:** `units: bigint | string` — Integer base units.; `decimals: number` — Token decimals, 0 through 78.; `options: FormatTokenUnitsOptions` (default: {}) — trimTrailingZeros (true), minFractionDigits (0), maxFractionDigits (decimals) and roundingMode.
+- **Returns:** Decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+formatTokenUnits(1500000000000000000n, 18); // "1.5"
+formatTokenUnits(1500000n, 6, { minFractionDigits: 2 }); // "1.50"
+```
+
+### `convertTokenUnits`
+- **Signature:** `convertTokenUnits(units: bigint | string, fromDecimals: number, toDecimals: number, options?: TokenRoundingOptions): bigint`
+- **Summary:** Rescale base units between two decimal scales, for example a 6-decimal token to an 18-decimal vault. This changes the scale only and applies no exchange rate. Lossy reductions need roundingMode.
+- **Parameters:** `units: bigint | string` — Integer base units at fromDecimals.; `fromDecimals: number` — Source decimals, 0 through 78.; `toDecimals: number` — Target decimals, 0 through 78.; `options: TokenRoundingOptions` (default: {}) — Optional roundingMode.
+- **Returns:** bigint base units at toDecimals.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+convertTokenUnits(1500000n, 6, 18); // 1500000000000000000n
+```
+
+### `netPresentValue`
+- **Signature:** `netPresentValue(rate: NumericInput, cashFlows: readonly NumericInput[], options: NetPresentValueOptions): string`
+- **Summary:** Discount 1 to 10,000 equally spaced cash flows at a per-period rate greater than -1 and round once to currency minor units (default half-even). The first flow is at time 0 unless initialAtZero is false. Spreadsheet NPV functions discount the first value, which matches initialAtZero: false.
+- **Parameters:** `rate: NumericInput` — Fractional rate per period: 0.10 means 10%.; `cashFlows: readonly NumericInput[]` — Signed amounts, one per period.; `options: NetPresentValueOptions` — Currency, optional roundingMode, fractionDigits and initialAtZero (true).
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+netPresentValue("0.10", ["-1000", "600", "600"], { currency: "USD" }); // "41.32"
+```
+
+### `internalRateOfReturn`
+- **Signature:** `internalRateOfReturn(cashFlows: readonly NumericInput[], options?: InternalRateOfReturnOptions): string`
+- **Summary:** Find the per-period rate at which 2 to 1,200 equally spaced cash flows have a net present value of zero. Exactly one sign change is required, because other patterns can have no rate or several. The result is correctly rounded: the exact sign of the net present value is checked at both rounding boundaries.
+- **Parameters:** `cashFlows: readonly NumericInput[]` — Signed amounts, one per period, with exactly one sign change.; `options: InternalRateOfReturnOptions` (default: {}) — decimals (6, up to 18), roundingMode (half-even) and maxIterations (100).
+- **Returns:** Fractional rate as a decimal string: 0.100000 means 10% per period.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+internalRateOfReturn(["-100", "110"]); // "0.100000"
+internalRateOfReturn(["-1000", "600", "600"]); // "0.130662"
+```
+
+### `prorateByDays`
+- **Signature:** `prorateByDays(amount: NumericInput, activeDays: number, totalDays: number, options: MoneyOptions): string`
+- **Summary:** Prorate an amount by whole days (amount * activeDays / totalDays), exact and rounded once. Counting the days, including whether both end dates count, is up to the caller.
+- **Parameters:** `amount: NumericInput` — Amount for the whole period; may be negative.; `activeDays: number` — Integer from 0 to totalDays.; `totalDays: number` — Days in the period, at least 1.; `options: MoneyOptions` — Required currency code: a supported code, or any three-letter custom code together with fractionDigits (0 through 18). roundingMode is required to round excess input precision. Modes: half-even, half-up, half-down, up, down, ceil, floor.
+- **Returns:** Fixed-scale decimal string.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+prorateByDays("29.00", 10, 29, { currency: "USD" }); // "10.00"
+```
+
 ### `createMoneyHelper`
-- **Signature:** `createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper`
-- **Summary:** Create a frozen per-instance scoped money helper with pre-bound currency, scale, locale and rounding defaults (zero global state), including add, subtract, split, allocate, prorate, tax, discount, convert and format.
+- **Signature:** `createMoneyHelper(defaults: FormatMoneyOptions): ExtendedMoneyHelper`
+- **Summary:** Create a frozen per-instance scoped money helper with pre-bound currency, scale, locale and rounding defaults (zero global state), including add, subtract, split, allocate, prorate, tax, discount, convert, format, compoundInterest, amortizeLoan and netPresentValue.
 - **Parameters:** `defaults: FormatMoneyOptions` — Default currency, optional fractionDigits, locale and roundingMode.
-- **Returns:** Frozen MoneyHelper instance.
+- **Returns:** Frozen ExtendedMoneyHelper instance.
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
 ```ts
 const usd = createMoneyHelper({ currency: "USD" }); usd.add("0.10", "0.20"); // "0.30"
@@ -648,6 +712,63 @@ differenceInCalendarDateDays("2026-03-01", "2026-02-28"); // 1
 
 ---
 
+## Cron schedules
+
+> Five-field Unix Cron evaluated on the wall clock of an IANA time zone, UTC by default and never the system zone. These functions compute dates; they do not run jobs. When both day fields are restricted, a day matching either one matches. Seconds, years, @reboot and the Quartz characters L, W, # and ? are rejected.
+
+### `parseCron`
+- **Signature:** `parseCron(expression: string): ParsedCron`
+- **Summary:** Validate and normalize a five-field expression. Supports *, lists, ranges, steps after * or a range, month and weekday names, 0 or 7 for Sunday, and @yearly, @annually, @monthly, @weekly, @daily, @midnight and @hourly. Dates that never exist are rejected.
+- **Parameters:** `expression: string` — Cron text, at most 1,024 characters.
+- **Returns:** Deeply frozen ParsedCron with sorted field values.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+parseCron("0 9 * * MON-FRI").daysOfWeek; // [1, 2, 3, 4, 5]
+parseCron("*/15 * * * *").minutes; // [0, 15, 30, 45]
+```
+
+### `isValidCron`
+- **Signature:** `isValidCron(expression: unknown): expression is string`
+- **Summary:** True when parseCron accepts the value. Never throws.
+- **Parameters:** `expression: unknown` — Candidate expression.
+- **Returns:** boolean.
+```ts
+isValidCron("0 9 * * MON-FRI"); // true
+isValidCron("0 0 31 2 *"); // false
+```
+
+### `matchesCron`
+- **Signature:** `matchesCron(cron: string | ParsedCron, date: Date | number, options?: MatchesCronOptions): boolean`
+- **Summary:** Check whether the wall-clock minute containing an instant satisfies the expression. Seconds and milliseconds are ignored.
+- **Parameters:** `cron: string | ParsedCron` — Expression or parsed value.; `date: Date | number` — Instant as a Date or epoch milliseconds.; `options: MatchesCronOptions` (default: timeZone: "UTC") — timeZone: IANA name or fixed offset.
+- **Returns:** boolean.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+matchesCron("0 9 * * MON-FRI", new Date("2026-01-05T02:00:30Z"), { timeZone: "Asia/Ho_Chi_Minh" }); // true
+```
+
+### `nextCronDate`
+- **Signature:** `nextCronDate(cron: string | ParsedCron, options?: NextCronOptions): Date`
+- **Summary:** Find the first occurrence strictly after options.from. Times skipped when clocks go forward do not occur; times repeated when clocks go back occur twice unless fold selects one.
+- **Parameters:** `cron: string | ParsedCron` — Expression or parsed value.; `options: NextCronOptions` (default: {}) — from (now), timeZone (UTC), fold (both, earlier or later) and maxYears (8, up to 100).
+- **Returns:** Date at the start of a wall-clock minute.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+nextCronDate("30 2 * * *", { from: new Date("2026-03-08T05:00:00Z"), timeZone: "America/New_York" }).toISOString(); // "2026-03-09T06:30:00.000Z"
+```
+
+### `nextCronOccurrences`
+- **Signature:** `nextCronOccurrences(cron: string | ParsedCron, count: number, options?: NextCronOptions): Date[]`
+- **Summary:** List the next 1 to 10,000 occurrences in strictly increasing order. Throws ERR_OUT_OF_RANGE instead of returning a shorter list when the maxYears horizon ends first.
+- **Parameters:** `cron: string | ParsedCron` — Expression or parsed value.; `count: number` — Integer from 1 to 10,000.; `options: NextCronOptions` (default: {}) — Same options as nextCronDate; maxYears covers the whole list.
+- **Returns:** Array of Dates.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+nextCronOccurrences("@daily", 2, { from: 0 }).map((date) => date.toISOString()); // ["1970-01-02T00:00:00.000Z", "1970-01-03T00:00:00.000Z"]
+```
+
+---
+
 ## URLs and redaction
 
 > Redirect validation is not SSRF protection. Redaction supports plain objects, arrays and cloned Dates; rejects accessors, Map/Set/class instances. Errors never intentionally contain raw secret input. Caller code and proxy traps may execute during reflection.
@@ -741,6 +862,17 @@ escapeCsvCell(-42.5); // "-42.5"
 formatCsvRow(["Alice", -42.5, "=SUM(A1)"]); // "Alice,-42.5,'=SUM(A1)"
 ```
 
+### `stringifyCsv`
+- **Signature:** `stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Readonly<Record<string, unknown>>[], options?: StringifyCsvOptions): string`
+- **Summary:** Serialize array rows or plain-object rows with RFC 4180 quoting and formula protection, including header cells. Without a header list, columns come from the first object and an unexpected later key throws instead of losing data. Accessors, class instances and rows without columns are rejected. Formula protection lowers the risk in common spreadsheets but cannot cover every program.
+- **Parameters:** `rows: readonly (readonly unknown[])[] | readonly Readonly<Record<string, unknown>>[]` — Rows of one kind: all arrays or all plain objects.; `options: StringifyCsvOptions` (default: defaults) — delimiter (,), protectFormulas (true), headers, newline (\n or \r\n), includeBom (false), maxRows (100000), maxColumns (1024), maxCells (1000000) and maxBytes (1 MiB).
+- **Returns:** CSV text without a trailing newline.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+stringifyCsv([{ name: "Alice", note: "=1+1" }]); // "name,note\nAlice,'=1+1"
+stringifyCsv([["a", 1]], { headers: ["key", "value"] }); // "key,value\na,1"
+```
+
 ### `parseCsv`
 - **Signature:** `parseCsv(input: string, options?: ParseCsvOptions): string[][] | Record<string, string>[]`
 - **Summary:** Parse an RFC 4180 CSV string in a single O(n) pass with bounded maxBytes/maxRows DoS guards, UTF-8 BOM stripping, multiline quoted cell support, and prototype-pollution-safe headers mapping via Object.defineProperty.
@@ -755,7 +887,7 @@ parseCsv("name,amount\nAlice,10.50", { headers: true }); // [{ name: "Alice", am
 
 ## Web Crypto & Identifiers
 
-> 100% Web Crypto (globalThis.crypto) and pure-JS Base64URL with zero node:* or Buffer imports. Runs identically across Node.js 20+, Bun, Deno, modern browsers, and Cloudflare Workers / Vercel Edge.
+> 100% Web Crypto (globalThis.crypto) and pure-JS encodings with zero node:* or Buffer imports. Identifiers and encodings are not encryption. Runs identically across Node.js 20+, Bun, Deno, modern browsers, and Cloudflare Workers / Vercel Edge.
 
 ### `generateUuidV7`
 - **Signature:** `generateUuidV7(options?: UuidV7Options): string`
@@ -825,6 +957,147 @@ const sig = await hmacSha256("whsec_live", payload);
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
 ```ts
 const ok = await verifyHmacSha256(secret, body, header, { prefix: "sha256=" });
+```
+
+### `signJwtHs256`
+- **Signature:** `signJwtHs256(payload: JwtPayload, secret: string | Uint8Array, options?: SignJwtOptions): Promise<string>`
+- **Summary:** Sign a compact JWT with HMAC-SHA256. The secret must have at least 32 bytes. iat is set by default; expiration is optional and recommended. Values that JSON would drop or change, such as undefined, accessors and class instances, are rejected. A signed token is readable by anyone and cannot be revoked by itself.
+- **Parameters:** `payload: JwtPayload` — Plain claims object. Never put secrets in it.; `secret: string | Uint8Array` — Shared secret of at least 32 bytes, for example from generateToken().; `options: SignJwtOptions` (default: {}) — expiresInSec, notBeforeSec, issuedAt, now, kid and maxBytes (16384). All times are in seconds.
+- **Returns:** Promise resolving to the token.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const token = await signJwtHs256({ sub: "user_1" }, secret, { expiresInSec: 900 });
+```
+
+### `verifyJwtHs256`
+- **Signature:** `verifyJwtHs256(token: string, secret: string | Uint8Array, options?: VerifyJwtOptions): Promise<VerifyJwtResult>`
+- **Summary:** Verify the signature before reading any claim, then check time claims and expectations. Only HS256 is accepted, and crit, b64 and embedded or remote key headers are refused. Untrusted tokens resolve to valid: false with a reason; wrong options or a short secret throw.
+- **Parameters:** `token: string` — Compact token.; `secret: string | Uint8Array` — Shared secret of at least 32 bytes.; `options: VerifyJwtOptions` (default: {}) — issuer, audience, subject, requiredClaims, maxAgeSec, clockToleranceSec (0, up to 300), now and maxBytes (16384).
+- **Returns:** Promise of { valid: true, header, payload } or { valid: false, reason }.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+const result = await verifyJwtHs256(token, secret, { issuer: "https://auth.example", audience: "api" });
+if (result.valid) console.log(result.payload.sub);
+```
+
+### `decodeJwt`
+- **Signature:** `decodeJwt(token: string, options?: DecodeJwtOptions): DecodedJwt`
+- **Summary:** Read the header and claims of a compact HS256 token WITHOUT verifying it. Anyone can write such a token, so never use the result for authentication or authorization.
+- **Parameters:** `token: string` — Compact token.; `options: DecodeJwtOptions` (default: maxBytes: 16384) — maxBytes, up to 65536.
+- **Returns:** { header, payload }, unauthenticated.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+decodeJwt("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1MSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.tGns9SLq9wVi6Az9E13vl2rFmrEN3FDn4qZ8iP3EsuI").payload; // { sub: "u1", iat: 1700000000, exp: 1700000900 }
+```
+
+### `generateUlid`
+- **Signature:** `generateUlid(options?: UlidOptions): string`
+- **Summary:** Generate a 26-character ULID: a 48-bit millisecond timestamp and 80 random bits. Without a timestamp, IDs increase within one loaded copy of the package, also inside a millisecond. An explicit timestamp makes the call stateless. A ULID reveals its creation time and is not a secret.
+- **Parameters:** `options: UlidOptions` (default: Date.now()) — timestamp as Unix milliseconds or a Date.
+- **Returns:** Uppercase Crockford Base32 text.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+generateUlid({ timestamp: 1700000000000 }).slice(0, 10); // "01HF7YAT00"
+```
+
+### `extractUlidTimestamp`
+- **Signature:** `extractUlidTimestamp(ulid: string): number`
+- **Summary:** Read the timestamp of a ULID in either letter case.
+- **Parameters:** `ulid: string` — 26-character ULID.
+- **Returns:** Unix milliseconds.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+extractUlidTimestamp("01ARZ3NDEKTSV4RRFFQ69G5FAV"); // 1469922850259
+```
+
+### `extractUuidV7Timestamp`
+- **Signature:** `extractUuidV7Timestamp(uuid: string): number`
+- **Summary:** Read the timestamp of an RFC 9562 version 7 UUID. Other versions and variants throw ERR_INVALID_FORMAT.
+- **Parameters:** `uuid: string` — Hyphenated UUIDv7.
+- **Returns:** Unix milliseconds.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+extractUuidV7Timestamp("017f22e2-79b0-7cc3-98c4-dc0c0c07398f"); // 1645557742000
+```
+
+### `encodeBase32`
+- **Signature:** `encodeBase32(input: string | Uint8Array, options?: EncodeBase32Options): string`
+- **Summary:** Encode UTF-8 text or bytes as RFC 4648 or Crockford Base32.
+- **Parameters:** `input: string | Uint8Array` — Text or bytes.; `options: EncodeBase32Options` (default: rfc4648 with padding; crockford without) — alphabet (rfc4648 or crockford) and padding.
+- **Returns:** Base32 text.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+encodeBase32("foobar"); // "MZXW6YTBOI======"
+```
+
+### `decodeBase32`
+- **Signature:** `decodeBase32(input: string, options?: DecodeBase32Options): Uint8Array`
+- **Summary:** Strictly decode Base32 in either letter case, with correct padding or none. Impossible lengths and non-zero trailing bits are rejected.
+- **Parameters:** `input: string` — Base32 text.; `options: DecodeBase32Options` (default: rfc4648) — alphabet and maxBytes (1 MiB).
+- **Returns:** Uint8Array.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+decodeBase32("MZXW6YTBOI").length; // 6
+```
+
+### `encodeBase58`
+- **Signature:** `encodeBase58(input: string | Uint8Array, options?: Base58Options): string`
+- **Summary:** Encode up to 4,096 bytes as Base58 with the Bitcoin or Ripple alphabet. This is plain Base58 without a checksum.
+- **Parameters:** `input: string | Uint8Array` — Text or bytes.; `options: Base58Options` (default: bitcoin) — alphabet (bitcoin or ripple) and maxBytes (4096).
+- **Returns:** Base58 text.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+encodeBase58("Hello World!"); // "2NEpo7TZRRrLZSi2U"
+```
+
+### `decodeBase58`
+- **Signature:** `decodeBase58(input: string, options?: Base58Options): Uint8Array`
+- **Summary:** Strictly decode Base58, keeping leading zero bytes. No checksum is verified.
+- **Parameters:** `input: string` — Base58 text.; `options: Base58Options` (default: bitcoin) — alphabet (bitcoin or ripple) and maxBytes (4096).
+- **Returns:** Uint8Array.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+decodeBase58("2NEpo7TZRRrLZSi2U").length; // 12
+```
+
+### `encodeHex`
+- **Signature:** `encodeHex(input: string | Uint8Array, options?: EncodeHexOptions): string`
+- **Summary:** Encode UTF-8 text or bytes as lowercase hexadecimal.
+- **Parameters:** `input: string | Uint8Array` — Text or bytes.; `options: EncodeHexOptions` (default: prefix: false) — prefix adds 0x.
+- **Returns:** Hexadecimal text.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+encodeHex("Hi", { prefix: true }); // "0x4869"
+```
+
+### `decodeHex`
+- **Signature:** `decodeHex(input: string, options?: DecodeHexOptions): Uint8Array`
+- **Summary:** Strictly decode hexadecimal text in either letter case. Odd lengths, whitespace and 0X are rejected.
+- **Parameters:** `input: string` — Hexadecimal text.; `options: DecodeHexOptions` (default: prefix: "optional") — prefix (optional, required or forbidden) and maxBytes (1 MiB).
+- **Returns:** Uint8Array.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+decodeHex("0xdead").length; // 2
+```
+
+### `isHexAddress`
+- **Signature:** `isHexAddress(value: unknown): value is string`
+- **Summary:** Check for 0x and 40 hexadecimal digits. This is a format check only: it does not verify an EIP-55 checksum, ownership or existence.
+- **Parameters:** `value: unknown` — Candidate address.
+- **Returns:** boolean.
+```ts
+isHexAddress("0x52908400098527886E0F7030069857D2E4169EE7"); // true
+isHexAddress("0x1234"); // false
+```
+
+### `shortenAddress`
+- **Signature:** `shortenAddress(address: string, options?: ShortenAddressOptions): string`
+- **Summary:** Shorten an address for display without splitting characters. Never compare or validate shortened text, because different addresses can share it.
+- **Parameters:** `address: string` — Address or other identifier.; `options: ShortenAddressOptions` (default: {}) — prefixLength (6), suffixLength (4) and ellipsis (…).
+- **Returns:** Shortened text, or the input when shortening would not help.
+- **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
+```ts
+shortenAddress("0x52908400098527886E0F7030069857D2E4169EE7", { ellipsis: "..." }); // "0x5290...9EE7"
 ```
 
 ---

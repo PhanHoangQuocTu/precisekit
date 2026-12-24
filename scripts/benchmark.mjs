@@ -7,7 +7,8 @@ import { performance } from "node:perf_hooks";
 import Decimal from "decimal.js";
 
 import { createHash } from "node:crypto";
-import { policy, workloads } from "./benchmark-contract.mjs";
+import { isCandidateOnly, policy, workloads } from "./benchmark-contract.mjs";
+import { createV140Operations } from "./benchmark-v140.mjs";
 
 export const HARNESS_VERSION = policy.harnessVersion;
 export const MIN_SAMPLES = policy.minSamples;
@@ -170,12 +171,17 @@ export function compareBenchmarkReports(current, base, options = {}, contract = 
   const { warnRegressionPct: warn = policy.warn, maxRegressionPct: fail = policy.fail } = options;
   requireValid(Number.isFinite(fail) && fail > 0 && fail <= policy.fail, "Invalid maxRegressionPct");
   requireValid(Number.isFinite(warn) && warn > 0 && warn <= fail && warn <= policy.warn, "warn cannot exceed policy or failure threshold");
-  const before = validateReport(base, contract);
+  const compared = contract.filter(workload => !isCandidateOnly(workload));
+  const added = contract.filter(workload => isCandidateOnly(workload));
+  // A baseline report made from a newer build may contain the added workloads; they are never compared.
+  const known = { ...base, rows: Array.isArray(base?.rows) ? base.rows.filter(row => !added.some(({ id }) => id === row?.id)) : base?.rows };
+  // Only a selection made of new workloads alone (`--only`) has nothing to compare.
+  const before = compared.length === 0 && added.length > 0 ? new Map() : validateReport(known, compared);
   const after = validateReport(current, contract);
   for (const key of ["node", "platform", "arch", "cpuModel", "mode"]) {
     requireValid(current[key] === base[key], "environment mismatch: " + key);
   }
-  const comparisons = contract.map(({ id, direction, category, required }) => {
+  const comparisons = compared.map(({ id, direction, category, required }) => {
     const a = before.get(id);
     const b = after.get(id);
     const deltaPct = (b.value - a.value) * 100 / a.value;
@@ -192,7 +198,8 @@ export function compareBenchmarkReports(current, base, options = {}, contract = 
       baselineSamples: a.samplesCount, candidateSamples: b.samplesCount, warn, fail, decision };
   });
   const failures = comparisons.filter(c => ["FAIL", "INCONCLUSIVE"].includes(c.decision));
-  return { comparisons, warnings: comparisons.filter(c => c.decision === "WARN"), failures, passed: !failures.length };
+  const additions = added.map(({ id }) => ({ id, current: after.get(id).value, madPct: after.get(id).madPct, decision: "NEW" }));
+  return { comparisons, additions, warnings: comparisons.filter(c => c.decision === "WARN"), failures, passed: !failures.length };
 }
 
 // Repeat complete iteration blocks for short operations. Alternate order between pairs.
@@ -238,8 +245,17 @@ async function main(args) {
   const reports = [];
   for (const path of other ? [resolve(other), entry] : [entry]) {
     const isBase = Boolean(other && reports.length === 0);
-    const specs = createSpecs(await import(pathToFileURL(path).href));
-    requireValid(new Set(specs.map(s => s.id)).size === specs.length && specs.length === workloads.length, "workload inventory");
+    const api = await import(pathToFileURL(path).href);
+    const specs = createSpecs(api);
+    if (!isBase) {
+      const operations = await createV140Operations(api);
+      for (const workload of workloads.filter(w => w.since === "1.4.0")) {
+        specs.push({ ...workload, fn: operations[workload.id], async: workload.id.includes("Jwt") && workload.id !== "crypto.decodeJwt" });
+        requireValid(typeof operations[workload.id] === "function", "missing operation " + workload.id);
+      }
+    }
+    const expected = isBase ? workloads.filter(w => !isCandidateOnly(w)) : workloads;
+    requireValid(new Set(specs.map(s => s.id)).size === specs.length && specs.length === expected.length, "workload inventory");
     const report = {
       schemaVersion: policy.schemaVersion, harnessVersion: HARNESS_VERSION, name: pkg.name,
       version: isBase ? arg("--base-version") ?? pkg.version : pkg.version,
@@ -253,9 +269,9 @@ async function main(args) {
 
   const current = reports.at(-1).report;
   const base = saved ? JSON.parse(readFileSync(saved)) : other ? reports[0].report : undefined;
-  if (saved) validateReport(base, contract);
   async function measure(id, confirmation) {
-    const pair = reports.map(({ report, specs }) => {
+    const measured = isCandidateOnly(workloads.find(w => w.id === id)) ? reports.slice(-1) : reports;
+    const pair = measured.map(({ report, specs }) => {
       const spec = specs.get(id);
       requireValid(spec, "missing operation " + id);
       const index = report.rows.findIndex(row => row.id === id);
@@ -289,7 +305,7 @@ async function main(args) {
   if (args.includes("--json")) console.log(JSON.stringify(output));
   else {
     console.log({ initialSamples: count, confirmations, mode: current.mode, revision, artifact: current.artifact });
-    console.table(result?.comparisons ?? current.rows.map(({ id, value, madPct }) => ({ id, value, madPct })));
+    console.table(result ? [...result.comparisons, ...result.additions] : current.rows.map(({ id, value, madPct }) => ({ id, value, madPct })));
   }
   if (result && !result.passed) {
     console.error("Benchmark regression gate failed", result.failures);

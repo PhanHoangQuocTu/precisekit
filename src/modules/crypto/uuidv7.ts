@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
-import { bytesToHex, getWebCrypto } from "./internal";
+import { MAX_ID_TIMESTAMP, assertText, bytesToHex, getWebCrypto, resolveIdTimestamp } from "./internal";
 
 /** Options for {@link generateUuidV7}. */
 export interface UuidV7Options {
@@ -8,7 +8,6 @@ export interface UuidV7Options {
   timestamp?: number | Date;
 }
 
-const MAX_UUIDV7_TIMESTAMP = 0xffff_ffff_ffff;
 const MAX_UUIDV7_BACKWARD_DRIFT_MS = 10_000;
 let lastUuidV7Ms = -1;
 let lastUuidV7Seq = 0;
@@ -27,26 +26,7 @@ export function generateUuidV7(options: UuidV7Options = {}): string {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
   const hasExplicitTimestamp = options.timestamp !== undefined;
-  let ms: number;
-  if (!hasExplicitTimestamp) {
-    ms = Date.now();
-  } else if (options.timestamp instanceof Date) {
-    ms = options.timestamp.getTime();
-    if (!Number.isFinite(ms)) {
-      throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.timestamp must be a valid Date");
-    }
-  } else if (typeof options.timestamp === "number") {
-    if (!Number.isInteger(options.timestamp)) {
-      throw codedTypeError("ERR_NOT_INTEGER", `options.timestamp must be an integer millisecond timestamp, received ${describeValue(options.timestamp)}`);
-    }
-    ms = options.timestamp;
-  } else {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.timestamp must be a number or Date, received ${describeValue(options.timestamp)}`);
-  }
-
-  if (ms < 0 || ms > MAX_UUIDV7_TIMESTAMP) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_UUIDV7_TIMESTAMP}, received ${describeValue(ms)}`);
-  }
+  let ms = resolveIdTimestamp(hasExplicitTimestamp ? options.timestamp : Date.now());
 
   const bytes = new Uint8Array(16);
   getWebCrypto().getRandomValues(bytes);
@@ -59,9 +39,9 @@ export function generateUuidV7(options: UuidV7Options = {}): string {
     } else {
       lastUuidV7Seq++;
       if (lastUuidV7Seq > 0x0fff) {
-        if (lastUuidV7Ms >= MAX_UUIDV7_TIMESTAMP) {
+        if (lastUuidV7Ms >= MAX_ID_TIMESTAMP) {
           lastUuidV7Seq = 0x0fff;
-          throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_UUIDV7_TIMESTAMP}, received ${describeValue(lastUuidV7Ms + 1)}`);
+          throw codedRangeError("ERR_OUT_OF_RANGE", `options.timestamp must be between 0 and ${MAX_ID_TIMESTAMP}, received ${describeValue(lastUuidV7Ms + 1)}`);
         }
         lastUuidV7Ms++;
         lastUuidV7Seq = ((bytes[6]! & 0x07) << 8) | bytes[7]!;
@@ -89,4 +69,19 @@ export function generateUuidV7(options: UuidV7Options = {}): string {
 
   const hex = bytesToHex(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+const UUIDV7_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Reads the Unix millisecond timestamp of an RFC 9562 UUIDv7 in either letter case. Any other version, variant or layout
+ * throws `ERR_INVALID_FORMAT`.
+ * @example extractUuidV7Timestamp("017f22e2-79b0-7cc3-98c4-dc0c0c07398f") // 1645557742000
+ */
+export function extractUuidV7Timestamp(uuid: string): number {
+  assertText(uuid, "uuid");
+  if (uuid.length !== 36 || !UUIDV7_RE.test(uuid)) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "uuid must be an RFC 9562 version 7 UUID");
+  }
+  return Number.parseInt(uuid.slice(0, 8) + uuid.slice(9, 13), 16);
 }

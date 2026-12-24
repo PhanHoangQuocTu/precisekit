@@ -1,7 +1,7 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
 import { constantTimeEqual } from "../security/constant-time";
-import { bytesToHex, getWebCrypto, resolveEncoding, toOwnedBytes } from "./internal";
+import { bytesToHex, getSubtleCrypto, resolveEncoding, toOwnedBytes } from "./internal";
 import type { BinaryEncoding } from "./internal";
 import { encodeBase64Url } from "./base64url";
 
@@ -24,14 +24,6 @@ function toLowerAscii(value: string): string {
     out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i]!;
   }
   return out;
-}
-
-function getSubtleCrypto(): SubtleCrypto {
-  const webCrypto = getWebCrypto();
-  if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", "Web Crypto SubtleCrypto (globalThis.crypto.subtle) is unavailable in this runtime");
-  }
-  return webCrypto.subtle;
 }
 
 /**

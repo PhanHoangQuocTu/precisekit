@@ -181,6 +181,15 @@
       "BackoffDelayOptions": [
         "interface BackoffDelayOptions{baseMs?:number;maxMs?:number;factor?:number;jitter?:\"none\" | \"full\" | \"equal\";random?:()=>number;}"
       ],
+      "Base32Alphabet": [
+        "type Base32Alphabet = \"rfc4648\" | \"crockford\";"
+      ],
+      "Base58Alphabet": [
+        "type Base58Alphabet = \"bitcoin\" | \"ripple\";"
+      ],
+      "Base58Options": [
+        "interface Base58Options{alphabet?:Base58Alphabet;maxBytes?:number;}"
+      ],
       "BatchAsyncIterableOptions": [
         "interface BatchAsyncIterableOptions{batchSize:number;signal?:AbortSignal;}"
       ],
@@ -268,6 +277,18 @@
       "Debounced": [
         "interface Debounced<F extends AnyFunction>{(...args:Parameters<F>):ReturnType<F>| undefined;cancel():void;flush():ReturnType<F>| undefined;}"
       ],
+      "DecodeBase32Options": [
+        "interface DecodeBase32Options{alphabet?:Base32Alphabet;maxBytes?:number;}"
+      ],
+      "DecodeHexOptions": [
+        "interface DecodeHexOptions{prefix?:\"optional\" | \"required\" | \"forbidden\";maxBytes?:number;}"
+      ],
+      "DecodeJwtOptions": [
+        "interface DecodeJwtOptions{maxBytes?:number;}"
+      ],
+      "DecodedJwt": [
+        "interface DecodedJwt{ readonly header:JwtHeader; readonly payload:JwtPayload;}"
+      ],
       "DedupeAsyncOptions": [
         "interface DedupeAsyncOptions<Args extends unknown[]>{key?:(...args:Args)=>unknown;}"
       ],
@@ -295,8 +316,17 @@
       "EachDayOptions": [
         "interface EachDayOptions{step?:number;}"
       ],
+      "EncodeBase32Options": [
+        "interface EncodeBase32Options{alphabet?:Base32Alphabet;padding?:boolean;}"
+      ],
+      "EncodeHexOptions": [
+        "interface EncodeHexOptions{prefix?:boolean;}"
+      ],
       "ErrorType": [
         "type ErrorType<Name extends string = \"Error\">= Error &{name:Name;};"
+      ],
+      "ExtendedMoneyHelper": [
+        "interface ExtendedMoneyHelper extends MoneyHelper{compoundInterest(principal:NumericInput,annualRate:NumericInput,years:NumericInput,overrides?:Partial<CompoundInterestOptions>):CompoundInterestResult;amortizeLoan(principal:NumericInput,annualRate:NumericInput,months:number,overrides?:Partial<MoneyOptions>):LoanAmortizationResult;netPresentValue(rate:NumericInput,cashFlows: readonly NumericInput[],overrides?:Partial<NetPresentValueOptions>):string;}"
       ],
       "FieldDescriptor": [
         "interface FieldDescriptor<F extends FieldNormalizer = FieldNormalizer>{normalize:F;default?:unknown;optional?:boolean;nullable?:boolean;}"
@@ -316,11 +346,17 @@
       "FormatMoneyOptions": [
         "interface FormatMoneyOptions extends MoneyOptions{locale?:Intl.LocalesArgument;currencyDisplay?:Intl.NumberFormatOptions[\"currencyDisplay\"];currencySign?:Intl.NumberFormatOptions[\"currencySign\"];useGrouping?:Intl.NumberFormatOptions[\"useGrouping\"];}"
       ],
+      "FormatTokenUnitsOptions": [
+        "interface FormatTokenUnitsOptions extends TokenRoundingOptions{trimTrailingZeros?:boolean;minFractionDigits?:number;maxFractionDigits?:number;}"
+      ],
       "GenerateTokenOptions": [
         "interface GenerateTokenOptions{encoding?:BinaryEncoding;}"
       ],
       "InferNormalized": [
         "type InferNormalized<S extends NormalizationSchema>={[K in keyof S]:InferField<S[K]>;};"
+      ],
+      "InternalRateOfReturnOptions": [
+        "interface InternalRateOfReturnOptions{decimals?:number;roundingMode?:RoundingMode;maxIterations?:number;}"
       ],
       "IntervalOverlapOptions": [
         "interface IntervalOverlapOptions{inclusive?:boolean;}"
@@ -330,6 +366,15 @@
       ],
       "IsoDurationParts": [
         "interface IsoDurationParts{sign:1 | -1;years:number;months:number;weeks:number;days:number;hours:number;minutes:number;seconds:number;}"
+      ],
+      "JwtFailureReason": [
+        "type JwtFailureReason = \"malformed\" | \"token_too_large\" | \"unsupported_algorithm\" | \"unsupported_header\" | \"invalid_signature\" | \"invalid_claims\" | \"missing_claim\" | \"expired\" | \"not_active\" | \"issuer_mismatch\" | \"audience_mismatch\" | \"subject_mismatch\" | \"max_age_exceeded\";"
+      ],
+      "JwtHeader": [
+        "interface JwtHeader{ readonly alg:\"HS256\"; readonly typ?:string; readonly kid?:string; readonly [parameter:string]:unknown;}"
+      ],
+      "JwtPayload": [
+        "interface JwtPayload{ readonly iss?:string; readonly sub?:string; readonly aud?:string | readonly string[]; readonly exp?:number; readonly nbf?:number; readonly iat?:number; readonly jti?:string; readonly [claim:string]:unknown;}"
       ],
       "KeySelector": [
         "type KeySelector<T>=(item:T)=>unknown;"
@@ -355,6 +400,9 @@
       "MaskStringOptions": [
         "interface MaskStringOptions{visibleStart?:number;visibleEnd?:number;mask?:string;}"
       ],
+      "MatchesCronOptions": [
+        "interface MatchesCronOptions{timeZone?:string;}"
+      ],
       "MemoizeAsyncOptions": [
         "interface MemoizeAsyncOptions<Args extends unknown[]>{resolver?:(...args:Args)=>unknown;maxSize?:number;ttlMs?:number;}"
       ],
@@ -372,6 +420,12 @@
       ],
       "MoneyOptions": [
         "interface MoneyOptions{currency:string;roundingMode?:RoundingMode;fractionDigits?:number;}"
+      ],
+      "NetPresentValueOptions": [
+        "interface NetPresentValueOptions extends MoneyOptions{initialAtZero?:boolean;}"
+      ],
+      "NextCronOptions": [
+        "interface NextCronOptions extends MatchesCronOptions{from?:Date | number;fold?:\"both\" | \"earlier\" | \"later\";maxYears?:number;}"
       ],
       "NormalizationSchema": [
         "type NormalizationSchema = Record<string,FieldNormalizer | FieldDescriptor>;"
@@ -414,6 +468,9 @@
       ],
       "ParseCsvOptions": [
         "interface ParseCsvOptions{delimiter?:string;headers?:boolean;stripBom?:boolean;skipEmptyLines?:boolean;maxBytes?:number;maxRows?:number;}"
+      ],
+      "ParsedCron": [
+        "interface ParsedCron{ readonly expression:string; readonly minutes: readonly number[]; readonly hours: readonly number[]; readonly daysOfMonth: readonly number[]; readonly months: readonly number[]; readonly daysOfWeek: readonly number[]; readonly dayOfMonthRestricted:boolean; readonly dayOfWeekRestricted:boolean;}"
       ],
       "ParsedQuery": [
         "type ParsedQuery = Record<string,string | string[]>;"
@@ -478,8 +535,17 @@
       "SerializedError": [
         "interface SerializedError{name:string;message:string;code?:string;argument?:string;stack?:string;cause?:unknown;errors?:unknown[];[key:string]:unknown;}"
       ],
+      "ShortenAddressOptions": [
+        "interface ShortenAddressOptions{prefixLength?:number;suffixLength?:number;ellipsis?:string;}"
+      ],
       "ShortenStringOptions": [
         "interface ShortenStringOptions{startLength?:number;endLength?:number;separator?:string;}"
+      ],
+      "SignJwtOptions": [
+        "interface SignJwtOptions{expiresInSec?:number;notBeforeSec?:number;issuedAt?:number | false;now?:number;kid?:string;maxBytes?:number;}"
+      ],
+      "StringifyCsvOptions": [
+        "interface StringifyCsvOptions extends CsvOptions{headers?:boolean | readonly string[];newline?:\"\\n\" | \"\\r\\n\";includeBom?:boolean;maxRows?:number;maxBytes?:number;maxColumns?:number;maxCells?:number;}"
       ],
       "TaxOptions": [
         "interface TaxOptions extends MoneyOptions{mode:\"inclusive\" | \"exclusive\";}"
@@ -517,11 +583,17 @@
       "TokenBucketOptions": [
         "interface TokenBucketOptions{capacity:number;refillTokens:number;refillIntervalMs:number;initialTokens?:number;maxQueue?:number;now?:()=>number;}"
       ],
+      "TokenRoundingOptions": [
+        "interface TokenRoundingOptions{roundingMode?:RoundingMode;}"
+      ],
       "TruncateTextOptions": [
         "interface TruncateTextOptions{ellipsis?:string;preserveWords?:boolean;}"
       ],
       "TryResult": [
         "type TryResult<T,E = unknown>={ok:true;value:T;}|{ok:false;error:E;};"
+      ],
+      "UlidOptions": [
+        "interface UlidOptions{timestamp?:number | Date;}"
       ],
       "UnflattenObjectOptions": [
         "interface UnflattenObjectOptions{delimiter?:string;maxDepth?:number;}"
@@ -537,6 +609,12 @@
       ],
       "VerifyHmacOptions": [
         "interface VerifyHmacOptions extends DigestOptions{prefix?:string;}"
+      ],
+      "VerifyJwtOptions": [
+        "interface VerifyJwtOptions{issuer?:string;audience?:string | readonly string[];subject?:string;requiredClaims?: readonly string[];maxAgeSec?:number;clockToleranceSec?:number;now?:number;maxBytes?:number;}"
+      ],
+      "VerifyJwtResult": [
+        "type VerifyJwtResult ={ readonly valid:true; readonly header:JwtHeader; readonly payload:JwtPayload;}|{ readonly valid:false; readonly reason:JwtFailureReason;};"
       ],
       "WeekOptions": [
         "interface WeekOptions{weekStartsOn?:0 | 1 | 2 | 3 | 4 | 5 | 6;}"
@@ -683,6 +761,9 @@
       "convertMoney": [
         "function convertMoney(amount:NumericInput,rate:NumericInput,options:ConvertMoneyOptions):string;"
       ],
+      "convertTokenUnits": [
+        "function convertTokenUnits(units:bigint | string,fromDecimals:number,toDecimals:number,options?:TokenRoundingOptions):bigint;"
+      ],
       "countBy": [
         "const countBy:<T>(arr: readonly T[],keySelector:KeySelector<T>)=>Record<string,number>"
       ],
@@ -705,7 +786,7 @@
         "function createConcurrencyLimiter(concurrency:number):ConcurrencyLimiter;"
       ],
       "createMoneyHelper": [
-        "function createMoneyHelper(defaults:FormatMoneyOptions):MoneyHelper;"
+        "function createMoneyHelper(defaults:FormatMoneyOptions):ExtendedMoneyHelper;"
       ],
       "createRateLimiter": [
         "function createRateLimiter(options:RateLimiterOptions):RateLimiter;"
@@ -719,8 +800,20 @@
       "debounce": [
         "function debounce<F extends AnyFunction>(fn:F,wait:number,options?:DebounceOptions):Debounced<F>;"
       ],
+      "decodeBase32": [
+        "function decodeBase32(input:string,options?:DecodeBase32Options):Uint8Array;"
+      ],
+      "decodeBase58": [
+        "function decodeBase58(input:string,options?:Base58Options):Uint8Array;"
+      ],
       "decodeBase64Url": [
         "function decodeBase64Url(input:string):Uint8Array;"
+      ],
+      "decodeHex": [
+        "function decodeHex(input:string,options?:DecodeHexOptions):Uint8Array;"
+      ],
+      "decodeJwt": [
+        "function decodeJwt(token:string,options?:DecodeJwtOptions):DecodedJwt;"
       ],
       "dedupeAsync": [
         "function dedupeAsync<Args extends unknown[],R>(fn:(...args:Args)=>Promise<R>| R,options?:DedupeAsyncOptions<Args>):DedupedAsync<Args,R>;"
@@ -774,8 +867,17 @@
       "eachDayOfInterval": [
         "function eachDayOfInterval(interval:DateInterval,options?:EachDayOptions):Date[];"
       ],
+      "encodeBase32": [
+        "function encodeBase32(input:string | Uint8Array,options?:EncodeBase32Options):string;"
+      ],
+      "encodeBase58": [
+        "function encodeBase58(input:string | Uint8Array,options?:Base58Options):string;"
+      ],
       "encodeBase64Url": [
         "function encodeBase64Url(input:string | Uint8Array):string;"
+      ],
+      "encodeHex": [
+        "function encodeHex(input:string | Uint8Array,options?:EncodeHexOptions):string;"
       ],
       "endOfDay": [
         "function endOfDay(date:DateInput):Date;"
@@ -806,6 +908,12 @@
       ],
       "escapeRegExp": [
         "function escapeRegExp(text:string):string;"
+      ],
+      "extractUlidTimestamp": [
+        "function extractUlidTimestamp(ulid:string):number;"
+      ],
+      "extractUuidV7Timestamp": [
+        "function extractUuidV7Timestamp(uuid:string):number;"
       ],
       "factorial": [
         "function factorial(n:number):number;",
@@ -880,6 +988,9 @@
       "formatRelativeTime": [
         "function formatRelativeTime(date:DateInput,options?:RelativeTimeOptions):string;"
       ],
+      "formatTokenUnits": [
+        "function formatTokenUnits(units:bigint | string,decimals:number,options?:FormatTokenUnitsOptions):string;"
+      ],
       "formatUnit": [
         "function formatUnit(value:NumericInput,unit:string,locale?:Intl.LocalesArgument,options?:UnitFormatOptions):string;"
       ],
@@ -893,6 +1004,9 @@
       ],
       "generateToken": [
         "function generateToken(byteLength?:number,options?:GenerateTokenOptions):string;"
+      ],
+      "generateUlid": [
+        "function generateUlid(options?:UlidOptions):string;"
       ],
       "generateUuidV7": [
         "function generateUuidV7(options?:UuidV7Options):string;"
@@ -955,6 +1069,9 @@
       "insertionSort": [
         "const insertionSort:<T>(arr: readonly T[],compareFn?:Comparator<T>)=>T[]"
       ],
+      "internalRateOfReturn": [
+        "function internalRateOfReturn(cashFlows: readonly NumericInput[],options?:InternalRateOfReturnOptions):string;"
+      ],
       "intersection": [
         "const intersection:<T>(arr: readonly T[],values: readonly T[])=>T[]"
       ],
@@ -993,6 +1110,9 @@
       ],
       "isFunction": [
         "function isFunction(value:unknown):value is (...args:never[])=>unknown;"
+      ],
+      "isHexAddress": [
+        "function isHexAddress(value:unknown):value is string;"
       ],
       "isLeapYear": [
         "function isLeapYear(date:DateInput):boolean;"
@@ -1063,6 +1183,9 @@
       "isValidCalendarDate": [
         "function isValidCalendarDate(value:unknown):value is CalendarDateResult;"
       ],
+      "isValidCron": [
+        "function isValidCron(expression:unknown):expression is string;"
+      ],
       "isValidDate": [
         "function isValidDate(value:unknown):value is Date;"
       ],
@@ -1122,6 +1245,9 @@
       "maskString": [
         "function maskString(text:string,options?:MaskStringOptions):string;"
       ],
+      "matchesCron": [
+        "function matchesCron(cron:string | ParsedCron,date:Date | number,options?:MatchesCronOptions):boolean;"
+      ],
       "maxBig": [
         "function maxBig(values: readonly NumericInput[]):string | undefined;"
       ],
@@ -1174,8 +1300,17 @@
       "negateMoney": [
         "function negateMoney(amount:NumericInput,options:MoneyOptions):string;"
       ],
+      "netPresentValue": [
+        "function netPresentValue(rate:NumericInput,cashFlows: readonly NumericInput[],options:NetPresentValueOptions):string;"
+      ],
       "nextBusinessDay": [
         "function nextBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "nextCronDate": [
+        "function nextCronDate(cron:string | ParsedCron,options?:NextCronOptions):Date;"
+      ],
+      "nextCronOccurrences": [
+        "function nextCronOccurrences(cron:string | ParsedCron,count:number,options?:NextCronOptions):Date[];"
       ],
       "normalizeArray": [
         "function normalizeArray<T>(input:unknown,normalizer:Normalizer<T>,options?:NormalizeArrayOptions):NormalizeArrayResult<T>;"
@@ -1199,6 +1334,9 @@
       "parseBytes": [
         "function parseBytes(text:string,options:ParseBytesOptions &{bigint:true;}):bigint;",
         "function parseBytes(text:string,options?:ParseBytesOptions):number;"
+      ],
+      "parseCron": [
+        "function parseCron(expression:string):ParsedCron;"
       ],
       "parseCsv": [
         "function parseCsv(input:string,options:ParseCsvOptions &{headers:true;}):Record<string,string>[];",
@@ -1225,6 +1363,9 @@
       ],
       "parseQueryString": [
         "function parseQueryString(query:string):ParsedQuery;"
+      ],
+      "parseTokenUnits": [
+        "function parseTokenUnits(amount:NumericInput,decimals:number,options?:TokenRoundingOptions):bigint;"
       ],
       "partition": [
         "const partition:<T>(arr: readonly T[],predicate:(item:T,index:number)=>boolean)=>[T[],T[]]"
@@ -1262,6 +1403,9 @@
       ],
       "previousBusinessDay": [
         "function previousBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "prorateByDays": [
+        "function prorateByDays(amount:NumericInput,activeDays:number,totalDays:number,options:MoneyOptions):string;"
       ],
       "prorateMoney": [
         "function prorateMoney(amount:NumericInput,used:NumericInput,total:NumericInput,options:MoneyOptions):string;"
@@ -1354,6 +1498,9 @@
       "sha256": [
         "function sha256(input:string | Uint8Array,options?:DigestOptions):Promise<string>;"
       ],
+      "shortenAddress": [
+        "function shortenAddress(address:string,options?:ShortenAddressOptions):string;"
+      ],
       "shortenString": [
         "function shortenString(text:string,options?:ShortenStringOptions):string;"
       ],
@@ -1362,6 +1509,9 @@
       ],
       "sign": [
         "function sign(value:NumericInput):-1 | 0 | 1;"
+      ],
+      "signJwtHs256": [
+        "function signJwtHs256(payload:JwtPayload,secret:string | Uint8Array,options?:SignJwtOptions):Promise<string>;"
       ],
       "slugify": [
         "function slugify(text:string):string;"
@@ -1399,6 +1549,9 @@
       ],
       "startOfYear": [
         "function startOfYear(date:DateInput):Date;"
+      ],
+      "stringifyCsv": [
+        "function stringifyCsv(rows: readonly ( readonly unknown[])[]| readonly Readonly<Record<string,unknown>>[],options?:StringifyCsvOptions):string;"
       ],
       "strip": [
         "function strip(text:string,chars?:string):string;"
@@ -1509,6 +1662,9 @@
       ],
       "verifyHmacSha256": [
         "function verifyHmacSha256(secret:string | Uint8Array,message:string | Uint8Array,signature:string,options?:VerifyHmacOptions):Promise<boolean>;"
+      ],
+      "verifyJwtHs256": [
+        "function verifyJwtHs256(token:string,secret:string | Uint8Array,options?:VerifyJwtOptions):Promise<VerifyJwtResult>;"
       ],
       "wait": [
         "function wait(time:number,options?:{signal?:AbortSignal | undefined;}):Promise<void>;"
@@ -1833,17 +1989,62 @@
       ]
     },
     "./crypto": {
+      "Base32Alphabet": [
+        "type Base32Alphabet = \"rfc4648\" | \"crockford\";"
+      ],
+      "Base58Alphabet": [
+        "type Base58Alphabet = \"bitcoin\" | \"ripple\";"
+      ],
+      "Base58Options": [
+        "interface Base58Options{alphabet?:Base58Alphabet;maxBytes?:number;}"
+      ],
       "BinaryEncoding": [
         "type BinaryEncoding = \"hex\" | \"base64url\";"
+      ],
+      "DecodeBase32Options": [
+        "interface DecodeBase32Options{alphabet?:Base32Alphabet;maxBytes?:number;}"
+      ],
+      "DecodeHexOptions": [
+        "interface DecodeHexOptions{prefix?:\"optional\" | \"required\" | \"forbidden\";maxBytes?:number;}"
+      ],
+      "DecodeJwtOptions": [
+        "interface DecodeJwtOptions{maxBytes?:number;}"
+      ],
+      "DecodedJwt": [
+        "interface DecodedJwt{ readonly header:JwtHeader; readonly payload:JwtPayload;}"
       ],
       "DigestOptions": [
         "interface DigestOptions{encoding?:BinaryEncoding;}"
       ],
+      "EncodeBase32Options": [
+        "interface EncodeBase32Options{alphabet?:Base32Alphabet;padding?:boolean;}"
+      ],
+      "EncodeHexOptions": [
+        "interface EncodeHexOptions{prefix?:boolean;}"
+      ],
       "GenerateTokenOptions": [
         "interface GenerateTokenOptions{encoding?:BinaryEncoding;}"
       ],
+      "JwtFailureReason": [
+        "type JwtFailureReason = \"malformed\" | \"token_too_large\" | \"unsupported_algorithm\" | \"unsupported_header\" | \"invalid_signature\" | \"invalid_claims\" | \"missing_claim\" | \"expired\" | \"not_active\" | \"issuer_mismatch\" | \"audience_mismatch\" | \"subject_mismatch\" | \"max_age_exceeded\";"
+      ],
+      "JwtHeader": [
+        "interface JwtHeader{ readonly alg:\"HS256\"; readonly typ?:string; readonly kid?:string; readonly [parameter:string]:unknown;}"
+      ],
+      "JwtPayload": [
+        "interface JwtPayload{ readonly iss?:string; readonly sub?:string; readonly aud?:string | readonly string[]; readonly exp?:number; readonly nbf?:number; readonly iat?:number; readonly jti?:string; readonly [claim:string]:unknown;}"
+      ],
       "PreciseKitErrorCode": [
         "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
+      ],
+      "ShortenAddressOptions": [
+        "interface ShortenAddressOptions{prefixLength?:number;suffixLength?:number;ellipsis?:string;}"
+      ],
+      "SignJwtOptions": [
+        "interface SignJwtOptions{expiresInSec?:number;notBeforeSec?:number;issuedAt?:number | false;now?:number;kid?:string;maxBytes?:number;}"
+      ],
+      "UlidOptions": [
+        "interface UlidOptions{timestamp?:number | Date;}"
       ],
       "UuidV7Options": [
         "interface UuidV7Options{timestamp?:number | Date;}"
@@ -1851,17 +2052,53 @@
       "VerifyHmacOptions": [
         "interface VerifyHmacOptions extends DigestOptions{prefix?:string;}"
       ],
+      "VerifyJwtOptions": [
+        "interface VerifyJwtOptions{issuer?:string;audience?:string | readonly string[];subject?:string;requiredClaims?: readonly string[];maxAgeSec?:number;clockToleranceSec?:number;now?:number;maxBytes?:number;}"
+      ],
+      "VerifyJwtResult": [
+        "type VerifyJwtResult ={ readonly valid:true; readonly header:JwtHeader; readonly payload:JwtPayload;}|{ readonly valid:false; readonly reason:JwtFailureReason;};"
+      ],
       "constantTimeEqual": [
         "function constantTimeEqual(a:string | Uint8Array,b:string | Uint8Array):boolean;"
+      ],
+      "decodeBase32": [
+        "function decodeBase32(input:string,options?:DecodeBase32Options):Uint8Array;"
+      ],
+      "decodeBase58": [
+        "function decodeBase58(input:string,options?:Base58Options):Uint8Array;"
       ],
       "decodeBase64Url": [
         "function decodeBase64Url(input:string):Uint8Array;"
       ],
+      "decodeHex": [
+        "function decodeHex(input:string,options?:DecodeHexOptions):Uint8Array;"
+      ],
+      "decodeJwt": [
+        "function decodeJwt(token:string,options?:DecodeJwtOptions):DecodedJwt;"
+      ],
+      "encodeBase32": [
+        "function encodeBase32(input:string | Uint8Array,options?:EncodeBase32Options):string;"
+      ],
+      "encodeBase58": [
+        "function encodeBase58(input:string | Uint8Array,options?:Base58Options):string;"
+      ],
       "encodeBase64Url": [
         "function encodeBase64Url(input:string | Uint8Array):string;"
       ],
+      "encodeHex": [
+        "function encodeHex(input:string | Uint8Array,options?:EncodeHexOptions):string;"
+      ],
+      "extractUlidTimestamp": [
+        "function extractUlidTimestamp(ulid:string):number;"
+      ],
+      "extractUuidV7Timestamp": [
+        "function extractUuidV7Timestamp(uuid:string):number;"
+      ],
       "generateToken": [
         "function generateToken(byteLength?:number,options?:GenerateTokenOptions):string;"
+      ],
+      "generateUlid": [
+        "function generateUlid(options?:UlidOptions):string;"
       ],
       "generateUuidV7": [
         "function generateUuidV7(options?:UuidV7Options):string;"
@@ -1879,11 +2116,23 @@
       "hmacSha256": [
         "function hmacSha256(secret:string | Uint8Array,message:string | Uint8Array,options?:DigestOptions):Promise<string>;"
       ],
+      "isHexAddress": [
+        "function isHexAddress(value:unknown):value is string;"
+      ],
       "sha256": [
         "function sha256(input:string | Uint8Array,options?:DigestOptions):Promise<string>;"
       ],
+      "shortenAddress": [
+        "function shortenAddress(address:string,options?:ShortenAddressOptions):string;"
+      ],
+      "signJwtHs256": [
+        "function signJwtHs256(payload:JwtPayload,secret:string | Uint8Array,options?:SignJwtOptions):Promise<string>;"
+      ],
       "verifyHmacSha256": [
         "function verifyHmacSha256(secret:string | Uint8Array,message:string | Uint8Array,signature:string,options?:VerifyHmacOptions):Promise<boolean>;"
+      ],
+      "verifyJwtHs256": [
+        "function verifyJwtHs256(token:string,secret:string | Uint8Array,options?:VerifyJwtOptions):Promise<VerifyJwtResult>;"
       ]
     },
     "./date": {
@@ -1922,6 +2171,15 @@
       ],
       "IsoDurationParts": [
         "interface IsoDurationParts{sign:1 | -1;years:number;months:number;weeks:number;days:number;hours:number;minutes:number;seconds:number;}"
+      ],
+      "MatchesCronOptions": [
+        "interface MatchesCronOptions{timeZone?:string;}"
+      ],
+      "NextCronOptions": [
+        "interface NextCronOptions extends MatchesCronOptions{from?:Date | number;fold?:\"both\" | \"earlier\" | \"later\";maxYears?:number;}"
+      ],
+      "ParsedCron": [
+        "interface ParsedCron{ readonly expression:string; readonly minutes: readonly number[]; readonly hours: readonly number[]; readonly daysOfMonth: readonly number[]; readonly months: readonly number[]; readonly daysOfWeek: readonly number[]; readonly dayOfMonthRestricted:boolean; readonly dayOfWeekRestricted:boolean;}"
       ],
       "PreciseKitErrorCode": [
         "type PreciseKitErrorCode = NumericErrorCode | \"ERR_AMBIGUOUS_TIME\" | \"ERR_NONEXISTENT_TIME\" | \"ERR_INVALID_ARG_TYPE\" | \"ERR_INVALID_ARG_VALUE\" | \"ERR_UNSAFE_KEY\" | \"ERR_TIMEOUT\" | \"ERR_CIRCUIT_OPEN\";"
@@ -2062,6 +2320,9 @@
       "isValidCalendarDate": [
         "function isValidCalendarDate(value:unknown):value is CalendarDateResult;"
       ],
+      "isValidCron": [
+        "function isValidCron(expression:unknown):expression is string;"
+      ],
       "isValidDate": [
         "function isValidDate(value:unknown):value is Date;"
       ],
@@ -2074,8 +2335,20 @@
       "listBusinessDays": [
         "function listBusinessDays(start:CalendarDateInput,end:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult[];"
       ],
+      "matchesCron": [
+        "function matchesCron(cron:string | ParsedCron,date:Date | number,options?:MatchesCronOptions):boolean;"
+      ],
       "nextBusinessDay": [
         "function nextBusinessDay(date:CalendarDateInput,options?:BusinessCalendarOptions):CalendarDateResult;"
+      ],
+      "nextCronDate": [
+        "function nextCronDate(cron:string | ParsedCron,options?:NextCronOptions):Date;"
+      ],
+      "nextCronOccurrences": [
+        "function nextCronOccurrences(cron:string | ParsedCron,count:number,options?:NextCronOptions):Date[];"
+      ],
+      "parseCron": [
+        "function parseCron(expression:string):ParsedCron;"
       ],
       "parseISO": [
         "const parseISO:(value:string)=>Date"
@@ -2545,8 +2818,17 @@
       "DiscountResult": [
         "interface DiscountResult{original:string;discount:string;final:string;}"
       ],
+      "ExtendedMoneyHelper": [
+        "interface ExtendedMoneyHelper extends MoneyHelper{compoundInterest(principal:NumericInput,annualRate:NumericInput,years:NumericInput,overrides?:Partial<CompoundInterestOptions>):CompoundInterestResult;amortizeLoan(principal:NumericInput,annualRate:NumericInput,months:number,overrides?:Partial<MoneyOptions>):LoanAmortizationResult;netPresentValue(rate:NumericInput,cashFlows: readonly NumericInput[],overrides?:Partial<NetPresentValueOptions>):string;}"
+      ],
       "FormatMoneyOptions": [
         "interface FormatMoneyOptions extends MoneyOptions{locale?:Intl.LocalesArgument;currencyDisplay?:Intl.NumberFormatOptions[\"currencyDisplay\"];currencySign?:Intl.NumberFormatOptions[\"currencySign\"];useGrouping?:Intl.NumberFormatOptions[\"useGrouping\"];}"
+      ],
+      "FormatTokenUnitsOptions": [
+        "interface FormatTokenUnitsOptions extends TokenRoundingOptions{trimTrailingZeros?:boolean;minFractionDigits?:number;maxFractionDigits?:number;}"
+      ],
+      "InternalRateOfReturnOptions": [
+        "interface InternalRateOfReturnOptions{decimals?:number;roundingMode?:RoundingMode;maxIterations?:number;}"
       ],
       "LoanAmortizationResult": [
         "interface LoanAmortizationResult{ readonly principal:string; readonly monthlyPayment:string; readonly totalPayment:string; readonly totalInterest:string; readonly schedule: readonly LoanScheduleEntry[];}"
@@ -2559,6 +2841,9 @@
       ],
       "MoneyOptions": [
         "interface MoneyOptions{currency:string;roundingMode?:RoundingMode;fractionDigits?:number;}"
+      ],
+      "NetPresentValueOptions": [
+        "interface NetPresentValueOptions extends MoneyOptions{initialAtZero?:boolean;}"
       ],
       "NumericErrorCode": [
         "type NumericErrorCode = \"ERR_INVALID_NUMBER\" | \"ERR_NOT_INTEGER\" | \"ERR_DIVISION_BY_ZERO\" | \"ERR_OVERFLOW\" | \"ERR_UNDERFLOW\" | \"ERR_OUT_OF_RANGE\" | \"ERR_PRECISION_LOSS\" | \"ERR_INVALID_FORMAT\";"
@@ -2580,6 +2865,9 @@
       ],
       "TaxResult": [
         "interface TaxResult{subtotal:string;tax:string;total:string;}"
+      ],
+      "TokenRoundingOptions": [
+        "interface TokenRoundingOptions{roundingMode?:RoundingMode;}"
       ],
       "absMoney": [
         "function absMoney(amount:NumericInput,options:MoneyOptions):string;"
@@ -2611,11 +2899,17 @@
       "convertMoney": [
         "function convertMoney(amount:NumericInput,rate:NumericInput,options:ConvertMoneyOptions):string;"
       ],
+      "convertTokenUnits": [
+        "function convertTokenUnits(units:bigint | string,fromDecimals:number,toDecimals:number,options?:TokenRoundingOptions):bigint;"
+      ],
       "createMoneyHelper": [
-        "function createMoneyHelper(defaults:FormatMoneyOptions):MoneyHelper;"
+        "function createMoneyHelper(defaults:FormatMoneyOptions):ExtendedMoneyHelper;"
       ],
       "formatMoney": [
         "function formatMoney(amount:NumericInput,options:FormatMoneyOptions):string;"
+      ],
+      "formatTokenUnits": [
+        "function formatTokenUnits(units:bigint | string,decimals:number,options?:FormatTokenUnitsOptions):string;"
       ],
       "fromMinorUnits": [
         "function fromMinorUnits(amount:bigint | string,options:MoneyOptions):string;"
@@ -2629,6 +2923,9 @@
       "hasErrorCode": [
         "function hasErrorCode(error:unknown):error is Error &{code:string;};",
         "function hasErrorCode<C extends string>(error:unknown,code:C):error is Error &{code:C;};"
+      ],
+      "internalRateOfReturn": [
+        "function internalRateOfReturn(cashFlows: readonly NumericInput[],options?:InternalRateOfReturnOptions):string;"
       ],
       "isNegativeMoney": [
         "function isNegativeMoney(amount:NumericInput,options:MoneyOptions):boolean;"
@@ -2651,11 +2948,20 @@
       "negateMoney": [
         "function negateMoney(amount:NumericInput,options:MoneyOptions):string;"
       ],
+      "netPresentValue": [
+        "function netPresentValue(rate:NumericInput,cashFlows: readonly NumericInput[],options:NetPresentValueOptions):string;"
+      ],
+      "parseTokenUnits": [
+        "function parseTokenUnits(amount:NumericInput,decimals:number,options?:TokenRoundingOptions):bigint;"
+      ],
       "percentToRate": [
         "function percentToRate(percent:NumericInput):string;"
       ],
       "percentageOfMoney": [
         "function percentageOfMoney(amount:NumericInput,percent:NumericInput,options:MoneyOptions):string;"
+      ],
+      "prorateByDays": [
+        "function prorateByDays(amount:NumericInput,activeDays:number,totalDays:number,options:MoneyOptions):string;"
       ],
       "prorateMoney": [
         "function prorateMoney(amount:NumericInput,used:NumericInput,total:NumericInput,options:MoneyOptions):string;"
@@ -2895,6 +3201,9 @@
       "SerializedError": [
         "interface SerializedError{name:string;message:string;code?:string;argument?:string;stack?:string;cause?:unknown;errors?:unknown[];[key:string]:unknown;}"
       ],
+      "StringifyCsvOptions": [
+        "interface StringifyCsvOptions extends CsvOptions{headers?:boolean | readonly string[];newline?:\"\\n\" | \"\\r\\n\";includeBom?:boolean;maxRows?:number;maxBytes?:number;maxColumns?:number;maxCells?:number;}"
+      ],
       "UrlLoggingOptions": [
         "interface UrlLoggingOptions{sensitiveQueryKeys?: readonly string[];caseSensitive?:boolean;replacement?:string;preserveFragment?:boolean;}"
       ],
@@ -2957,6 +3266,9 @@
       ],
       "serializeError": [
         "function serializeError(error:unknown,options?:SerializeErrorOptions):SerializedError;"
+      ],
+      "stringifyCsv": [
+        "function stringifyCsv(rows: readonly ( readonly unknown[])[]| readonly Readonly<Record<string,unknown>>[],options?:StringifyCsvOptions):string;"
       ]
     },
     "./text": {

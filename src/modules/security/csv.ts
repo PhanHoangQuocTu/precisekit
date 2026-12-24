@@ -1,29 +1,12 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
+import { DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS, resolveCsvOptions } from "./csv-options";
+import type { CsvOptions } from "./csv-options";
 import { assertArray, assertInteger, describeValue } from "../../utils/validate";
 import { utf8ByteLength } from "../../utils/utf8";
 
 const FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
 
-export interface CsvOptions {
-  /** Single-character field delimiter (cannot be `"`, `\r`, or `\n`). Default: `","`. */
-  delimiter?: string;
-  /** Neutralize spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) on string cells. Default: `true`. */
-  protectFormulas?: boolean;
-}
-
-const resolveCsvOptions = (options: CsvOptions): { delimiter: string; protectFormulas: boolean } => {
-  if (!options || typeof options !== "object") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
-  const { delimiter = ",", protectFormulas = true } = options;
-  if (typeof delimiter !== "string" || delimiter.length !== 1 || delimiter === '"' || delimiter === "\r" || delimiter === "\n") {
-    throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single character other than quote or newline, received ${describeValue(delimiter)}`);
-  }
-  if (typeof protectFormulas !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.protectFormulas must be a boolean, received ${describeValue(protectFormulas)}`);
-  }
-  return { delimiter, protectFormulas };
-};
+export type { CsvOptions };
 
 /**
  * Escapes a single CSV cell per RFC 4180 and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR)
@@ -83,9 +66,6 @@ export interface ParseCsvOptions {
   /** Maximum number of parsed rows accepted (including header row). Defaults to `100_000`. */
   maxRows?: number;
 }
-
-const DEFAULT_CSV_MAX_BYTES = 1_048_576;
-const DEFAULT_CSV_MAX_ROWS = 100_000;
 
 /**
  * Parses an RFC 4180 CSV string in a single O(n) pass with bounded memory/row DoS guards

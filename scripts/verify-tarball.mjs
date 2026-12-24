@@ -71,6 +71,8 @@ for (const file of readdirSync(join(installedPackage, "dist", "subpaths")).filte
 }
 const probe = readFileSync(join(root, "scripts/verify-package.mjs"), "utf8");
 writeFileSync(join(consumer, "probe.mjs"), probe);
+const copySmoke = directory => copyFileSync(join(root, "scripts/smoke-v140.mjs"), join(directory, "smoke-v140.mjs"));
+copySmoke(consumer);
 console.log(run(process.execPath, ["probe.mjs", installedManifest], consumer).trim());
 console.log(run("bun", ["run", "probe.mjs", installedManifest], consumer).trim());
 
@@ -98,6 +100,7 @@ for (const { name, version, binary, args } of installers) {
   const installed = join(project, "node_modules", ...packageParts, "package.json");
   assert.equal(JSON.parse(readFileSync(installed, "utf8")).version, manifest.version);
   writeFileSync(join(project, "probe.mjs"), probe);
+  copySmoke(project);
   run(process.execPath, ["probe.mjs", installed], project);
   console.log(`${name} ${version} installed the tarball and verified ESM and CommonJS exports.`);
 }
@@ -334,7 +337,37 @@ const jsonStrRes = subSafeStringify({ a: 1 }, { space: 2, maxBytes: 100 });
 const qsVal: string = subBuildQs({ a: "1" });
 void [errCodeVal, tryVal, serErr, slugVal, nodeFlag, dateFmt, dateValid, calShift, calZoned, posNeg, customCurParsed, jsonStrRes, qsVal];
 `;
-for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture + v0100Fixture);
+const v140Fixture = `
+import { signJwtHs256, verifyJwtHs256, decodeJwt, generateUlid, extractUlidTimestamp, extractUuidV7Timestamp, encodeBase32, decodeBase32,
+  encodeBase58, decodeBase58, encodeHex, decodeHex, isHexAddress, shortenAddress, type JwtFailureReason, type VerifyJwtResult } from "@fatdevcon/precisekit/crypto";
+import { parseTokenUnits, formatTokenUnits, convertTokenUnits, netPresentValue, internalRateOfReturn, prorateByDays, createMoneyHelper,
+  type ExtendedMoneyHelper, type MoneyHelper } from "@fatdevcon/precisekit/money";
+import { parseCron, isValidCron, matchesCron, nextCronDate, nextCronOccurrences, type ParsedCron } from "@fatdevcon/precisekit/date";
+import { stringifyCsv } from "@fatdevcon/precisekit/security";
+const jwt: Promise<string> = signJwtHs256({ sub: "u" }, "k".repeat(32), { expiresInSec: 60 });
+const outcome = async (): Promise<string | JwtFailureReason | undefined> => {
+  const result: VerifyJwtResult = await verifyJwtHs256(await jwt, "k".repeat(32));
+  return result.valid ? result.payload.sub : result.reason;
+};
+const encodings: [string, Uint8Array][] = [[encodeBase32("a"), decodeBase32("ME")], [encodeBase58("a"), decodeBase58("2g")], [encodeHex("a"), decodeHex("61")]];
+const times: number[] = [extractUlidTimestamp(generateUlid()), extractUuidV7Timestamp("017f22e2-79b0-7cc3-98c4-dc0c0c07398f")];
+const base: bigint = convertTokenUnits(parseTokenUnits("1.5", 6), 6, 18);
+const valuation: string[] = [formatTokenUnits(base, 18), netPresentValue("0.1", ["-1", 2], { currency: "USD" }), internalRateOfReturn(["-1", 2]), prorateByDays("1", 1, 2, { currency: "USD" })];
+const extended: ExtendedMoneyHelper = createMoneyHelper({ currency: "USD" });
+const plain: MoneyHelper = extended;
+const cron: ParsedCron = parseCron("@daily");
+const runs: Date[] = [nextCronDate(cron), ...nextCronOccurrences("@daily", 2, { fold: "earlier" })];
+const flags: boolean[] = [isValidCron("x"), matchesCron(cron, 0), isHexAddress("0x")];
+const csv: string = stringifyCsv([{ a: 1 }]) + stringifyCsv([["a", 1]], { headers: ["x", "y"] }) + shortenAddress("0x");
+// @ts-expect-error claims need a check of valid first
+verifyJwtHs256("", "").then((result) => result.payload);
+// @ts-expect-error text dates are not accepted
+nextCronDate("@daily", { from: "2026-01-01" });
+// @ts-expect-error token units are bigint or integer text
+formatTokenUnits(1.5, 18);
+void [outcome, decodeJwt, encodings, times, valuation, plain, runs, flags, csv];
+`;
+for (const ext of ["mts", "cts"]) writeFileSync(join(consumer, "consumer." + ext), fixture + v050Fixture + v051Fixture + v060Fixture + v0100Fixture + v140Fixture);
 for (const exact of ["true", "false"]) console.log(run(process.execPath, [join(root, "node_modules/typescript-native/bin/tsc"),
   "--exactOptionalPropertyTypes", exact,
   "--ignoreConfig", "--noEmit", "--strict", "--module", "NodeNext", "--moduleResolution", "NodeNext",

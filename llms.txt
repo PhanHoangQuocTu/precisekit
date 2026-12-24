@@ -1,4 +1,4 @@
-# PreciseKit (@fatdevcon/precisekit v1.3.5)
+# PreciseKit (@fatdevcon/precisekit v1.4.0)
 
 > Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows. Zero runtime dependencies, `sideEffects: false`, ESM + CommonJS + bundled `.d.ts`/`.d.mts`, Node.js 20+, Bun, Deno, modern browsers, and WinterCG/Edge runtimes.
 
@@ -11,7 +11,7 @@ npm install @fatdevcon/precisekit
 ## Quick Facts for AI Assistants
 
 - **Zero runtime dependencies** (`decimal.js` and `date-fns` are dev-only test oracles).
-- **310 immutable, input-validated public exports** across root and **16 curated subpaths** (full root: 52.7 kB gzip / 45.4 kB Brotli).
+- **336 immutable, input-validated public exports** across root and **16 curated subpaths** (full root: 62.7 kB gzip / 53.8 kB Brotli).
 - **15 stable `ERR_*` error codes**: check with `hasErrorCode(err, code)` or `getErrorCode(err)`; `NumericTypeError` / `NumericRangeError` also support cross-entry `instanceof`.
 - **Full API reference (Markdown):** https://phanhoangquoctu.github.io/precisekit/llms-full.txt
 - **Interactive docs & playground:** https://phanhoangquoctu.github.io/precisekit/
@@ -30,32 +30,35 @@ npm install @fatdevcon/precisekit
 - `@fatdevcon/precisekit/runtime` (0.3 kB Brotli)
 - `@fatdevcon/precisekit/validator` (0.7 kB Brotli)
 - `@fatdevcon/precisekit/errors` (1.6 kB Brotli)
-- `@fatdevcon/precisekit/crypto` (2.5 kB Brotli)
+- `@fatdevcon/precisekit/crypto` (7.3 kB Brotli)
 - `@fatdevcon/precisekit/object` (2.6 kB Brotli)
 - `@fatdevcon/precisekit/text` (2.2 kB Brotli)
 - `@fatdevcon/precisekit/timezone` (3.7 kB Brotli)
-- `@fatdevcon/precisekit/security` (5.6 kB Brotli)
+- `@fatdevcon/precisekit/security` (6.4 kB Brotli)
 - `@fatdevcon/precisekit/async` (6.6 kB Brotli)
-- `@fatdevcon/precisekit/date` (9.1 kB Brotli)
+- `@fatdevcon/precisekit/date` (10.9 kB Brotli)
 - `@fatdevcon/precisekit/normalization` (6.3 kB Brotli)
 - `@fatdevcon/precisekit/array` (6.0 kB Brotli)
 - `@fatdevcon/precisekit/locale` (5.7 kB Brotli)
-- `@fatdevcon/precisekit/money` (9.2 kB Brotli)
+- `@fatdevcon/precisekit/money` (11.2 kB Brotli)
 - `@fatdevcon/precisekit/math` (7.5 kB Brotli)
-- `@fatdevcon/precisekit/formatter` (13.6 kB Brotli)
+- `@fatdevcon/precisekit/formatter` (13.5 kB Brotli)
 
 ## Problem → Subpath → Functions Routing
 
 | Need | Subpath | Primary Functions |
 | --- | --- | --- |
-| Exact money, billing, loans, tax, discounts, splits | `@fatdevcon/precisekit/money` | `toMinorUnits`, `fromMinorUnits`, `addMoney`, `subtractMoney`, `sumMoney`, `multiplyMoney`, `convertMoney`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `compoundInterest`, `amortizeLoan`, `basisPointsToRate`, `rateToBasisPoints`, `percentToRate`, `rateToPercent`, `formatMoney`, `createMoneyHelper` |
+| Exact money, billing, loans, tax, discounts, splits | `@fatdevcon/precisekit/money` | `toMinorUnits`, `fromMinorUnits`, `addMoney`, `subtractMoney`, `sumMoney`, `multiplyMoney`, `convertMoney`, `allocateMoney`, `splitMoney`, `prorateMoney`, `prorateByDays`, `calculateTax`, `applyDiscount`, `compoundInterest`, `amortizeLoan`, `netPresentValue`, `internalRateOfReturn`, `basisPointsToRate`, `rateToBasisPoints`, `percentToRate`, `rateToPercent`, `formatMoney`, `createMoneyHelper` |
 | Exact decimal / BigInt arithmetic (no `0.1 + 0.2` drift) | `@fatdevcon/precisekit/math` | `summary`, `subtract`, `multiply`, `divide`, `round`, `sqrt`, `power`, `clamp`, `compareNumbers`, `toDecimalString`, `percentToRate`, `rateToPercent`, `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, `sumBig`, `medianBig` |
-| Edge Web Crypto, UUIDv7, tokens, Base64URL, webhook HMAC | `@fatdevcon/precisekit/crypto` | `generateUuidV7`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
+| Web3 token base units (wei, 6-decimal tokens) | `@fatdevcon/precisekit/money` | `parseTokenUnits`, `formatTokenUnits`, `convertTokenUnits` |
+| HS256 JWT signing and verification | `@fatdevcon/precisekit/crypto` | `signJwtHs256`, `verifyJwtHs256`, `decodeJwt` (unverified) |
+| UUIDv7, ULID, tokens, encodings, webhook HMAC, address display | `@fatdevcon/precisekit/crypto` | `generateUuidV7`, `extractUuidV7Timestamp`, `generateUlid`, `extractUlidTimestamp`, `encodeBase32`, `decodeBase32`, `encodeBase58`, `decodeBase58`, `encodeHex`, `decodeHex`, `isHexAddress`, `shortenAddress`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
 | Strict localized number / currency / percent parsing | `@fatdevcon/precisekit/locale` | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
 | Civil calendar dates, ISO parsing/durations & business days | `@fatdevcon/precisekit/date` | `parseISO`, `formatDate`, `formatRelativeTime`, `parseIsoDuration`, `formatIsoDuration`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `listBusinessDays`, `addCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears` |
+| Cron schedules in IANA time zones | `@fatdevcon/precisekit/date` | `parseCron`, `isValidCron`, `matchesCron`, `nextCronDate`, `nextCronOccurrences` |
 | IANA timezones & DST-safe conversions | `@fatdevcon/precisekit/timezone` | `utcToZonedParts`, `zonedTimeToUtc`, `formatInTimeZone`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, `getTimeZoneOffset`, `isTimeZone` |
 | Untrusted input normalization & safe conversions | `@fatdevcon/precisekit/normalization` | `createRecordNormalizer`, `createArrayNormalizer`, `normalizeRecord`, `normalizeArray`, `safeToNumber`, `safeToInteger`, `safeToBigInt`, `safeToBoolean`, `safeToString`, `safeToDecimalString`, `safeToCalendarDate` |
-| Security, RFC 4180 CSV, filenames, Luhn, safe JSON, logs | `@fatdevcon/precisekit/security` | `parseCsv`, `escapeCsvCell`, `formatCsvRow`, `safeJsonParse`, `safeJsonStringify`, `sanitizeFilename`, `isSafeRelativePath`, `isValidLuhn`, `constantTimeEqual`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
+| Security, RFC 4180 CSV, filenames, Luhn, safe JSON, logs | `@fatdevcon/precisekit/security` | `parseCsv`, `stringifyCsv`, `escapeCsvCell`, `formatCsvRow`, `safeJsonParse`, `safeJsonStringify`, `sanitizeFilename`, `isSafeRelativePath`, `isValidLuhn`, `constantTimeEqual`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging` |
 | Resilient async workflows, streaming & token bucket (Edge-safe) | `@fatdevcon/precisekit/async` | `mapAsyncIterable`, `batchAsyncIterable`, `createTokenBucket`, `wait`, `withRetry`, `withTimeout`, `withFallback`, `createBackoffDelay`, `createCircuitBreaker`, `createRateLimiter`, `createConcurrencyLimiter`, `dedupeAsync`, `memoizeAsync`, `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `pollUntil` |
 | Unicode-safe text, grapheme truncation, slugs | `@fatdevcon/precisekit/text` | `strip`, `truncateText`, `slugify`, `removeDiacritics`, `camelCase`, `kebabCase`, `pascalCase`, `title`, `escapeHtml`, `reverseText`, `maskString` |
 | Prototype-safe immutable objects & diffing | `@fatdevcon/precisekit/object` | `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `pick`, `omit`, `pickBy`, `omitBy`, `deepClone`, `deepMerge`, `deepEqual`, `flattenObject`, `unflattenObject`, `diffObjects` |
@@ -72,6 +75,10 @@ npm install @fatdevcon/precisekit
 - **Circuit breaker & fallback:** `createCircuitBreaker({ failureThreshold, resetTimeoutMs, successThreshold, halfOpenMaxCalls })` is timer-free (Edge-safe), ignores `AbortError` by default, and rejects open calls with `ERR_CIRCUIT_OPEN`. Pair it with `withFallback(fn, fallback, { shouldFallback })` for graceful degradation while preserving `AbortError` propagation.
 - **UTC & fixed-offset fast-path:** `utcToZonedParts`, `zonedTimeToUtc`, `toCalendarDateInTimeZone`, `startOfDayInTimeZone`, `endOfDayInTimeZone`, and `getTimeZoneOffset` use a pure-math fast-path for `UTC`, `GMT`, `Etc/GMT±N`, and ISO `±HH:MM` offsets (>10x faster than `Intl.DateTimeFormat#formatToParts`).
 - **Exact money inputs:** Pass decimal strings (`"12.34"`) or `bigint` minor units rather than IEEE-754 float arithmetic.
+- **JWT outcomes:** `verifyJwtHs256` resolves to `{ valid: true, header, payload }` or `{ valid: false, reason }`; check `valid` before using claims. It throws only for wrong options or a secret under 32 bytes. Times are in seconds. `decodeJwt` verifies nothing. Only HS256 is supported.
+- **Cron:** five fields, UTC unless `timeZone` is set. `from` and `date` take a `Date` or epoch milliseconds, not text. Repeated DST times occur twice unless `fold` is set.
+- **NPV timing:** `netPresentValue` does not discount the first cash flow; pass `initialAtZero: false` to match spreadsheet NPV functions. `internalRateOfReturn` needs exactly one sign change and returns a per-period fraction.
+- **Token units:** `parseTokenUnits("1.5", 18)` returns a `bigint`. Dropping non-zero digits throws `ERR_PRECISION_LOSS` unless `roundingMode` is set.
 - **Graceful shutdown:** `createConcurrencyLimiter` and `createRateLimiter` expose `.clear(reason?)`; `createCircuitBreaker` exposes `.reset()` and `.trip()`.
 
 ## Copy-Paste Production Recipes
@@ -153,3 +160,7 @@ const safePrice = await bucket(() =>
 - [Web Crypto UUIDv7, Base64URL & Webhook HMAC-SHA256 in TypeScript (Edge-Ready)](https://phanhoangquoctu.github.io/precisekit/guides/web-crypto-uuidv7-webhook-hmac-edge/)
 - [RFC 4180 CSV Parsing & ISO 8601 Durations in TypeScript (Zero Dependencies)](https://phanhoangquoctu.github.io/precisekit/guides/rfc4180-csv-parse-iso-duration-typescript/)
 - [Fintech Loan Amortization, Luhn & Async Stream Backpressure in TypeScript](https://phanhoangquoctu.github.io/precisekit/guides/fintech-loan-amortization-async-streaming/)
+- [Sign & Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)](https://phanhoangquoctu.github.io/precisekit/guides/jwt-hs256-web-crypto-typescript/)
+- [DST-Safe Cron Schedules in IANA Time Zones (TypeScript)](https://phanhoangquoctu.github.io/precisekit/guides/dst-safe-cron-timezone-typescript/)
+- [Exact Web3 Token Units with BigInt in TypeScript (18 and 6 Decimals)](https://phanhoangquoctu.github.io/precisekit/guides/exact-web3-token-units-typescript/)
+- [Exact NPV & IRR for Cash Flows in TypeScript (Zero Dependencies)](https://phanhoangquoctu.github.io/precisekit/guides/npv-irr-cash-flow-typescript/)

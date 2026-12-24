@@ -2,6 +2,39 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.0
+
+Additive minor release: 26 new functions (310 → 336 root exports), the same 16 subpaths and 15 error codes, zero runtime dependencies.
+
+### Web Crypto, Identifiers & Encodings (`/crypto`)
+
+- **HS256 JWT:** `signJwtHs256`, `verifyJwtHs256` and `decodeJwt`. Verification accepts only HS256, checks the signature with `subtle.verify` before parsing claims, and returns `{ valid: true, header, payload }` or `{ valid: false, reason }`. Secrets need at least 32 bytes. Duplicate JSON keys, `crit`, `b64`, key-carrying headers, deep nesting and oversized tokens are refused. `decodeJwt` verifies nothing.
+- **Identifiers:** `generateUlid` (increasing within one loaded bundle), `extractUlidTimestamp` and `extractUuidV7Timestamp`.
+- **Encodings:** `encodeBase32` / `decodeBase32` (RFC 4648 and Crockford), `encodeBase58` / `decodeBase58` (Bitcoin and Ripple alphabets, up to 4,096 bytes) and `encodeHex` / `decodeHex`, all with strict decoding and size limits.
+- **Addresses:** `isHexAddress` checks the format only, without an EIP-55 checksum. `shortenAddress` is for display only.
+
+### Token Units & Valuation (`/money`)
+
+- **Token units:** `parseTokenUnits`, `formatTokenUnits` and `convertTokenUnits` convert between decimal text and `bigint` base units for 0 to 78 decimals. Losing a non-zero digit throws `ERR_PRECISION_LOSS` unless `roundingMode` is given.
+- **`netPresentValue`** discounts up to 10,000 equally spaced cash flows and rounds once. **`internalRateOfReturn`** returns a correctly rounded per-period rate for up to 1,200 cash flows with exactly one sign change.
+- **`prorateByDays`** prorates by whole days.
+- **`createMoneyHelper`** now returns `ExtendedMoneyHelper`, which adds `compoundInterest`, `amortizeLoan` and `netPresentValue`. `MoneyHelper` is unchanged. Mocks typed as `ReturnType<typeof createMoneyHelper>` need the three new methods.
+
+### Cron Schedules (`/date`)
+
+- **`parseCron`, `isValidCron`, `matchesCron`, `nextCronDate`, `nextCronOccurrences`:** five-field Unix Cron on the wall clock of an IANA zone, UTC by default. Skipped DST times do not occur; repeated times occur twice unless `fold` selects one. The search horizon is bounded and never returns a short list silently.
+
+### CSV Serialization (`/security`)
+
+- **`stringifyCsv`** serializes array or plain-object rows with RFC 4180 quoting, formula protection for headers and cells, and limits on rows, columns, cells and bytes.
+
+### Quality Engineering
+
+- **Independent checks:** token units and valuation are compared with `decimal.js`, Cron with a minute-by-minute `Intl` scanner across time-zone transitions, JWT signatures with `node:crypto`, and CSV output with `parseCsv` round trips.
+- **Stricter gates:** enforced coverage is now 98.5% statements, 96% branches, 97% functions and 99% lines. Bundle size limits fail the build when exceeded. 23 mutants cover the new code, and mutation testing runs in parallel.
+- **Benchmarks** compare against 1.3.5 and measure new functions without letting them hide a missing or slower existing workload.
+- **Docs:** four new guides (JWT, Cron, token units, NPV and IRR) and playground examples for every new area.
+
 ## 1.3.5
 
 ### Reliability, Architecture & Quality Engineering

@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "PreciseKit (@fatdevcon/precisekit)",
-  "description": "Zero-dependency TypeScript utilities for exact decimal/BigInt math, minor-unit money & fintech amortization, Edge Web Crypto (UUIDv7, HMAC-SHA256, Base64URL), strict locale parsing, IANA timezones, ISO durations & business calendars, RFC 4180 CSV/filename/JSON security, and abort-safe async streaming & resilience (retry, token bucket, rate limiter, circuit breaker, fallback, single-flight dedupe). Created and maintained by Phan Hoàng Quốc Tú (PhanHoangQuocTu).",
+  "description": "Zero-dependency TypeScript utilities for exact decimal/BigInt math, minor-unit money & fintech amortization, exact Web3 token units, NPV/IRR, Edge Web Crypto (HS256 JWT, UUIDv7, ULID, HMAC-SHA256, Base64URL/Base32/Base58/hex), strict locale parsing, IANA timezones, DST-safe Cron schedules, ISO durations & business calendars, RFC 4180 CSV/filename/JSON security, and abort-safe async streaming & resilience (retry, token bucket, rate limiter, circuit breaker, fallback, single-flight dedupe). Created and maintained by Phan Hoàng Quốc Tú (PhanHoangQuocTu).",
   "folders": [
     "docs"
   ],
@@ -27,6 +27,11 @@
     "Never pass floating-point expressions directly for exact financial amounts; pass decimal strings (\"12.34\") or bigint minor units.",
     "Pair createCircuitBreaker({ failureThreshold, resetTimeoutMs }) with withFallback(fn, fallback, { shouldFallback }) for graceful Edge-safe degradation; both propagate caller AbortError by default.",
     "Use @fatdevcon/precisekit/crypto (generateUuidV7, generateToken, encodeBase64Url, decodeBase64Url, sha256, hmacSha256, verifyHmacSha256) for 100% Web Crypto Edge-safe IDs and constant-time webhook verification without node:crypto or Buffer.",
-    "Use parseCsv(input, { headers: true, maxBytes, maxRows }) for single-pass RFC 4180 CSV parsing with prototype-pollution and DoS guards; use mapAsyncIterable / batchAsyncIterable / createTokenBucket for bounded async streaming and burst rate limiting."
+    "Use parseCsv(input, { headers: true, maxBytes, maxRows }) for single-pass RFC 4180 CSV parsing with prototype-pollution and DoS guards; use mapAsyncIterable / batchAsyncIterable / createTokenBucket for bounded async streaming and burst rate limiting.",
+    "Use signJwtHs256 / verifyJwtHs256 from @fatdevcon/precisekit/crypto for HS256 tokens only: check result.valid before reading result.payload, use a secret of at least 32 bytes, and pass times in seconds. decodeJwt does not verify anything.",
+    "Use nextCronDate / nextCronOccurrences from @fatdevcon/precisekit/date with an explicit timeZone (default UTC); pass Date or epoch milliseconds for from, and fold: \"earlier\" or \"later\" when a repeated DST time must run once.",
+    "Use parseTokenUnits / formatTokenUnits / convertTokenUnits from @fatdevcon/precisekit/money for Web3 base units with strings and bigint; pass roundingMode only when losing digits is intended.",
+    "netPresentValue treats the first cash flow as time 0 (initialAtZero: false matches spreadsheet NPV); internalRateOfReturn returns a per-period fraction and requires exactly one sign change.",
+    "Use stringifyCsv(rows, options) from @fatdevcon/precisekit/security to serialize array or plain-object rows; formula protection is on by default."
   ]
 }

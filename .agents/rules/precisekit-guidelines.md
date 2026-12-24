@@ -17,17 +17,26 @@ Jump directly to the owning module instead of scanning the entire repository:
 
 | Domain | Source files | Domain tests |
 | --- | --- | --- |
-| **Money & Fintech** | `src/modules/money/{index,types,core,arithmetic,allocation,tax-discount,conversion,format,finance-internal,compound-interest,amortization,helper}.ts` | `src/__tests__/money/` |
+| **Money & Fintech** | `src/modules/money/{index,types,core,arithmetic,allocation,tax-discount,conversion,format,finance-internal,compound-interest,amortization,helper,units,valuation-internal,valuation,irr}.ts` | `src/__tests__/money/` |
 | **Exact Math & BigInt** | `src/modules/math/{index,arithmetic,aggregate,integer,random}.ts`, `src/utils/{decimal,numeric}.ts` | `src/__tests__/math/` |
 | **Async, Streams & Resilience** | `src/modules/function/{index,concurrent,concurrency-limiter,resilience,dedupe,rate-limiter,polling,circuit-breaker,fallback,stream,stream-internal,stream-map,stream-batch,token-bucket}.ts` | `src/__tests__/async/` |
-| **Dates & Business Calendar** | `src/modules/date/{index,business,calendar,calendar-rules,iso-duration}.ts`, `src/utils/{date,date-format}.ts` | `src/__tests__/date/` |
+| **Dates & Business Calendar** | `src/modules/date/{index,business,calendar,calendar-rules,iso-duration}.ts`, `src/modules/date/cron/{index,types,parser,calendar,matcher,search}.ts`, `src/utils/{date,date-format}.ts` | `src/__tests__/date/` |
 | **IANA Timezones & DST** | `src/modules/timezone/{index,types,parts,dst}.ts`, `src/utils/zone.ts` | `src/__tests__/timezone/` |
 | **Locale & Intl** | `src/modules/locale/index.ts`, `src/utils/{intl,intl-cache}.ts` | `src/__tests__/locale/` |
-| **Security & Web Crypto** | `src/modules/security/{index,redirect,redaction,filename,csv,constant-time}.ts`, `src/modules/crypto/{index,internal,base64url,uuidv7,token,digest}.ts` | `src/__tests__/security/` |
+| **Security & Web Crypto** | `src/modules/security/{index,redirect,redaction,filename,csv,csv-options,csv-stringify,constant-time}.ts`, `src/modules/crypto/{index,internal,base64url,uuidv7,token,digest,hex,base32,base58,ulid,address,jwt,jwt-types,jwt-json,jwt-claims}.ts` | `src/__tests__/security/`, `src/__tests__/crypto/` |
 | **Object & Normalization** | `src/modules/object/{index,internal,path,pick-omit,clone-merge,flatten-diff}.ts`, `src/modules/normalization/index.ts` | `src/__tests__/object/` |
 | **Text & Formatting** | `src/modules/formatter/{index,case,cleaning,currency,country-currencies,date,date-core,number,text}.ts` | `src/__tests__/text/` |
 | **Errors & Diagnostics** | `src/utils/errors.ts`, `src/modules/helper/result.ts` | `src/__tests__/errors/` |
 | **Core, Arrays, Algorithms, Runtime** | `src/modules/array/*`, `src/modules/algorithms/*`, `src/modules/helper/*`, `src/modules/validator/*`, `src/modules/runtime/index.ts` | `src/__tests__/core/` |
+
+### Extending the v1.4.0 domains
+
+- **JWT:** keep HS256 as the only algorithm. Add a claim rule in `src/modules/crypto/jwt-claims.ts` with a new `JwtFailureReason`; never read claims before the signature check in `src/modules/crypto/jwt.ts`, and never put secrets, tokens or claims in error messages.
+- **Token units:** all parsing and size limits live in `src/modules/money/units.ts`. Check the remainder before rounding so that missing `roundingMode` stays `ERR_PRECISION_LOSS`.
+- **NPV and IRR:** `src/modules/money/valuation-internal.ts` scales cash flows for both. An IRR result must stay proven by the exact sign at both rounding boundaries; do not return an unproven Newton iterate.
+- **Cron:** syntax belongs in `src/modules/date/cron/parser.ts`, day rules in `calendar.ts`, instants in `search.ts`. Get offsets only from `src/utils/zone.ts` and extend the minute-by-minute oracle in `src/__tests__/date/cron-search.test.ts` for each new rule.
+- **CSV:** cell escaping has one owner, `escapeCsvCell` in `src/modules/security/csv.ts`; `src/modules/security/csv-stringify.ts` only adds rows, headers and limits.
+- **All of them:** write computed module constants as literals, because bundlers keep expressions such as `1n << 80n` in unrelated consumers. Add a mutant in `scripts/verify-mutations.mjs`, a workload with `since` in `scripts/benchmark-contract.mjs` and a line in `scripts/smoke-v140.mjs`.
 
 ## 3. Focused & Full Verification Commands
 

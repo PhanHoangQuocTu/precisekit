@@ -555,6 +555,234 @@ export async function processPayments(stream: AsyncIterable<string>) {
       },
     ],
   },
+  {
+    slug: "jwt-hs256-web-crypto-typescript",
+    title: "Sign & Verify HS256 JWTs with Web Crypto in TypeScript (Edge-Ready)",
+    shortTitle: "JWT HS256 with Web Crypto",
+    description:
+      "Sign, verify and inspect HS256 JSON Web Tokens with Web Crypto in Node.js, Bun, Deno, browsers and Edge runtimes, with strict algorithm, claim and size checks and zero runtime dependencies.",
+    keywords:
+      "jwt hs256 typescript, web crypto jwt verify, cloudflare workers jwt, edge runtime jwt, verify jwt without node crypto, zero dependency jwt",
+    subpaths: ["crypto"],
+    intro:
+      "HS256 suits a service that both issues and checks its own tokens, or a few services that can safely share one key. PreciseKit covers exactly that case with Web Crypto: it accepts one algorithm, checks the signature before it reads any claim, and returns a typed result instead of a payload you might trust by mistake.",
+    highlights: [
+      ["One accepted algorithm", "alg must be HS256. none, RS256, crit, b64 and embedded or remote key headers are refused, which closes algorithm-confusion attacks."],
+      ["Signature first", "Claims are parsed only after crypto.subtle.verify accepts the original bytes. Duplicate JSON keys, deep nesting and oversized tokens are rejected."],
+      ["Explicit outcomes", "verifyJwtHs256 resolves to { valid: true, payload } or { valid: false, reason }. Configuration mistakes, such as a secret under 32 bytes, throw."],
+      ["Know the limits", "Everyone who can verify an HS256 token can also create one. Tokens are readable, not encrypted, and stay valid until they expire unless you keep a revocation list. Use an asymmetric JWT library when third parties verify your tokens."],
+    ],
+    codeTitle: "Issue and check a short-lived access token (TypeScript)",
+    code: `import { decodeJwt, generateToken, signJwtHs256, verifyJwtHs256 } from "@fatdevcon/precisekit/crypto";
+
+// Load the real secret from your platform's secret store. generateToken() creates a suitable 256-bit value.
+const secret = generateToken();
+
+const token = await signJwtHs256(
+  { iss: "https://auth.example", aud: "api", sub: "user_1" },
+  secret,
+  { expiresInSec: 900 },
+);
+
+const result = await verifyJwtHs256(token, secret, {
+  issuer: "https://auth.example",
+  audience: "api",
+  requiredClaims: ["exp", "sub"],
+  clockToleranceSec: 30,
+});
+
+if (result.valid) {
+  console.log(result.payload.sub); // "user_1"
+} else {
+  console.log(result.reason); // for example "expired"; log it, but answer clients with a plain 401
+}
+
+// Diagnostics only: decodeJwt does not check the signature.
+const unverified = decodeJwt(token).header.alg; // "HS256"`,
+    apis: [
+      ["signJwtHs256", "Sign claims with a secret of at least 32 bytes; optional expiration, activation time and key ID."],
+      ["verifyJwtHs256", "Check signature, time claims, issuer, audience, subject, age and required claims."],
+      ["decodeJwt", "Read an unverified token for debugging."],
+      ["generateToken", "Create a random secret."],
+    ],
+    faq: [
+      {
+        q: "Does signJwtHs256 set an expiration by default?",
+        a: "No. Pass expiresInSec, and list exp in requiredClaims when verifying, so that a token without an expiration is refused.",
+      },
+      {
+        q: "Can I use it with RS256, ES256 or a JWKS endpoint?",
+        a: "No. Only compact HS256 tokens are supported. Use a dedicated asymmetric JWT library for identity providers and public keys.",
+      },
+      {
+        q: "How do I rotate the secret?",
+        a: "Set kid when signing. When verifying, read the unverified kid with decodeJwt, use it only to pick a key from your own fixed list, and then call verifyJwtHs256 with that key.",
+      },
+    ],
+  },
+  {
+    slug: "dst-safe-cron-timezone-typescript",
+    title: "DST-Safe Cron Schedules in IANA Time Zones (TypeScript)",
+    shortTitle: "DST-Safe Cron Schedules",
+    description:
+      "Parse five-field Cron expressions, test instants and compute next run dates in any IANA time zone, with defined behavior for skipped and repeated DST times and zero runtime dependencies.",
+    keywords:
+      "cron parser typescript, next cron date timezone, dst safe cron, cron expression validator javascript, cron-parser alternative, iana timezone cron",
+    subpaths: ["date"],
+    intro:
+      "A schedule such as 02:30 every day is a wall-clock rule, not a fixed interval. When clocks change, that time can be skipped or happen twice. PreciseKit evaluates Cron on the wall clock of the zone you name, defines both cases, and never falls back to the server's own zone.",
+    highlights: [
+      ["Strict five-field syntax", "Lists, ranges, steps, month and weekday names, and macros such as @daily. Quartz extensions, seconds and impossible dates such as 31 February are rejected."],
+      ["Defined DST behavior", "Skipped times do not run. Repeated times run twice by default, or once with fold: earlier or fold: later. Offsets of 30 minutes and whole skipped days are handled too."],
+      ["UTC by default", "Pass timeZone for any IANA name. The system zone is never used silently, so results match between a laptop and a server."],
+      ["Bounded search", "The search stops after maxYears (8 by default, up to 100) with ERR_OUT_OF_RANGE instead of running on."],
+    ],
+    codeTitle: "Next runs across a DST change (TypeScript)",
+    code: `import { isValidCron, matchesCron, nextCronDate, nextCronOccurrences } from "@fatdevcon/precisekit/date";
+
+const timeZone = "America/New_York";
+
+isValidCron("0 9 * * MON-FRI"); // true
+isValidCron("0 0 31 2 *"); // false: 31 February never exists
+
+// Clocks jump from 02:00 to 03:00 on 2026-03-08, so 02:30 is skipped that day.
+nextCronDate("30 2 * * *", { from: new Date("2026-03-08T05:00:00Z"), timeZone });
+// 2026-03-09T06:30:00.000Z
+
+// 01:30 happens twice on 2026-11-01. Choose one run with fold.
+nextCronOccurrences("30 1 * * *", 2, { from: new Date("2026-11-01T04:00:00Z"), timeZone });
+// 2026-11-01T05:30:00.000Z, 2026-11-01T06:30:00.000Z
+nextCronOccurrences("30 1 * * *", 2, { from: new Date("2026-11-01T04:00:00Z"), timeZone, fold: "earlier" });
+// 2026-11-01T05:30:00.000Z, 2026-11-02T06:30:00.000Z
+
+matchesCron("0 9 * * MON-FRI", new Date("2026-01-05T14:00:00Z"), { timeZone }); // true`,
+    apis: [
+      ["parseCron", "Validate and normalize an expression into sorted field values."],
+      ["isValidCron", "Check an expression without throwing."],
+      ["matchesCron", "Test whether an instant falls in a matching wall-clock minute."],
+      ["nextCronDate / nextCronOccurrences", "Compute the next one or up to 10,000 occurrences."],
+    ],
+    faq: [
+      {
+        q: "Does PreciseKit run the jobs?",
+        a: "No. It computes dates. Use your platform's scheduler, a queue or a timer to run work, and store the last processed occurrence if a job must not run twice.",
+      },
+      {
+        q: "What happens when both day of month and day of week are set?",
+        a: "As in Vixie cron, a day that matches either field matches. A day field that starts with * is unrestricted, and then both fields must match.",
+      },
+      {
+        q: "Where do the time zone rules come from?",
+        a: "From the runtime's Intl data. Governments change rules, so future dates can shift after a runtime update.",
+      },
+    ],
+  },
+  {
+    slug: "exact-web3-token-units-typescript",
+    title: "Exact Web3 Token Units with BigInt in TypeScript (18 and 6 Decimals)",
+    shortTitle: "Exact Web3 Token Units",
+    description:
+      "Convert token amounts to integer base units and back with bigint, rescale between 6 and 18 decimals, and refuse silent precision loss in TypeScript with zero runtime dependencies.",
+    keywords:
+      "parse token units typescript, wei to ether bigint, usdc 6 decimals, convert token decimals, erc20 decimals javascript, parseUnits alternative",
+    subpaths: ["money", "crypto"],
+    intro:
+      "Token contracts store integers. One ether is 1000000000000000000 wei, far beyond the exact range of a JavaScript number, and tokens disagree about their decimals. PreciseKit converts between text and bigint exactly, and makes you choose a rounding mode before it drops a digit.",
+    highlights: [
+      ["No float in the path", "Amounts are strings and bigint from input to output. Unsafe integer numbers are rejected instead of being passed on with wrong digits."],
+      ["No silent loss", "Too many fraction digits throw ERR_PRECISION_LOSS unless you pass one of seven rounding modes."],
+      ["0 to 78 decimals", "Read decimals from the token contract or your own list. Never guess them from the symbol."],
+      ["Display helpers", "formatTokenUnits controls fraction digits. shortenAddress shortens an address for the screen, and isHexAddress checks its format only."],
+    ],
+    codeTitle: "Parse, rescale and display token amounts (TypeScript)",
+    code: `import { convertTokenUnits, formatTokenUnits, parseTokenUnits } from "@fatdevcon/precisekit/money";
+import { isHexAddress, shortenAddress } from "@fatdevcon/precisekit/crypto";
+
+const wei = parseTokenUnits("1.5", 18); // 1500000000000000000n
+const usdc = parseTokenUnits("1250.75", 6); // 1250750000n
+
+// Seven fraction digits do not fit a 6-decimal token: this throws ERR_PRECISION_LOSS without roundingMode.
+const credited = parseTokenUnits("0.1234567", 6, { roundingMode: "down" }); // 123456n
+
+const vaultUnits = convertTokenUnits(usdc, 6, 18); // 1250750000000000000000n
+
+formatTokenUnits(wei, 18); // "1.5"
+formatTokenUnits(usdc, 6, { minFractionDigits: 2 }); // "1250.75"
+
+const owner = "0x52908400098527886E0F7030069857D2E4169EE7";
+const label = isHexAddress(owner) ? shortenAddress(owner) : "invalid"; // "0x5290…9EE7"`,
+    apis: [
+      ["parseTokenUnits", "Decimal text to integer base units."],
+      ["formatTokenUnits", "Integer base units to decimal text."],
+      ["convertTokenUnits", "Rescale between two decimal counts without an exchange rate."],
+      ["isHexAddress / shortenAddress", "Address format check and display text."],
+    ],
+    faq: [
+      {
+        q: "Does isHexAddress verify an EIP-55 checksum?",
+        a: "No. It checks for 0x and 40 hexadecimal digits. Use a wallet library when you need checksum validation.",
+      },
+      {
+        q: "Which rounding mode should I use?",
+        a: "It depends on who should bear the difference. Rounding down credits to a user, for example, never pays out more than was received. Pick the mode in your own accounting rules.",
+      },
+      {
+        q: "Does convertTokenUnits convert between different tokens?",
+        a: "No. It changes only the number of decimals. Prices and exchange rates are separate.",
+      },
+    ],
+  },
+  {
+    slug: "npv-irr-cash-flow-typescript",
+    title: "Exact NPV & IRR for Cash Flows in TypeScript (Zero Dependencies)",
+    shortTitle: "Exact NPV & IRR",
+    description:
+      "Compute net present value with one final currency rounding and a correctly rounded internal rate of return for equally spaced cash flows in TypeScript with zero runtime dependencies.",
+    keywords:
+      "npv typescript, irr javascript, internal rate of return bigint, net present value exact decimal, cash flow analysis typescript, financial functions zero dependency",
+    subpaths: ["money"],
+    intro:
+      "Floating-point NPV can be off by a cent, and an iterative IRR solver can stop at a number that is merely close. PreciseKit discounts with exact fractions, rounds once at the end, and accepts an IRR only after checking the sign of the exact value on both sides of the rounded result.",
+    highlights: [
+      ["One final rounding", "Discounting is exact for ordinary inputs and uses error-bounded BigInt intervals for very long ones. If the correct cent cannot be proven, it throws ERR_PRECISION_LOSS."],
+      ["Correctly rounded IRR", "Up to 18 decimals, with the rounding mode of your choice. The answer does not depend on a starting guess."],
+      ["Only unambiguous cases", "Cash flows must change sign exactly once. Other patterns can have no rate or several, so they are rejected with ERR_INVALID_ARG_VALUE."],
+      ["Per-period rates", "A rate belongs to one period. For monthly flows the result is a monthly rate, and annualizing it is your decision."],
+    ],
+    codeTitle: "Evaluate a two-year project (TypeScript)",
+    code: `import { createMoneyHelper, internalRateOfReturn, netPresentValue } from "@fatdevcon/precisekit/money";
+
+const cashFlows = ["-1000", "600", "600"]; // now, after year 1, after year 2
+
+netPresentValue("0.10", cashFlows, { currency: "USD" }); // "41.32"
+internalRateOfReturn(cashFlows); // "0.130662", which is 13.0662% per year
+
+// Spreadsheet NPV functions treat the first value as the end of period 1.
+netPresentValue("0.10", cashFlows, { currency: "USD", initialAtZero: false }); // "37.57"
+
+const usd = createMoneyHelper({ currency: "USD" });
+usd.netPresentValue("0.10", cashFlows); // "41.32"`,
+    apis: [
+      ["netPresentValue", "Discount up to 10,000 equally spaced cash flows and round once."],
+      ["internalRateOfReturn", "Correctly rounded per-period rate for up to 1,200 cash flows."],
+      ["createMoneyHelper", "Reuse currency defaults for NPV, loans, interest and other money functions."],
+      ["prorateByDays", "Charge part of a period by whole days."],
+    ],
+    faq: [
+      {
+        q: "Why does my spreadsheet show a different NPV?",
+        a: "Spreadsheet NPV functions discount the first value by one period. Pass initialAtZero: false to match them, or keep the default when the first flow happens today.",
+      },
+      {
+        q: "Are irregular dates supported (XNPV, XIRR)?",
+        a: "No. All cash flows are one period apart. Use 0 for periods without a payment.",
+      },
+      {
+        q: "Is this investment advice?",
+        a: "No. The functions do arithmetic. Whether the inputs, the discount rate and the method suit your decision is for you to judge.",
+      },
+    ],
+  },
 ];
 
 export function renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner, releaseDate = "2026-12-23" }) {

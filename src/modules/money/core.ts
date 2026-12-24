@@ -17,6 +17,13 @@ const ROUNDING_MODES: readonly RoundingMode[] = [
   "half-even",
 ];
 
+/** @internal Reject an unknown rounding mode; `undefined` means the caller did not choose one. */
+export function assertRoundingMode(mode: unknown): void {
+  if (mode !== undefined && !ROUNDING_MODES.includes(mode as RoundingMode)) {
+    throw outOfRange(`Invalid roundingMode: ${describeValue(mode)}`);
+  }
+}
+
 /** Precomputed powers of 10 from 10^0 through 10^18 for currency minor-unit scaling. */
 export const POW10_SCALE: readonly bigint[] = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
 
@@ -41,9 +48,7 @@ export function scale(options: MoneyOptions): number {
       throw codedRangeError("ERR_OUT_OF_RANGE", `fractionDigits must be an integer from 0 through 18, received ${describeValue(custom)}`);
     }
   }
-  if (options.roundingMode !== undefined && !ROUNDING_MODES.includes(options.roundingMode)) {
-    throw outOfRange(`Invalid roundingMode: ${describeValue(options.roundingMode)}`);
-  }
+  assertRoundingMode(options.roundingMode);
   if (!isSupportedCurrency(code)) {
     if (custom === undefined) throw outOfRange(`Unsupported currency: ${describeValue(options.currency)}`);
     if (!/^[A-Z]{3}$/.test(code)) {

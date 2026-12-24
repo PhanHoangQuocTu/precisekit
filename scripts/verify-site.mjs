@@ -256,6 +256,13 @@ assert.equal(asyncPresetOutcomes.length, 3);
 assert.equal(asyncPresetOutcomes[0].kind, "ok");
 assert.equal(asyncPresetOutcomes[1].kind, "ok");
 assert.deepEqual(asyncPresetOutcomes[2], { kind: "ok", value: true });
+const demoKey = '"demo-only-key-demo-only-key-demo-"';
+const [jwtOutcome] = await runPlaygroundAsync(
+  `verifyJwtHs256(signJwtHs256({ sub: "user_1" }, ${demoKey}, { now: 1000, expiresInSec: 60 }), ${demoKey}, { now: 1001 })`,
+  playgroundApi,
+);
+assert.equal(jwtOutcome.value?.valid, true, "the JWT playground preset must verify its own token");
+assert.match(script, /DISPOSABLE DEMO KEY/, "the JWT playground preset must warn about real secrets");
 // Verify v1.2.0 Cookbook playground presets execute cleanly without parse or runtime errors.
 for (const snippet of [
   'percentToRate("8.25")',
@@ -271,6 +278,12 @@ for (const snippet of [
   'isValidLuhn("79927398713")',
   'parseCsv("name,amount\\nAlice,10.50", { headers: true })',
   'formatIsoDuration(parseIsoDuration("P1DT2H30M"))',
+  'extractUlidTimestamp("01ARZ3NDEKTSV4RRFFQ69G5FAV")',
+  'encodeBase58("Hello World!")',
+  'parseTokenUnits("1.5", 18)',
+  'internalRateOfReturn(["-1000", "600", "600"])',
+  'nextCronDate("30 2 * * *", { from: 1772946000000, timeZone: "America/New_York" })',
+  'stringifyCsv([{ name: "Alice", note: "=1+1" }])',
 ]) {
   const outcomes = runPlayground(snippet, playgroundApi);
   assert.equal(outcomes.length, 1, `playground preset line must return 1 outcome: ${snippet}`);
@@ -385,6 +398,18 @@ assert.ok(
   "scripts/benchmark-baseline.json must use harnessVersion >= 2",
 );
 assert.ok(Array.isArray(benchBaseline.rows) && benchBaseline.rows.length > 0, "scripts/benchmark-baseline.json must contain measured rows");
+// Hand-written subpath sizes in the README comparison table and badge must match the measured artifact.
+const measuredSubpaths = JSON.parse(await read("../docs/bundle-data.json")).subpaths;
+const kilobytes = bytes => (bytes / 1000).toFixed(1);
+const readmeSizes = readme.split("\n").filter(line => line.startsWith("| ") && !line.includes("`#16`"))
+  .flatMap(line => [...line.matchAll(/`(?:@fatdevcon\/precisekit)?\/([a-z]+)` \((\d+\.\d) kB/g)]);
+assert.ok(readmeSizes.length >= 10, "README.md must state measured subpath sizes");
+for (const [, subpath, size] of readmeSizes) {
+  assert.equal(size, kilobytes(measuredSubpaths[subpath].brotli), `README.md states a stale size for ./${subpath}`);
+}
+const subpathBytes = Object.values(measuredSubpaths).map(entry => entry.brotli);
+const sizeRange = [Math.min(...subpathBytes), Math.max(...subpathBytes)].map(kilobytes);
+assert.ok(readme.includes(`Subpaths ${sizeRange.join(" to ")} kB Brotli`), "README.md size badge must match the measured range");
 const apiSurface = JSON.parse(apiSurfaceRaw);
 const rootSymbolSet = new Set([...Object.keys(apiSurface.rootExports), ...apiSurface.rootTypes]);
 const docSources = [

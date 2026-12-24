@@ -14,6 +14,8 @@ import { toCalendarDateInTimeZone } from "../../dist/subpaths/timezone.mjs";
 import { parseLocalizedCurrency } from "../../dist/subpaths/locale.mjs";
 import { safeJsonStringify, buildQueryString } from "../../dist/subpaths/security.mjs";
 import { createCircuitBreaker as subCreateCircuitBreaker, createConcurrencyLimiter, createRateLimiter, withFallback as subWithFallback, type WithFallbackOptions as SubWithFallbackOptions, type WithRetryOptions as SubWithRetryOptions } from "../../dist/subpaths/async.mjs";
+import { signJwtHs256, verifyJwtHs256, decodeJwt, generateUlid, extractUlidTimestamp, extractUuidV7Timestamp, encodeBase32, decodeBase32, encodeBase58, decodeBase58, encodeHex, decodeHex, isHexAddress, shortenAddress, parseTokenUnits, formatTokenUnits, convertTokenUnits, netPresentValue, internalRateOfReturn, prorateByDays, parseCron, isValidCron, matchesCron, nextCronDate, nextCronOccurrences, stringifyCsv } from "../../dist/index.mjs";
+import type { SignJwtOptions, VerifyJwtOptions, VerifyJwtResult, JwtFailureReason, DecodedJwt, ParsedCron, NextCronOptions, StringifyCsvOptions, ExtendedMoneyHelper } from "../../dist/index.mjs";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 const expectType = <T extends true>(): T | undefined => undefined;
@@ -186,6 +188,49 @@ const tb: TokenBucket = createTokenBucket(tbOpts);
 const tbTry: boolean = tb.tryAcquire(1);
 void [uuid7, subUuid7, tokStr, b64Bytes, digestP, hmacP, subHmacP, verifyP, subVerifyP, bpsRate, rateBps, pctDelta, ciRes, loanRes, luhnOk, csvOpts, isoStr, mappedStream, batchedStream, tbTry];
 
+// v1.4.0 contracts: JWT, identifiers, encodings, token units, valuation, Cron and CSV output.
+const signOpts: SignJwtOptions = { expiresInSec: 60, issuedAt: false, kid: "k1" };
+const verifyJwtOpts: VerifyJwtOptions = { issuer: "api", audience: ["web"] as const, requiredClaims: ["exp"] as const };
+const signedJwt: Promise<string> = signJwtHs256({ sub: "u", role: { admin: true } }, new Uint8Array(32), signOpts);
+const describeJwt = (result: VerifyJwtResult): string => {
+  if (result.valid) {
+    expectType<Equal<typeof result.header.alg, "HS256">>();
+    return result.payload.sub ?? "";
+  }
+  const reason: JwtFailureReason = result.reason;
+  return reason;
+};
+expectType<Equal<ReturnType<typeof verifyJwtHs256>, Promise<VerifyJwtResult>>>();
+const unverified: DecodedJwt = decodeJwt("a.b.c", { maxBytes: 100 });
+const ids: [string, number, number] = [generateUlid({ timestamp: new Date() }), extractUlidTimestamp("x"), extractUuidV7Timestamp("x")];
+const codecs: [string, Uint8Array, string, Uint8Array, string, Uint8Array] = [
+  encodeBase32("a", { alphabet: "crockford", padding: true }), decodeBase32("ME"), encodeBase58("a", { alphabet: "ripple" }), decodeBase58("2g"),
+  encodeHex("a", { prefix: true }), decodeHex("61", { prefix: "forbidden", maxBytes: 1 }),
+];
+declare const maybeAddress: unknown;
+if (isHexAddress(maybeAddress)) expectType<Equal<typeof maybeAddress, string>>();
+const shortAddress: string = shortenAddress("0x", { prefixLength: 4, ellipsis: "..." });
+const tokenUnits: [bigint, string, bigint] = [parseTokenUnits("1", 18), formatTokenUnits(1n, 18, { maxFractionDigits: 2, roundingMode: "down" }), convertTokenUnits("1", 6, 18)];
+const valuations: [string, string, string] = [
+  netPresentValue("0.1", [-1, "2", 3n] as const, { currency: "USD", initialAtZero: false }),
+  internalRateOfReturn(["-1", "2"], { decimals: 8, roundingMode: "half-up", maxIterations: 50 }), prorateByDays("1", 1, 30, { currency: "USD" }),
+];
+const schedule: ParsedCron = parseCron("0 0 * * *");
+const cronOpts: NextCronOptions = { from: 0, timeZone: "UTC", fold: "later", maxYears: 1 };
+const cronDates: [Date, Date[], boolean, boolean] = [nextCronDate(schedule, cronOpts), nextCronOccurrences("@daily", 2, cronOpts), matchesCron(schedule, 0), isValidCron(null)];
+const csvOutOpts: StringifyCsvOptions = { headers: ["a"], newline: "\r\n", includeBom: true };
+interface CsvRowType { a: number; b?: string }
+const typedCsvRows: Array<Pick<CsvRowType, "a" | "b">> = [{ a: 1 }];
+const csvOutputs: string[] = [stringifyCsv([["a", 1]] as const, { headers: false }), stringifyCsv([{ a: 1 }], csvOutOpts), stringifyCsv(typedCsvRows)];
+const extendedHelper: ExtendedMoneyHelper = createMoneyHelper({ currency: "USD" });
+const helperNpv: string = extendedHelper.netPresentValue("0.1", ["1"]);
+const helperLoan: LoanAmortizationResult = extendedHelper.amortizeLoan("1", "0", 1);
+// Code written against 1.3: the helper still fits MoneyHelper, and a mock without the new methods still implements it.
+const olderHelper: MoneyHelper = extendedHelper;
+declare const { compoundInterest: droppedInterest, amortizeLoan: droppedLoan, netPresentValue: droppedNpv, ...olderShape }: ExtendedMoneyHelper;
+const olderMock: MoneyHelper = { ...olderShape, add: () => "1.00" };
+void [signedJwt, verifyJwtOpts, describeJwt, unverified, ids, codecs, shortAddress, tokenUnits, valuations, cronDates, csvOutputs, helperNpv, helperLoan, olderHelper, olderMock, droppedInterest, droppedLoan, droppedNpv];
+
 // Negative cases: each line must be a compile error.
 // @ts-expect-error an object is not a NumericInput
 summary({}, 1);
@@ -216,3 +261,36 @@ trySync(42);
 parseLocalizedCurrency("$1", { locale: "en-US", currency: "USD", allowCustomCurrency: "yes" });
 // @ts-expect-error maxBytes must be a number
 safeJsonStringify({}, { maxBytes: "10" });
+// v1.4.0 negative cases.
+// @ts-expect-error a secret is required
+signJwtHs256({});
+// @ts-expect-error registered claims are typed
+signJwtHs256({ exp: "soon" }, "secret");
+// @ts-expect-error the algorithm is fixed
+verifyJwtHs256("t", "secret", { algorithms: ["none"] });
+// @ts-expect-error the payload exists only on a valid result
+verifyJwtHs256("t", "secret").then((result) => result.payload);
+// @ts-expect-error unknown alphabet
+encodeBase58("a", { alphabet: "flickr" });
+// @ts-expect-error the output is a string, so no prefix policy applies
+encodeHex("a", { prefix: "required" });
+// @ts-expect-error decimals is required
+parseTokenUnits("1");
+// @ts-expect-error a number cannot hold token units exactly
+formatTokenUnits(1, 18);
+// @ts-expect-error currency is required
+netPresentValue("0.1", ["1"], {});
+// @ts-expect-error the guess option does not exist
+internalRateOfReturn(["-1", "2"], { guess: 0.1 });
+// @ts-expect-error day counts are numbers
+prorateByDays("1", "1", 30, { currency: "USD" });
+// @ts-expect-error text dates are not accepted
+matchesCron("* * * * *", "2026-01-01");
+// @ts-expect-error unknown fold policy
+nextCronDate("* * * * *", { fold: "first" });
+// @ts-expect-error the parsed schedule is read-only
+parseCron("* * * * *").hours.push(1);
+// @ts-expect-error rows cannot be bare cells
+stringifyCsv(["a"]);
+// @ts-expect-error a lone carriage return is not a supported newline
+stringifyCsv([["a"]], { newline: "\r" });

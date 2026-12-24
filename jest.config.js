@@ -13,10 +13,10 @@ module.exports = {
   ],
   coverageThreshold: {
     global: {
-      statements: 97,
-      branches: 93,
-      functions: 94,
-      lines: 98,
+      statements: 98.5,
+      branches: 96,
+      functions: 97,
+      lines: 99,
     },
   },
   moduleFileExtensions: ["ts", "js", "json", "node"],

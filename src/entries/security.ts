@@ -1,5 +1,5 @@
 /**
- * Boundary security utilities: RFC 4180 CSV parsing & formula-injection escaping,
+ * Boundary security utilities: RFC 4180 CSV parsing, serialization & formula-injection escaping,
  * linear-time filename & relative-path sanitization, prototype-safe JSON, Luhn validation,
  * constant-time comparison, redirect allowlisting, and structured secret redaction.
  *

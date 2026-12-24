@@ -1,7 +1,7 @@
 import { codedTypeError } from "../../utils/errors";
 import type { RoundingMode } from "../math/arithmetic";
 import { describeValue } from "../../utils/validate";
-import type { ConvertMoneyOptions, FormatMoneyOptions, MoneyHelper, MoneyOptions } from "./types";
+import type { CompoundInterestOptions, ConvertMoneyOptions, ExtendedMoneyHelper, FormatMoneyOptions, MoneyOptions, NetPresentValueOptions } from "./types";
 import { fromMinorUnits, roundMoney, scale, toMinorUnits } from "./core";
 import {
   absMoney,
@@ -23,11 +23,14 @@ import { allocateMoney, splitMoney } from "./allocation";
 import { applyDiscount, calculateTax } from "./tax-discount";
 import { convertMoney } from "./conversion";
 import { formatMoney } from "./format";
+import { compoundInterest } from "./compound-interest";
+import { amortizeLoan } from "./amortization";
+import { netPresentValue } from "./valuation";
 
 /** Create a per-instance scoped money helper with pre-bound currency, scale, locale and rounding defaults (zero global state).
  * @example const usd = createMoneyHelper({ currency: "USD", locale: "en-US" }); usd.add("0.10", "0.20") // "0.30"
  */
-export function createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper {
+export function createMoneyHelper(defaults: FormatMoneyOptions): ExtendedMoneyHelper {
   if (!defaults || typeof defaults !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `defaults must be an object, received ${describeValue(defaults)}`);
   }
@@ -49,7 +52,7 @@ export function createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper {
     return merged;
   };
 
-  return Object.freeze<MoneyHelper>({
+  return Object.freeze<ExtendedMoneyHelper>({
     currency,
     fractionDigits: digits,
     toMinorUnits: (amount, overrides) => toMinorUnits(amount, mergeOpts(overrides)),
@@ -85,5 +88,16 @@ export function createMoneyHelper(defaults: FormatMoneyOptions): MoneyHelper {
       return roundMoney(amount, { ...base, roundingMode: mode as RoundingMode });
     },
     format: (amount, overrides) => formatMoney(amount, overrides ? { ...defaults, ...overrides } : defaults),
+    compoundInterest: (principal, annualRate, years, overrides) => {
+      const opts: CompoundInterestOptions = { ...mergeOpts(overrides) };
+      if (overrides?.compoundsPerYear !== undefined) opts.compoundsPerYear = overrides.compoundsPerYear;
+      return compoundInterest(principal, annualRate, years, opts);
+    },
+    amortizeLoan: (principal, annualRate, months, overrides) => amortizeLoan(principal, annualRate, months, mergeOpts(overrides)),
+    netPresentValue: (rate, cashFlows, overrides) => {
+      const opts: NetPresentValueOptions = { ...mergeOpts(overrides) };
+      if (overrides?.initialAtZero !== undefined) opts.initialAtZero = overrides.initialAtZero;
+      return netPresentValue(rate, cashFlows, opts);
+    },
   });
 }

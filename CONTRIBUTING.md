@@ -43,7 +43,7 @@ Run the checks that match your change. Report anything you could not run.
 | `npm run bench:ci` | Run statistical benchmark regression gate (5+ samples, median + MAD, -10% warn / -20% fail) |
 | `npm run test:edge` | Verify zero Node/DOM globals in a WinterCG/Edge VM |
 | `npm run test:docs` | Documentation examples, API data and docs-sync transition |
-| `npm run test:site` | Documentation site, 9 SEO guides, `llms.txt`, `context7.json`, `jsr.json` and playground consistency |
+| `npm run test:site` | Documentation site, 13 SEO guides, `llms.txt`, `context7.json`, `jsr.json` and playground consistency |
 | `npm run test:bun` | Run recursive Bun runtime test discovery (`scripts/run-bun-tests.mjs`) |
 | `npm run test:deno` | Verify built ESM root and 16 subpaths on Deno (when Deno is installed) |
 | `npm run test:tarball` | Pack, install with npm, Yarn, pnpm and Bun, and check exports and types (needs Bun) |

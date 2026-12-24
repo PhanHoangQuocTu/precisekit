@@ -1,6 +1,7 @@
 /**
  * Exact BigInt minor-unit money arithmetic, tax/discount calculations, largest-remainder allocation,
- * SaaS proration, currency conversion, compound interest, loan amortization, and scoped currency helpers.
+ * SaaS proration, currency conversion, compound interest, loan amortization, NPV and IRR, exact token units,
+ * and scoped currency helpers.
  *
  * @module money
  */
@@ -33,6 +34,8 @@ export type {
   LoanScheduleEntry,
   LoanAmortizationResult,
   MoneyHelper,
+  ExtendedMoneyHelper,
+  NetPresentValueOptions,
 } from "./types";
 
 export { toMinorUnits, fromMinorUnits, roundMoney } from "./core";
@@ -43,6 +46,7 @@ export {
   compareMoney,
   multiplyMoney,
   prorateMoney,
+  prorateByDays,
   percentageOfMoney,
   absMoney,
   negateMoney,
@@ -58,4 +62,9 @@ export { convertMoney } from "./conversion";
 export { formatMoney } from "./format";
 export { compoundInterest } from "./compound-interest";
 export { amortizeLoan } from "./amortization";
+export { netPresentValue } from "./valuation";
+export { internalRateOfReturn } from "./irr";
+export type { InternalRateOfReturnOptions } from "./irr";
+export { parseTokenUnits, formatTokenUnits, convertTokenUnits } from "./units";
+export type { TokenRoundingOptions, FormatTokenUnitsOptions } from "./units";
 export { createMoneyHelper } from "./helper";
