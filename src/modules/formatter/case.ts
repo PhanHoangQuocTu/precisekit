@@ -1,6 +1,6 @@
 import { describeValue } from "../../utils/validate";
 import { codedTypeError } from "../../utils/errors";
-import { getGraphemeSegmenter, getWordSegmenter } from "../../utils/segmenter";
+import { getWordSegmenter, splitGraphemes, wordChunks } from "../../utils/segmenter";
 
 function assertText(value: unknown): asserts value is string {
   if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(value)}`);
@@ -11,7 +11,7 @@ function splitWords(text: string): string[] {
   assertText(text);
   return text
     .replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, "$1 $2")
-    .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, "$1 $2")
+    .replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, "$1 ") // no \p{Lu}+ here: it is quadratic on long uppercase text
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
 }
@@ -67,12 +67,17 @@ export function unescapeHtml(text: string): string {
   return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, entity => HTML_UNESCAPES[entity] ?? entity);
 }
 
-/** Counts words by Unicode word boundaries, so punctuation and emoji are ignored. */
+/**
+ * Counts words by Unicode word boundaries, so punctuation and emoji are ignored.
+ * On Node.js 20 very long text without any space or line feed takes quadratic time in `Intl.Segmenter`; limit its length first.
+ */
 export function countWords(text: string): number {
   assertText(text);
   let count = 0;
-  for (const segment of getWordSegmenter().segment(text)) {
-    if (segment.isWordLike) count++;
+  for (const chunk of wordChunks(text)) {
+    for (const segment of getWordSegmenter().segment(chunk)) {
+      if (segment.isWordLike) count++;
+    }
   }
   return count;
 }
@@ -88,6 +93,5 @@ export function reverseText(text: string): string {
     for (let i = text.length - 1; i >= 0; i--) out += text[i];
     return out;
   }
-  const graphemes = Array.from(getGraphemeSegmenter().segment(text), item => item.segment);
-  return graphemes.reverse().join("");
+  return splitGraphemes(text).reverse().join("");
 }

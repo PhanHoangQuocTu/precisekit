@@ -11,7 +11,7 @@
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
-  <img alt="Subpaths 0.3 to 13.5 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–13.5%20kB%20Brotli-0b5fff">
+  <img alt="Subpaths 0.3 to 13.7 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–13.7%20kB%20Brotli-0b5fff">
   <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
@@ -20,7 +20,7 @@
 
 - **Exact by default**: decimal and BigInt arithmetic, minor-unit money, compound interest, loan amortization, basis points, and strict locale parsing.
 - **Edge-native Web Crypto & boundary security**: RFC 9562 UUIDv7, CSPRNG tokens, strict Base64URL, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse/escape, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
-- **Small, verified & auditable**: zero runtime dependencies, 16 domain subpaths (`0.3–13.5 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
+- **Small, verified & auditable**: zero runtime dependencies, 16 domain subpaths (`0.3–13.7 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -73,11 +73,11 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
 | --- | --- | --- |
 | Exact decimal math, minor-unit money, loans, NPV/IRR & token units | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (11.2 kB Brotli) · `/math` (7.5 kB) |
-| Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.3 kB Brotli) |
-| IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (3.7 kB) · `/date` (10.9 kB) |
+| Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.4 kB Brotli) |
+| IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (10.9 kB) |
 | Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
 | RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.4 kB Brotli) |
-| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.2 kB) · `/object` (2.6 kB) · `/runtime` (0.3 kB) |
+| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.4 kB) · `/object` (2.8 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
 
@@ -506,6 +506,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.4.0 → 1.4.1`:** drop-in patch release with the same exports and types. Numeric offset zones such as `"+05:30"` now work in every time-zone function on Node.js 20, and `deepClone` or `deepMerge` on input too deep for the call stack throws a `RangeError` with `ERR_OUT_OF_RANGE` instead of an uncoded one.
 - **Upgrading `1.3.5 → 1.4.0`:** additive minor release with 26 new functions; existing functions behave as before. One type changed: `createMoneyHelper` now returns `ExtendedMoneyHelper`, which extends `MoneyHelper` with three methods. Hand-written mocks typed as `ReturnType<typeof createMoneyHelper>` need those methods; mocks typed as `MoneyHelper` keep compiling.
 - **Upgrading `1.3.4 → 1.3.5`:** synchronous stream failures now reject promptly. Abort stops queued mapper and limiter callbacks before execution. Running work remains cooperative. Public exports and monetary rounding policies are unchanged.
 - **Upgrading `1.3.3 → 1.3.4`:** drop-in patch release with zero breaking changes, zero new dependencies, and identical public runtime exports and TypeScript signatures (`api-surface.json` + `api-signatures.json`). Note: single-period `amortizeLoan(..., 1, ...)` calls that previously suffered intermediate midpoint drift (e.g., `"3.00"` at `"0.10"` returning `"3.03"` instead of `"3.02"`) now return the exact rounded value.

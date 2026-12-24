@@ -1,6 +1,6 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "releaseDate": "2026-12-24",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
@@ -59,7 +59,7 @@
     "test:bundle": "node scripts/measure-bundle.mjs",
     "bench": "node scripts/benchmark.mjs",
     "bench:ci": "node scripts/benchmark-release.mjs",
-    "test:gates": "node --test scripts/verify-release-registry.test.mjs scripts/gates.test.mjs",
+    "test:gates": "node --test scripts/verify-release-registry.test.mjs scripts/verify-published.test.mjs scripts/gates.test.mjs",
     "test:controls": "node scripts/verify-controls.mjs",
     "test:jsr": "deno run --allow-read --allow-write scripts/prepare-jsr.mjs && cd .release/jsr && deno publish --dry-run --allow-dirty",
     "test:cleaning:stress": "node scripts/benchmark-cleaning.mjs"

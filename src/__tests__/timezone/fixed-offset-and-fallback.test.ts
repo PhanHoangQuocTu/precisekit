@@ -13,8 +13,23 @@ import {
 } from "../../index";
 import { getOffsetFormatter, resolveFixedOffsetSeconds, utcMsFromParts } from "../../utils/zone";
 
+/** Node.js 20 has no `Intl` support for numeric offsets, so the oracle there formats the shifted instant in UTC. */
+const nativeOffsets = (() => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: "+05:30" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const oracleShift = (timeZone: string): number => {
+  const match = /^([+-])(\d\d):(\d\d)$/.exec(timeZone);
+  return nativeOffsets || !match ? 0 : (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) * 60_000;
+};
+
 function intlOracleParts(instant: Date, timeZone: string) {
-  const parts = getOffsetFormatter(timeZone).formatToParts(instant);
+  const shift = oracleShift(timeZone);
+  const parts = getOffsetFormatter(nativeOffsets || !/^[+-]/.test(timeZone) ? timeZone : "UTC").formatToParts(new Date(instant.getTime() + shift));
   let era = "";
   let year = 0;
   let month = 0;

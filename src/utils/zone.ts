@@ -17,7 +17,7 @@ const ZERO_OFFSET_ZONES = new Set([
   "etc/gmt0",
 ]);
 const ETC_GMT_OFFSET_RE = /^etc\/gmt([+-])(1[0-4]|[1-9])$/;
-const ISO_OFFSET_ZONE_RE = /^([+-])([01]\d|2[0-3]):([0-5]\d)$/;
+const ISO_OFFSET_ZONE_RE = /^([+-])([01]\d|2[0-3])(?::?([0-5]\d))?$/;
 const MAX_DATE_MS = 8.64e15;
 
 /**
@@ -38,7 +38,7 @@ export const resolveFixedOffsetSeconds = (timeZone: string): number | undefined 
   const isoMatch = ISO_OFFSET_ZONE_RE.exec(key);
   if (isoMatch) {
     const sign = isoMatch[1] === "-" ? -1 : 1;
-    const seconds = sign * (Number(isoMatch[2]) * 3600 + Number(isoMatch[3]) * 60);
+    const seconds = sign * (Number(isoMatch[2]) * 3600 + Number(isoMatch[3] ?? 0) * 60);
     return seconds === 0 ? 0 : seconds;
   }
   return undefined;
@@ -163,3 +163,8 @@ export const extractZonedParts = (date: DateInput, timeZone: string): ExtractedZ
 /** UTC offset of `timeZone` at `date` in seconds, positive east of Greenwich. */
 export const getOffsetSeconds = (date: DateInput, timeZone: string): number =>
   extractZonedParts(date, timeZone).offsetSeconds;
+
+/** Accepts fixed offsets on every runtime, including those whose `Intl` does not know zones such as `"+05:30"`. */
+export const assertTimeZone = (timeZone: unknown): void => {
+  if (typeof timeZone !== "string" || resolveFixedOffsetSeconds(timeZone) === undefined) getOffsetFormatter(timeZone);
+};

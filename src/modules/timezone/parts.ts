@@ -2,8 +2,8 @@ import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
 import { describeValue } from "../../utils/validate";
-import { getDateTimeFormat } from "../../utils/intl-cache";
-import { extractZonedParts, getOffsetFormatter, getOffsetSeconds } from "../../utils/zone";
+import { assertTimeZone, extractZonedParts, getOffsetSeconds } from "../../utils/zone";
+import { formatZoned, zoneName } from "./offset-format";
 import type { TimeZoneNameStyle, TimeZoneOffsetOptions, ZonedDateTimeParts } from "./types";
 
 /**
@@ -16,11 +16,11 @@ export function utcToZonedParts(date: DateInput, timeZone: string): ZonedDateTim
   return { ...parts, timeZone };
 }
 
-/** True when value is a time zone recognized by the runtime's Intl data. */
+/** True for a time zone in the runtime's Intl data and for a numeric UTC offset such as `"+05:30"`. */
 export function isTimeZone(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
-    getOffsetFormatter(value);
+    assertTimeZone(value);
     return true;
   } catch {
     return false;
@@ -61,9 +61,8 @@ export function getTimeZoneName(
   locale: Intl.LocalesArgument = "en-US",
   style: TimeZoneNameStyle = "short",
 ): string {
-  getOffsetFormatter(timeZone);
-  const parts = getDateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
-  return parts.find(({ type }) => type === "timeZoneName")?.value ?? "";
+  assertTimeZone(timeZone);
+  return zoneName(toValidDate(date), timeZone, locale, style);
 }
 
 /** Formats an instant in an IANA time zone using Intl.DateTimeFormat. */
@@ -73,8 +72,8 @@ export function formatInTimeZone(
   locale: Intl.LocalesArgument = "en-US",
   options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "medium" },
 ): string {
-  getOffsetFormatter(timeZone);
-  return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
+  assertTimeZone(timeZone);
+  return formatZoned(toValidDate(date), timeZone, locale, options);
 }
 
 /**

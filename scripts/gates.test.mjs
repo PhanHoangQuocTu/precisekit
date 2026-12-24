@@ -34,6 +34,7 @@ test("release gate parity and pinned workflow dependencies", () => {
   const ci = read(".github/workflows/ci.yml");
   assert.ok(ci.includes("needs: [" + jobs.join(", ") + "]"));
   assert.ok(ci.includes("node scripts/release-gates.mjs results"));
+  assert.match(ci, /unit-tests:[\s\S]*?node: \[20, 22, 24\][\s\S]*?node_modules\/jest\/bin\/jest\.js/);
   const script = read("scripts/release.sh");
   assert.ok(script.includes("node scripts/release-gates.mjs list") && script.includes('npm run "$gate"'));
   for (const gate of gates) {
@@ -55,6 +56,7 @@ test("release gate parity and pinned workflow dependencies", () => {
         assert.ok(workflow.includes(token), token);
       }
       assert.doesNotMatch(workflow, /pull_request|continue-on-error/);
+      if (file === "publish") assert.ok(workflow.indexOf("node scripts/verify-published.mjs") > workflow.indexOf("run: npm publish"));
     }
   }
 });

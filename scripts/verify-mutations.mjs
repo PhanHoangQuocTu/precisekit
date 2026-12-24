@@ -168,6 +168,17 @@ for (const [id, domain, file, target, replacement, suite] of [
     "escapeCsvCell(value, { ...cellOptions, protectFormulas: cellOptions.protectFormulas && lines.length > 0 })", "security/stringify-csv"],
   ["M39-csv-utf8-bytes", "security", "security/csv-stringify.ts", "bytes += utf8ByteLength(field);",
     "bytes += field.length;", "security/stringify-csv"],
+  ["M40-case-acronym-boundary", "text", "formatter/case.ts", "(?=\\p{Lu}\\p{Ll})", "(?=\\p{Lu})", "core/long-text-scaling"],
+  ["M41-equal-cycle-partners", "object", "object/flatten-diff.ts", "if (partners?.has(y)) return true;",
+    "if (partners?.has(y)) return false;", "object/deep-nesting"],
+  ["M42-offset-zone-fallback", "timezone", "timezone/offset-format.ts", "seconds < 0 ? \"Etc/GMT+11\" : \"Etc/GMT-11\"",
+    "seconds > 0 ? \"Etc/GMT+11\" : \"Etc/GMT-11\"", "timezone/numeric-offset-zones"],
+  ["M43-offset-zone-shift", "timezone", "timezone/offset-format.ts", "date.getTime() + shift * 1000",
+    "date.getTime() - shift * 1000", "timezone/numeric-offset-zones"],
+  ["M45-grapheme-chunk-end", "text", "../utils/segmenter.ts", "if (end < text.length && (text.charCodeAt(end - 1) & 0xfc00) === 0xd800) end++;",
+    "", "text/grapheme-chunks"],
+  ["M44-clone-depth-code", "object", "object/clone-merge.ts", "return guardDepth(\"obj\", () => structuredClone(obj));",
+    "return structuredClone(obj);", "object/deep-nesting"],
 ]) {
   MUTANTS.push({ id, domain, file: "src/modules/" + file, target, replacement, tests: [`src/__tests__/${suite}.test.ts`] });
 }

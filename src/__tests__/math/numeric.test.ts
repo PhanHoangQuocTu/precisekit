@@ -691,12 +691,24 @@ describe("randomInt, range and sorting", () => {
 });
 
 describe("number formatting with large and exact values", () => {
+  test("fraction digits beyond 20 follow the runtime's Intl limit and never round silently", () => {
+    const format = (): string => formatNumber("0.000000000000000000000000000123", "en-US", { maximumFractionDigits: 40 });
+    let supported = true;
+    try {
+      new Intl.NumberFormat("en-US", { maximumFractionDigits: 40 });
+    } catch {
+      supported = false; // Node.js 20 stops at 20 digits
+    }
+    if (supported) expect(format()).toBe("0.000000000000000000000000000123");
+    else expect(format).toThrow(RangeError);
+    expect(formatNumber("0.00000000000000000123", "en-US", { maximumFractionDigits: 20 })).toBe("0.00000000000000000123");
+  });
+
   test("formatNumber keeps every digit of bigint and string input", () => {
     expect(formatNumber(10n ** 30n)).toBe("1,000,000,000,000,000,000,000,000,000,000");
     expect(formatNumber(-(2n ** 100n))).toBe("-1,267,650,600,228,229,401,496,703,205,376");
     expect(formatNumber("123456789012345678901234567890.123456")).toBe("123,456,789,012,345,678,901,234,567,890.123");
     expect(formatNumber("123456789012345678901234567890.123456", "en-US", { maximumFractionDigits: 6 })).toBe("123,456,789,012,345,678,901,234,567,890.123456");
-    expect(formatNumber("0.000000000000000000000000000123", "en-US", { maximumFractionDigits: 40 })).toBe("0.000000000000000000000000000123");
     expect(formatNumber("1e21", "en-US")).toBe("1,000,000,000,000,000,000,000");
     expect(formatNumber("1234567.5", "de-DE")).toBe("1.234.567,5");
     expect(formatNumber(10n ** 20n, "vi-VN")).toBe("100.000.000.000.000.000.000");

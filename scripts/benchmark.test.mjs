@@ -133,23 +133,28 @@ test("control-only slowdown never fails PreciseKit gate", () => {
 });
 
 test("workloads newer than the baseline are measured but cannot hide an existing one", async () => {
-  const added = workloads.filter(workload => isCandidateOnly(workload));
-  const full = makeReport([makeRow()]);
+  // A future release keeps this independent of the baseline that is reviewed at the moment.
+  const contract = workloads.map(workload => workload.since ? { ...workload, since: "9.0.0" } : workload);
+  const added = contract.filter(workload => isCandidateOnly(workload));
+  assert.ok(added.length > 0);
+  const compare = (current, base) => compareBenchmarkReports(current, base, {}, contract);
+  const report = makeReport([makeRow()]);
+  const full = { ...report, rows: report.rows.map(row => row.since ? { ...row, since: "9.0.0" } : row) };
   const base = { ...full, rows: full.rows.filter(row => !added.some(({ id }) => id === row.id)) };
-  const result = compareBenchmarkReports(full, base);
+  const result = compare(full, base);
   assert.equal(result.passed, true);
   assert.deepEqual(result.additions.map(({ id, decision }) => [id, decision]), added.map(({ id }) => [id, "NEW"]));
   assert.equal(result.comparisons.length + added.length, workloads.length);
 
   // A new workload still needs a valid row, and an existing one is still required on both sides.
   const without = (report, id) => ({ ...report, rows: report.rows.filter(row => row.id !== id) });
-  for (const { id } of added) assert.throws(() => compareBenchmarkReports(without(full, id), base), /Missing required benchmark row/);
-  for (const { id } of workloads.filter(workload => !isCandidateOnly(workload))) {
-    assert.throws(() => compareBenchmarkReports(full, without(base, id)), /Missing required benchmark row/);
-    assert.throws(() => compareBenchmarkReports(without(full, id), base), /Missing required benchmark row/);
+  for (const { id } of added) assert.throws(() => compare(without(full, id), base), /Missing required benchmark row/);
+  for (const { id } of contract.filter(workload => !isCandidateOnly(workload))) {
+    assert.throws(() => compare(full, without(base, id)), /Missing required benchmark row/);
+    assert.throws(() => compare(without(full, id), base), /Missing required benchmark row/);
   }
   const relabelled = { ...full, rows: full.rows.map(row => row.id === "math.summary" ? { ...row, since: "9.0.0" } : row) };
-  assert.equal(compareBenchmarkReports(relabelled, base).comparisons[0].id, "math.summary");
+  assert.equal(compare(relabelled, base).comparisons[0].id, "math.summary");
 
   // The status ends when the baseline release contains the workload.
   for (const workload of added) assert.equal(isCandidateOnly(workload, workload.since), false);

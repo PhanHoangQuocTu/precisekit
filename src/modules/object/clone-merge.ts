@@ -1,12 +1,15 @@
 import { codedRangeError } from "../../utils/errors";
 import { assertObject } from "../../utils/validate";
-import { UNSAFE_KEYS, isPlainObject } from "./internal";
+import { UNSAFE_KEYS, guardDepth, isPlainObject } from "./internal";
 
-/* Object utilities */
+/**
+ * Deep copy through `structuredClone`: keeps Date, Map, Set, BigInt and circular references, and throws for functions.
+ * @throws RangeError `ERR_OUT_OF_RANGE` when `obj` is nested deeper than the runtime call stack allows.
+ */
 const deepClone = <T>(obj: T): T => {
   // structuredClone preserves Date, Map, Set, undefined, NaN, BigInt and
   // circular references; it throws DataCloneError for functions/symbols.
-  return structuredClone(obj);
+  return guardDepth("obj", () => structuredClone(obj));
 };
 
 const mergeObjects = <T extends object, U extends object>(
@@ -50,16 +53,17 @@ const mergePlainObjects = (
 /**
  * Recursively merges plain objects into a new object; `source` wins and arrays
  * are replaced, not concatenated. Never writes `__proto__`, `constructor` or
- * `prototype` keys and rejects circular plain-object references.
+ * `prototype` keys and rejects circular plain-object references. Input nested
+ * deeper than the runtime call stack allows throws `ERR_OUT_OF_RANGE`.
  */
 const deepMerge = <T extends object, U extends object>(target: T, source: U): T & U => {
   assertObject(target, "target");
   assertObject(source, "source");
-  return mergePlainObjects(
+  return guardDepth("deepMerge inputs", () => mergePlainObjects(
     target as Record<string, unknown>,
     source as Record<string, unknown>,
     new WeakSet<object>(),
-  ) as T & U;
+  )) as T & U;
 };
 
 export { deepClone, mergeObjects, deepMerge };

@@ -1,3 +1,4 @@
+import { codedRangeError } from "../../utils/errors";
 
 // Keys that would let a merge or path write reach Object.prototype
 export const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -20,4 +21,18 @@ export const isPlainObject = (value: unknown): value is Record<string, unknown> 
   if (typeof value !== "object" || value === null) return false;
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
+};
+
+/** Runs a recursive operation and reports an exhausted call stack as a coded `RangeError`; other errors pass through. */
+export const guardDepth = <T>(name: string, run: () => T): T => {
+  try {
+    return run();
+  } catch (error) {
+    // V8 and JavaScriptCore: "Maximum call stack size exceeded"; SpiderMonkey: "too much recursion". The message is the only
+    // portable signal, and `instanceof` would miss errors that structuredClone raises in another realm.
+    if (/call stack size exceeded|too much recursion/i.test(String((error as { message?: unknown } | undefined)?.message))) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must not be nested deeper than the runtime call stack allows`);
+    }
+    throw error;
+  }
 };

@@ -11,3 +11,47 @@ export function getGraphemeSegmenter(): Intl.Segmenter {
 export function getWordSegmenter(): Intl.Segmenter {
   return wordSegmenter ??= new Intl.Segmenter("en", { granularity: "word" });
 }
+
+const CHUNK = 1024;
+
+/**
+ * Splits text into graphemes. Node.js 20 needs quadratic time to iterate one long segmentation, so the text is segmented in
+ * bounded chunks. Every chunk starts at a grapheme boundary, never splits a surrogate pair, and leaves its last, possibly
+ * incomplete grapheme to the next one, which gives the same boundaries as a single pass.
+ */
+export function splitGraphemes(text: string): string[] {
+  const segmenter = getGraphemeSegmenter();
+  const graphemes: string[] = [];
+  let start = 0;
+  let size = CHUNK;
+  while (start < text.length) {
+    let end = Math.min(start + size, text.length);
+    if (end < text.length && (text.charCodeAt(end - 1) & 0xfc00) === 0xd800) end++;
+    const parts = Array.from(segmenter.segment(text.slice(start, end)), (part) => part.segment);
+    if (end < text.length) {
+      const last = parts.pop() as string;
+      if (parts.length === 0) {
+        size *= 2; // one grapheme longer than the chunk
+        continue;
+      }
+      end -= last.length;
+    }
+    for (const part of parts) graphemes.push(part);
+    start = end;
+    size = CHUNK;
+  }
+  return graphemes;
+}
+
+/** Yields consecutive pieces of about one chunk that end after a space or line feed, where no word can continue. */
+export function* wordChunks(text: string): Generator<string> {
+  let start = 0;
+  for (let i = CHUNK; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code !== 0x20 && code !== 0x0a) continue;
+    yield text.slice(start, i + 1);
+    start = i + 1;
+    i += CHUNK;
+  }
+  yield text.slice(start);
+}

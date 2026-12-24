@@ -2,6 +2,28 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.1
+
+Patch release. The exports, type signatures, 16 subpaths and 15 error codes are unchanged.
+
+### Fixed
+
+- **Case helpers on long uppercase text:** `camelCase`, `pascalCase`, `kebabCase`, `snakeCase` and `titleCase` took quadratic time on long runs of uppercase letters, so a very long untrusted string could block the event loop. They now run in linear time with the same output.
+- **Numeric offset zones on Node.js 20:** `isTimeZone`, `getTimeZoneName` and `formatInTimeZone` now accept zones such as `"+05:30"` there, as the other time-zone functions already did. The ISO forms `"+0530"` and `"+05"` work on every runtime.
+- **Long non-ASCII text on Node.js 20:** `truncateText`, `shortenString`, `maskString`, `reverseText`, `shortenAddress` and `countWords` no longer take quadratic time there. The cause is `Intl.Segmenter` in that runtime. `countWords` still does for text without any space or line feed.
+- **`deepEqual`** no longer overflows the call stack on very deep objects or on cycles of different lengths.
+- **`deepClone` and `deepMerge`** throw a `RangeError` with `ERR_OUT_OF_RANGE` when the input is nested deeper than the call stack allows. The error had no code before.
+
+### Documentation
+
+- **`formatNumber`** and the other `Intl.NumberFormat` helpers follow the runtime's fraction-digit limit: 20 on Node.js 20 and 100 on newer runtimes. Larger values throw a `RangeError`.
+
+### Quality Engineering
+
+- **CI** runs the full Jest suite on Node.js 20, 22 and 24 as well as 26. Long-input tests cover the text helpers and parsers, and six new mutants cover these fixes.
+- **Publishing** waits until npm serves the new version and checks its dist-tag and provenance.
+- **`internalRateOfReturn`** lost search branches that could never run. Its results are unchanged.
+
 ## 1.4.0
 
 Additive minor release: 26 new functions (310 → 336 root exports), the same 16 subpaths and 15 error codes, zero runtime dependencies.

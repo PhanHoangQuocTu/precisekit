@@ -1430,6 +1430,41 @@ function getGraphemeSegmenter() {
 function getWordSegmenter() {
   return wordSegmenter ?? (wordSegmenter = new Intl.Segmenter("en", { granularity: "word" }));
 }
+var CHUNK2 = 1024;
+function splitGraphemes(text) {
+  const segmenter = getGraphemeSegmenter();
+  const graphemes2 = [];
+  let start = 0;
+  let size = CHUNK2;
+  while (start < text.length) {
+    let end = Math.min(start + size, text.length);
+    if (end < text.length && (text.charCodeAt(end - 1) & 64512) === 55296) end++;
+    const parts = Array.from(segmenter.segment(text.slice(start, end)), (part) => part.segment);
+    if (end < text.length) {
+      const last2 = parts.pop();
+      if (parts.length === 0) {
+        size *= 2;
+        continue;
+      }
+      end -= last2.length;
+    }
+    for (const part of parts) graphemes2.push(part);
+    start = end;
+    size = CHUNK2;
+  }
+  return graphemes2;
+}
+function* wordChunks(text) {
+  let start = 0;
+  for (let i = CHUNK2; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code !== 32 && code !== 10) continue;
+    yield text.slice(start, i + 1);
+    start = i + 1;
+    i += CHUNK2;
+  }
+  yield text.slice(start);
+}
 
 // src/modules/formatter/text.ts
 var PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
@@ -1440,7 +1475,7 @@ function graphemes(text, name = "text") {
   assertText(text, name);
   if (text.length === 0) return [];
   if (PRINTABLE_ASCII.test(text)) return text.split("");
-  return Array.from(getGraphemeSegmenter().segment(text), (item) => item.segment);
+  return splitGraphemes(text);
 }
 function assertLength(value, name) {
   if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a safe integer, received ${describeValue(value)}`);
@@ -2091,7 +2126,7 @@ var ZERO_OFFSET_ZONES = /* @__PURE__ */ new Set([
   "etc/gmt0"
 ]);
 var ETC_GMT_OFFSET_RE = /^etc\/gmt([+-])(1[0-4]|[1-9])$/;
-var ISO_OFFSET_ZONE_RE = /^([+-])([01]\d|2[0-3]):([0-5]\d)$/;
+var ISO_OFFSET_ZONE_RE = /^([+-])([01]\d|2[0-3])(?::?([0-5]\d))?$/;
 var MAX_DATE_MS = 864e13;
 var resolveFixedOffsetSeconds = (timeZone) => {
   const key = timeZone.toLowerCase();
@@ -2106,7 +2141,7 @@ var resolveFixedOffsetSeconds = (timeZone) => {
   const isoMatch = ISO_OFFSET_ZONE_RE.exec(key);
   if (isoMatch) {
     const sign3 = isoMatch[1] === "-" ? -1 : 1;
-    const seconds = sign3 * (Number(isoMatch[2]) * 3600 + Number(isoMatch[3]) * 60);
+    const seconds = sign3 * (Number(isoMatch[2]) * 3600 + Number(isoMatch[3] ?? 0) * 60);
     return seconds === 0 ? 0 : seconds;
   }
   return void 0;
@@ -2217,6 +2252,9 @@ var extractZonedParts = (date, timeZone) => {
   return { year, month, day, hour, minute, second, millisecond, offsetSeconds };
 };
 var getOffsetSeconds = (date, timeZone) => extractZonedParts(date, timeZone).offsetSeconds;
+var assertTimeZone = (timeZone) => {
+  if (typeof timeZone !== "string" || resolveFixedOffsetSeconds(timeZone) === void 0) getOffsetFormatter(timeZone);
+};
 
 // src/modules/formatter/date-core.ts
 function isValidDate(value) {
@@ -2326,7 +2364,7 @@ function assertText2(value) {
 }
 function splitWords(text) {
   assertText2(text);
-  return text.replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, "$1 $2").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  return text.replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, "$1 ").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
 }
 var upperFirst = (word) => {
   const [first2 = "", ...rest] = Array.from(word);
@@ -2373,8 +2411,10 @@ function unescapeHtml(text) {
 function countWords(text) {
   assertText2(text);
   let count = 0;
-  for (const segment of getWordSegmenter().segment(text)) {
-    if (segment.isWordLike) count++;
+  for (const chunk2 of wordChunks(text)) {
+    for (const segment of getWordSegmenter().segment(chunk2)) {
+      if (segment.isWordLike) count++;
+    }
   }
   return count;
 }
@@ -2387,8 +2427,7 @@ function reverseText(text) {
     for (let i = text.length - 1; i >= 0; i--) out += text[i];
     return out;
   }
-  const graphemes2 = Array.from(getGraphemeSegmenter().segment(text), (item) => item.segment);
-  return graphemes2.reverse().join("");
+  return splitGraphemes(text).reverse().join("");
 }
 
 // src/modules/formatter/cleaning.ts
@@ -3767,6 +3806,16 @@ var isPlainObject3 = (value) => {
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 };
+var guardDepth = (name, run) => {
+  try {
+    return run();
+  } catch (error2) {
+    if (/call stack size exceeded|too much recursion/i.test(String(error2?.message))) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must not be nested deeper than the runtime call stack allows`);
+    }
+    throw error2;
+  }
+};
 
 // src/modules/object/path.ts
 var parsePath = (path) => {
@@ -3898,7 +3947,7 @@ var mapValues = (obj, fn) => {
 
 // src/modules/object/clone-merge.ts
 var deepClone = (obj) => {
-  return structuredClone(obj);
+  return guardDepth("obj", () => structuredClone(obj));
 };
 var mergeObjects = (target, source) => {
   assertObject(target, "target");
@@ -3930,22 +3979,36 @@ var mergePlainObjects = (target, source, seen) => {
 var deepMerge = (target, source) => {
   assertObject(target, "target");
   assertObject(source, "source");
-  return mergePlainObjects(
+  return guardDepth("deepMerge inputs", () => mergePlainObjects(
     target,
     source,
     /* @__PURE__ */ new WeakSet()
-  );
+  ));
 };
 
 // src/modules/object/flatten-diff.ts
 var deepEqual = (a, b) => {
-  const seen = /* @__PURE__ */ new WeakMap();
+  const firstPartner = /* @__PURE__ */ new WeakMap();
+  const morePartners = /* @__PURE__ */ new Map();
+  const pending = [];
   const compare = (x, y) => {
     if (x === y || x !== x && y !== y) return true;
     if (typeof x !== "object" || typeof y !== "object" || x === null || y === null) return false;
+    pending.push([x, y]);
+    return true;
+  };
+  const compareObjects = (x, y) => {
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
-    if (seen.get(x) === y) return true;
-    seen.set(x, y);
+    const first2 = firstPartner.get(x);
+    if (first2 === y) return true;
+    if (first2 === void 0) {
+      firstPartner.set(x, y);
+    } else {
+      const partners = morePartners.get(x);
+      if (partners?.has(y)) return true;
+      if (partners) partners.add(y);
+      else morePartners.set(x, /* @__PURE__ */ new Set([y]));
+    }
     if (x instanceof Date) {
       const tx = x.getTime();
       const ty = y.getTime();
@@ -3965,7 +4028,11 @@ var deepEqual = (a, b) => {
     const right = y;
     return keysX.length === Object.keys(y).length && keysX.every((key) => hasOwn(y, key) && compare(left[key], right[key]));
   };
-  return compare(a, b);
+  if (!compare(a, b)) return false;
+  for (let pair = pending.pop(); pair !== void 0; pair = pending.pop()) {
+    if (!compareObjects(pair[0], pair[1])) return false;
+  }
+  return true;
 };
 var isEmpty = (value) => {
   if (value === null || value === void 0) return true;
@@ -4707,6 +4774,54 @@ function isValidLuhn(value) {
   return sum % 10 === 0;
 }
 
+// src/modules/timezone/offset-format.ts
+var offsetLabel = (locale, numberingSystem, seconds, long) => {
+  const digits = new Intl.NumberFormat("en", { numberingSystem });
+  const localize = (text) => text.replace(/\d/g, (digit) => digits.format(Number(digit)));
+  const total = Math.abs(seconds) / 60;
+  const hour = String(Math.floor(total / 60));
+  const minute = total % 60;
+  const template = getDateTimeFormat(locale, {
+    numberingSystem,
+    timeZone: seconds < 0 ? "Etc/GMT+11" : "Etc/GMT-11",
+    timeZoneName: long || minute > 0 ? "longOffset" : "shortOffset"
+  }).formatToParts(0).find(({ type }) => type === "timeZoneName")?.value ?? "";
+  const [prefix = "", rest = ""] = template.split(localize("11"));
+  return prefix + localize(long ? hour.padStart(2, "0") : hour) + rest.replace(localize("00"), () => localize(String(minute).padStart(2, "0")));
+};
+var zonedFormatter = (timeZone, locale, options) => {
+  try {
+    return { formatter: getDateTimeFormat(locale, { ...options, timeZone }), shift: 0 };
+  } catch (error2) {
+    const seconds = resolveFixedOffsetSeconds(timeZone);
+    if (seconds === void 0) throw error2;
+    const hours = seconds / 3600;
+    const whole = Number.isInteger(hours) && hours >= -12 && hours <= 14;
+    const zone = whole && hours !== 0 ? `Etc/GMT${hours > 0 ? "-" : "+"}${Math.abs(hours)}` : "UTC";
+    return { formatter: getDateTimeFormat(locale, { ...options, timeZone: zone }), shift: whole ? 0 : seconds };
+  }
+};
+var zoneName = (date, timeZone, locale, style) => {
+  const { formatter, shift } = zonedFormatter(timeZone, locale, { timeZoneName: style });
+  if (shift !== 0) return offsetLabel(locale, formatter.resolvedOptions().numberingSystem, shift, style.startsWith("long"));
+  return formatter.formatToParts(date).find(({ type }) => type === "timeZoneName")?.value ?? "";
+};
+var formatZoned = (date, timeZone, locale, options) => {
+  const { formatter, shift } = zonedFormatter(timeZone, locale, options);
+  if (shift === 0) return formatter.format(date);
+  const shifted = new Date(date.getTime() + shift * 1e3);
+  const text = formatter.format(shifted);
+  let start = 0;
+  for (const { type, value } of formatter.formatToParts(shifted)) {
+    if (type === "timeZoneName") {
+      const long = options.timeZoneName?.startsWith("long") ?? options.timeStyle === "full";
+      return text.slice(0, start) + offsetLabel(locale, formatter.resolvedOptions().numberingSystem, shift, long) + text.slice(start + value.length);
+    }
+    start += value.length;
+  }
+  return text;
+};
+
 // src/modules/timezone/parts.ts
 function utcToZonedParts(date, timeZone) {
   const parts = extractZonedParts(date, timeZone);
@@ -4715,7 +4830,7 @@ function utcToZonedParts(date, timeZone) {
 function isTimeZone(value) {
   if (typeof value !== "string") return false;
   try {
-    getOffsetFormatter(value);
+    assertTimeZone(value);
     return true;
   } catch {
     return false;
@@ -4739,13 +4854,12 @@ function getTimeZoneOffset(date = /* @__PURE__ */ new Date(), timeZone = Intl.Da
   return offset === 0 ? 0 : offset;
 }
 function getTimeZoneName(date, timeZone, locale = "en-US", style = "short") {
-  getOffsetFormatter(timeZone);
-  const parts = getDateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(toValidDate(date));
-  return parts.find(({ type }) => type === "timeZoneName")?.value ?? "";
+  assertTimeZone(timeZone);
+  return zoneName(toValidDate(date), timeZone, locale, style);
 }
 function formatInTimeZone(date, timeZone, locale = "en-US", options = { dateStyle: "medium", timeStyle: "medium" }) {
-  getOffsetFormatter(timeZone);
-  return getDateTimeFormat(locale, { ...options, timeZone }).format(toValidDate(date));
+  assertTimeZone(timeZone);
+  return formatZoned(toValidDate(date), timeZone, locale, options);
 }
 function toCalendarDateInTimeZone(date, timeZone) {
   const parts = extractZonedParts(date, timeZone);
@@ -6098,13 +6212,12 @@ var locateRoot = (flows, grid, maxIterations) => {
       slope = slope * point2 + value;
       value = value * point2 + term;
     }
-    if (value === 0n) return { side: 0, next: void 0 };
-    return { side: value > 0n === above ? 1 : -1, next: slope === 0n ? void 0 : point2 - value / slope };
+    if (value === 0n) return { side: 0, next: point2 };
+    return value > 0n === above ? { side: 1, next: point2 - value / slope } : { side: -1, next: point2 };
   };
   let low = 0n;
   let high;
-  let lowNext;
-  let highNext;
+  let newton = 0n;
   let point = grid;
   let expansion = 1n;
   let bisect = false;
@@ -6114,10 +6227,9 @@ var locateRoot = (flows, grid, maxIterations) => {
     if (side === 0) return { floor: point, exact: true };
     if (side < 0) {
       low = point;
-      lowNext = next;
     } else {
       high = point;
-      highNext = next;
+      newton = next;
     }
     if (high === void 0) {
       point <<= expansion;
@@ -6126,9 +6238,8 @@ var locateRoot = (flows, grid, maxIterations) => {
     }
     if (high - low === 1n) return { floor: low, exact: false };
     bisect = !bisect && width !== void 0 && (high - low) * 2n > width;
-    const estimate = highNext !== void 0 && highNext >= low && highNext <= high ? highNext : lowNext;
-    if (bisect || estimate === void 0 || estimate < low || estimate > high) point = low + high >> 1n;
-    else point = estimate === low ? low + 1n : estimate === high ? high - 1n : estimate;
+    if (bisect) point = low + high >> 1n;
+    else point = newton === high ? high - 1n : newton;
   }
 };
 function internalRateOfReturn(cashFlows, options = {}) {
@@ -7819,7 +7930,7 @@ function shortenAddress(address, options = {}) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.ellipsis must be a string, received ${describeValue(ellipsis)}`);
   }
   if (ellipsis.length > 16) throw codedRangeError("ERR_OUT_OF_RANGE", "options.ellipsis must be at most 16 UTF-16 units long");
-  const split = (text) => ASCII_RE.test(text) ? text.split("") : Array.from(getGraphemeSegmenter().segment(text), (part) => part.segment);
+  const split = (text) => ASCII_RE.test(text) ? text.split("") : splitGraphemes(text);
   const characters = split(address);
   if (characters.length <= prefix + suffix + split(ellipsis).length) return address;
   return characters.slice(0, prefix).join("") + ellipsis + characters.slice(characters.length - suffix).join("");

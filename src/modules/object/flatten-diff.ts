@@ -4,16 +4,33 @@ import { UNSAFE_KEYS, hasOwn, isPlainObject, setOwn } from "./internal";
 
 /**
  * Structural equality using SameValueZero for primitives (NaN equals NaN).
- * Handles arrays, plain objects, Date, RegExp, Map, Set and circular references.
+ * Handles arrays, plain objects, Date, RegExp, Map, Set and circular references, at any nesting depth.
  */
 const deepEqual = (a: unknown, b: unknown): boolean => {
-  const seen = new WeakMap<object, object>();
+  // Pairs are assumed equal until a difference is found. Remembering every partner of a left-hand object, not only the
+  // latest, ends cycles even when the two sides repeat with different lengths. The Set is needed only from the second partner on.
+  const firstPartner = new WeakMap<object, object>();
+  const morePartners = new Map<object, Set<object>>();
+  const pending: [object, object][] = [];
+  /** Decides primitives at once and queues objects; false means a difference was found. */
   const compare = (x: unknown, y: unknown): boolean => {
     if (x === y || (x !== x && y !== y)) return true;
     if (typeof x !== "object" || typeof y !== "object" || x === null || y === null) return false;
+    pending.push([x, y]);
+    return true;
+  };
+  const compareObjects = (x: object, y: object): boolean => {
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
-    if (seen.get(x) === y) return true;
-    seen.set(x, y);
+    const first = firstPartner.get(x);
+    if (first === y) return true;
+    if (first === undefined) {
+      firstPartner.set(x, y);
+    } else {
+      const partners = morePartners.get(x);
+      if (partners?.has(y)) return true;
+      if (partners) partners.add(y);
+      else morePartners.set(x, new Set([y]));
+    }
     if (x instanceof Date) {
       const tx = x.getTime();
       const ty = (y as Date).getTime();
@@ -36,7 +53,11 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
       keysX.every((key) => hasOwn(y, key) && compare(left[key], right[key]))
     );
   };
-  return compare(a, b);
+  if (!compare(a, b)) return false;
+  for (let pair = pending.pop(); pair !== undefined; pair = pending.pop()) {
+    if (!compareObjects(pair[0], pair[1])) return false;
+  }
+  return true;
 };
 
 /** True for null/undefined, "", [], empty Map/Set and plain objects with no keys; false for every other value. */

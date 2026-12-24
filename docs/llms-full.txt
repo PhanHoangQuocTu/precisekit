@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.4.0) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.4.1) — Full API Reference
 
-> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.0. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.1. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -1693,7 +1693,7 @@ randomInt(-(2 ** 53), 2 ** 53);   // throws: pass bigint bounds
 - **Summary:** Plain Intl.NumberFormat wrapper. A number is passed through untouched, so formatNumber(NaN) is "NaN" and formatNumber(Infinity) is "∞". Bigints and strings are validated.
 - **Parameters:** `value: number | bigint | string` — The number. Strings use plain or exponent notation.; `locale: Intl.LocalesArgument` (default: runtime default) — Language tag(s) or Intl.Locale. Omit for the runtime default.; `options: Intl.NumberFormatOptions` (default: {}) — Any Intl.NumberFormat option, e.g. maximumFractionDigits.
 - **Returns:** string.
-- **Throws:** TypeError (`ERR_INVALID_NUMBER`): a string or bigint input is malformed; RangeError (`ERR_OVERFLOW`): a string has an exponent beyond about 1e300000; RangeError: Intl rejects the locale or an option
+- **Throws:** TypeError (`ERR_INVALID_NUMBER`): a string or bigint input is malformed; RangeError (`ERR_OVERFLOW`): a string has an exponent beyond about 1e300000; RangeError: Intl rejects the locale or an option, such as more than 20 fraction digits on Node.js 20 (newer runtimes allow 100)
 ```ts
 formatNumber(1234567.891, "en-US");          // "1,234,567.891"
 formatNumber(1234567.89, "vi-VN");           // "1.234.567,89"
@@ -2674,7 +2674,7 @@ linearSearch(["a", "b"], "b"); // 1
 - **Summary:** Deep copy built on structuredClone. Preserves Date, Map, Set, BigInt and circular references.
 - **Parameters:** `obj: T` — Any structured-cloneable value.
 - **Returns:** T, a deep copy.
-- **Throws:** DOMException (`DataCloneError`): the value contains a function or symbol
+- **Throws:** DOMException (`DataCloneError`): the value contains a function or symbol; RangeError (`ERR_OUT_OF_RANGE`): obj is nested deeper than the runtime call stack allows
 ```ts
 const original = { when: new Date(), nested: { list: [1] } };
 const copy = deepClone(original);
@@ -2697,14 +2697,14 @@ mergeObjects({ a: 1, b: 1 }, { b: 2, c: 3 }); // { a: 1, b: 2, c: 3 }
 - **Summary:** Recursively merges plain objects into a new object. source wins and arrays are replaced, not concatenated. The keys __proto__, constructor and prototype are never copied, so untrusted JSON cannot pollute Object.prototype.
 - **Parameters:** `target: object` — Base object.; `source: object` — Wins on conflicts.
 - **Returns:** T & U.
-- **Throws:** TypeError: an argument is null, not an object, or an array
+- **Throws:** TypeError: an argument is null, not an object, or an array; RangeError (`ERR_OUT_OF_RANGE`): an input is nested deeper than the runtime call stack allows
 ```ts
 deepMerge({ x: { y: 1, z: 1 } }, { x: { z: 2 } }); // { x: { y: 1, z: 2 } }
 ```
 
 ### `deepEqual`
 - **Signature:** `deepEqual(a: unknown, b: unknown): boolean`
-- **Summary:** Structural equality. Primitives compare with SameValueZero, so NaN equals NaN. Handles arrays, plain objects, Date, RegExp, Map, Set and circular references.
+- **Summary:** Structural equality. Primitives compare with SameValueZero, so NaN equals NaN. Handles arrays, plain objects, Date, RegExp, Map, Set and circular references at any nesting depth.
 - **Parameters:** `a: unknown` — First value.; `b: unknown` — Second value.
 - **Returns:** boolean.
 ```ts

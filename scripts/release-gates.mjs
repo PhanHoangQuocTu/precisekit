@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const jobs = ["verify", "benchmark", "packed-consumers", "compatibility", "browser", "deno"];
+export const jobs = ["verify", "benchmark", "packed-consumers", "compatibility", "unit-tests", "browser", "deno"];
 export const gates = [
   "check", "test:gates", "test:bench", "test:package", "test:docs", "test:site", "test:bundle", "test:controls",
   "test:bun", "test:mutations", "test:tarball", "test:browser", "test:deno", "test:jsr",

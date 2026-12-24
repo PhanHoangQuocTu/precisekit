@@ -21,7 +21,7 @@ Jump directly to the owning module instead of scanning the entire repository:
 | **Exact Math & BigInt** | `src/modules/math/{index,arithmetic,aggregate,integer,random}.ts`, `src/utils/{decimal,numeric}.ts` | `src/__tests__/math/` |
 | **Async, Streams & Resilience** | `src/modules/function/{index,concurrent,concurrency-limiter,resilience,dedupe,rate-limiter,polling,circuit-breaker,fallback,stream,stream-internal,stream-map,stream-batch,token-bucket}.ts` | `src/__tests__/async/` |
 | **Dates & Business Calendar** | `src/modules/date/{index,business,calendar,calendar-rules,iso-duration}.ts`, `src/modules/date/cron/{index,types,parser,calendar,matcher,search}.ts`, `src/utils/{date,date-format}.ts` | `src/__tests__/date/` |
-| **IANA Timezones & DST** | `src/modules/timezone/{index,types,parts,dst}.ts`, `src/utils/zone.ts` | `src/__tests__/timezone/` |
+| **IANA Timezones & DST** | `src/modules/timezone/{index,types,parts,dst,offset-format}.ts`, `src/utils/zone.ts` | `src/__tests__/timezone/` |
 | **Locale & Intl** | `src/modules/locale/index.ts`, `src/utils/{intl,intl-cache}.ts` | `src/__tests__/locale/` |
 | **Security & Web Crypto** | `src/modules/security/{index,redirect,redaction,filename,csv,csv-options,csv-stringify,constant-time}.ts`, `src/modules/crypto/{index,internal,base64url,uuidv7,token,digest,hex,base32,base58,ulid,address,jwt,jwt-types,jwt-json,jwt-claims}.ts` | `src/__tests__/security/`, `src/__tests__/crypto/` |
 | **Object & Normalization** | `src/modules/object/{index,internal,path,pick-omit,clone-merge,flatten-diff}.ts`, `src/modules/normalization/index.ts` | `src/__tests__/object/` |

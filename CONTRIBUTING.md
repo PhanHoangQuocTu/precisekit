@@ -7,7 +7,7 @@ Security problems must not be reported in public issues: see [SECURITY.md](SECUR
 ## Development setup
 
 - **Node.js 22.18 or newer** is needed to build and test the project, because the build toolchain (tsup 9) requires it. Use `nvm use` to match the Node.js 26 LTS version pinned for CI.
-- The **published package** supports Node.js 20 and newer (`engines.node: ">=20.0.0"`), Bun, Deno, modern browsers and WinterCG/Edge runtimes. CI loads the built output on Node 20, 22, 24 and 26, Bun, Deno and Chromium.
+- The **published package** supports Node.js 20 and newer (`engines.node: ">=20.0.0"`), Bun, Deno, modern browsers and WinterCG/Edge runtimes. CI loads the built output on Node 20, 22, 24 and 26, Bun, Deno and Chromium, and runs the Jest suite on Node 20, 22, 24 and 26.
 - Use the npm version in `package.json` to match CI and run `npm ci` to install from the lockfile. Yarn and pnpm are development tools for testing package installation.
 - [Bun](https://bun.sh) is optional, but needed for `npm run test:bun` and `npm run test:tarball`.
 

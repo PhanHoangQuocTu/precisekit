@@ -1,5 +1,5 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { getGraphemeSegmenter } from "../../utils/segmenter";
+import { splitGraphemes } from "../../utils/segmenter";
 import { assertObject, describeValue } from "../../utils/validate";
 import { resolveIntegerOption } from "./internal";
 
@@ -45,7 +45,7 @@ export function shortenAddress(address: string, options: ShortenAddressOptions =
   }
   if (ellipsis.length > 16) throw codedRangeError("ERR_OUT_OF_RANGE", "options.ellipsis must be at most 16 UTF-16 units long");
   const split = (text: string): string[] =>
-    ASCII_RE.test(text) ? text.split("") : Array.from(getGraphemeSegmenter().segment(text), (part) => part.segment);
+    ASCII_RE.test(text) ? text.split("") : splitGraphemes(text);
   const characters = split(address);
   if (characters.length <= prefix + suffix + split(ellipsis).length) return address;
   return characters.slice(0, prefix).join("") + ellipsis + characters.slice(characters.length - suffix).join("");

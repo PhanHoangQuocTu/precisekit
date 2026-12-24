@@ -54,19 +54,15 @@ const conventionalFlows = (flows: readonly bigint[]): bigint[] => {
   return flows.slice(first, last + 1);
 };
 
-interface Probe {
-  /** -1 when the root is above the probed point, 0 at the root, 1 when it is below. */
-  side: -1 | 0 | 1;
-  /** Newton estimate of the root, when the slope allows one. */
-  next: bigint | undefined;
-}
-
 /**
  * Largest grid point not above the root, and whether it is the root itself.
  *
  * With growth `g = point / grid = 1 + rate`, the sign of NPV equals the sign of the integer polynomial
  * `sum(flow[t] * grid^t * point^(last - t))`. One sign change means exactly one positive root (Descartes), so each exact sign
  * says on which side the root lies. Newton steps only propose points; the bracket is the proof.
+ *
+ * One sign change also makes the polynomial monotonic and convex above its root, so a Newton step from the upper bound has a
+ * non-zero slope and, truncated towards that bound, never passes the root.
  */
 const locateRoot = (flows: readonly bigint[], grid: bigint, maxIterations: number): { floor: bigint; exact: boolean } => {
   const above = flows[0]! > 0n;
@@ -77,7 +73,8 @@ const locateRoot = (flows: readonly bigint[], grid: bigint, maxIterations: numbe
     power *= grid;
   }
   let remaining = maxIterations;
-  const probe = (point: bigint): Probe => {
+  /** Exact side of the root for `point`: -1 below, 0 at, 1 above it. `next` is the Newton step for a point above the root. */
+  const probe = (point: bigint): { side: -1 | 0 | 1; next: bigint } => {
     if (remaining-- <= 0 || bigIntBitLength(point) * (flows.length - 1) > MAX_RATIONAL_BIT_BUDGET) throw precisionLoss();
     let value = 0n;
     let slope = 0n;
@@ -85,14 +82,13 @@ const locateRoot = (flows: readonly bigint[], grid: bigint, maxIterations: numbe
       slope = slope * point + value;
       value = value * point + term;
     }
-    if (value === 0n) return { side: 0, next: undefined };
-    return { side: value > 0n === above ? 1 : -1, next: slope === 0n ? undefined : point - value / slope };
+    if (value === 0n) return { side: 0, next: point };
+    return value > 0n === above ? { side: 1, next: point - value / slope } : { side: -1, next: point };
   };
 
   let low = 0n; // growth 0 is rate -1, always below the root
   let high: bigint | undefined;
-  let lowNext: bigint | undefined;
-  let highNext: bigint | undefined;
+  let newton = 0n;
   let point = grid; // rate 0
   let expansion = 1n;
   let bisect = false;
@@ -102,10 +98,9 @@ const locateRoot = (flows: readonly bigint[], grid: bigint, maxIterations: numbe
     if (side === 0) return { floor: point, exact: true };
     if (side < 0) {
       low = point;
-      lowNext = next;
     } else {
       high = point;
-      highNext = next;
+      newton = next;
     }
     if (high === undefined) {
       point <<= expansion;
@@ -115,9 +110,8 @@ const locateRoot = (flows: readonly bigint[], grid: bigint, maxIterations: numbe
     if (high - low === 1n) return { floor: low, exact: false };
     // Bisect after any step that did not at least halve the bracket, so progress never depends on Newton.
     bisect = !bisect && width !== undefined && (high - low) * 2n > width;
-    const estimate: bigint | undefined = highNext !== undefined && highNext >= low && highNext <= high ? highNext : lowNext;
-    if (bisect || estimate === undefined || estimate < low || estimate > high) point = (low + high) >> 1n;
-    else point = estimate === low ? low + 1n : estimate === high ? high - 1n : estimate;
+    if (bisect) point = (low + high) >> 1n;
+    else point = newton === high ? high - 1n : newton;
   }
 };
 

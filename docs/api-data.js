@@ -428,7 +428,7 @@ randomInt(-(2 ** 53), 2 ** 53);   // throws: pass bigint bounds` },
       { name: "formatNumber", sig: "formatNumber(value: NumericInput, locale?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions): string",
         desc: "Plain Intl.NumberFormat wrapper. A number is passed through untouched, so formatNumber(NaN) is \"NaN\" and formatNumber(Infinity) is \"∞\". Bigints and strings are validated.",
         params: [p("value", NUM, "The number. Strings use plain or exponent notation."), p("locale", LOCALE, "Language tag(s) or Intl.Locale. Omit for the runtime default.", "runtime default"), p("options", "Intl.NumberFormatOptions", "Any Intl.NumberFormat option, e.g. maximumFractionDigits.", "{}")],
-        returns: "string.", throws: [e("TypeError", "ERR_INVALID_NUMBER", "a string or bigint input is malformed"), E.overflow("a string has an exponent beyond about 1e300000"), e("RangeError", "", "Intl rejects the locale or an option")],
+        returns: "string.", throws: [e("TypeError", "ERR_INVALID_NUMBER", "a string or bigint input is malformed"), E.overflow("a string has an exponent beyond about 1e300000"), e("RangeError", "", "Intl rejects the locale or an option, such as more than 20 fraction digits on Node.js 20 (newer runtimes allow 100)")],
         ex: `formatNumber(1234567.891, "en-US");          // "1,234,567.891"
 formatNumber(1234567.89, "vi-VN");           // "1.234.567,89"
 formatNumber(10n ** 30n);                    // "1,000,000,000,000,000,000,000,000,000,000"
@@ -940,7 +940,7 @@ binarySearch([1, 3, 5, 7], 4); // -1` },
     fns: [
       { name: "deepClone", sig: "deepClone<T>(obj: T): T",
         desc: "Deep copy built on structuredClone. Preserves Date, Map, Set, BigInt and circular references.",
-        params: [p("obj", "T", "Any structured-cloneable value.")], returns: "T, a deep copy.", throws: [e("DOMException", "DataCloneError", "the value contains a function or symbol")],
+        params: [p("obj", "T", "Any structured-cloneable value.")], returns: "T, a deep copy.", throws: [e("DOMException", "DataCloneError", "the value contains a function or symbol"), e("RangeError", "ERR_OUT_OF_RANGE", "obj is nested deeper than the runtime call stack allows")],
         ex: `const original = { when: new Date(), nested: { list: [1] } };
 const copy = deepClone(original);
 copy.nested !== original.nested; // true
@@ -951,10 +951,10 @@ copy.when instanceof Date;       // true` },
         ex: `mergeObjects({ a: 1, b: 1 }, { b: 2, c: 3 }); // { a: 1, b: 2, c: 3 }` },
       { name: "deepMerge", sig: "deepMerge<T extends object, U extends object>(target: T, source: U): T & U",
         desc: "Recursively merges plain objects into a new object. source wins and arrays are replaced, not concatenated. The keys __proto__, constructor and prototype are never copied, so untrusted JSON cannot pollute Object.prototype.",
-        params: [p("target", "object", "Base object."), p("source", "object", "Wins on conflicts.")], returns: "T & U.", throws: [e("TypeError", "", "an argument is null, not an object, or an array")],
+        params: [p("target", "object", "Base object."), p("source", "object", "Wins on conflicts.")], returns: "T & U.", throws: [e("TypeError", "", "an argument is null, not an object, or an array"), e("RangeError", "ERR_OUT_OF_RANGE", "an input is nested deeper than the runtime call stack allows")],
         ex: `deepMerge({ x: { y: 1, z: 1 } }, { x: { z: 2 } }); // { x: { y: 1, z: 2 } }` },
       { name: "deepEqual", sig: "deepEqual(a: unknown, b: unknown): boolean",
-        desc: "Structural equality. Primitives compare with SameValueZero, so NaN equals NaN. Handles arrays, plain objects, Date, RegExp, Map, Set and circular references.",
+        desc: "Structural equality. Primitives compare with SameValueZero, so NaN equals NaN. Handles arrays, plain objects, Date, RegExp, Map, Set and circular references at any nesting depth.",
         params: [p("a", "unknown", "First value."), p("b", "unknown", "Second value.")], returns: "boolean.",
         ex: `deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }); // true
 deepEqual(NaN, NaN);                                   // true

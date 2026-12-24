@@ -29,7 +29,10 @@ describe("v0.7.1 polish, cache bounds and edge-case coverage", () => {
       "Australia/Adelaide", "Australia/Brisbane", "Australia/Darwin", "Australia/Lord_Howe", "Australia/Melbourne", "Australia/Perth", "Australia/Sydney",
       "Europe/Amsterdam", "Europe/Athens", "Europe/Berlin", "Europe/Dublin", "Europe/Istanbul", "Europe/London", "Europe/Madrid", "Europe/Paris",
     ];
-    for (const tz of zones) expect(isTimeZone(tz)).toBe(true);
+    for (const tz of zones) {
+      expect(isTimeZone(tz)).toBe(true);
+      getOffsetFormatter(tz); // isTimeZone answers fixed offsets without a formatter
+    }
     // Original zone was evicted after >64 distinct entries, so constructing again returns a fresh instance
     const afterEvict = getOffsetFormatter("America/New_York");
     expect(afterEvict).not.toBe(a);

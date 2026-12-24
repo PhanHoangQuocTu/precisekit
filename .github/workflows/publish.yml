@@ -136,3 +136,8 @@ jobs:
         env:
           DIST_TAG: ${{ steps.release-meta.outputs.dist_tag }}
         run: npm publish --tag "$DIST_TAG" --provenance --access public --ignore-scripts
+      # npm can answer 404 for minutes after a successful publish. A failure here never means "publish again".
+      - name: Wait until npm serves the release
+        env:
+          DIST_TAG: ${{ steps.release-meta.outputs.dist_tag }}
+        run: node scripts/verify-published.mjs

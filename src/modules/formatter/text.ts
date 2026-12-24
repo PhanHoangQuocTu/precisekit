@@ -1,5 +1,5 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
-import { getGraphemeSegmenter } from "../../utils/segmenter";
+import { getGraphemeSegmenter, splitGraphemes } from "../../utils/segmenter";
 import { describeValue } from "../../utils/validate";
 
 const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
@@ -11,7 +11,7 @@ function graphemes(text: string, name = "text"): string[] {
   assertText(text, name);
   if (text.length === 0) return [];
   if (PRINTABLE_ASCII.test(text)) return text.split("");
-  return Array.from(getGraphemeSegmenter().segment(text), item => item.segment);
+  return splitGraphemes(text);
 }
 function assertLength(value: number, name: string): void {
   if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a safe integer, received ${describeValue(value)}`);

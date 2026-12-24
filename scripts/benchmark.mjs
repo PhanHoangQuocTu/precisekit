@@ -247,14 +247,13 @@ async function main(args) {
     const isBase = Boolean(other && reports.length === 0);
     const api = await import(pathToFileURL(path).href);
     const specs = createSpecs(api);
-    if (!isBase) {
-      const operations = await createV140Operations(api);
-      for (const workload of workloads.filter(w => w.since === "1.4.0")) {
-        specs.push({ ...workload, fn: operations[workload.id], async: workload.id.includes("Jwt") && workload.id !== "crypto.decodeJwt" });
-        requireValid(typeof operations[workload.id] === "function", "missing operation " + workload.id);
-      }
-    }
     const expected = isBase ? workloads.filter(w => !isCandidateOnly(w)) : workloads;
+    const added = expected.filter(w => w.since === "1.4.0");
+    const operations = added.length > 0 ? await createV140Operations(api) : {};
+    for (const workload of added) {
+      specs.push({ ...workload, fn: operations[workload.id], async: workload.id.includes("Jwt") && workload.id !== "crypto.decodeJwt" });
+      requireValid(typeof operations[workload.id] === "function", "missing operation " + workload.id);
+    }
     requireValid(new Set(specs.map(s => s.id)).size === specs.length && specs.length === expected.length, "workload inventory");
     const report = {
       schemaVersion: policy.schemaVersion, harnessVersion: HARNESS_VERSION, name: pkg.name,
