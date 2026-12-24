@@ -43,12 +43,14 @@ export function splitGraphemes(text: string): string[] {
   return graphemes;
 }
 
-/** Yields consecutive pieces of about one chunk that end after a space or line feed, where no word can continue. */
+/** Yields consecutive pieces of about one chunk that end after a hard word separator, where no word can continue. */
 export function* wordChunks(text: string): Generator<string> {
   let start = 0;
   for (let i = CHUNK; i < text.length; i++) {
     const code = text.charCodeAt(i);
-    if (code !== 0x20 && code !== 0x0a) continue;
+    // A comma may join digits, but cannot join two ASCII letters under English word rules.
+    const comma = code === 44 && /[A-Za-z]/.test(text.charAt(i - 1)) && /[A-Za-z]/.test(text.charAt(i + 1));
+    if (!comma && code !== 0x20 && code !== 0x0a && code !== 9 && code !== 0xa0 && code !== 47) continue;
     yield text.slice(start, i + 1);
     start = i + 1;
     i += CHUNK;

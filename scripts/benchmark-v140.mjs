@@ -18,7 +18,26 @@ export async function createV140Operations(api) {
   const newYork = { from: Date.UTC(2026, 2, 7), timeZone: "America/New_York" };
   const parsed = api.parseCron("*/15 9-17 * * MON-FRI");
   const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i, name: `Nguyễn ${i}`, note: "=1+1", amount: "10.50" }));
+  const dense = api.parseCron("* * * * *");
+  const sparse = api.parseCron("30 1 * * *");
+  const latin = "One two three ".repeat(100);
+  const unbroken = "alpha,beta,".repeat(1500);
+  const multilingual = "Tiếng Việt/東京/ภาษาไทย".repeat(256);
+  const boundary = 10n ** 1023n + 1n;
   return {
+    "date.cron.utc": () => api.nextCronDate(dense, { timeZone: "UTC", from: Date.parse("2026-11-01T05:10:00Z") }),
+    "date.cron.fixed": () => api.nextCronDate(dense, { timeZone: "+05:45", from: Date.parse("2026-11-01T05:10:00Z") }),
+    "date.cron.ordinary": () => api.nextCronDate(dense, { timeZone: "America/New_York", from: Date.parse("2026-10-22T05:10:00Z") }),
+    "date.cron.gap": () => api.nextCronDate(dense, { timeZone: "America/New_York", from: Date.parse("2026-03-08T05:10:00Z") }),
+    "date.cron.fold": () => api.nextCronDate(dense, { timeZone: "America/New_York", from: Date.parse("2026-11-01T05:10:00Z") }),
+    "date.cron.half": () => api.nextCronDate(dense, { timeZone: "Australia/Lord_Howe", from: Date.parse("2026-04-05T05:10:00Z") }),
+    "date.cron.sparseFold": () => api.nextCronDate(sparse, { timeZone: "America/New_York", from: Date.parse("2026-11-01T05:10:00Z") }),
+    "date.cron.fold10": () => api.nextCronOccurrences(dense, 10, { timeZone: "America/New_York", from: Date.parse("2026-11-01T05:10:00Z") }),
+    "date.cron.fold100": () => api.nextCronOccurrences(dense, 100, { timeZone: "America/New_York", from: Date.parse("2026-11-01T05:10:00Z") }),
+    "text.latin": () => api.countWords(latin),
+    "text.unbroken": () => api.countWords(unbroken),
+    "text.multilingual": () => api.countWords(multilingual),
+    "money.boundary": () => api.formatTokenUnits(boundary, 18),
     "crypto.signJwtHs256": () => api.signJwtHs256(claims, secret, { now, expiresInSec: 900 }),
     "crypto.verifyJwtHs256": () => api.verifyJwtHs256(token, secret, { now, requiredClaims: ["exp"] }),
     "crypto.decodeJwt": () => api.decodeJwt(token),

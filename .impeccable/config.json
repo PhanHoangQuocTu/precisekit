@@ -28,6 +28,42 @@
         ],
         "createdAt": "2026-12-24T05:19:41.551Z",
         "reason": "Codex: Chrome measured all nine guides at 390px and 1280px. Section top insets are 48px and 89.59px, table cells have 8px vertical and 12px horizontal padding inside the scroll wrapper, and FAQ summaries have 16px top padding. The static detector reports the same wrappers in v1.3.4."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/guides/npv-irr-cash-flow-typescript/index.html"
+        ],
+        "createdAt": "2026-12-24T09:50:55.336Z",
+        "reason": "Codex review: style.css gives section.block at least 48px vertical padding, table cells 8px by 12px inside .scroll, and FAQ summaries 16px above and below. Unchanged from v1.4.2."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/guides/jwt-hs256-web-crypto-typescript/index.html"
+        ],
+        "createdAt": "2026-12-24T09:50:55.364Z",
+        "reason": "Codex review: style.css gives section.block at least 48px vertical padding, table cells 8px by 12px inside .scroll, and FAQ summaries 16px above and below. Unchanged from v1.4.2."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/guides/exact-web3-token-units-typescript/index.html"
+        ],
+        "createdAt": "2026-12-24T09:50:55.378Z",
+        "reason": "Codex review: style.css gives section.block at least 48px vertical padding, table cells 8px by 12px inside .scroll, and FAQ summaries 16px above and below. Unchanged from v1.4.2."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/guides/dst-safe-cron-timezone-typescript/index.html"
+        ],
+        "createdAt": "2026-12-24T09:50:55.391Z",
+        "reason": "Codex review: style.css gives section.block at least 48px vertical padding, table cells 8px by 12px inside .scroll, and FAQ summaries 16px above and below. Unchanged from v1.4.2."
       }
     ]
   }

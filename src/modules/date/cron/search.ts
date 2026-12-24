@@ -21,12 +21,22 @@ const offsetsAround = (midnight: number, timeZone: string, fixed: number | undef
 };
 
 /** Adds the instants of every matching wall-clock minute of one civil day to `out`. */
-const collectDay = (cron: ParsedCron, midnight: number, offsets: readonly number[], timeZone: string, fold: Fold, out: number[]): void => {
+const collectDay = (cron: ParsedCron, midnight: number, offsets: readonly number[], timeZone: string, fold: Fold,
+  out: number[], from: number, count: number): void => {
+  // Fields are sorted. Even in a fold no later wall minute can precede wall - largest offset.
+  const largest = Math.max(...offsets);
+  const smallest = Math.min(...offsets);
+  let cutoff = Infinity;
+  const initial = out.length;
   for (const hour of cron.hours) {
+    if (midnight + (hour * 60 + 59) * MINUTE_MS - smallest <= from) continue;
     for (const minute of cron.minutes) {
       const wall = midnight + (hour * 60 + minute) * MINUTE_MS;
+      if (wall - smallest <= from) continue;
+      if (wall - largest > cutoff) return;
       if (offsets.length === 1) {
-        out.push(wall - offsets[0]!);
+        out.push(wall - largest);
+        if (out.length - initial >= count) return;
         continue;
       }
       // An offset is real for this wall time only if it is in force at the instant it implies. None: gap. Several: fold.
@@ -34,8 +44,14 @@ const collectDay = (cron: ParsedCron, midnight: number, offsets: readonly number
         .map((offset) => wall - offset)
         .filter((instant, index) => Math.abs(instant) <= MAX_DATE_MS && getOffsetSeconds(instant, timeZone) * 1000 === offsets[index])
         .sort((a, b) => a - b);
-      if (fold === "both") out.push(...instants);
-      else if (instants.length > 0) out.push(fold === "earlier" ? instants[0]! : instants[instants.length - 1]!);
+      if (fold === "both") {
+        for (const instant of instants) if (instant > from) out.push(instant);
+      }
+      else if (instants.length > 0) {
+        const chosen = fold === "earlier" ? instants[0]! : instants[instants.length - 1]!;
+        if (chosen > from) out.push(chosen);
+      }
+      if (out.length - initial >= count && cutoff === Infinity) cutoff = wall - smallest;
     }
   }
 };
@@ -54,7 +70,7 @@ function* matchingDays(cron: ParsedCron, midnight: number, limit: number): Gener
 }
 
 /** Occurrences strictly after `from` and not after `deadline`, in increasing order without duplicates. */
-function* occurrences(cron: ParsedCron, from: number, deadline: number, timeZone: string, fold: Fold): Generator<number, void, undefined> {
+function* occurrences(cron: ParsedCron, from: number, deadline: number, timeZone: string, fold: Fold, count: number): Generator<number, void, undefined> {
   const { year, month, day } = extractZonedParts(from, timeZone); // also validates the zone
   const fixed = resolveFixedOffsetSeconds(timeZone);
   // Clocks going back across midnight can return to the previous civil day, so start one day early.
@@ -62,17 +78,18 @@ function* occurrences(cron: ParsedCron, from: number, deadline: number, timeZone
   let pending: number[] = [];
   let pendingDay = Number.NaN;
   const flush = (): number[] => {
-    const ready = [...new Set(pending)].filter((time) => time > from && time <= deadline).sort((a, b) => a - b);
+    const ready = pending.filter((time) => time <= deadline).sort((a, b) => a - b);
     pending = [];
     return ready;
   };
   for (const midnight of matchingDays(cron, start, deadline + MAX_OFFSET_MS)) {
     if (midnight - pendingDay !== DAY_MS) yield* flush();
     const offsets = offsetsAround(midnight, timeZone, fixed);
-    collectDay(cron, midnight, offsets, timeZone, fold, pending);
+    collectDay(cron, midnight, offsets, timeZone, fold, pending, from, count);
     pendingDay = midnight;
     // Around a transition, instants of this day and the next can interleave: hold them until a day with a single offset.
-    if (offsets.length === 1) yield* flush();
+    if (offsets.length === 1 || (pending.length >= count &&
+        pending.every(time => time < midnight + DAY_MS - MAX_OFFSET_MS))) yield* flush();
   }
   yield* flush();
 }
@@ -93,7 +110,7 @@ const search = (cron: string | ParsedCron, count: number, options: NextCronOptio
   horizon.setUTCFullYear(horizon.getUTCFullYear() + maxYears);
   const deadline = Number.isNaN(horizon.getTime()) ? MAX_DATE_MS : horizon.getTime();
   const found: Date[] = [];
-  for (const time of occurrences(parsed, from, deadline, timeZone, fold)) {
+  for (const time of occurrences(parsed, from, deadline, timeZone, fold, count)) {
     found.push(new Date(time));
     if (found.length === count) return found;
   }

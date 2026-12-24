@@ -205,3 +205,16 @@ describe("options and errors", () => {
     expect(from.getTime()).toBe(1000);
   });
 });
+
+test("inclusive deadline and strict fold boundary", () => {
+  expect(() => nextCronDate("@yearly", { from: Date.UTC(2025, 0, 1), maxYears: 1 })).not.toThrow();
+  expect(nextCronDate("@yearly", { from: Date.UTC(2025, 0, 1), maxYears: 1 }).getTime()).toBe(Date.UTC(2026, 0, 1));
+  const from = Date.UTC(2026, 10, 1, 5, 30);
+  expect(iso(nextCronOccurrences("0,30 1 * * *", 2, { timeZone: "America/New_York", from })))
+    .toEqual(["2026-11-01T06:00Z", "2026-11-01T06:30Z"]);
+});
+
+test("the first minute outside the horizon is excluded", () => {
+  const from = Date.UTC(2023, 1, 28, 23, 59);
+  expect(codeOf(() => nextCronDate("0 0 29 2 *", { from, maxYears: 1 }))).toBe("ERR_OUT_OF_RANGE");
+});

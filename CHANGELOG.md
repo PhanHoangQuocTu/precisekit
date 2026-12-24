@@ -2,6 +2,16 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.3
+
+Patch candidate with the same public exports and declarations.
+
+- **Token units** accept signed 1,024-digit quantities and decimal points at the limit. Upscaling beyond 1,024 digits now throws `ERR_OUT_OF_RANGE` instead of producing a value that cannot be formatted.
+- **Cron** stops collecting wall minutes once later candidates cannot change the requested UTC prefix. Fold policies and the shared horizon still apply.
+- **Text** splits long inputs at additional safe separators. Node.js 20 can still be slow on uninterrupted dictionary text. Numeric offset tests use shifted UTC when native offset formatting is unavailable.
+- **Compatibility** includes structural money helper fixtures and shared crypto byte copying. Use `Pick<MoneyHelper, "add">` for a narrow mock.
+- **Verification** adds transition and resource boundary cases, targeted mutations, release baseline checks and informational GC-enabled memory profiles. Existing Web Crypto and caller ownership checks remain in place.
+
 ## 1.4.2
 
 Patch release. The exports, type signatures, 16 subpaths, 15 error codes, results and error messages are unchanged.

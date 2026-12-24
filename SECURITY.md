@@ -30,3 +30,14 @@ Please include a minimal reproduction without real secrets. Confirmed issues are
 - **Release provenance & supply-chain scans.** Releases are published by the `Publish` GitHub Actions workflow (`.github/workflows/publish.yml`) using npm trusted publishing (OIDC, `publishConfig.provenance: true`, no long-lived npm token) with a Sigstore SLSA provenance attestation, and mirrored to JSR (`jsr:@fatdevcon/precisekit`) via OIDC. CI runs CodeQL (`codeql.yml`), GitHub Dependency Review (`dependency-review.yml`), production dependency audit (`npm audit --audit-level=low --omit=dev`), and full devDependency/lockfile audit (`npm audit --include=dev --audit-level=high`). Version 0.5.0 was published before trusted publishing was enabled and has no provenance attestation. Verify any installed release directly with `npm audit signatures` and on its npm package page rather than assuming attestation status.
 - **Pinned CI.** GitHub Actions used by the workflows are pinned to full commit SHAs and updated through Dependabot; workflows run with read-only repository permissions by default.
 - URL helpers validate redirects and redact logs within their documented contracts; they are not general sanitizers or SSRF protection. Redaction rejects unsupported structures rather than returning secret input on failure.
+
+### Deployment limits
+
+Use a runtime with Web Crypto and a random HS256 secret of at least 32 bytes
+(strings are measured in UTF-8). Keep tokens out of logs. Internal key copies
+are cleared after import, but JavaScript cannot guarantee complete erasure.
+The JWT profile limits compact input to 65,536 bytes, JSON nesting to 32 and
+members to 1,000. Bound incoming request sizes before decoding.
+Spreadsheet import settings and later edits can undo CSV formula protection.
+Treat address shape checks separately from ownership or network validation.
+Automated checks and dependency scans provide limited evidence, not certification.

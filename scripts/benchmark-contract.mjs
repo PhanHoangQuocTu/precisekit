@@ -1,5 +1,5 @@
 // Reviewed independently of measured reports. Change identities when inputs change.
-export const baseline = { version: "1.4.1", commit: "21df82f4a6545831b8f5a1987f8b266583e32d5b" };
+export const baseline = { version: "1.4.2", commit: "c579f9929b0b637b094bcf80c1058b9b8109529f" };
 export const policy = { harnessVersion: 5, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15, confirmations: 3 };
 export const workloads = [
   ["math.summary", "precisekit summary(0.1, 0.2)", 50_000, "precisekit", true],
@@ -72,6 +72,19 @@ export const workloads = [
   ["date.nextCronDate.dst", "nextCronDate (DST gap, New York)", 50, "precisekit", true, "1.4.0"],
   ["date.nextCronOccurrences.max", "nextCronOccurrences (10,000 minutes)", 1, "precisekit", true, "1.4.0"],
   ["security.stringifyCsv.1000", "stringifyCsv (1,000 object rows)", 5, "precisekit", true, "1.4.0"],
+  ["date.cron.utc", "Cron utc (UTC, 1)", 100, "precisekit", true, "1.4.0"],
+  ["date.cron.fixed", "Cron fixed (+05:45, 1)", 100, "precisekit", true, "1.4.0"],
+  ["date.cron.ordinary", "Cron ordinary (America/New_York, 1)", 100, "precisekit", true, "1.4.0"],
+  ["date.cron.gap", "Cron gap (America/New_York, 1)", 1, "precisekit", true, "1.4.0"],
+  ["date.cron.fold", "Cron fold (America/New_York, 1)", 1, "precisekit", true, "1.4.0"],
+  ["date.cron.half", "Cron half (Australia/Lord_Howe, 1)", 1, "precisekit", true, "1.4.0"],
+  ["date.cron.sparseFold", "Cron sparseFold (America/New_York, 1)", 100, "precisekit", true, "1.4.0"],
+  ["date.cron.fold10", "Cron fold10 (America/New_York, 10)", 1, "precisekit", true, "1.4.0"],
+  ["date.cron.fold100", "Cron fold100 (America/New_York, 100)", 1, "precisekit", true, "1.4.0"],
+  ["text.latin", "text.latin scaling", 10, "precisekit", true, "1.4.0"],
+  ["text.unbroken", "text.unbroken scaling", 10, "precisekit", true, "1.4.0"],
+  ["text.multilingual", "text.multilingual scaling", 10, "precisekit", true, "1.4.0"],
+  ["money.boundary", "money.boundary scaling", 10, "precisekit", true, "1.4.0"],
 ].map(([id, name, iterations, category, required, since]) => ({
   id, name, iterations, category, required, direction: "higher-is-better", unit: "ops/sec", ...(since && { since }),
 }));

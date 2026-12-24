@@ -7,7 +7,7 @@ import { performance } from "node:perf_hooks";
 import Decimal from "decimal.js";
 
 import { createHash } from "node:crypto";
-import { isCandidateOnly, policy, workloads } from "./benchmark-contract.mjs";
+import { baseline, isCandidateOnly, policy, workloads } from "./benchmark-contract.mjs";
 import { createV140Operations } from "./benchmark-v140.mjs";
 
 export const HARNESS_VERSION = policy.harnessVersion;
@@ -177,6 +177,7 @@ export function compareBenchmarkReports(current, base, options = {}, contract = 
   const known = { ...base, rows: Array.isArray(base?.rows) ? base.rows.filter(row => !added.some(({ id }) => id === row?.id)) : base?.rows };
   // Only a selection made of new workloads alone (`--only`) has nothing to compare.
   const before = compared.length === 0 && added.length > 0 ? new Map() : validateReport(known, compared);
+  requireValid(base.commit === baseline.commit && base.version === baseline.version, "unexpected release baseline");
   const after = validateReport(current, contract);
   for (const key of ["node", "platform", "arch", "cpuModel", "mode"]) {
     requireValid(current[key] === base[key], "environment mismatch: " + key);

@@ -25,7 +25,11 @@ const MAX_TOKEN_DECIMALS = 78;
 const MAX_TOKEN_DIGITS = 1024;
 const INTEGER_RE = /^[+-]?\d+$/;
 
-const pow10 = (exponent: number): bigint => 10n ** BigInt(exponent);
+// Only the 79 supported scale factors are cached. Exponent notation can require larger one-off powers.
+const factors: bigint[] = [];
+const pow10 = (exponent: number): bigint => exponent <= MAX_TOKEN_DECIMALS
+  ? (factors[exponent] ??= 10n ** BigInt(exponent))
+  : 10n ** BigInt(exponent);
 let digitLimit: bigint | undefined;
 
 const integerInRange = (value: unknown, name: string, max: number): number => {
@@ -40,7 +44,7 @@ const tooLong = (name: string): NumericRangeError => outOfRange(`${name} must ha
 
 const assertTokenSize = (value: bigint, name: string): bigint => {
   const limit = (digitLimit ??= pow10(MAX_TOKEN_DIGITS));
-  if (value >= limit || value <= -limit) throw tooLong(name);
+  if ((value < 0n ? -value : value) >= limit) throw tooLong(name);
   return value;
 };
 
@@ -63,11 +67,11 @@ const toUnits = (units: unknown): bigint => {
   if (typeof units !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `units must be a bigint or integer string, received ${describeValue(units)}`);
   }
-  if (units.length > MAX_TOKEN_DIGITS) throw tooLong("units");
+  if (units.length > MAX_TOKEN_DIGITS + Number(units[0] === "+" || units[0] === "-")) throw tooLong("units");
   if (!INTEGER_RE.test(units)) {
     throw new NumericTypeError("ERR_INVALID_NUMBER", `units must be a bigint or integer string, received ${describeValue(units)}`);
   }
-  return BigInt(units.startsWith("+") ? units.slice(1) : units);
+  return BigInt(units);
 };
 
 /**
@@ -84,7 +88,13 @@ const toUnits = (units: unknown): bigint => {
 export function parseTokenUnits(amount: NumericInput, decimals: number, options: TokenRoundingOptions = {}): bigint {
   const scale = integerInRange(decimals, "decimals", MAX_TOKEN_DECIMALS);
   const mode = resolveMode(options);
-  if (typeof amount === "string" && amount.length > MAX_TOKEN_DIGITS) throw tooLong("amount");
+  if (typeof amount === "string" && amount.length > MAX_TOKEN_DIGITS) {
+    // Bound the scan before separating the coefficient from exponent notation.
+    if (amount.length > MAX_TOKEN_DIGITS + 16) throw tooLong("amount");
+    const coefficient = amount.split(/[eE]/, 1)[0]!;
+    const sign = Number(coefficient[0] === "+" || coefficient[0] === "-");
+    if (coefficient.length - sign - Number(coefficient.includes(".")) > MAX_TOKEN_DIGITS) throw tooLong("amount");
+  }
   if (typeof amount === "bigint") assertTokenSize(amount, "amount");
   if (typeof amount === "number" && Number.isInteger(amount) && !Number.isSafeInteger(amount)) {
     throw new NumericRangeError("ERR_PRECISION_LOSS", "amount must be a safe integer when given as a number; pass a string or bigint");
@@ -143,5 +153,5 @@ export function convertTokenUnits(
   const to = integerInRange(toDecimals, "toDecimals", MAX_TOKEN_DECIMALS);
   const mode = resolveMode(options);
   const value = toUnits(units);
-  return to >= from ? value * pow10(to - from) : divide(value, pow10(from - to), mode);
+  return to >= from ? assertTokenSize(value * pow10(to - from), "units") : divide(value, pow10(from - to), mode);
 }

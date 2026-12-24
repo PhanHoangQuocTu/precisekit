@@ -1,3 +1,4 @@
+import { toOwnedBytes } from "../../modules/crypto/internal";
 import { hmacSha256, signJwtHs256, verifyHmacSha256, verifyJwtHs256 } from "../../index";
 
 describe("internal copies of HMAC secrets", () => {
@@ -28,4 +29,8 @@ describe("internal copies of HMAC secrets", () => {
     await expect(hmacSha256(secret, "message")).rejects.toThrow("import failed");
     expect(Array.from(importedKeys()[0]!)).toEqual(Array(32).fill(0));
   });
+});
+
+test("the byte ownership boundary rejects unsupported input before copying", () => {
+  expect(() => toOwnedBytes(42 as never, "input")).toThrow(TypeError);
 });

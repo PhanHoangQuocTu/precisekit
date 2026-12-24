@@ -48,3 +48,4 @@ deno.lock
 
 # CodeGraph index
 .codegraph/
+/memory-report.json

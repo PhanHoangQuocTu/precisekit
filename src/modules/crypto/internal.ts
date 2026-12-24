@@ -8,15 +8,10 @@ export type BinaryEncoding = "hex" | "base64url";
 const HEX_DIGITS = "0123456789abcdef";
 
 export function toOwnedBytes(input: string | Uint8Array, argName: string): Uint8Array<ArrayBuffer> {
-  if (typeof input === "string") {
-    const encoded = encodeUtf8(input);
-    const copy = new Uint8Array(encoded.byteLength);
-    copy.set(encoded);
-    return copy;
-  }
-  if (input instanceof Uint8Array) {
-    const copy = new Uint8Array(input.byteLength);
-    copy.set(input);
+  if (typeof input === "string" || input instanceof Uint8Array) {
+    const bytes = typeof input === "string" ? encodeUtf8(input) : input;
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
     return copy;
   }
   throw codedTypeError("ERR_INVALID_ARG_TYPE", `${argName} must be a string or Uint8Array, received ${describeValue(input)}`);

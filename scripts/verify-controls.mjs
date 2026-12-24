@@ -71,7 +71,7 @@ try {
   run([...jest, "--coverageReporters=json-summary", '--coverageThreshold={"global":{"branches":100}}'], /Coverage for branches .*does not meet .*threshold \(100%\)/i);
 
   // The configured thresholds themselves must reject a suite that covers almost nothing.
-  run([...jest, "--coverageReporters=json-summary"], /Coverage for branches .*does not meet .*threshold \(96%\)/i);
+  run([...jest, "--coverageReporters=json-summary"], /Coverage for branches .*does not meet .*threshold \(97%\)/i);
 
   if (process.platform !== "win32") {
     // Restrict PATH to fixture executables so a dry run can never reach release services.

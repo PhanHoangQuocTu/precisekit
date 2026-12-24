@@ -167,3 +167,41 @@ describe("differential", () => {
     expect(ties).toBeGreaterThan(2000);
   });
 });
+
+test("signed units and decimal punctuation do not consume the digit budget", () => {
+  expect(() => {
+    const max = "9".repeat(1024);
+    for (const sign of ["+", "-"]) {
+      const value = BigInt(sign + max);
+      expect(convertTokenUnits(sign + max, 18, 18)).toBe(value);
+      expect(parseTokenUnits(sign + max + "e-18", 18)).toBe(value);
+      expect(parseTokenUnits(formatTokenUnits(value, 18), 18)).toBe(value);
+      expect(codeOf(() => convertTokenUnits(value, 0, 1))).toBe("ERR_OUT_OF_RANGE");
+      expect(codeOf(() => parseTokenUnits(sign + max + ".0", 0))).toBe("ERR_OUT_OF_RANGE");
+    }
+    expect(codeOf(() => parseTokenUnits("0".repeat(2048), 0))).toBe("ERR_OUT_OF_RANGE");
+    expect(codeOf(() => parseTokenUnits("0".repeat(1025), 0))).toBe("ERR_OUT_OF_RANGE");
+    expect(parseTokenUnits("0".repeat(1023) + ".1", 1)).toBe(1n);
+  }).not.toThrow();
+});
+
+test("seed 143 covers exact signed scaling and fixed and trimmed decimal round trips", () => {
+  expect(() => {
+    let state = 143;
+    const lengths = [1, 2, 77, 78, 79, 255, 256, 512, 1022, 1023, 1024];
+    for (let i = 0; i < 10000; i++) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const length = i % 2 ? lengths[i % lengths.length]! : state % 1024 + 1;
+      const scale = SCALES[Math.floor(i / 11) % SCALES.length]!;
+      const digits = String(state || 1).repeat(1024).slice(0, length);
+      const signed = (state & 256 ? "-" : "+") + digits;
+      const units = BigInt(signed);
+      const padded = digits.padStart(scale + 1, "0");
+      const expected = (units < 0n ? "-" : "") + (scale ? padded.slice(0, -scale) + "." + padded.slice(-scale) : padded);
+      const fixed = formatTokenUnits(signed, scale, { trimTrailingZeros: false });
+      if (fixed !== expected || parseTokenUnits(fixed, scale) !== units ||
+          parseTokenUnits(formatTokenUnits(units, scale), scale) !== units ||
+          convertTokenUnits(signed, scale, scale) !== units) throw new Error("Round trip mismatch at " + i);
+    }
+  }).not.toThrow();
+});

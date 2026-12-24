@@ -68,3 +68,13 @@ Before proposing a release or marking a task complete, inspect `git diff` critic
 - **Stop & escalate:** if any gate fails, a SemVer break is detected, or bundle size regresses unexpectedly, stop immediately and report real evidence. Never delete/weaken failing tests, suppress TypeScript/ESLint/CodeQL errors, or label skipped/blocked checks as success.
 - `npm run test:tarball` requires Bun; `test:browser` requires Chrome/Chromium; `test:deno` requires Deno. Clearly report missing local runtimes as `NOT RUN (CI)` instead of `PASS`.
 - State command-by-command **pass / fail / not run**, plus measured/not-measured bundle impact. `npm run check` alone does not prove browser execution, Deno execution, or tarball installation.
+
+## Resource checks
+
+Run `npm run test:memory-bench` for the allocation control. After building,
+`npm run bench:memory -- --base /path/to/previous/dist/index.mjs /tmp/memory.json`
+profiles both artifacts in separate GC-enabled processes. Compare matching
+environments only. Heap deltas are proxies and peak RSS is process-wide.
+Use `npm run bench:ci` for the blocking throughput comparison against the
+release pinned in `scripts/benchmark-contract.mjs`. Mutation infrastructure
+failures must remain unevaluated. Node 20 offset fallback uses shifted UTC.

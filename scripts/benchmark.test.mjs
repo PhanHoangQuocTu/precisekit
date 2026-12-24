@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -26,7 +26,7 @@ function makeRow(overrides = {}) {
 function makeReport(rows) {
   return {
     harnessVersion: HARNESS_VERSION, schemaVersion: 1, name: "@fatdevcon/precisekit",
-    version: baseline.version, commit: "a".repeat(40), artifact: "b".repeat(64), mode: "interleaved",
+    version: baseline.version, commit: baseline.commit, artifact: "b".repeat(64), mode: "interleaved",
     node: process.version, platform: process.platform, arch: process.arch, cpuModel: "fixture",
     rows: rows[0]?.id === latency.id ? rows : [...rows, ...workloads
       .filter(w => w.id !== "math.summary" && !rows.some(row => row.id === w.id)).map(makeRow)],
@@ -290,6 +290,8 @@ test("end-to-end CLI negative tests: invalid JSON, missing baseline, and artific
       { encoding: "utf8" },
     );
     assert.equal(genFast.status, 0, genFast.stderr);
+    const fixture = JSON.parse(readFileSync(baselinePath));
+    writeFileSync(baselinePath, JSON.stringify({ ...fixture, ...baseline }));
 
     const slowEntry = resolve(tmp, "slow-entry.mjs");
     const distUrl = new URL("../dist/index.mjs", import.meta.url).href;
@@ -331,6 +333,7 @@ export function summary(a, b) {
       process.execPath,
       [
         "scripts/benchmark.mjs",
+        "--base-version", baseline.version, "--base-revision", baseline.commit,
         "--compare-entry",
         resolve("dist/index.mjs"),
         "--entry",
@@ -349,4 +352,9 @@ export function summary(a, b) {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("reject a plausible but unrelated release SHA", () => {
+  const valid = makeReport([makeRow()]);
+  assert.throws(() => compareBenchmarkReports(valid, { ...valid, commit: "d".repeat(40) }), /unexpected release baseline/);
 });

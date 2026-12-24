@@ -294,3 +294,18 @@ parseCron("* * * * *").hours.push(1);
 stringifyCsv(["a"]);
 // @ts-expect-error a lone carriage return is not a supported newline
 stringifyCsv([["a"]], { newline: "\r" });
+
+import type { ExtendedMoneyHelper as Extended } from "../../dist/subpaths/money.mjs";
+type FactoryResult = ReturnType<typeof createMoneyHelper>;
+const helper = createMoneyHelper({ currency: "USD" });
+const injected = <T extends Pick<MoneyHelper, "add">>(money: T) => money.add("1", "2");
+const lightweight: Pick<MoneyHelper, "add"> = { add: () => "3.00" };
+const overrides: Partial<MoneyHelper> = lightweight;
+const financeOverrides: Partial<Extended> = { netPresentValue: helper.netPresentValue };
+const structural: Omit<Extended, "compoundInterest" | "amortizeLoan" | "netPresentValue"> = { ...helper, ...overrides };
+const complete: FactoryResult = { ...helper, ...financeOverrides };
+injected(lightweight);
+injected(structural);
+complete.amortizeLoan("100", "0.05", 12, { currency: "JPY" });
+complete.compoundInterest("100", "0.05", 2, { roundingMode: "half-even" });
+complete.netPresentValue("0", ["1"]);

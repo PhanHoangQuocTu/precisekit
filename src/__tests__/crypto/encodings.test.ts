@@ -61,7 +61,7 @@ describe("Base58", () => {
 
   test("matches big-integer arithmetic and round-trips for both alphabets", () => {
     const random = createSeededRng(58);
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 2000; i++) {
       const bytes = Uint8Array.from({ length: Math.floor(random() * 80) }, () => Math.floor(random() * 256));
       bytes.fill(0, 0, Math.floor(random() * 4));
       for (const [alphabet, symbols] of [["bitcoin", BITCOIN], ["ripple", RIPPLE]] as const) {

@@ -1320,20 +1320,20 @@ var unitThresholds = /* @__PURE__ */ new Map();
 var unitFactors = /* @__PURE__ */ new Map();
 var unitTable = (base, count) => {
   let thresholds = unitThresholds.get(base);
-  let factors = unitFactors.get(base);
-  if (!thresholds || !factors) {
+  let factors2 = unitFactors.get(base);
+  if (!thresholds || !factors2) {
     thresholds = [];
-    factors = [];
+    factors2 = [];
     for (let k = 0; k < count; k++) {
       thresholds.push(new ExactDecimal(base).pow(k));
-      factors.push(
+      factors2.push(
         base === 1e3 ? new ExactDecimal(`1e-${3 * k}`) : new ExactDecimal(5).pow(10 * k).mul(new ExactDecimal(`1e-${10 * k}`))
       );
     }
     unitThresholds.set(base, thresholds);
-    unitFactors.set(base, factors);
+    unitFactors.set(base, factors2);
   }
-  return { thresholds, factors };
+  return { thresholds, factors: factors2 };
 };
 function formatBytes(value, options = {}) {
   assertObject(options, "options");
@@ -1345,18 +1345,18 @@ function formatBytes(value, options = {}) {
   if (decimals < 0 || decimals > 20) throw outOfRange("decimals must be between 0 and 20");
   const units = base === 1e3 ? SI_UNITS : IEC_UNITS;
   const last2 = units.length - 1;
-  const { thresholds, factors } = unitTable(base, units.length);
+  const { thresholds, factors: factors2 } = unitTable(base, units.length);
   let index = 0;
   while (index < last2) {
     const nextThreshold = thresholds[index + 1];
     if (nextThreshold === void 0 || !bytes.gte(nextThreshold)) break;
     index++;
   }
-  const factor = factors[index];
+  const factor = factors2[index];
   let rounded2 = (factor ? bytes.mul(factor) : bytes).toDecimalPlaces(decimals, ROUND_HALF_UP);
   if (index < last2 && rounded2.gte(base)) {
     index++;
-    const promotedFactor = factors[index];
+    const promotedFactor = factors2[index];
     rounded2 = (promotedFactor ? bytes.mul(promotedFactor) : bytes).toDecimalPlaces(decimals, ROUND_HALF_UP);
   }
   const text = getNumberFormat(locale, { maximumFractionDigits: decimals }).format(
@@ -1458,7 +1458,8 @@ function* wordChunks(text) {
   let start = 0;
   for (let i = CHUNK2; i < text.length; i++) {
     const code = text.charCodeAt(i);
-    if (code !== 32 && code !== 10) continue;
+    const comma = code === 44 && /[A-Za-z]/.test(text.charAt(i - 1)) && /[A-Za-z]/.test(text.charAt(i + 1));
+    if (!comma && code !== 32 && code !== 10 && code !== 9 && code !== 160 && code !== 47) continue;
     yield text.slice(start, i + 1);
     start = i + 1;
     i += CHUNK2;
@@ -6245,7 +6246,8 @@ function internalRateOfReturn(cashFlows, options = {}) {
 var MAX_TOKEN_DECIMALS = 78;
 var MAX_TOKEN_DIGITS = 1024;
 var INTEGER_RE = /^[+-]?\d+$/;
-var pow102 = (exponent) => 10n ** BigInt(exponent);
+var factors = [];
+var pow102 = (exponent) => exponent <= MAX_TOKEN_DECIMALS ? factors[exponent] ?? (factors[exponent] = 10n ** BigInt(exponent)) : 10n ** BigInt(exponent);
 var digitLimit;
 var integerInRange = (value, name, max) => {
   assertInteger(value, name);
@@ -6257,7 +6259,7 @@ var integerInRange = (value, name, max) => {
 var tooLong = (name) => outOfRange(`${name} must have at most ${MAX_TOKEN_DIGITS} digits`);
 var assertTokenSize = (value, name) => {
   const limit = digitLimit ?? (digitLimit = pow102(MAX_TOKEN_DIGITS));
-  if (value >= limit || value <= -limit) throw tooLong(name);
+  if ((value < 0n ? -value : value) >= limit) throw tooLong(name);
   return value;
 };
 var resolveMode = (options) => {
@@ -6276,16 +6278,21 @@ var toUnits = (units) => {
   if (typeof units !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `units must be a bigint or integer string, received ${describeValue(units)}`);
   }
-  if (units.length > MAX_TOKEN_DIGITS) throw tooLong("units");
+  if (units.length > MAX_TOKEN_DIGITS + Number(units[0] === "+" || units[0] === "-")) throw tooLong("units");
   if (!INTEGER_RE.test(units)) {
     throw new NumericTypeError("ERR_INVALID_NUMBER", `units must be a bigint or integer string, received ${describeValue(units)}`);
   }
-  return BigInt(units.startsWith("+") ? units.slice(1) : units);
+  return BigInt(units);
 };
 function parseTokenUnits(amount, decimals, options = {}) {
   const scale3 = integerInRange(decimals, "decimals", MAX_TOKEN_DECIMALS);
   const mode = resolveMode(options);
-  if (typeof amount === "string" && amount.length > MAX_TOKEN_DIGITS) throw tooLong("amount");
+  if (typeof amount === "string" && amount.length > MAX_TOKEN_DIGITS) {
+    if (amount.length > MAX_TOKEN_DIGITS + 16) throw tooLong("amount");
+    const coefficient = amount.split(/[eE]/, 1)[0];
+    const sign4 = Number(coefficient[0] === "+" || coefficient[0] === "-");
+    if (coefficient.length - sign4 - Number(coefficient.includes(".")) > MAX_TOKEN_DIGITS) throw tooLong("amount");
+  }
   if (typeof amount === "bigint") assertTokenSize(amount, "amount");
   if (typeof amount === "number" && Number.isInteger(amount) && !Number.isSafeInteger(amount)) {
     throw new NumericRangeError("ERR_PRECISION_LOSS", "amount must be a safe integer when given as a number; pass a string or bigint");
@@ -6323,7 +6330,7 @@ function convertTokenUnits(units, fromDecimals, toDecimals, options = {}) {
   const to = integerInRange(toDecimals, "toDecimals", MAX_TOKEN_DECIMALS);
   const mode = resolveMode(options);
   const value = toUnits(units);
-  return to >= from ? value * pow102(to - from) : divide2(value, pow102(from - to), mode);
+  return to >= from ? assertTokenSize(value * pow102(to - from), "units") : divide2(value, pow102(from - to), mode);
 }
 
 // src/modules/money/helper.ts
@@ -7367,15 +7374,10 @@ function stringifyCsv(rows, options = {}) {
 // src/modules/crypto/internal.ts
 var HEX_DIGITS = "0123456789abcdef";
 function toOwnedBytes(input, argName) {
-  if (typeof input === "string") {
-    const encoded = encodeUtf8(input);
-    const copy = new Uint8Array(encoded.byteLength);
-    copy.set(encoded);
-    return copy;
-  }
-  if (input instanceof Uint8Array) {
-    const copy = new Uint8Array(input.byteLength);
-    copy.set(input);
+  if (typeof input === "string" || input instanceof Uint8Array) {
+    const bytes = typeof input === "string" ? encodeUtf8(input) : input;
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
     return copy;
   }
   throw codedTypeError("ERR_INVALID_ARG_TYPE", `${argName} must be a string or Uint8Array, received ${describeValue(input)}`);
@@ -9696,17 +9698,30 @@ var offsetsAround = (midnight, timeZone, fixed) => {
   const inRange = probes.filter((probe) => Math.abs(probe) <= MAX_DATE_MS2);
   return [...new Set(inRange.map((probe) => getOffsetSeconds(probe, timeZone) * 1e3))];
 };
-var collectDay = (cron, midnight, offsets, timeZone, fold, out) => {
+var collectDay = (cron, midnight, offsets, timeZone, fold, out, from, count) => {
+  const largest = Math.max(...offsets);
+  const smallest = Math.min(...offsets);
+  let cutoff = Infinity;
+  const initial = out.length;
   for (const hour of cron.hours) {
+    if (midnight + (hour * 60 + 59) * MINUTE_MS - smallest <= from) continue;
     for (const minute of cron.minutes) {
       const wall = midnight + (hour * 60 + minute) * MINUTE_MS;
+      if (wall - smallest <= from) continue;
+      if (wall - largest > cutoff) return;
       if (offsets.length === 1) {
-        out.push(wall - offsets[0]);
+        out.push(wall - largest);
+        if (out.length - initial >= count) return;
         continue;
       }
       const instants = offsets.map((offset) => wall - offset).filter((instant, index) => Math.abs(instant) <= MAX_DATE_MS2 && getOffsetSeconds(instant, timeZone) * 1e3 === offsets[index]).sort((a, b) => a - b);
-      if (fold === "both") out.push(...instants);
-      else if (instants.length > 0) out.push(fold === "earlier" ? instants[0] : instants[instants.length - 1]);
+      if (fold === "both") {
+        for (const instant of instants) if (instant > from) out.push(instant);
+      } else if (instants.length > 0) {
+        const chosen = fold === "earlier" ? instants[0] : instants[instants.length - 1];
+        if (chosen > from) out.push(chosen);
+      }
+      if (out.length - initial >= count && cutoff === Infinity) cutoff = wall - smallest;
     }
   }
 };
@@ -9721,23 +9736,23 @@ function* matchingDays(cron, midnight, limit) {
     day += DAY_MS4;
   }
 }
-function* occurrences(cron, from, deadline, timeZone, fold) {
+function* occurrences(cron, from, deadline, timeZone, fold, count) {
   const { year, month, day } = extractZonedParts(from, timeZone);
   const fixed = resolveFixedOffsetSeconds(timeZone);
   const start = Math.max(civilMidnight(year, month, day) - DAY_MS4, -MAX_DATE_MS2);
   let pending = [];
   let pendingDay = Number.NaN;
   const flush = () => {
-    const ready = [...new Set(pending)].filter((time) => time > from && time <= deadline).sort((a, b) => a - b);
+    const ready = pending.filter((time) => time <= deadline).sort((a, b) => a - b);
     pending = [];
     return ready;
   };
   for (const midnight of matchingDays(cron, start, deadline + MAX_OFFSET_MS)) {
     if (midnight - pendingDay !== DAY_MS4) yield* flush();
     const offsets = offsetsAround(midnight, timeZone, fixed);
-    collectDay(cron, midnight, offsets, timeZone, fold, pending);
+    collectDay(cron, midnight, offsets, timeZone, fold, pending, from, count);
     pendingDay = midnight;
-    if (offsets.length === 1) yield* flush();
+    if (offsets.length === 1 || pending.length >= count && pending.every((time) => time < midnight + DAY_MS4 - MAX_OFFSET_MS)) yield* flush();
   }
   yield* flush();
 }
@@ -9757,7 +9772,7 @@ var search = (cron, count, options) => {
   horizon.setUTCFullYear(horizon.getUTCFullYear() + maxYears);
   const deadline = Number.isNaN(horizon.getTime()) ? MAX_DATE_MS2 : horizon.getTime();
   const found = [];
-  for (const time of occurrences(parsed, from, deadline, timeZone, fold)) {
+  for (const time of occurrences(parsed, from, deadline, timeZone, fold, count)) {
     found.push(new Date(time));
     if (found.length === count) return found;
   }

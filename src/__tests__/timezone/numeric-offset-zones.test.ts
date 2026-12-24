@@ -74,13 +74,24 @@ describe("numeric UTC offset zones", () => {
   });
 
   // The runtime's own support is the oracle where it exists.
-  (supportsOffsets ? test : test.skip)("match native output across locales, numbering systems and styles", () => {
+  test("match native output across locales, numbering systems and styles", () => {
     const locales = ["en-US", "en-GB", "fr-FR", "de-DE", "vi-VN", "ar-EG", "fa-IR", "hi-IN", "bn-BD", "ja-JP", "fi-FI", "sv-SE", "he-IL", "th-TH", "en-u-nu-mathsans"];
     const zones = ["+05:30", "-03:30", "+05:45", "-09:45", "+12:45", "+14:30", "+23:59", "-23:00", "-00:30", "+07:00", "-12:00", "+14:00"];
     const styles: Intl.DateTimeFormatOptions[] = [
       { dateStyle: "medium", timeStyle: "medium" }, { dateStyle: "full", timeStyle: "full" }, { timeStyle: "long" },
       { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "longOffset" },
     ];
+    if (!supportsOffsets) {
+      expect(() => new NativeFormat("en", { timeZone: "+05:30" })).toThrow(RangeError);
+      for (const locale of locales) {
+        for (const zone of zones) {
+          const minutes = (Number(zone.slice(1, 3)) * 60 + Number(zone.slice(4))) * (zone.startsWith("-") ? -1 : 1);
+          const expected = new NativeFormat(locale, { ...styles[0], timeZone: "UTC" }).format(Date.parse(instant) + minutes * 60000);
+          expect(formatInTimeZone(instant, zone, locale, styles[0])).toBe(expected);
+        }
+      }
+      return;
+    }
     const names = ["short", "long", "shortOffset", "longOffset", "shortGeneric", "longGeneric"] as const;
     const differences: string[] = [];
     for (const locale of locales) {

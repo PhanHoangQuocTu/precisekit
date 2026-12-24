@@ -74,10 +74,10 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | --- | --- | --- |
 | Exact decimal math, minor-unit money, loans, NPV/IRR & token units | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (11.2 kB Brotli) · `/math` (7.5 kB) |
 | Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.2 kB Brotli) |
-| IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (10.9 kB) |
+| IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (11.0 kB) |
 | Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
 | RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.4 kB Brotli) |
-| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.4 kB) · `/object` (2.8 kB) · `/runtime` (0.3 kB) |
+| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.5 kB) · `/object` (2.8 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
 
@@ -506,6 +506,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading to 1.4.3** — Token coefficients allow 1,024 digits including zeros, excluding sign, point and exponent. The decimal engine accepts nonzero leading exponents from −300,000 through 300,000. Decimal input is limited to 1,040 characters including exponent notation. Integer strings allow 1,024 digits plus one optional sign. Scales are 0–78. Parsed and converted units must have magnitude below 10^1024. Upscaling beyond that bound now raises `ERR_OUT_OF_RANGE`.
 - **Upgrading `1.4.1 → 1.4.2`:** drop-in patch release. Exports, types, results and error messages are unchanged, and `/crypto` is about 3% smaller.
 - **Upgrading `1.4.0 → 1.4.1`:** drop-in patch release with the same exports and types. Numeric offset zones such as `"+05:30"` now work in every time-zone function on Node.js 20, and `deepClone` or `deepMerge` on input too deep for the call stack throws a `RangeError` with `ERR_OUT_OF_RANGE` instead of an uncoded one.
 - **Upgrading `1.3.5 → 1.4.0`:** additive minor release with 26 new functions; existing functions behave as before. One type changed: `createMoneyHelper` now returns `ExtendedMoneyHelper`, which extends `MoneyHelper` with three methods. Hand-written mocks typed as `ReturnType<typeof createMoneyHelper>` need those methods; mocks typed as `MoneyHelper` keep compiling.
@@ -513,6 +514,24 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 - **Upgrading `1.3.3 → 1.3.4`:** drop-in patch release with zero breaking changes, zero new dependencies, and identical public runtime exports and TypeScript signatures (`api-surface.json` + `api-signatures.json`). Note: single-period `amortizeLoan(..., 1, ...)` calls that previously suffered intermediate midpoint drift (e.g., `"3.00"` at `"0.10"` returning `"3.03"` instead of `"3.02"`) now return the exact rounded value.
 - **Upgrading `0.10.x → 1.0.0`:** see the [v1.0 migration guide](docs/migration-v1.md) (`sleep → wait`, `retry → withRetry`, internal sort helpers removed, Node.js 20+, `KeySelector<T>` returns `unknown`).
 - **Historical `@fatdevcon/utilities@0.4.2 → @fatdevcon/precisekit@0.5.0`:** replace the installation and import name; see [docs/migration-from-utilities.md](docs/migration-from-utilities.md).
+
+### Money helper dependencies
+
+Use `MoneyHelper` for the original structural contract. Since 1.4.0,
+`ExtendedMoneyHelper` and `ReturnType<typeof createMoneyHelper>` also require
+`compoundInterest`, `amortizeLoan` and `netPresentValue`. Mocks typed as the
+factory result need those methods. A narrower dependency is easier to test.
+
+```ts
+import type { MoneyHelper } from "@fatdevcon/precisekit/money";
+const lightweight: Pick<MoneyHelper, "add"> = { add: () => "3.00" };
+const injected = <T extends Pick<MoneyHelper, "add">>(money: T) => money.add("1", "2");
+injected(lightweight);
+```
+
+On Node.js 20, bound the length of untrusted text before calling `countWords`.
+Native segmentation of long uninterrupted text containing many words can still
+take quadratic time. Arbitrary cuts could change dictionary boundaries.
 
 ## Author and maintainer
 
