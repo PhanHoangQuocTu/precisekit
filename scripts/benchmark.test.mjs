@@ -7,10 +7,11 @@ import { spawnSync } from "node:child_process";
 import {
   compareBenchmarkReports,
   computeStats,
+  confirmBlockedRows,
   HARNESS_VERSION,
 } from "./benchmark.mjs";
 
-import { baseline, isCandidateOnly, workloads } from "./benchmark-contract.mjs";
+import { baseline, isCandidateOnly, policy, workloads } from "./benchmark-contract.mjs";
 import { createV140Operations } from "./benchmark-v140.mjs";
 
 const latency = { ...workloads[0], id: "lat.op", direction: "lower-is-better", unit: "us/op" };
@@ -61,6 +62,45 @@ test("both dispersions block above 15 percent, including after pooled confirmati
   assert.equal(compareBenchmarkReports(noisy(70, [30, 30, 100, 170, 170]), noisy(1)).passed, false);
   assert.equal(compareBenchmarkReports(noisy(70, Array(5).fill(100)), noisy(1)).passed, true);
   assert.equal(compareBenchmarkReports(makeReport([makeRow({ value: 50 })]), noisy(20)).comparisons[0].decision, "INCONCLUSIVE");
+});
+
+const simulateRounds = async (rounds) => {
+  let round = 0;
+  const base = makeReport([makeRow({ value: 100 })]);
+  const measured = [];
+  const outcome = await confirmBlockedRows(
+    () => compareBenchmarkReports(makeReport([makeRow(rounds[Math.min(round, rounds.length - 1)])]), base),
+    async (id) => { measured.push(id); round++; },
+    7,
+  );
+  return { ...outcome, measured };
+};
+const NOISY = [30, 30, 100, 170, 170];
+const noisyRow = { ...computeStats(NOISY), samples: NOISY };
+
+test("noise that settles within the bounded rounds passes, and every round is recorded", async () => {
+  const { result, confirmations } = await simulateRounds([noisyRow, noisyRow, { value: 100 }]);
+  assert.equal(result.passed, true);
+  assert.deepEqual(confirmations.map(({ round, reason, additionalSamples }) => [round, reason, additionalSamples]),
+    [[1, "INCONCLUSIVE", 7], [2, "INCONCLUSIVE", 7]]);
+});
+
+test("persistent noise still blocks after the last round", async () => {
+  const { result, measured } = await simulateRounds([noisyRow]);
+  assert.equal(result.passed, false);
+  assert.deepEqual(result.failures.map((row) => row.decision), ["INCONCLUSIVE"]);
+  assert.equal(measured.length, policy.confirmations);
+});
+
+test("a regression is final after one round, also when noise hid it at first", async () => {
+  const slow = await simulateRounds([{ value: 70 }, { value: 70 }, { value: 100 }]);
+  assert.deepEqual(slow.result.failures.map((row) => row.decision), ["FAIL"]);
+  assert.equal(slow.measured.length, 1);
+  const hidden = await simulateRounds([noisyRow, noisyRow, { value: 70 }, { value: 100 }]);
+  assert.deepEqual(hidden.result.failures.map((row) => row.decision), ["FAIL"]);
+  assert.equal(hidden.measured.length, 2);
+  const clean = await simulateRounds([{ value: 100 }]);
+  assert.equal(clean.measured.length, 0);
 });
 
 test("threshold boundaries: baseline 100 -> 90 WARN, 80 exact boundary WARN (no block), 79 FAIL, 110 PASS", () => {

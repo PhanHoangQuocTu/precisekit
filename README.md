@@ -73,7 +73,7 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
 | --- | --- | --- |
 | Exact decimal math, minor-unit money, loans, NPV/IRR & token units | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (11.2 kB Brotli) · `/math` (7.5 kB) |
-| Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.4 kB Brotli) |
+| Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.2 kB Brotli) |
 | IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (10.9 kB) |
 | Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
 | RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.4 kB Brotli) |
@@ -506,6 +506,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.4.1 → 1.4.2`:** drop-in patch release. Exports, types, results and error messages are unchanged, and `/crypto` is about 3% smaller.
 - **Upgrading `1.4.0 → 1.4.1`:** drop-in patch release with the same exports and types. Numeric offset zones such as `"+05:30"` now work in every time-zone function on Node.js 20, and `deepClone` or `deepMerge` on input too deep for the call stack throws a `RangeError` with `ERR_OUT_OF_RANGE` instead of an uncoded one.
 - **Upgrading `1.3.5 → 1.4.0`:** additive minor release with 26 new functions; existing functions behave as before. One type changed: `createMoneyHelper` now returns `ExtendedMoneyHelper`, which extends `MoneyHelper` with three methods. Hand-written mocks typed as `ReturnType<typeof createMoneyHelper>` need those methods; mocks typed as `MoneyHelper` keep compiling.
 - **Upgrading `1.3.4 → 1.3.5`:** synchronous stream failures now reject promptly. Abort stops queued mapper and limiter callbacks before execution. Running work remains cooperative. Public exports and monetary rounding policies are unchanged.

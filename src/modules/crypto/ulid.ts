@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { assertObject } from "../../utils/validate";
-import { CROCKFORD, MAX_ID_TIMESTAMP, assertText, getWebCrypto, resolveIdTimestamp } from "./internal";
+import { CROCKFORD, MAX_ID_TIMESTAMP, assertText, randomBytes, resolveIdTimestamp } from "./internal";
 
 /** Options for {@link generateUlid}. */
 export interface UlidOptions {
@@ -17,10 +17,8 @@ let lastMs = -1;
 let lastRandom = 0n;
 
 const randomBits = (): bigint => {
-  const bytes = new Uint8Array(10);
-  getWebCrypto().getRandomValues(bytes);
   let value = 0n;
-  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+  for (const byte of randomBytes(10)) value = (value << 8n) | BigInt(byte);
   return value;
 };
 

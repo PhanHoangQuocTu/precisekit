@@ -2780,23 +2780,9 @@ function encodeUtf8(value) {
     return cachedEncoder.encode(value);
   }
   const bytes = [];
-  for (let i = 0; i < value.length; i++) {
-    let code = value.charCodeAt(i);
-    if (code >= 55296 && code <= 56319) {
-      if (i + 1 < value.length) {
-        const next = value.charCodeAt(i + 1);
-        if (next >= 56320 && next <= 57343) {
-          code = 65536 + (code - 55296 << 10) + (next - 56320);
-          i++;
-        } else {
-          code = 65533;
-        }
-      } else {
-        code = 65533;
-      }
-    } else if (code >= 56320 && code <= 57343) {
-      code = 65533;
-    }
+  for (const character of value) {
+    let code = character.codePointAt(0);
+    if (code >= 55296 && code <= 57343) code = 65533;
     if (code < 128) {
       bytes.push(code);
     } else if (code < 2048) {
@@ -7378,86 +7364,6 @@ function stringifyCsv(rows, options = {}) {
   return includeBom ? `\uFEFF${text}` : text;
 }
 
-// src/modules/crypto/base64url.ts
-var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-var BASE64URL_DECODE = /* @__PURE__ */ (() => {
-  const table = new Int8Array(128).fill(-1);
-  for (let i = 0; i < BASE64URL_ALPHABET.length; i++) {
-    table[BASE64URL_ALPHABET.charCodeAt(i)] = i;
-  }
-  return table;
-})();
-function encodeBase64Url(input) {
-  const bytes = typeof input === "string" ? encodeUtf8(input) : input instanceof Uint8Array ? input : (() => {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string or Uint8Array, received ${describeValue(input)}`);
-  })();
-  const len = bytes.length;
-  if (len === 0) return "";
-  let out = "";
-  let i = 0;
-  for (; i + 2 < len; i += 3) {
-    const n = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2];
-    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63] + BASE64URL_ALPHABET[n >>> 6 & 63] + BASE64URL_ALPHABET[n & 63];
-  }
-  const rem = len - i;
-  if (rem === 1) {
-    const n = bytes[i] << 16;
-    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63];
-  } else if (rem === 2) {
-    const n = bytes[i] << 16 | bytes[i + 1] << 8;
-    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63] + BASE64URL_ALPHABET[n >>> 6 & 63];
-  }
-  return out;
-}
-function decodeBase64Url(input) {
-  if (typeof input !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
-  }
-  const len = input.length;
-  if (len === 0) return new Uint8Array(0);
-  const rem = len & 3;
-  if (rem === 1) {
-    throw codedTypeError("ERR_INVALID_FORMAT", "input is not valid unpadded base64url text (invalid length)");
-  }
-  const outLen = (len >>> 2) * 3 + (rem === 2 ? 1 : rem === 3 ? 2 : 0);
-  const out = new Uint8Array(outLen);
-  let outPos = 0;
-  const decodeChar = (index) => {
-    const code = input.charCodeAt(index);
-    const val = code < 128 ? BASE64URL_DECODE[code] : -1;
-    if (val < 0) {
-      throw codedTypeError("ERR_INVALID_FORMAT", `input contains invalid base64url character at index ${index}`);
-    }
-    return val;
-  };
-  let i = 0;
-  const fullLimit = len - rem;
-  for (; i < fullLimit; i += 4) {
-    const n = decodeChar(i) << 18 | decodeChar(i + 1) << 12 | decodeChar(i + 2) << 6 | decodeChar(i + 3);
-    out[outPos++] = n >>> 16 & 255;
-    out[outPos++] = n >>> 8 & 255;
-    out[outPos++] = n & 255;
-  }
-  if (rem === 2) {
-    const c0 = decodeChar(i);
-    const c1 = decodeChar(i + 1);
-    if ((c1 & 15) !== 0) {
-      throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
-    }
-    out[outPos] = c0 << 2 | c1 >>> 4;
-  } else if (rem === 3) {
-    const c0 = decodeChar(i);
-    const c1 = decodeChar(i + 1);
-    const c2 = decodeChar(i + 2);
-    if ((c2 & 3) !== 0) {
-      throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
-    }
-    out[outPos++] = c0 << 2 | c1 >>> 4;
-    out[outPos] = (c1 & 15) << 4 | c2 >>> 2;
-  }
-  return out;
-}
-
 // src/modules/crypto/internal.ts
 var HEX_DIGITS = "0123456789abcdef";
 function toOwnedBytes(input, argName) {
@@ -7496,6 +7402,7 @@ function getWebCrypto() {
   }
   return webCrypto;
 }
+var randomBytes = (length) => getWebCrypto().getRandomValues(new Uint8Array(length));
 function getSubtleCrypto() {
   const webCrypto = getWebCrypto();
   if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {
@@ -7565,18 +7472,79 @@ function resolveIdTimestamp(timestamp) {
 }
 var CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
+// src/modules/crypto/base64url.ts
+var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var BASE64URL_DECODE = /* @__PURE__ */ (() => {
+  const table = new Int8Array(128).fill(-1);
+  for (let i = 0; i < BASE64URL_ALPHABET.length; i++) {
+    table[BASE64URL_ALPHABET.charCodeAt(i)] = i;
+  }
+  return table;
+})();
+function encodeBase64Url(input) {
+  const bytes = toBytes(input);
+  const len = bytes.length;
+  let out = "";
+  let i = 0;
+  for (; i + 2 < len; i += 3) {
+    const n = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2];
+    out += BASE64URL_ALPHABET[n >>> 18 & 63] + BASE64URL_ALPHABET[n >>> 12 & 63] + BASE64URL_ALPHABET[n >>> 6 & 63] + BASE64URL_ALPHABET[n & 63];
+  }
+  const rem = len - i;
+  if (rem > 0) {
+    const n = bytes[i] << 16 | (bytes[i + 1] ?? 0) << 8;
+    out += BASE64URL_ALPHABET[n >>> 18] + BASE64URL_ALPHABET[n >>> 12 & 63];
+    if (rem === 2) out += BASE64URL_ALPHABET[n >>> 6 & 63];
+  }
+  return out;
+}
+function decodeBase64Url(input) {
+  if (typeof input !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
+  }
+  const len = input.length;
+  const rem = len & 3;
+  if (rem === 1) {
+    throw codedTypeError("ERR_INVALID_FORMAT", "input is not valid unpadded base64url text (invalid length)");
+  }
+  const out = new Uint8Array(Math.floor(len * 3 / 4));
+  let outPos = 0;
+  const decodeChar = (index) => {
+    const code = input.charCodeAt(index);
+    const val = code < 128 ? BASE64URL_DECODE[code] : -1;
+    if (val < 0) {
+      throw codedTypeError("ERR_INVALID_FORMAT", `input contains invalid base64url character at index ${index}`);
+    }
+    return val;
+  };
+  let i = 0;
+  const fullLimit = len - rem;
+  for (; i < fullLimit; i += 4) {
+    const n = decodeChar(i) << 18 | decodeChar(i + 1) << 12 | decodeChar(i + 2) << 6 | decodeChar(i + 3);
+    out[outPos++] = n >>> 16 & 255;
+    out[outPos++] = n >>> 8 & 255;
+    out[outPos++] = n & 255;
+  }
+  if (rem > 0) {
+    const n = decodeChar(i) << 18 | decodeChar(i + 1) << 12 | (rem === 3 ? decodeChar(i + 2) << 6 : 0);
+    if ((n & (rem === 3 ? 255 : 65535)) !== 0) {
+      throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
+    }
+    out[outPos++] = n >>> 16;
+    if (rem === 3) out[outPos] = n >>> 8;
+  }
+  return out;
+}
+
 // src/modules/crypto/uuidv7.ts
 var MAX_UUIDV7_BACKWARD_DRIFT_MS = 1e4;
 var lastUuidV7Ms = -1;
 var lastUuidV7Seq = 0;
 function generateUuidV7(options = {}) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const hasExplicitTimestamp = options.timestamp !== void 0;
   let ms = resolveIdTimestamp(hasExplicitTimestamp ? options.timestamp : Date.now());
-  const bytes = new Uint8Array(16);
-  getWebCrypto().getRandomValues(bytes);
+  const bytes = randomBytes(16);
   if (!hasExplicitTimestamp) {
     if (ms > lastUuidV7Ms || lastUuidV7Ms - ms > MAX_UUIDV7_BACKWARD_DRIFT_MS) {
       lastUuidV7Ms = ms;
@@ -7598,14 +7566,11 @@ function generateUuidV7(options = {}) {
   } else {
     bytes[6] = bytes[6] & 15 | 112;
   }
-  const ts = BigInt(ms);
-  bytes[0] = Number(ts >> 40n & 0xffn);
-  bytes[1] = Number(ts >> 32n & 0xffn);
-  bytes[2] = Number(ts >> 24n & 0xffn);
-  bytes[3] = Number(ts >> 16n & 0xffn);
-  bytes[4] = Number(ts >> 8n & 0xffn);
-  bytes[5] = Number(ts & 0xffn);
   bytes[8] = bytes[8] & 63 | 128;
+  for (let i = 5; i >= 0; i--) {
+    bytes[i] = ms;
+    ms = Math.floor(ms / 256);
+  }
   const hex = bytesToHex(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
@@ -7618,6 +7583,16 @@ function extractUuidV7Timestamp(uuid) {
   return Number.parseInt(uuid.slice(0, 8) + uuid.slice(9, 13), 16);
 }
 
+// src/modules/crypto/hmac.ts
+var encodeBinary = (bytes, encoding) => encoding === "hex" ? bytesToHex(bytes) : encodeBase64Url(bytes);
+var importHmacKey = async (secret, usage) => {
+  try {
+    return await getSubtleCrypto().importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, [usage]);
+  } finally {
+    secret.fill(0);
+  }
+};
+
 // src/modules/crypto/token.ts
 function generateToken(byteLength = 32, options = {}) {
   if (typeof byteLength !== "number" || !Number.isFinite(byteLength)) {
@@ -7629,33 +7604,17 @@ function generateToken(byteLength = 32, options = {}) {
   if (byteLength < 1 || byteLength > 1024) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `byteLength must be between 1 and 1024, received ${describeValue(byteLength)}`);
   }
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "base64url");
-  const bytes = new Uint8Array(byteLength);
-  getWebCrypto().getRandomValues(bytes);
-  return encoding === "hex" ? bytesToHex(bytes) : encodeBase64Url(bytes);
+  return encodeBinary(randomBytes(byteLength), encoding);
 }
 
 // src/modules/crypto/digest.ts
-function toLowerAscii(value) {
-  let out = "";
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i];
-  }
-  return out;
-}
 async function sha256(input, options = {}) {
   const bytes = toOwnedBytes(input, "input");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "hex");
-  const digestBuffer = await getSubtleCrypto().digest("SHA-256", bytes);
-  const digest = new Uint8Array(digestBuffer);
-  return encoding === "hex" ? bytesToHex(digest) : encodeBase64Url(digest);
+  return encodeBinary(new Uint8Array(await getSubtleCrypto().digest("SHA-256", bytes)), encoding);
 }
 async function hmacSha256(secret, message, options = {}) {
   const keyBytes = toOwnedBytes(secret, "secret");
@@ -7663,20 +7622,13 @@ async function hmacSha256(secret, message, options = {}) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", "secret must not be empty");
   }
   const msgBytes = toOwnedBytes(message, "message");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "hex");
-  const subtle = getSubtleCrypto();
-  const key = await subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signatureBuffer = await subtle.sign("HMAC", key, msgBytes);
-  const signature = new Uint8Array(signatureBuffer);
-  return encoding === "hex" ? bytesToHex(signature) : encodeBase64Url(signature);
+  const key = await importHmacKey(keyBytes, "sign");
+  return encodeBinary(new Uint8Array(await getSubtleCrypto().sign("HMAC", key, msgBytes)), encoding);
 }
 async function verifyHmacSha256(secret, message, signature, options = {}) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "hex");
   const prefix = options.prefix ?? "";
   if (typeof prefix !== "string") {
@@ -7686,8 +7638,7 @@ async function verifyHmacSha256(secret, message, signature, options = {}) {
   if (typeof signature !== "string") return false;
   if (prefix.length > 0 && !signature.startsWith(prefix)) return false;
   const candidate = prefix.length > 0 ? signature.slice(prefix.length) : signature;
-  const normalizedCandidate = encoding === "hex" ? toLowerAscii(candidate) : candidate;
-  return constantTimeEqual(expected2, normalizedCandidate);
+  return constantTimeEqual(expected2, encoding === "hex" ? candidate.toLowerCase() : candidate);
 }
 
 // src/modules/crypto/base32.ts
@@ -7782,11 +7733,8 @@ var multiplyAdd = (limbs, factor, carry, base) => {
 };
 function encodeBase58(input, options = {}) {
   const { symbols, maxBytes } = resolveBase58(options);
-  if (typeof input === "string" && input.length > maxBytes) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
-  }
-  const bytes = toBytes(input);
-  if (bytes.length > maxBytes) throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
+  const bytes = typeof input === "string" && input.length > maxBytes ? void 0 : toBytes(input);
+  if (!bytes || bytes.length > maxBytes) throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
   let zeros = 0;
   while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
   const limbs = [];
@@ -7867,10 +7815,8 @@ var ULID_RE = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
 var lastMs = -1;
 var lastRandom = 0n;
 var randomBits = () => {
-  const bytes = new Uint8Array(10);
-  getWebCrypto().getRandomValues(bytes);
   let value = 0n;
-  for (const byte of bytes) value = value << 8n | BigInt(byte);
+  for (const byte of randomBytes(10)) value = value << 8n | BigInt(byte);
   return value;
 };
 var render2 = (ms, random) => {
@@ -8119,7 +8065,6 @@ function copyJsonObject(payload) {
 var DEFAULT_MAX_BYTES = 16384;
 var MAX_BYTES2 = 65536;
 var MIN_SECRET_BYTES = 32;
-var HMAC = { name: "HMAC", hash: "SHA-256" };
 var REFUSED_HEADERS = ["crit", "b64", "jku", "jwk", "x5u", "x5c"];
 var resolveMaxBytes = (value) => resolveIntegerOption(value, "options.maxBytes", DEFAULT_MAX_BYTES, 1, MAX_BYTES2);
 var resolveSecret = (secret) => {
@@ -8131,13 +8076,6 @@ var resolveSecret = (secret) => {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `secret must be at least ${MIN_SECRET_BYTES} bytes long for HS256`);
   }
   return bytes;
-};
-var importKey = async (secret, usage) => {
-  try {
-    return await getSubtleCrypto().importKey("raw", secret, HMAC, false, [usage]);
-  } finally {
-    secret.fill(0);
-  }
 };
 var decodeSegment = (segment) => {
   try {
@@ -8210,7 +8148,7 @@ async function signJwtHs256(payload, secret, options = {}) {
     keyBytes.fill(0);
     throw codedRangeError("ERR_OUT_OF_RANGE", `payload must fit in a token of at most ${maxBytes} bytes`);
   }
-  const key = await importKey(keyBytes, "sign");
+  const key = await importHmacKey(keyBytes, "sign");
   const signature = await getSubtleCrypto().sign("HMAC", key, toOwnedBytes(signingInput, "token"));
   return `${signingInput}.${encodeBase64Url(new Uint8Array(signature))}`;
 }
@@ -8225,7 +8163,7 @@ async function verifyJwtHs256(token, secret, options = {}) {
     keyBytes.fill(0);
     return { valid: false, reason: compact2 };
   }
-  const key = await importKey(keyBytes, "verify");
+  const key = await importHmacKey(keyBytes, "verify");
   const authentic = await getSubtleCrypto().verify(
     "HMAC",
     key,

@@ -1,6 +1,6 @@
 import { codedTypeError } from "../../utils/errors";
-import { encodeUtf8 } from "../../utils/utf8";
 import { describeValue } from "../../utils/validate";
+import { toBytes } from "./internal";
 
 const BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const BASE64URL_DECODE = /* @__PURE__ */ (() => {
@@ -17,17 +17,8 @@ const BASE64URL_DECODE = /* @__PURE__ */ (() => {
  * @example encodeBase64Url("hello world") // "aGVsbG8gd29ybGQ"
  */
 export function encodeBase64Url(input: string | Uint8Array): string {
-  const bytes = typeof input === "string"
-    ? encodeUtf8(input)
-    : input instanceof Uint8Array
-      ? input
-      : (() => {
-          throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string or Uint8Array, received ${describeValue(input)}`);
-        })();
-
+  const bytes = toBytes(input);
   const len = bytes.length;
-  if (len === 0) return "";
-
   let out = "";
   let i = 0;
   for (; i + 2 < len; i += 3) {
@@ -39,15 +30,10 @@ export function encodeBase64Url(input: string | Uint8Array): string {
       BASE64URL_ALPHABET[n & 63]!;
   }
   const rem = len - i;
-  if (rem === 1) {
-    const n = bytes[i]! << 16;
-    out += BASE64URL_ALPHABET[(n >>> 18) & 63]! + BASE64URL_ALPHABET[(n >>> 12) & 63]!;
-  } else if (rem === 2) {
-    const n = (bytes[i]! << 16) | (bytes[i + 1]! << 8);
-    out +=
-      BASE64URL_ALPHABET[(n >>> 18) & 63]! +
-      BASE64URL_ALPHABET[(n >>> 12) & 63]! +
-      BASE64URL_ALPHABET[(n >>> 6) & 63]!;
+  if (rem > 0) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8);
+    out += BASE64URL_ALPHABET[n >>> 18]! + BASE64URL_ALPHABET[(n >>> 12) & 63]!;
+    if (rem === 2) out += BASE64URL_ALPHABET[(n >>> 6) & 63]!;
   }
   return out;
 }
@@ -62,14 +48,12 @@ export function decodeBase64Url(input: string): Uint8Array {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
   }
   const len = input.length;
-  if (len === 0) return new Uint8Array(0);
   const rem = len & 3;
   if (rem === 1) {
     throw codedTypeError("ERR_INVALID_FORMAT", "input is not valid unpadded base64url text (invalid length)");
   }
 
-  const outLen = ((len >>> 2) * 3) + (rem === 2 ? 1 : rem === 3 ? 2 : 0);
-  const out = new Uint8Array(outLen);
+  const out = new Uint8Array(Math.floor((len * 3) / 4));
   let outPos = 0;
 
   const decodeChar = (index: number): number => {
@@ -90,22 +74,14 @@ export function decodeBase64Url(input: string): Uint8Array {
     out[outPos++] = n & 0xff;
   }
 
-  if (rem === 2) {
-    const c0 = decodeChar(i);
-    const c1 = decodeChar(i + 1);
-    if ((c1 & 0x0f) !== 0) {
+  if (rem > 0) {
+    const n = (decodeChar(i) << 18) | (decodeChar(i + 1) << 12) | (rem === 3 ? decodeChar(i + 2) << 6 : 0);
+    // Bits below the last whole byte must be zero, otherwise several texts would decode to the same bytes.
+    if ((n & (rem === 3 ? 0xff : 0xffff)) !== 0) {
       throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
     }
-    out[outPos] = (c0 << 2) | (c1 >>> 4);
-  } else if (rem === 3) {
-    const c0 = decodeChar(i);
-    const c1 = decodeChar(i + 1);
-    const c2 = decodeChar(i + 2);
-    if ((c2 & 0x03) !== 0) {
-      throw codedTypeError("ERR_INVALID_FORMAT", "input has non-canonical trailing base64url bits");
-    }
-    out[outPos++] = (c0 << 2) | (c1 >>> 4);
-    out[outPos] = ((c1 & 0x0f) << 4) | (c2 >>> 2);
+    out[outPos++] = n >>> 16;
+    if (rem === 3) out[outPos] = n >>> 8;
   }
 
   return out;

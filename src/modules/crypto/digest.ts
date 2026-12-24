@@ -1,9 +1,9 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 import { constantTimeEqual } from "../security/constant-time";
-import { bytesToHex, getSubtleCrypto, resolveEncoding, toOwnedBytes } from "./internal";
+import { getSubtleCrypto, resolveEncoding, toOwnedBytes } from "./internal";
 import type { BinaryEncoding } from "./internal";
-import { encodeBase64Url } from "./base64url";
+import { encodeBinary, importHmacKey } from "./hmac";
 
 /** Options for {@link sha256} and {@link hmacSha256}. */
 export interface DigestOptions {
@@ -17,15 +17,6 @@ export interface VerifyHmacOptions extends DigestOptions {
   prefix?: string;
 }
 
-function toLowerAscii(value: string): string {
-  let out = "";
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value[i]!;
-  }
-  return out;
-}
-
 /**
  * Computes a SHA-256 digest using standard Web Crypto (`crypto.subtle.digest`).
  * Returns lowercase hex (default, 64 chars) or unpadded Base64URL (43 chars).
@@ -33,13 +24,9 @@ function toLowerAscii(value: string): string {
  */
 export async function sha256(input: string | Uint8Array, options: DigestOptions = {}): Promise<string> {
   const bytes = toOwnedBytes(input, "input");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "hex");
-  const digestBuffer = await getSubtleCrypto().digest("SHA-256", bytes);
-  const digest = new Uint8Array(digestBuffer);
-  return encoding === "hex" ? bytesToHex(digest) : encodeBase64Url(digest);
+  return encodeBinary(new Uint8Array(await getSubtleCrypto().digest("SHA-256", bytes)), encoding);
 }
 
 /**
@@ -58,15 +45,10 @@ export async function hmacSha256(
     throw codedRangeError("ERR_INVALID_ARG_VALUE", "secret must not be empty");
   }
   const msgBytes = toOwnedBytes(message, "message");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "hex");
-  const subtle = getSubtleCrypto();
-  const key = await subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signatureBuffer = await subtle.sign("HMAC", key, msgBytes);
-  const signature = new Uint8Array(signatureBuffer);
-  return encoding === "hex" ? bytesToHex(signature) : encodeBase64Url(signature);
+  const key = await importHmacKey(keyBytes, "sign");
+  return encodeBinary(new Uint8Array(await getSubtleCrypto().sign("HMAC", key, msgBytes)), encoding);
 }
 
 /**
@@ -81,9 +63,7 @@ export async function verifyHmacSha256(
   signature: string,
   options: VerifyHmacOptions = {},
 ): Promise<boolean> {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "hex");
   const prefix = options.prefix ?? "";
   if (typeof prefix !== "string") {
@@ -93,6 +73,6 @@ export async function verifyHmacSha256(
   if (typeof signature !== "string") return false;
   if (prefix.length > 0 && !signature.startsWith(prefix)) return false;
   const candidate = prefix.length > 0 ? signature.slice(prefix.length) : signature;
-  const normalizedCandidate = encoding === "hex" ? toLowerAscii(candidate) : candidate;
-  return constantTimeEqual(expected, normalizedCandidate);
+  // Only A to F lower-case to hexadecimal letters, so no other character can start to match.
+  return constantTimeEqual(expected, encoding === "hex" ? candidate.toLowerCase() : candidate);
 }

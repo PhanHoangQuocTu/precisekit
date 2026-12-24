@@ -47,11 +47,9 @@ const multiplyAdd = (limbs: number[], factor: number, carry: number, base: numbe
  */
 export function encodeBase58(input: string | Uint8Array, options: Base58Options = {}): string {
   const { symbols, maxBytes } = resolveBase58(options);
-  if (typeof input === "string" && input.length > maxBytes) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
-  }
-  const bytes = toBytes(input);
-  if (bytes.length > maxBytes) throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
+  // UTF-8 is never shorter than UTF-16, so oversized text is refused without encoding it.
+  const bytes = typeof input === "string" && input.length > maxBytes ? undefined : toBytes(input);
+  if (!bytes || bytes.length > maxBytes) throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} bytes`);
   let zeros = 0;
   while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
   const limbs: number[] = [];

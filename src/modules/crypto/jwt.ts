@@ -2,6 +2,7 @@ import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { utf8ByteLength } from "../../utils/utf8";
 import { assertObject } from "../../utils/validate";
 import { decodeBase64Url, encodeBase64Url } from "./base64url";
+import { importHmacKey } from "./hmac";
 import { assertText, getSubtleCrypto, resolveIntegerOption, toOwnedBytes } from "./internal";
 import { assertSeconds, findClaimFailure, hasValidClaimTypes, own, resolveClaimPolicy, resolveNow } from "./jwt-claims";
 import { copyJsonObject, parseJsonObject } from "./jwt-json";
@@ -19,7 +20,6 @@ import type {
 const DEFAULT_MAX_BYTES = 16_384;
 const MAX_BYTES = 65_536;
 const MIN_SECRET_BYTES = 32;
-const HMAC = { name: "HMAC", hash: "SHA-256" } as const;
 /** Header parameters that change how a token is processed or select a key from the token itself. */
 const REFUSED_HEADERS = ["crit", "b64", "jku", "jwk", "x5u", "x5c"] as const;
 
@@ -36,14 +36,6 @@ const resolveSecret = (secret: unknown): Uint8Array<ArrayBuffer> => {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `secret must be at least ${MIN_SECRET_BYTES} bytes long for HS256`);
   }
   return bytes;
-};
-
-const importKey = async (secret: Uint8Array<ArrayBuffer>, usage: "sign" | "verify"): Promise<CryptoKey> => {
-  try {
-    return await getSubtleCrypto().importKey("raw", secret, HMAC, false, [usage]);
-  } finally {
-    secret.fill(0);
-  }
 };
 
 interface CompactToken {
@@ -145,7 +137,7 @@ export async function signJwtHs256(
     keyBytes.fill(0);
     throw codedRangeError("ERR_OUT_OF_RANGE", `payload must fit in a token of at most ${maxBytes} bytes`);
   }
-  const key = await importKey(keyBytes, "sign");
+  const key = await importHmacKey(keyBytes, "sign");
   const signature = await getSubtleCrypto().sign("HMAC", key, toOwnedBytes(signingInput, "token"));
   return `${signingInput}.${encodeBase64Url(new Uint8Array(signature))}`;
 }
@@ -177,7 +169,7 @@ export async function verifyJwtHs256(
     keyBytes.fill(0);
     return { valid: false, reason: compact };
   }
-  const key = await importKey(keyBytes, "verify");
+  const key = await importHmacKey(keyBytes, "verify");
   const authentic = await getSubtleCrypto().verify(
     "HMAC",
     key,

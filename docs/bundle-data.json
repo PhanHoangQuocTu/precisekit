@@ -1,22 +1,22 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "node": "v26.15.0",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
   "entry": "dist/index.mjs",
-  "esmSha256": "0f1d5f9507260d173aa56d3f806f5caebc863985c990fa13b60882715ecb6038",
+  "esmSha256": "5b8597e56d3fa5e1033815ef2b02162d0ac333be51003e73eb6955a322936393",
   "exportCount": 336,
   "artifacts": {
     "index.mjs": {
-      "raw": 394915,
-      "gzip": 88421,
-      "brotli": 72394
+      "raw": 392240,
+      "gzip": 88119,
+      "brotli": 72164
     },
     "index.js": {
-      "raw": 402476,
-      "gzip": 89375,
-      "brotli": 73251
+      "raw": 399801,
+      "gzip": 89072,
+      "brotli": 73094
     },
     "index.d.ts": {
       "raw": 172325,
@@ -61,14 +61,14 @@
       "brotli": 6315
     },
     "security": {
-      "raw": 22470,
-      "gzip": 7164,
-      "brotli": 6445
+      "raw": 22313,
+      "gzip": 7111,
+      "brotli": 6411
     },
     "crypto": {
-      "raw": 23606,
-      "gzip": 8205,
-      "brotli": 7396
+      "raw": 22075,
+      "gzip": 7931,
+      "brotli": 7163
     },
     "async": {
       "raw": 24264,
@@ -113,14 +113,14 @@
   },
   "consumers": {
     "full": {
-      "raw": 200507,
-      "gzip": 63528,
-      "brotli": 54432
+      "raw": 198970,
+      "gzip": 63265,
+      "brotli": 54306
     },
     "toNumber": {
       "raw": 2546,
       "gzip": 1271,
-      "brotli": 1116
+      "brotli": 1110
     },
     "normalizeWhitespace": {
       "raw": 1777,
@@ -134,38 +134,38 @@
     },
     "legacyMixed": {
       "raw": 3148,
-      "gzip": 1544,
+      "gzip": 1543,
       "brotli": 1363
     },
     "strip": {
       "raw": 2101,
       "gzip": 1195,
-      "brotli": 1076
+      "brotli": 1078
     },
     "title": {
       "raw": 1905,
       "gzip": 1104,
-      "brotli": 984
+      "brotli": 979
     },
     "firstChar": {
       "raw": 2135,
       "gzip": 1208,
-      "brotli": 1083
+      "brotli": 1085
     },
     "lastChar": {
       "raw": 2134,
       "gzip": 1208,
-      "brotli": 1080
+      "brotli": 1082
     },
     "safeToNumber": {
       "raw": 1664,
       "gzip": 888,
-      "brotli": 795
+      "brotli": 792
     },
     "safeToInteger": {
       "raw": 1875,
       "gzip": 949,
-      "brotli": 848
+      "brotli": 852
     },
     "safeToBigInt": {
       "raw": 1339,
@@ -174,12 +174,12 @@
     },
     "safeToBoolean": {
       "raw": 1285,
-      "gzip": 750,
+      "gzip": 751,
       "brotli": 662
     },
     "safeToString": {
       "raw": 2505,
-      "gzip": 1300,
+      "gzip": 1299,
       "brotli": 1142
     },
     "cleaningMixed": {
@@ -190,12 +190,12 @@
     "money": {
       "raw": 18138,
       "gzip": 7241,
-      "brotli": 6381
+      "brotli": 6368
     },
     "locale": {
       "raw": 16445,
       "gzip": 6798,
-      "brotli": 6028
+      "brotli": 6020
     },
     "normalization": {
       "raw": 8362,
@@ -204,18 +204,18 @@
     },
     "concurrency": {
       "raw": 6326,
-      "gzip": 2680,
-      "brotli": 2399
+      "gzip": 2681,
+      "brotli": 2400
     },
     "businessCalendar": {
       "raw": 6042,
       "gzip": 2488,
-      "brotli": 2249
+      "brotli": 2258
     },
     "security": {
-      "raw": 5830,
-      "gzip": 2533,
-      "brotli": 2260
+      "raw": 5673,
+      "gzip": 2458,
+      "brotli": 2187
     },
     "compactNullish": {
       "raw": 1750,
@@ -230,17 +230,17 @@
     "pickBy": {
       "raw": 2122,
       "gzip": 1174,
-      "brotli": 1049
+      "brotli": 1046
     },
     "omitBy": {
       "raw": 2197,
       "gzip": 1193,
-      "brotli": 1066
+      "brotli": 1067
     },
     "deleteByPath": {
       "raw": 2889,
       "gzip": 1478,
-      "brotli": 1324
+      "brotli": 1332
     },
     "diffObjects": {
       "raw": 4058,
@@ -259,93 +259,93 @@
     },
     "createCircuitBreaker": {
       "raw": 5013,
-      "gzip": 2226,
-      "brotli": 1996
+      "gzip": 2225,
+      "brotli": 1998
     },
     "withFallback": {
       "raw": 2220,
       "gzip": 1202,
-      "brotli": 1075
+      "brotli": 1071
     },
     "sanitizeFilename": {
       "raw": 3854,
       "gzip": 1827,
-      "brotli": 1642
+      "brotli": 1648
     },
     "escapeCsvCell": {
       "raw": 2632,
       "gzip": 1380,
-      "brotli": 1234
+      "brotli": 1233
     },
     "parseCsv": {
-      "raw": 5782,
-      "gzip": 2495,
-      "brotli": 2255
+      "raw": 5625,
+      "gzip": 2429,
+      "brotli": 2189
     },
     "generateUuidV7": {
-      "raw": 3345,
-      "gzip": 1613,
-      "brotli": 1472
+      "raw": 3272,
+      "gzip": 1617,
+      "brotli": 1469
     },
     "amortizeLoan": {
       "raw": 18849,
       "gzip": 7602,
-      "brotli": 6719
+      "brotli": 6713
     },
     "createTokenBucket": {
       "raw": 5703,
-      "gzip": 2484,
-      "brotli": 2247
+      "gzip": 2483,
+      "brotli": 2245
     },
     "serializeError": {
       "raw": 5035,
       "gzip": 2163,
-      "brotli": 1962
+      "brotli": 1959
     },
     "createMoneyHelper": {
       "raw": 31767,
       "gzip": 11217,
-      "brotli": 9890
+      "brotli": 9882
     },
     "parseTokenUnits": {
       "raw": 13616,
       "gzip": 5357,
-      "brotli": 4899
+      "brotli": 4893
     },
     "formatTokenUnits": {
       "raw": 5058,
       "gzip": 2300,
-      "brotli": 2045
+      "brotli": 2056
     },
     "netPresentValue": {
       "raw": 16574,
-      "gzip": 6917,
-      "brotli": 6065
+      "gzip": 6918,
+      "brotli": 6080
     },
     "generateUlid": {
-      "raw": 3162,
-      "gzip": 1602,
-      "brotli": 1445
+      "raw": 3166,
+      "gzip": 1610,
+      "brotli": 1457
     },
     "verifyJwtHs256": {
-      "raw": 9794,
-      "gzip": 4056,
-      "brotli": 3664
+      "raw": 9462,
+      "gzip": 3925,
+      "brotli": 3545
     },
     "encodeHex": {
-      "raw": 2764,
-      "gzip": 1431,
-      "brotli": 1284
+      "raw": 2607,
+      "gzip": 1366,
+      "brotli": 1225
     },
     "nextCronDate": {
       "raw": 11645,
-      "gzip": 4967,
-      "brotli": 4499
+      "gzip": 4968,
+      "brotli": 4504
     },
     "stringifyCsv": {
-      "raw": 7454,
-      "gzip": 3032,
-      "brotli": 2720
+      "raw": 7297,
+      "gzip": 2973,
+      "brotli": 2671
     }
   },
   "subpathConsumers": {
@@ -370,19 +370,19 @@
       "brotli": 5668
     },
     "crypto/generateUlid": {
-      "raw": 2070,
-      "gzip": 1051,
-      "brotli": 931
+      "raw": 2074,
+      "gzip": 1052,
+      "brotli": 930
     },
     "crypto/verifyJwtHs256": {
-      "raw": 8671,
-      "gzip": 3498,
-      "brotli": 3151
+      "raw": 8339,
+      "gzip": 3366,
+      "brotli": 3039
     },
     "crypto/encodeHex": {
-      "raw": 1675,
-      "gzip": 869,
-      "brotli": 772
+      "raw": 1518,
+      "gzip": 806,
+      "brotli": 735
     },
     "date/nextCronDate": {
       "raw": 10524,
@@ -390,9 +390,9 @@
       "brotli": 3986
     },
     "security/stringifyCsv": {
-      "raw": 6335,
-      "gzip": 2482,
-      "brotli": 2217
+      "raw": 6178,
+      "gzip": 2422,
+      "brotli": 2183
     }
   }
 }

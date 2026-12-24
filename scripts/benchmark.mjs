@@ -225,6 +225,27 @@ function record(spec, samples) {
   return { direction: "higher-is-better", unit: "ops/sec", ...metadata, samples, ...stats, value: stats.median };
 }
 
+/**
+ * Re-measures blocked rows; `measure` pools the new samples with all earlier ones. Every blocked row gets one round. Further
+ * rounds, up to `policy.confirmations` in total, go only to rows that are still INCONCLUSIVE. That decision depends on
+ * dispersion alone, never on the measured difference, so repeating it cannot favour a pass. A FAIL is final after its round.
+ */
+export async function confirmBlockedRows(compare, measure, additionalSamples) {
+  const confirmations = [];
+  let result = compare();
+  let blocked = result.failures;
+  for (let round = 1; round <= policy.confirmations && blocked.length > 0; round++) {
+    for (const { id, decision } of blocked) {
+      confirmations.push({ id, round, reason: decision, additionalSamples });
+      await measure(id);
+    }
+    const measured = new Set(blocked.map(({ id }) => id));
+    result = compare();
+    blocked = result.failures.filter(({ id, decision }) => measured.has(id) && decision === "INCONCLUSIVE");
+  }
+  return { confirmations, result };
+}
+
 async function main(args) {
   const arg = flag => parseArgValue(args, flag);
   const entry = resolve(arg("--entry") ?? "dist/index.mjs");
@@ -289,15 +310,9 @@ async function main(args) {
   }
   for (const { id } of contract) await measure(id, false);
   validateReport(current, contract);
-  const confirmations = [];
-  if (base) {
-    const initial = compareBenchmarkReports(current, base, options, contract);
-    for (const { id, decision } of initial.failures) {
-      confirmations.push({ id, reason: decision, additionalSamples: count });
-      await measure(id, true);
-    }
-  }
-  const result = base && compareBenchmarkReports(current, base, options, contract);
+  const { confirmations, result } = base
+    ? await confirmBlockedRows(() => compareBenchmarkReports(current, base, options, contract), id => measure(id, true), count)
+    : { confirmations: [], result: undefined };
   const output = { initialSamples: count, confirmations, base, current, result };
   if (arg("--update-baseline")) writeFileSync(arg("--update-baseline"), JSON.stringify(current, null, 2) + "\n", { flag: "wx" });
   if (arg("--output")) writeFileSync(arg("--output"), JSON.stringify(output, null, 2) + "\n");

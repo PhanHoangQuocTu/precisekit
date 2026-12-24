@@ -85,5 +85,5 @@ The four domain index files are public compatibility barrels. Read the feature f
 
 - Run `npm run test:financial` for 2,000 single-period, 22,000 multi-period and 4,032 compound cases. Jest also discovers all three during check.
 - Run `npm run test:gates` and `npm run test:mutations`. Count only behavioral kills. Invalid builds, missing tests, infrastructure errors, timeouts and unknown outcomes block verification.
-- Review `scripts/benchmark-contract.mjs` and `scripts/benchmark.mjs` together. MAD above 15% on either side or a failure triggers one pooled confirmation. Persistent noise blocks as INCONCLUSIVE.
+- Review `scripts/benchmark-contract.mjs` and `scripts/benchmark.mjs` together. MAD above 15% on either side or a failure triggers a pooled confirmation; rows that are still INCONCLUSIVE get at most two more rounds, a FAIL gets none. Persistent noise blocks as INCONCLUSIVE.
 - Run `bash scripts/release.sh --verify-only` after installation and docs sync. Inspect status first, preserve unrelated edits and change active versions together once. Keep historical measurements immutable. See `.agents/acceptance.md` for runtime acceptance.

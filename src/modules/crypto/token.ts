@@ -1,8 +1,8 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 import type { BinaryEncoding } from "./internal";
-import { bytesToHex, getWebCrypto, resolveEncoding } from "./internal";
-import { encodeBase64Url } from "./base64url";
+import { encodeBinary } from "./hmac";
+import { randomBytes, resolveEncoding } from "./internal";
 
 /** Options for {@link generateToken}. */
 export interface GenerateTokenOptions {
@@ -25,11 +25,7 @@ export function generateToken(byteLength = 32, options: GenerateTokenOptions = {
   if (byteLength < 1 || byteLength > 1024) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `byteLength must be between 1 and 1024, received ${describeValue(byteLength)}`);
   }
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const encoding = resolveEncoding(options.encoding, "base64url");
-  const bytes = new Uint8Array(byteLength);
-  getWebCrypto().getRandomValues(bytes);
-  return encoding === "hex" ? bytesToHex(bytes) : encodeBase64Url(bytes);
+  return encodeBinary(randomBytes(byteLength), encoding);
 }

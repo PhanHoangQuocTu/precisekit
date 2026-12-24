@@ -116,6 +116,7 @@ for (const [id, target, replacement] of [
   ["M14-metadata", "row[key] === value", 'key === "required" || row[key] === value'],
   ["M15-noise", 'if (noisy) decision = "INCONCLUSIVE"', 'if (noisy) decision = "PASS"'],
   ["M16-threshold", "loss > fail", "loss >= fail"],
+  ["M46-confirmation-final", 'measured.has(id) && decision === "INCONCLUSIVE"', "measured.has(id)"],
 ]) {
   MUTANTS.push({ id, domain: "benchmark", file: "scripts/benchmark.mjs", target, replacement,
     tests: ["scripts/benchmark.test.mjs"] });
@@ -132,6 +133,9 @@ for (const [id, domain, file, target, replacement, suite] of [
     "now > exp + tolerance", "crypto/jwt"],
   ["M21-jwt-audience", "crypto", "crypto/jwt-claims.ts", "if (!actual.some((value) => audience.includes(value)))",
     "if (actual.length === 0)", "crypto/jwt"],
+  ["M47-hmac-secret-copy", "crypto", "crypto/hmac.ts", "secret.fill(0);", "", "crypto/secret-copies"],
+  ["M48-base64url-trailing-bits", "crypto", "crypto/base64url.ts", "(n & (rem === 3 ? 0xff : 0xffff)) !== 0",
+    "(n & (rem === 3 ? 0x7f : 0xffff)) !== 0", "crypto/base64url-canonical"],
   ["M22-base32-trailing-bits", "crypto", "crypto/base32.ts", "(buffer & ((1 << bits) - 1)) !== 0",
     "(buffer & ((1 << bits) - 1)) < 0", "crypto/encodings"],
   ["M23-base58-leading-zeros", "crypto", "crypto/base58.ts", "symbols[0]!.repeat(zeros) + digits",
@@ -220,7 +224,7 @@ async function distribute(items, task) {
 
 async function evaluate(tests, workRoot) {
   const args = tests[0].endsWith(".mjs")
-    ? ["--test", "--test-reporter=tap", "--test-name-pattern=mandatory metadata|both dispersions|threshold boundaries", ...tests]
+    ? ["--test", "--test-reporter=tap", "--test-name-pattern=mandatory metadata|both dispersions|threshold boundaries|a regression is final", ...tests]
     : [resolve(ROOT, "node_modules/jest/bin/jest.js"), "--json", "--runInBand", "--no-coverage", "--runTestsByPath", ...tests];
   const run = await execute(args, workRoot);
   const status = classify(run, tests.length);

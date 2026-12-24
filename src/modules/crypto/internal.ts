@@ -47,6 +47,9 @@ export function getWebCrypto(): Crypto {
   return webCrypto;
 }
 
+/** `length` fresh bytes from the platform CSPRNG. */
+export const randomBytes = (length: number): Uint8Array => getWebCrypto().getRandomValues(new Uint8Array(length));
+
 export function getSubtleCrypto(): SubtleCrypto {
   const webCrypto = getWebCrypto();
   if (!webCrypto.subtle || typeof webCrypto.subtle.digest !== "function" || typeof webCrypto.subtle.sign !== "function") {

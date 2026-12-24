@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
-import { MAX_ID_TIMESTAMP, assertText, bytesToHex, getWebCrypto, resolveIdTimestamp } from "./internal";
+import { assertObject, describeValue } from "../../utils/validate";
+import { MAX_ID_TIMESTAMP, assertText, bytesToHex, randomBytes, resolveIdTimestamp } from "./internal";
 
 /** Options for {@link generateUuidV7}. */
 export interface UuidV7Options {
@@ -22,14 +22,11 @@ let lastUuidV7Seq = 0;
  * @example generateUuidV7() // "0194..."
  */
 export function generateUuidV7(options: UuidV7Options = {}): string {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const hasExplicitTimestamp = options.timestamp !== undefined;
   let ms = resolveIdTimestamp(hasExplicitTimestamp ? options.timestamp : Date.now());
 
-  const bytes = new Uint8Array(16);
-  getWebCrypto().getRandomValues(bytes);
+  const bytes = randomBytes(16);
 
   if (!hasExplicitTimestamp) {
     if (ms > lastUuidV7Ms || lastUuidV7Ms - ms > MAX_UUIDV7_BACKWARD_DRIFT_MS) {
@@ -55,17 +52,14 @@ export function generateUuidV7(options: UuidV7Options = {}): string {
     bytes[6] = (bytes[6]! & 0x0f) | 0x70;
   }
 
-  // Write 48-bit big-endian Unix millisecond timestamp into bytes[0..5].
-  const ts = BigInt(ms);
-  bytes[0] = Number((ts >> 40n) & 0xffn);
-  bytes[1] = Number((ts >> 32n) & 0xffn);
-  bytes[2] = Number((ts >> 24n) & 0xffn);
-  bytes[3] = Number((ts >> 16n) & 0xffn);
-  bytes[4] = Number((ts >> 8n) & 0xffn);
-  bytes[5] = Number(ts & 0xffn);
-
   // RFC 9562 variant (10xx) in top 2 bits of byte 8.
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+
+  // 48-bit big-endian Unix milliseconds in bytes 0 to 5; storing into a Uint8Array keeps the lowest 8 bits.
+  for (let i = 5; i >= 0; i--) {
+    bytes[i] = ms;
+    ms = Math.floor(ms / 256);
+  }
 
   const hex = bytesToHex(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;

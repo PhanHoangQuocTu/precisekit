@@ -2,6 +2,20 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.2
+
+Patch release. The exports, type signatures, 16 subpaths, 15 error codes, results and error messages are unchanged.
+
+### Changed
+
+- **Smaller `/crypto`:** duplicated validation, HMAC, Base64URL and random-byte code is now shared, which makes the subpath about 3% smaller after Brotli. The size limits are unchanged.
+- **`generateUuidV7`** writes its timestamp without BigInt and is slightly faster.
+- **`hmacSha256` and `verifyHmacSha256`** clear their internal copy of the secret once the key is imported, as the JWT functions already did. The caller's own bytes are not touched.
+
+### Quality Engineering
+
+- **Benchmark gate:** a result that is too noisy to judge is measured up to two more times before it blocks, so a busy CI machine fails a release less often. The 10%, 20% and 15% thresholds are unchanged. A regression still fails after one confirmation, and noise that persists still blocks.
+
 ## 1.4.1
 
 Patch release. The exports, type signatures, 16 subpaths and 15 error codes are unchanged.

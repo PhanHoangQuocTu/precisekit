@@ -7,23 +7,9 @@ export function encodeUtf8(value: string): Uint8Array {
     return cachedEncoder.encode(value);
   }
   const bytes: number[] = [];
-  for (let i = 0; i < value.length; i++) {
-    let code = value.charCodeAt(i);
-    if (code >= 0xd800 && code <= 0xdbff) {
-      if (i + 1 < value.length) {
-        const next = value.charCodeAt(i + 1);
-        if (next >= 0xdc00 && next <= 0xdfff) {
-          code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
-          i++;
-        } else {
-          code = 0xfffd;
-        }
-      } else {
-        code = 0xfffd;
-      }
-    } else if (code >= 0xdc00 && code <= 0xdfff) {
-      code = 0xfffd;
-    }
+  for (const character of value) {
+    let code = character.codePointAt(0)!;
+    if (code >= 0xd800 && code <= 0xdfff) code = 0xfffd; // iteration only yields a surrogate when it is unpaired
     if (code < 0x80) {
       bytes.push(code);
     } else if (code < 0x800) {
