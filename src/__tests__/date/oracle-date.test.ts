@@ -141,6 +141,12 @@ describe("formatDate with an explicit time zone", () => {
   test("reads fields in the requested zone", () => {
     expect(formatDate(instant, "yyyy-MM-dd HH:mm:ss.SSS xxx", { timeZone: "Asia/Ho_Chi_Minh" })).toBe("2026-01-16 00:30:45.123 +07:00");
     expect(formatDate(instant, "yyyy-MM-dd HH:mm xxx", { timeZone: "America/New_York" })).toBe("2026-01-15 12:30 -05:00");
+    // A UTC host only exercises the Z shortcut unless a nonzero zone is explicit.
+    const offsets = "X XX XXX XXXX XXXXX x xx xxx xxxx xxxxx O OOOO";
+    expect(formatDate(instant, offsets, { timeZone: "America/New_York" }))
+      .toBe("-05 -0500 -05:00 -0500 -05:00 -05 -0500 -05:00 -0500 -05:00 GMT-5 GMT-05:00");
+    expect(formatDate(instant, offsets, { timeZone: "Asia/Kathmandu" }))
+      .toBe("+0545 +0545 +05:45 +0545 +05:45 +0545 +0545 +05:45 +0545 +05:45 GMT+5:45 GMT+05:45");
     expect(formatDate(instant, "HH:mm XXX", { timeZone: "UTC" })).toBe("17:30 Z");
     expect(formatDate(instant, "HH:mm xxx OOOO", { timeZone: "Asia/Kolkata" })).toBe("23:00 +05:30 GMT+05:30");
     expect(formatDate(instant, "EEEE, do MMMM", { timeZone: "Pacific/Auckland" })).toBe("Friday, 16th January");
