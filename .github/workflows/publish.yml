@@ -117,7 +117,15 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:bench
-      - run: npm run bench:ci
+      - name: Run statistical benchmark regression gate (interleaved A/B vs baseline commit on same runner)
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(node -p 'require("./scripts/benchmark-baseline.json").commit')"
+          BASE_DIR="$(mktemp -d)"
+          trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"' EXIT
+          git worktree add --detach "$BASE_DIR" "$BASE_SHA"
+          (cd "$BASE_DIR" && npm ci && npm run build)
+          node scripts/benchmark.mjs --compare-entry "$BASE_DIR/dist/index.mjs" --warn-regression 10 --max-regression 20
       - run: npm run docs:sync
       - name: Generated documentation must already be synchronized
         run: git diff --exit-code -- docs README.md llms.txt .github/repository-metadata.json

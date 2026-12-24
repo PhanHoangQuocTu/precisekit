@@ -70,21 +70,22 @@ jobs:
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: npm ci
       - run: npm run build
-      - name: Run statistical benchmark regression gate (interleaved A/B on PR, baseline on push)
+      - name: Run statistical benchmark regression gate (interleaved A/B on same runner)
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
-            BASE_DIR="$(mktemp -d)"
-            trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"' EXIT
-            git worktree add --detach "$BASE_DIR" "$PR_BASE_SHA"
-            (cd "$BASE_DIR" && npm ci && npm run build)
-            node scripts/benchmark.mjs --compare-entry "$BASE_DIR/dist/index.mjs" --warn-regression 10 --max-regression 20
+            BASE_SHA="$PR_BASE_SHA"
           else
-            npm run bench:ci
+            BASE_SHA="$(node -p 'require("./scripts/benchmark-baseline.json").commit')"
           fi
+          BASE_DIR="$(mktemp -d)"
+          trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"' EXIT
+          git worktree add --detach "$BASE_DIR" "$BASE_SHA"
+          (cd "$BASE_DIR" && npm ci && npm run build)
+          node scripts/benchmark.mjs --compare-entry "$BASE_DIR/dist/index.mjs" --warn-regression 10 --max-regression 20
 
   packed-consumers:
     needs: verify
