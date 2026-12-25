@@ -14,8 +14,8 @@ This repository is a **published, zero-runtime-dependency TypeScript utility lib
 
 Scale effort to risk so small tasks stay fast and token-efficient:
 - **Tier 0 (Read-only / Audit / Q&A):** inspect & report only; no file edits or version bump.
-- **Tier 1 (Patch `1.3.x`):** targeted audit → concise inline plan → implement → verify & self-review → zero-stale-info gate.
-- **Tier 2 (Minor/Major `1.4.0+`):** full 6-stage lifecycle with `plans/vX.Y.Z/design.md` approved before editing code.
+- **Tier 1 (Patch `1.x.y`):** targeted audit → concise inline plan → implement → verify & self-review → zero-stale-info gate.
+- **Tier 2 (Minor/Major `1.x.0+` / `2.0.0`):** full 6-stage lifecycle with `plans/vX.Y.Z/design.md` approved before editing code.
 
 Six stages for code/release tasks:
 1. **Audit & review** relevant source, tests, exports, security/bundle signals, and active docs.

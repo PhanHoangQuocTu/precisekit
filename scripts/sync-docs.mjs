@@ -1,5 +1,5 @@
 import { plainText, scriptJson } from "./docs-text.mjs";
-import { SEO_GUIDES, renderGuidePage } from "./seo-guides.mjs";
+import { SEO_GUIDES, renderGuidePage, resolveGuideCopy } from "./seo-guides.mjs";
 // Synchronizes package-owned documentation metadata and copies the built ESM bundle used by the playground.
 // Run after `npm run build`; `npm run test:site` fails when any generated value is stale.
 import assert from "node:assert/strict";
@@ -38,9 +38,8 @@ const ownerPersonLd = {
   email: `mailto:${owner.email}`,
   sameAs: owner.sameAs,
 };
-const releaseDate = typeof metadata.releaseDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(metadata.releaseDate)
-  ? metadata.releaseDate
-  : "2026-12-23";
+assert.match(metadata.releaseDate ?? "", /^\d{4}-\d{2}-\d{2}$/, "package.json must declare a YYYY-MM-DD releaseDate");
+const releaseDate = metadata.releaseDate;
 const bundleName = `${name.split("/").at(-1)}.mjs`;
 const target = new URL(`../docs/assets/${bundleName}`, import.meta.url);
 const [scope, packageBase] = name.split("/");
@@ -110,8 +109,13 @@ const CONSUMER_LABELS = [
   ["createCircuitBreaker", "<code>createCircuitBreaker</code>"], ["withFallback", "<code>withFallback</code>"],
   ["createTokenBucket", "<code>createTokenBucket</code>"],
   ["sanitizeFilename", "<code>sanitizeFilename</code>"], ["escapeCsvCell", "<code>escapeCsvCell</code>"],
-  ["parseCsv", "<code>parseCsv</code>"], ["generateUuidV7", "<code>generateUuidV7</code>"],
-  ["amortizeLoan", "<code>amortizeLoan</code>"], ["serializeError", "<code>serializeError</code>"],
+  ["parseCsv", "<code>parseCsv</code>"], ["stringifyCsv", "<code>stringifyCsv</code>"],
+  ["generateUuidV7", "<code>generateUuidV7</code>"], ["generateUlid", "<code>generateUlid</code>"],
+  ["verifyJwtHs256", "<code>verifyJwtHs256</code>"], ["encodeHex", "<code>encodeHex</code>"],
+  ["createMoneyHelper", "<code>createMoneyHelper</code>"], ["parseTokenUnits", "<code>parseTokenUnits</code>"],
+  ["formatTokenUnits", "<code>formatTokenUnits</code>"], ["netPresentValue", "<code>netPresentValue</code>"],
+  ["amortizeLoan", "<code>amortizeLoan</code>"], ["nextCronDate", "<code>nextCronDate</code>"],
+  ["serializeError", "<code>serializeError</code>"],
 ];
 const SUBPATH_LABELS = [
   "runtime", "validator", "errors", "crypto", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
@@ -195,10 +199,10 @@ site = replaceMarker(site, "release-summary", `<ul>${releaseSummary}</ul>`);
 site = replaceMarker(
   site,
   "guides-list",
-  SEO_GUIDES.map(
-    (guide) =>
-      `<article class="recipe"><h3><a href="guides/${guide.slug}/">${escapeHtml(guide.shortTitle)}</a></h3><p>${escapeHtml(guide.description)}</p></article>`,
-  ).join(""),
+  SEO_GUIDES.map((rawGuide) => {
+    const guide = resolveGuideCopy(rawGuide, measurement);
+    return `<article class="recipe"><h3><a href="guides/${guide.slug}/">${escapeHtml(guide.shortTitle)}</a></h3><p>${escapeHtml(guide.description)}</p></article>`;
+  }).join(""),
 );
 site = replaceMarker(site, "footer-version", `Version ${version}`);
 site = replaceMarker(site, "bundle-fact", `<dt>${kb(full.gzip)}</dt><dd>Full-root browser bundle, minified + gzip. Named imports are measured separately. <a href="#size">Compare releases</a>.</dd>`);
@@ -255,6 +259,31 @@ let readme = await read("../README.md");
 for (const [key, value] of [["display-name", branding.displayName], ["tagline", branding.tagline], ["description", metadata.description]]) {
   readme = replaceMarker(readme, key, escapeHtml(value));
 }
+const subpathBrotliValues = SUBPATH_LABELS.filter((key) => measurement.subpaths?.[key]).map((key) => measurement.subpaths[key].brotli);
+const minSubKb = (Math.min(...subpathBrotliValues) / 1000).toFixed(1);
+const maxSubKb = (Math.max(...subpathBrotliValues) / 1000).toFixed(1);
+readme = replaceOne(
+  readme,
+  /<img alt="Subpaths \d+\.\d to \d+\.\d kB Brotli" src="https:\/\/img\.shields\.io\/badge\/subpaths-\d+\.\d(?:–|%E2%80%93)\d+\.\d%20kB%20Brotli-0b5fff">/,
+  `<img alt="Subpaths ${minSubKb} to ${maxSubKb} kB Brotli" src="https://img.shields.io/badge/subpaths-${minSubKb}–${maxSubKb}%20kB%20Brotli-0b5fff">`,
+  "README subpath size range badge",
+);
+readme = replaceOne(
+  readme,
+  /16 domain subpaths \(`\d+\.\d–\d+\.\d kB` Brotli\)/,
+  `16 domain subpaths (\`${minSubKb}–${maxSubKb} kB\` Brotli)`,
+  "README subpath size range bullet",
+);
+readme = readme
+  .split("\n")
+  .map((line) => {
+    if (!line.startsWith("| ") || line.includes("`#16`")) return line;
+    return line.replace(/(`(?:@fatdevcon\/precisekit)?\/([a-z]+)` \()(\d+\.\d)( kB)/g, (fullMatch, prefix, sub, _oldSize, suffix) => {
+      const measured = measurement.subpaths?.[sub]?.brotli;
+      return Number.isInteger(measured) ? `${prefix}${(measured / 1000).toFixed(1)}${suffix}` : fullMatch;
+    });
+  })
+  .join("\n");
 await writeFile(new URL("../README.md", import.meta.url), readme);
 // Reviewable desired GitHub About settings; synchronization never calls GitHub.
 await mkdir(new URL("../.github/", import.meta.url), { recursive: true });

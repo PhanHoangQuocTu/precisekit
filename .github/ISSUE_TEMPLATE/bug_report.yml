@@ -12,7 +12,7 @@ body:
     attributes:
       label: PreciseKit version
       description: The output of `npm ls @fatdevcon/precisekit`.
-      placeholder: "1.4.3"
+      placeholder: "1.4.4"
     validations:
       required: true
   - type: input

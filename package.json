@@ -1,7 +1,7 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.4.3",
-  "releaseDate": "2026-12-24",
+  "version": "1.4.4",
+  "releaseDate": "2026-12-25",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
   "branding": {

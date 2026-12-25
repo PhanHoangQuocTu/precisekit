@@ -8,13 +8,8 @@ const FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
 
 export type { CsvOptions };
 
-/**
- * Escapes a single CSV cell per RFC 4180 and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR)
- * on string values by prefixing a single quote (`'`). Finite JS `number` and `bigint` values stay numeric literals.
- * @example escapeCsvCell("=CMD|' /C calc'!A0") // "'=CMD|' /C calc'!A0"
- */
-export function escapeCsvCell(value: unknown, options: CsvOptions = {}): string {
-  const { delimiter, protectFormulas } = resolveCsvOptions(options);
+/** Internal single-owner cell escaper for pre-validated CSV options. */
+export function escapeResolvedCsvCell(value: unknown, options: { delimiter: string; protectFormulas: boolean }): string {
   if (value === null || value === undefined) return "";
 
   let text: string;
@@ -31,14 +26,23 @@ export function escapeCsvCell(value: unknown, options: CsvOptions = {}): string 
     isStringLike = true;
   }
 
-  if (protectFormulas && isStringLike && FORMULA_TRIGGER.test(text)) {
+  if (options.protectFormulas && isStringLike && FORMULA_TRIGGER.test(text)) {
     text = `'${text}`;
   }
 
-  if (text.includes(delimiter) || text.includes('"') || text.includes("\n") || text.includes("\r")) {
+  if (text.includes(options.delimiter) || text.includes('"') || text.includes("\n") || text.includes("\r")) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;
+}
+
+/**
+ * Escapes a single CSV cell per RFC 4180 and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR)
+ * on string values by prefixing a single quote (`'`). Finite JS `number` and `bigint` values stay numeric literals.
+ * @example escapeCsvCell("=CMD|' /C calc'!A0") // "'=CMD|' /C calc'!A0"
+ */
+export function escapeCsvCell(value: unknown, options: CsvOptions = {}): string {
+  return escapeResolvedCsvCell(value, resolveCsvOptions(options));
 }
 
 /**
@@ -48,7 +52,7 @@ export function escapeCsvCell(value: unknown, options: CsvOptions = {}): string 
 export function formatCsvRow(values: readonly unknown[], options: CsvOptions = {}): string {
   assertArray(values, "values");
   const resolved = resolveCsvOptions(options);
-  return values.map((cell) => escapeCsvCell(cell, resolved)).join(resolved.delimiter);
+  return values.map((cell) => escapeResolvedCsvCell(cell, resolved)).join(resolved.delimiter);
 }
 
 /** Options for {@link parseCsv}. */

@@ -55,7 +55,7 @@ Run the narrowest domain check while iterating, then run full gates before repor
 
 All canonical project invariants live in `.claude/rules/*.md` and apply equally to every agent:
 
-- **Risk Tiers:** Tier 0 (read-only/Q&A: no edits, no version bump), Tier 1 (patch `1.3.x`: audit -> concise plan -> TDD fix -> verify -> zero-stale sync), Tier 2 (minor/major: formal `plans/vX.Y.Z/design.md` approved before editing code).
+- **Risk Tiers:** Tier 0 (read-only/Q&A: no edits, no version bump), Tier 1 (patch `1.x.y`: audit -> concise plan -> TDD fix -> verify -> zero-stale sync), Tier 2 (minor/major: formal `plans/vX.Y.Z/design.md` approved before editing code).
 - **Hard invariants:** Zero runtime dependencies, `sideEffects: false`, readable unminified `dist/`, strict SemVer 2.0.0 (`1.x`), no silent precision loss, no `Number` money approximation, no ReDoS/prototype pollution, owner entity `Phan Hoàng Quốc Tú`.
 - **Actions requiring explicit maintainer permission:** `git commit`, `git push`, `git tag`, `git reset --hard`, `git clean -fd`, `npm publish`, `deno publish`, creating PRs/releases, modifying remote repository settings or secrets.
 

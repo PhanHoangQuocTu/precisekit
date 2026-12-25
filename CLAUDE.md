@@ -14,8 +14,8 @@
 | Tier | Scope | Required workflow |
 | --- | --- | --- |
 | **Tier 0 — Read-only** | Audits, reviews, analysis, Q&A | Read & report only. Do **not** edit files or bump version. |
-| **Tier 1 — Patch (`1.3.x`)** | Bug/security fixes, test/docs/tooling hardening | Targeted Audit → concise inline plan → Implement → Verify & Self-Review → Zero Stale Info Gate (`docs:sync` + `test:site`). |
-| **Tier 2 — Minor/Major (`1.4.0+`)** | New public APIs, subpaths, architectural or SEO upgrades | Full 6-Stage Lifecycle + formal `plans/vX.Y.Z/design.md` approved before editing code. |
+| **Tier 1 — Patch (`1.x.y`)** | Bug/security fixes, test/docs/tooling hardening | Targeted Audit → concise inline plan → Implement → Verify & Self-Review → Zero Stale Info Gate (`docs:sync` + `test:site`). |
+| **Tier 2 — Minor/Major (`1.x.0+` / `2.0.0`)** | New public APIs, subpaths, architectural or SEO upgrades | Full 6-Stage Lifecycle + formal `plans/vX.Y.Z/design.md` approved before editing code. |
 
 ## Six-stage release lifecycle
 

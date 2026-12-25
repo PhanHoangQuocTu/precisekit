@@ -2802,7 +2802,27 @@ function encodeUtf8(value) {
   return new Uint8Array(bytes);
 }
 function utf8ByteLength(value) {
-  return encodeUtf8(value).byteLength;
+  let bytes = 0;
+  const len = value.length;
+  for (let i = 0; i < len; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 128) {
+      bytes += 1;
+    } else if (code < 2048) {
+      bytes += 2;
+    } else if (code >= 55296 && code <= 56319 && i + 1 < len) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 56320 && next <= 57343) {
+        bytes += 4;
+        i++;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
 }
 
 // src/modules/helper/json.ts
@@ -7043,8 +7063,7 @@ var resolveCsvOptions = (options) => {
 
 // src/modules/security/csv.ts
 var FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
-function escapeCsvCell(value, options = {}) {
-  const { delimiter, protectFormulas } = resolveCsvOptions(options);
+function escapeResolvedCsvCell(value, options) {
   if (value === null || value === void 0) return "";
   let text;
   let isStringLike = false;
@@ -7059,18 +7078,21 @@ function escapeCsvCell(value, options = {}) {
     text = String(value);
     isStringLike = true;
   }
-  if (protectFormulas && isStringLike && FORMULA_TRIGGER.test(text)) {
+  if (options.protectFormulas && isStringLike && FORMULA_TRIGGER.test(text)) {
     text = `'${text}`;
   }
-  if (text.includes(delimiter) || text.includes('"') || text.includes("\n") || text.includes("\r")) {
+  if (text.includes(options.delimiter) || text.includes('"') || text.includes("\n") || text.includes("\r")) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;
 }
+function escapeCsvCell(value, options = {}) {
+  return escapeResolvedCsvCell(value, resolveCsvOptions(options));
+}
 function formatCsvRow(values, options = {}) {
   assertArray(values, "values");
   const resolved = resolveCsvOptions(options);
-  return values.map((cell) => escapeCsvCell(cell, resolved)).join(resolved.delimiter);
+  return values.map((cell) => escapeResolvedCsvCell(cell, resolved)).join(resolved.delimiter);
 }
 function parseCsv(input, options = {}) {
   if (typeof input !== "string") {
@@ -7312,17 +7334,17 @@ function stringifyCsv(rows, options = {}) {
   let bytes = includeBom ? 3 : 0;
   let cells = 0;
   const separatorBytes = utf8ByteLength(delimiter);
-  const writeRecord = (values) => {
-    if (values.length > maxColumns) throw exceeds("maxColumns", maxColumns);
-    cells += values.length;
+  const writeRecord = (count, at) => {
+    if (count > maxColumns) throw exceeds("maxColumns", maxColumns);
+    cells += count;
     if (cells > maxCells) throw exceeds("maxCells", maxCells);
-    bytes += (values.length - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    bytes += (count - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
     const fields = [];
-    for (let i = 0; i < values.length; i++) {
-      const value = values[i];
+    for (let i = 0; i < count; i++) {
+      const value = at(i);
       if (typeof value === "string" && bytes + value.length > maxBytes) throw exceeds("maxBytes", maxBytes);
-      let field = escapeCsvCell(value, cellOptions);
-      const isBlankRecord = field === "" && values.length === 1;
+      let field = escapeResolvedCsvCell(value, cellOptions);
+      const isBlankRecord = field === "" && count === 1;
       const looksLikeBom = lines.length === 0 && i === 0 && !includeBom && field.charCodeAt(0) === 65279;
       if (isBlankRecord || looksLikeBom) field = `"${field}"`;
       bytes += utf8ByteLength(field);
@@ -7332,7 +7354,7 @@ function stringifyCsv(rows, options = {}) {
     lines.push(fields.join(delimiter));
   };
   const list = Array.isArray(headers) ? resolveHeaderList(headers) : void 0;
-  if (list) writeRecord(list);
+  if (list) writeRecord(list.length, (i) => list[i]);
   const arrayRows = rows.length > 0 && Array.isArray(rows[0]);
   if (arrayRows && headers === true) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.headers must be false or a list of names when rows are arrays");
@@ -7347,7 +7369,7 @@ function stringifyCsv(rows, options = {}) {
       if (list && row.length !== list.length) {
         throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have one cell per header (${list.length}); row ${index} has ${row.length}`);
       }
-      writeRecord(row);
+      writeRecord(row.length, (i) => row[i]);
       continue;
     }
     if (Array.isArray(row)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `rows must contain only arrays or only plain objects; row ${index} is an array`);
@@ -7358,14 +7380,15 @@ function stringifyCsv(rows, options = {}) {
         if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have at least one column; row ${index} is empty`);
         columns = keys;
         known = new Set(keys);
-        if (headers !== false) writeRecord(keys);
+        if (headers !== false) writeRecord(keys.length, (i) => keys[i]);
       }
       const extra = keys.find((key) => !known.has(key));
       if (extra !== void 0) {
         throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must share the first row's keys; row ${index} adds ${describeValue(extra)}. Pass options.headers to select fields`);
       }
     }
-    writeRecord(columns.map((key) => readField(record, key, index)));
+    const cols = columns;
+    writeRecord(cols.length, (i) => readField(record, cols[i], index));
   }
   const text = lines.join(newline);
   return includeBom ? `\uFEFF${text}` : text;

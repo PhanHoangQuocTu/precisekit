@@ -156,8 +156,13 @@ const consumerKeys = {
   createCircuitBreaker: "createCircuitBreaker", withFallback: "withFallback",
   createTokenBucket: "createTokenBucket",
   sanitizeFilename: "sanitizeFilename", escapeCsvCell: "escapeCsvCell",
-  parseCsv: "parseCsv", generateUuidV7: "generateUuidV7",
-  amortizeLoan: "amortizeLoan", serializeError: "serializeError",
+  parseCsv: "parseCsv", stringifyCsv: "stringifyCsv",
+  generateUuidV7: "generateUuidV7", generateUlid: "generateUlid",
+  verifyJwtHs256: "verifyJwtHs256", encodeHex: "encodeHex",
+  createMoneyHelper: "createMoneyHelper", parseTokenUnits: "parseTokenUnits",
+  formatTokenUnits: "formatTokenUnits", netPresentValue: "netPresentValue",
+  amortizeLoan: "amortizeLoan", nextCronDate: "nextCronDate",
+  serializeError: "serializeError",
 };
 const subpathKeys = ["runtime", "validator", "errors", "crypto", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
 const consumerRows = [...marker("bundle-consumers").matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
@@ -335,6 +340,8 @@ for (const guide of SEO_GUIDES) {
   assert.ok(guideHtml.includes(`Version ${version}`), `guide ${guide.slug} version mismatch`);
   assert.ok(!/\sstyle="/.test(guideHtml), `guide ${guide.slug} must not use inline style attributes`);
   assert.equal(guideHtml.includes("[object Object]"), false, `guide ${guide.slug} contains unformatted object`);
+  assert.equal(/\{\{[^}]+\}\}/.test(guideHtml), false, `guide ${guide.slug} contains unresolved template token`);
+  assert.equal(/\b15 (?:tiny |curated )?(?:domain )?subpaths\b|~5 kB Brotli|~2\.4 kB Brotli|0\.3–7\.3 kB|74 bits of CSPRNG entropy/.test(guideHtml), false, `guide ${guide.slug} contains stale hardcoded metric`);
   const guideLd = [...guideHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, j]) => JSON.parse(j));
   const techArticle = guideLd.find((entry) => entry["@type"] === "TechArticle");
   assert.ok(techArticle, `guide ${guide.slug} needs TechArticle JSON-LD`);
@@ -410,6 +417,12 @@ for (const [, subpath, size] of readmeSizes) {
 const subpathBytes = Object.values(measuredSubpaths).map(entry => entry.brotli);
 const sizeRange = [Math.min(...subpathBytes), Math.max(...subpathBytes)].map(kilobytes);
 assert.ok(readme.includes(`Subpaths ${sizeRange.join(" to ")} kB Brotli`), "README.md size badge must match the measured range");
+assert.ok(readme.includes(`16 domain subpaths (\`${sizeRange.join("–")} kB\` Brotli)`), "README.md intro bullet must match the measured subpath range");
+assert.ok(readme.includes("[New in 1.4](#new-in-14)"), "README.md Contents must link to New in 1.4");
+for (const workflowApi of ["verifyJwtHs256", "generateUlid", "nextCronDate", "parseTokenUnits", "internalRateOfReturn", "stringifyCsv"]) {
+  assert.ok(readme.includes(`\`${workflowApi}\``), `README.md must list v1.4 API \`${workflowApi}\``);
+}
+assert.equal(/\{\{[^}]+\}\}|~5 kB Brotli|~2\.4 kB Brotli|0\.3–7\.3 kB|15 tiny domain subpaths/.test(site), false, "docs/index.html must not contain unresolved or stale guide metrics");
 const apiSurface = JSON.parse(apiSurfaceRaw);
 const rootSymbolSet = new Set([...Object.keys(apiSurface.rootExports), ...apiSurface.rootTypes]);
 const docSources = [

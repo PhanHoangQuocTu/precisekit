@@ -18,9 +18,9 @@
 
 <!-- package-metadata:description -->Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.<!-- /package-metadata:description -->
 
-- **Exact by default**: decimal and BigInt arithmetic, minor-unit money, compound interest, loan amortization, basis points, and strict locale parsing.
-- **Edge-native Web Crypto & boundary security**: RFC 9562 UUIDv7, CSPRNG tokens, strict Base64URL, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse/escape, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
-- **Small, verified & auditable**: zero runtime dependencies, 16 domain subpaths (`0.3–13.7 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
+- **Exact by default**: decimal and BigInt arithmetic, minor-unit money, compound interest, loan amortization, NPV/IRR, exact Web3 token units (0–78 decimals), basis points, and strict locale parsing.
+- **Edge-native Web Crypto & boundary security**: HS256 JWT (`signJwtHs256`/`verifyJwtHs256`), RFC 9562 UUIDv7, ULID, CSPRNG tokens, strict Base64URL/Base32/Base58/hex, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse & stringify, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
+- **Dates, async & auditable distribution**: DST-safe IANA timezones, five-field Cron schedules, ISO 8601 durations, business calendars, async streaming backpressure & circuit breakers — zero runtime dependencies, 16 domain subpaths (`0.3–13.7 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -30,7 +30,7 @@
 
 ## Contents
 
-[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.3](#new-in-13) ·
+[Install](#install) · [Quick start](#quick-start) · [Why PreciseKit](#why-precisekit) · [Guides](#guides) · [Workflows](#workflows) · [New in 1.4](#new-in-14) · [New in 1.3](#new-in-13) ·
 [Cookbooks](#cookbooks) · [Compatibility](#compatibility) · [Bundle size](#bundle-size-and-tree-shaking) ·
 [Error handling](#error-handling) · [Stability](#stability-and-semver) · [Security](#security) · [Migration](#migration) · [Author](#author-and-maintainer) · [Contributing](#contributing-and-license)
 
@@ -76,7 +76,7 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.2 kB Brotli) |
 | IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (11.0 kB) |
 | Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
-| RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.4 kB Brotli) |
+| RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.5 kB Brotli) |
 | Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.5 kB) · `/object` (2.8 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
@@ -85,13 +85,13 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 
 | Need | APIs |
 | --- | --- |
-| Exact money & fintech | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `calculateTax`, `applyDiscount`, `compoundInterest`, `amortizeLoan`, `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, `percentToRate`, `rateToPercent`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
-| Web Crypto & IDs | `generateUuidV7`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
+| Exact money, valuation & token units | `toMinorUnits`, `fromMinorUnits`, `allocateMoney`, `splitMoney`, `prorateMoney`, `prorateByDays`, `calculateTax`, `applyDiscount`, `compoundInterest`, `amortizeLoan`, `netPresentValue`, `internalRateOfReturn`, `parseTokenUnits`, `formatTokenUnits`, `convertTokenUnits`, `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, `percentToRate`, `rateToPercent`, `addMoney`, `subtractMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`, `convertMoney`, `roundMoney`, `formatMoney`, `isZeroMoney`, `isPositiveMoney`, `isNegativeMoney`, `createMoneyHelper` |
+| Web Crypto, JWT, IDs & encodings | `signJwtHs256`, `verifyJwtHs256`, `decodeJwt`, `generateUuidV7`, `extractUuidV7Timestamp`, `generateUlid`, `extractUlidTimestamp`, `generateToken`, `encodeBase64Url`, `decodeBase64Url`, `encodeBase32`, `decodeBase32`, `encodeBase58`, `decodeBase58`, `encodeHex`, `decodeHex`, `isHexAddress`, `shortenAddress`, `sha256`, `hmacSha256`, `verifyHmacSha256`, `constantTimeEqual` |
 | External data | `normalizeRecord`, `normalizeArray`, `createRecordNormalizer`, `createArrayNormalizer`, nullable `safeTo*` converters, `trySync`, `tryAsync`, `getErrorCode`, `getErrorArgument`, `serializeError` |
 | Locale parsing | `parseLocalizedNumber`, `parseLocalizedCurrency`, `parseLocalizedPercent` |
 | Async streaming & resilience | `mapAsyncIterable`, `batchAsyncIterable`, `createTokenBucket`, `mapConcurrent`, `mapSettledConcurrent`, `batchAsync`, `createConcurrencyLimiter`, `createRateLimiter`, `createCircuitBreaker`, `withFallback`, `dedupeAsync`, `memoizeAsync`, `pollUntil`, `createBackoffDelay`, `withRetry`, `withTimeout` |
-| Dates, ISO durations & business calendars | `parseIsoDuration`, `formatIsoDuration`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
-| CSV, URLs, filenames & logs | `parseCsv`, `escapeCsvCell`, `formatCsvRow`, `isValidLuhn`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath` |
+| Dates, Cron, ISO durations & business calendars | `parseCron`, `isValidCron`, `matchesCron`, `nextCronDate`, `nextCronOccurrences`, `parseIsoDuration`, `formatIsoDuration`, `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays`, `isValidCalendarDate`, `compareCalendarDates`, `addCalendarDays`, `subCalendarDays`, `differenceInCalendarDateDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `toCalendarDateInTimeZone` |
+| CSV, URLs, filenames & logs | `parseCsv`, `stringifyCsv`, `escapeCsvCell`, `formatCsvRow`, `isValidLuhn`, `isSafeRedirectUrl`, `getSafeRedirectTarget`, `redactSensitiveFields`, `sanitizeUrlForLogging`, `constantTimeEqual`, `safeJsonParse`, `sanitizeFilename`, `isSafeRelativePath` |
 | Collections and objects | `compactNullish`, `pickBy`, `omitBy`, `pick`, `omit`, `getByPath`, `hasByPath`, `setByPath`, `deleteByPath`, `flattenObject`, `unflattenObject`, `diffObjects`, `deepMerge` |
 | Existing utilities | Exact arithmetic, date/timezone formatting, Unicode text, immutable collections, retry, debounce and validators |
 
@@ -127,7 +127,7 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 
 ## New in 1.3
 
-- **Edge-native Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`, `2.4 kB` Brotli):** added subpath `#16` with RFC 9562 §6.2 monotonic `generateUuidV7` (strictly increasing up to 4,096 IDs/ms), `generateToken` (CSPRNG), strict RFC 4648 `encodeBase64Url` / `decodeBase64Url`, `sha256`, `hmacSha256`, and constant-time webhook `verifyHmacSha256` (`prefix: "sha256="`) — 100% Web Crypto, zero `node:*` or `Buffer` imports.
+- **Edge-native Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`):** added subpath `#16` (expanded in `1.4` with HS256 JWT, ULID & Base32/Base58/hex) with RFC 9562 §6.2 monotonic `generateUuidV7` (strictly increasing up to 4,096 IDs/ms), `generateToken` (CSPRNG), strict RFC 4648 `encodeBase64Url` / `decodeBase64Url`, `sha256`, `hmacSha256`, and constant-time webhook `verifyHmacSha256` (`prefix: "sha256="`) — 100% Web Crypto, zero `node:*` or `Buffer` imports.
 - **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and linear-time `isValidLuhn`.
 - **RFC 4180 CSV parsing & ISO 8601 durations (`@fatdevcon/precisekit/security`, `/date`):** added single-pass `parseCsv` (BOM stripping, multiline quotes, `maxBytes`/`maxRows` DoS guards, prototype-safe `headers: true`) plus `parseIsoDuration` and `formatIsoDuration`.
 - **Async streaming backpressure & Token Bucket (`@fatdevcon/precisekit/async`):** added pull-based `mapAsyncIterable` (bounded concurrency, ordered/unordered, upstream `iterator.return()` cleanup), `batchAsyncIterable`, and burst-friendly `createTokenBucket`.
@@ -413,6 +413,21 @@ const quote = await withFallback(
 );
 ```
 
+### 5. HS256 JWT, DST-safe Cron & exact token units
+
+```ts
+import { signJwtHs256, verifyJwtHs256, generateUlid } from "@fatdevcon/precisekit/crypto";
+import { nextCronDate } from "@fatdevcon/precisekit/date";
+import { parseTokenUnits, formatTokenUnits, internalRateOfReturn } from "@fatdevcon/precisekit/money";
+
+const token = await signJwtHs256({ sub: "user_1", jti: generateUlid() }, secret, { expiresInSec: 900 });
+const verified = await verifyJwtHs256(token, secret);
+const nextRun = nextCronDate("0 9 * * MON-FRI", { timeZone: "Asia/Ho_Chi_Minh" });
+const wei = parseTokenUnits("1.5", 18); // 1500000000000000000n
+const display = formatTokenUnits(wei, 18, { minFractionDigits: 2 }); // "1.50"
+const irr = internalRateOfReturn(["-1000", "600", "600"]); // "0.130662"
+```
+
 ## CommonJS
 
 ```js
@@ -506,6 +521,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.4.3 → 1.4.4`:** drop-in patch release. Exports, types, 16 subpaths, 15 error codes, results and error messages are unchanged; `utf8ByteLength`, `parseCsv`, `stringifyCsv` and `decodeJwt` are faster with lower allocation overhead, and all active docs/guides are synchronized to live measurements.
 - **Upgrading to 1.4.3** — Token coefficients allow 1,024 digits including zeros, excluding sign, point and exponent. The decimal engine accepts nonzero leading exponents from −300,000 through 300,000. Decimal input is limited to 1,040 characters including exponent notation. Integer strings allow 1,024 digits plus one optional sign. Scales are 0–78. Parsed and converted units must have magnitude below 10^1024. Upscaling beyond that bound now raises `ERR_OUT_OF_RANGE`.
 - **Upgrading `1.4.1 → 1.4.2`:** drop-in patch release. Exports, types, results and error messages are unchanged, and `/crypto` is about 3% smaller.
 - **Upgrading `1.4.0 → 1.4.1`:** drop-in patch release with the same exports and types. Numeric offset zones such as `"+05:30"` now work in every time-zone function on Node.js 20, and `deepClone` or `deepMerge` on input too deep for the call stack throws a `RangeError` with `ERR_OUT_OF_RANGE` instead of an uncoded one.

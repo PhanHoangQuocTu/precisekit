@@ -28,7 +28,27 @@ export function encodeUtf8(value: string): Uint8Array {
   return new Uint8Array(bytes);
 }
 
-/** Returns UTF-8 byte length of a string without import-time work. */
+/** Returns UTF-8 byte length of a string without allocating a buffer or import-time work. */
 export function utf8ByteLength(value: string): number {
-  return encodeUtf8(value).byteLength;
+  let bytes = 0;
+  const len = value.length;
+  for (let i = 0; i < len; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < len) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i++;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
 }

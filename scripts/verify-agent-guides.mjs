@@ -104,8 +104,8 @@ for (const rel of allGuideFiles) {
     }
   }
 
-  // Check for hardcoded stale minor/patch version numbers like 1.3.0..1.3.3 (ignore 1.3.x / 1.x / 2.0.0 / 1.0.0 SemVer policy prose)
-  for (const match of text.matchAll(/\b1\.3\.[0-9]+\b/g)) {
+  // Check for hardcoded stale minor/patch version numbers (ignore 1.x / 1.0.0 / 2.0.0 SemVer policy prose, and allow historical domain-intro headings like v1.4.0)
+  for (const match of text.matchAll(/(?<!v)\b1\.[3-9]\.[0-9]+\b/g)) {
     if (match[0] !== pkg.version) {
       violations.push(`${rel}: contains hardcoded stale version "${match[0]}" (current package.json version is "${pkg.version}")`);
     }

@@ -2,6 +2,15 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.4
+
+Patch release with unchanged public exports, 16 subpaths, 15 error codes, TypeScript declarations, results and error messages.
+
+- **Zero-allocation UTF-8 length:** `utf8ByteLength` now counts UTF-8 bytes directly in a single pass without allocating a `Uint8Array`, reducing GC pressure and accelerating `parseCsv` (~3× faster), `stringifyCsv` and `decodeJwt`.
+- **Faster CSV serialization:** `formatCsvRow` and `stringifyCsv` now use an internal pre-validated cell escaper in `csv.ts` and avoid per-row intermediate arrays for object rows, improving 1,000-row `stringifyCsv` throughput by ~50% while shrinking both `parseCsv` and `stringifyCsv` consumer bundles.
+- **Synchronized documentation & zero-stale guards:** refreshed `README.md` (above-the-fold summary, Contents link to `New in 1.4`, complete `Workflows` table covering all 1.4 APIs, and v1.4 Cookbook), added the 9 v1.4 named-import consumers to `docs/index.html`, replaced hardcoded subpath sizes/counts in all 13 SEO guides with live values from `docs/bundle-data.json`, updated UUIDv7 documentation to reflect RFC 9562 §6.2 73-bit entropy + 12-bit monotonic counter, and hardened `verify-site.mjs` and `verify-agent-guides.mjs` against stale metrics and versions.
+- **Benchmark baseline & tests:** raised the A/B benchmark contract baseline to `1.4.3` (`2f888c2`) and added differential `utf8ByteLength` tests (including surrogate pairs and lone surrogates) plus a targeted UTF-8 mutation check.
+
 ## 1.4.3
 
 Patch candidate with the same public exports and declarations.

@@ -1,7 +1,7 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { utf8ByteLength } from "../../utils/utf8";
 import { assertArray, assertInteger, assertObject, describeValue } from "../../utils/validate";
-import { escapeCsvCell } from "./csv";
+import { escapeResolvedCsvCell } from "./csv";
 import { DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS, resolveCsvOptions } from "./csv-options";
 import type { CsvOptions } from "./csv-options";
 
@@ -112,18 +112,18 @@ export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Re
   let bytes = includeBom ? 3 : 0;
   let cells = 0;
   const separatorBytes = utf8ByteLength(delimiter);
-  const writeRecord = (values: readonly unknown[]): void => {
-    if (values.length > maxColumns) throw exceeds("maxColumns", maxColumns);
-    cells += values.length;
+  const writeRecord = (count: number, at: (index: number) => unknown): void => {
+    if (count > maxColumns) throw exceeds("maxColumns", maxColumns);
+    cells += count;
     if (cells > maxCells) throw exceeds("maxCells", maxCells);
-    bytes += (values.length - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    bytes += (count - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
     const fields: string[] = [];
-    for (let i = 0; i < values.length; i++) {
-      const value = values[i];
+    for (let i = 0; i < count; i++) {
+      const value = at(i);
       // Escaping never shortens text, so an oversized string is refused before it is copied.
       if (typeof value === "string" && bytes + value.length > maxBytes) throw exceeds("maxBytes", maxBytes);
-      let field = escapeCsvCell(value, cellOptions);
-      const isBlankRecord = field === "" && values.length === 1;
+      let field = escapeResolvedCsvCell(value, cellOptions);
+      const isBlankRecord = field === "" && count === 1;
       const looksLikeBom = lines.length === 0 && i === 0 && !includeBom && field.charCodeAt(0) === 0xfeff;
       if (isBlankRecord || looksLikeBom) field = `"${field}"`;
       bytes += utf8ByteLength(field);
@@ -134,7 +134,7 @@ export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Re
   };
 
   const list = Array.isArray(headers) ? resolveHeaderList(headers) : undefined;
-  if (list) writeRecord(list);
+  if (list) writeRecord(list.length, (i) => list[i]);
   const arrayRows = rows.length > 0 && Array.isArray(rows[0]);
   if (arrayRows && headers === true) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", "options.headers must be false or a list of names when rows are arrays");
@@ -149,7 +149,7 @@ export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Re
       if (list && row.length !== list.length) {
         throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have one cell per header (${list.length}); row ${index} has ${row.length}`);
       }
-      writeRecord(row);
+      writeRecord(row.length, (i) => row[i]);
       continue;
     }
     if (Array.isArray(row)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `rows must contain only arrays or only plain objects; row ${index} is an array`);
@@ -160,14 +160,15 @@ export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Re
         if (keys.length === 0) throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must have at least one column; row ${index} is empty`);
         columns = keys;
         known = new Set(keys);
-        if (headers !== false) writeRecord(keys);
+        if (headers !== false) writeRecord(keys.length, (i) => keys[i]);
       }
       const extra = keys.find((key) => !known!.has(key));
       if (extra !== undefined) {
         throw codedRangeError("ERR_INVALID_ARG_VALUE", `rows must share the first row's keys; row ${index} adds ${describeValue(extra)}. Pass options.headers to select fields`);
       }
     }
-    writeRecord(columns!.map((key) => readField(record, key, index)));
+    const cols = columns!;
+    writeRecord(cols.length, (i) => readField(record, cols[i]!, index));
   }
   const text = lines.join(newline);
   return includeBom ? `\uFEFF${text}` : text;

@@ -261,12 +261,12 @@ const errPayload = serializeError(new TypeError("Invalid payload"));`,
     title: "Zero-Dependency Rate Limiter, Circuit Breaker, Single-Flight Dedupe & Retry",
     shortTitle: "Async Resilience & Concurrency",
     description:
-      "Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in ~5 kB Brotli.",
+      "Compose abort-aware retries, jittered exponential backoff, timeouts, sliding-window rate limiters, single-flight deduplication, timer-free circuit breakers, and fallbacks in {{subpath:async}} Brotli.",
     keywords:
       "circuit breaker typescript zero dependency, rate limiter javascript, single flight dedupe async, p-retry alternative, p-limit alternative, opossum alternative, abort signal retry",
     subpaths: ["async", "errors"],
     intro:
-      "Resilient backend and Edge services need more than a bare fetch() call: they need bounded concurrency, sliding-window rate limiting, single-flight request coalescing, retries with jittered backoff, circuit breaking, and graceful fallbacks. PreciseKit ships all of these in @fatdevcon/precisekit/async (~5 kB Brotli, zero dependencies, full AbortSignal support).",
+      "Resilient backend and Edge services need more than a bare fetch() call: they need bounded concurrency, sliding-window rate limiting, single-flight request coalescing, retries with jittered backoff, circuit breaking, and graceful fallbacks. PreciseKit ships all of these in @fatdevcon/precisekit/async ({{subpath:async}} Brotli, zero dependencies, full AbortSignal support).",
     highlights: [
       ["Timer-free Circuit Breaker", "createCircuitBreaker uses timestamp cooldowns (zero lingering timers), caps half-open probes, ignores AbortError by default, and rejects open calls with ERR_CIRCUIT_OPEN."],
       ["Graceful Fallback Composition", "withFallback pairs naturally with createCircuitBreaker and withTimeout to serve cached/degraded values without swallowing caller aborts."],
@@ -335,7 +335,7 @@ export const getRates = (base: string, signal?: AbortSignal) =>
     title: "Zero-Dependency TypeScript Utilities for Cloudflare Workers, Hono, Next.js Edge & Zod",
     shortTitle: "Edge, Workers & Framework Recipes",
     description:
-      "Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and 0.3–7.3 kB tree-shakeable subpaths.",
+      "Use PreciseKit in Cloudflare Workers, Vercel Edge, Deno, Bun, Hono, Next.js App Router, and Zod schemas with zero Node.js/DOM assumptions and {{subpathRange}} tree-shakeable subpaths.",
     keywords:
       "cloudflare workers typescript utilities, vercel edge zero dependency, hono rate limiter circuit breaker, zod exact money transform, nextjs edge middleware utilities",
     subpaths: ["runtime", "money", "async", "security", "normalization"],
@@ -343,7 +343,7 @@ export const getRates = (base: string, signal?: AbortSignal) =>
       "Every PreciseKit release is bundled with esbuild platform: \"neutral\" and verified in an isolated WinterCG/Edge VM with zero Node.js, DOM, Bun, or Deno globals. Import only the subpath you need so Edge cold starts and worker bundle sizes stay tiny.",
     highlights: [
       ["Verified zero Node/DOM globals", "Tested on every commit in an isolated Edge VM (npm run test:edge) alongside Node 20–26, Bun, Deno, and Chromium."],
-      ["15 tiny domain subpaths", "@fatdevcon/precisekit/runtime is 0.3 kB Brotli, /validator is 0.5 kB, /errors is 1.6 kB, /text is 2.2 kB, /security is 4.6 kB."],
+      ["{{subpathCount}} tiny domain subpaths", "@fatdevcon/precisekit/runtime is {{subpath:runtime}} Brotli, /validator is {{subpath:validator}}, /errors is {{subpath:errors}}, /text is {{subpath:text}}, /security is {{subpath:security}}."],
       ["Drop-in Zod refinement/transform", "Combine Zod schema parsing with safeToDecimalString, isValidCalendarDate, sanitizeFilename, and isSafeRedirectUrl."],
       ["Drop-in Hono / Next.js Edge protection", "Use createRateLimiter, createCircuitBreaker, withFallback, and constantTimeEqual directly in Edge handlers."],
     ],
@@ -399,9 +399,9 @@ export async function handleCheckout(rawBody: string, signature: string, secret:
       "uuidv7 typescript, web crypto hmac sha256, verify webhook signature cloudflare workers, base64url typescript zero dependency, csprng token generator, edge crypto utilities",
     subpaths: ["crypto", "security"],
     intro:
-      "Verifying Stripe, GitHub, Shopify, VNPay, or MoMo webhooks on Cloudflare Workers, Vercel Edge, Deno, and Node.js often breaks when libraries import node:crypto or Buffer. @fatdevcon/precisekit/crypto uses 100% Web Crypto (globalThis.crypto) and pure-JS RFC 4648 Base64URL in ~2.4 kB Brotli.",
+      "Verifying Stripe, GitHub, Shopify, VNPay, or MoMo webhooks on Cloudflare Workers, Vercel Edge, Deno, and Node.js often breaks when libraries import node:crypto or Buffer. @fatdevcon/precisekit/crypto uses 100% Web Crypto (globalThis.crypto) and pure-JS RFC 4648 Base64URL in {{subpath:crypto}} Brotli (including HS256 JWT, ULID, and Base32/Base58/hex).",
     highlights: [
-      ["RFC 9562 UUIDv7", "generateUuidV7 embeds a 48-bit Unix millisecond timestamp plus 74 bits of CSPRNG entropy for lexicographically sortable, B-tree-friendly primary keys."],
+      ["RFC 9562 UUIDv7", "generateUuidV7 embeds a 48-bit Unix millisecond timestamp with a 12-bit monotonic counter (rand_a) and 73 bits of CSPRNG entropy per millisecond for lexicographically sortable, B-tree-friendly primary keys."],
       ["Constant-time webhook HMAC", "hmacSha256 and verifyHmacSha256 support hex/base64url and optional header prefixes like sha256=, comparing tags via constantTimeEqual without leaking timing."],
       ["Strict RFC 4648 Base64URL", "encodeBase64Url and decodeBase64Url handle arbitrary UTF-8 strings and Uint8Arrays without Buffer/btoa limits, rejecting padding, whitespace, and non-canonical trailing bits."],
       ["CSPRNG random tokens", "generateToken(32) returns unpadded base64url or hex API keys, CSRF nonces, and session IDs directly from crypto.getRandomValues."],
@@ -785,7 +785,41 @@ usd.netPresentValue("0.10", cashFlows); // "41.32"`,
   },
 ];
 
-export function renderGuidePage(guide, { name, version, homepage, repository, branding, measurement, owner, releaseDate = "2026-12-23" }) {
+/** Interpolates measured bundle metrics into guide prose so generated HTML never carries stale sizes or counts. */
+export function resolveGuideText(text, measurement) {
+  const subpaths = measurement?.subpaths ?? {};
+  const entries = Object.values(subpaths).map((entry) => entry.brotli).filter((value) => Number.isInteger(value));
+  const kb = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
+  const range = entries.length > 0
+    ? `${(Math.min(...entries) / 1000).toFixed(1)}–${(Math.max(...entries) / 1000).toFixed(1)} kB`
+    : "";
+  return text.replace(/\{\{(subpathCount|subpathRange|subpath:[a-z]+)\}\}/g, (token, key) => {
+    if (key === "subpathCount") return String(Object.keys(subpaths).length);
+    if (key === "subpathRange") return range;
+    const name = key.slice("subpath:".length);
+    const bytes = subpaths[name]?.brotli;
+    if (!Number.isInteger(bytes)) throw new Error(`Missing Brotli measurement for subpath "${name}" (${token})`);
+    return kb(bytes);
+  });
+}
+
+export function resolveGuideCopy(guide, measurement) {
+  return {
+    ...guide,
+    description: resolveGuideText(guide.description, measurement),
+    intro: resolveGuideText(guide.intro, measurement),
+    highlights: guide.highlights.map(([head, body]) => [
+      resolveGuideText(head, measurement),
+      resolveGuideText(body, measurement),
+    ]),
+  };
+}
+
+export function renderGuidePage(rawGuide, { name, version, homepage, repository, branding, measurement, owner, releaseDate }) {
+  if (typeof releaseDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) {
+    throw new Error(`renderGuidePage requires a YYYY-MM-DD releaseDate, received ${String(releaseDate)}`);
+  }
+  const guide = resolveGuideCopy(rawGuide, measurement);
   const canonical = `${homepage}guides/${guide.slug}/`;
   const socialImage = `${homepage}assets/og-image.png`;
   const kb = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
