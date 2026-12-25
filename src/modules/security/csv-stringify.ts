@@ -81,10 +81,12 @@ const readField = (row: object, key: string, index: number): unknown => {
  * empty, dates use ISO 8601, numbers and bigints are never prefixed.
  *
  * `[]` gives `""` (or only the header when a list is given). A record with one empty cell is written as `""` in quotes so that it is
- * not mistaken for a blank line. A row without columns is rejected. With `protectFormulas: false`, {@link parseCsv} returns an equal
- * matrix for string rows; with protection, text starting with `=`, `+`, `-`, `@`, tab or CR gains a leading apostrophe.
+ * not mistaken for a blank line. A row without columns is rejected. `options.maxBytes` includes the UTF-8 BOM (3 bytes when
+ * `includeBom: true`, so empty output with a BOM requires at least 3 bytes), headers, column separators, escaped quotes, formula
+ * prefixes and newlines. With `protectFormulas: false`, {@link parseCsv} returns an equal matrix for string rows; with protection,
+ * text starting with `=`, `+`, `-`, `@`, tab or CR gains a leading apostrophe.
  * That protection lowers the risk in common spreadsheets but cannot cover every program and import mode.
- * @throws RangeError `ERR_OUT_OF_RANGE` as soon as a row, column, cell or byte limit is passed.
+ * @throws RangeError `ERR_OUT_OF_RANGE` as soon as a row, column, cell or byte limit is passed (including when `includeBom` exceeds `maxBytes`).
  * @example stringifyCsv([{ name: "Alice", note: "=1+1" }]) // "name,note\nAlice,'=1+1"
  */
 export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Readonly<Record<string, unknown>>[], options: StringifyCsvOptions = {}): string {
@@ -110,22 +112,51 @@ export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Re
 
   const lines: string[] = [];
   let bytes = includeBom ? 3 : 0;
+  if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
+  let upperBytes = bytes;
+  let exactBytes = false;
   let cells = 0;
   const separatorBytes = utf8ByteLength(delimiter);
+  const recomputeExactBytes = (rowFixedBytes: number, currentFields: readonly string[]): number => {
+    let total = includeBom ? 3 : 0;
+    for (let j = 0; j < lines.length; j++) {
+      if (j > 0) total += newline.length;
+      total += utf8ByteLength(lines[j] as string);
+    }
+    total += rowFixedBytes;
+    for (let j = 0; j < currentFields.length; j++) {
+      total += utf8ByteLength(currentFields[j] as string);
+    }
+    return total;
+  };
   const writeRecord = (count: number, at: (index: number) => unknown): void => {
     if (count > maxColumns) throw exceeds("maxColumns", maxColumns);
     cells += count;
     if (cells > maxCells) throw exceeds("maxCells", maxCells);
-    bytes += (count - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    const rowFixedBytes = (count - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    bytes += rowFixedBytes;
+    upperBytes += rowFixedBytes;
+    if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
     const fields: string[] = [];
     for (let i = 0; i < count; i++) {
       const value = at(i);
-      // Escaping never shortens text, so an oversized string is refused before it is copied.
+      // Escaping never shortens text, and every UTF-16 code unit encodes to 1..3 UTF-8 bytes.
       if (typeof value === "string" && bytes + value.length > maxBytes) throw exceeds("maxBytes", maxBytes);
       let field = escapeResolvedCsvCell(value, cellOptions);
       const isBlankRecord = field === "" && count === 1;
       const looksLikeBom = lines.length === 0 && i === 0 && !includeBom && field.charCodeAt(0) === 0xfeff;
       if (isBlankRecord || looksLikeBom) field = `"${field}"`;
+      if (!exactBytes) {
+        upperBytes += field.length * 3;
+        if (upperBytes > maxBytes) {
+          exactBytes = true;
+          bytes = recomputeExactBytes(rowFixedBytes, fields);
+        } else {
+          bytes += field.length;
+          fields.push(field);
+          continue;
+        }
+      }
       bytes += utf8ByteLength(field);
       if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
       fields.push(field);

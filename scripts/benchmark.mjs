@@ -272,7 +272,7 @@ async function main(args) {
     const api = await import(pathToFileURL(path).href);
     const specs = createSpecs(api);
     const expected = isBase ? workloads.filter(w => !isCandidateOnly(w)) : workloads;
-    const added = expected.filter(w => w.since === "1.4.0");
+    const added = expected.filter(w => w.since !== undefined);
     const operations = added.length > 0 ? await createV140Operations(api) : {};
     for (const workload of added) {
       // Awaiting one Web Crypto call at a time mostly measures how fast the system wakes a pool thread, which varies widely

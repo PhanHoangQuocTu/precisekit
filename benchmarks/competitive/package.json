@@ -1,0 +1,17 @@
+{
+  "name": "precisekit-competitive-benchmarks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated, reproducible competitive performance and bundle benchmarks for PreciseKit (never published).",
+  "dependencies": {
+    "es-toolkit": "1.54.0",
+    "esbuild": "0.28.2",
+    "lodash": "4.18.1",
+    "lodash-es": "4.18.1",
+    "remeda": "2.62.4"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

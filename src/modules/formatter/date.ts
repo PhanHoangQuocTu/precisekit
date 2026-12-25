@@ -36,17 +36,14 @@ export function formatDuration(
   return parts.slice(0, maxUnits).join(" ");
 }
 
-const DURATION_UNITS: Record<string, number> = {};
-for (const [names, size] of [
-  [["ms", "msec", "msecs", "millisecond", "milliseconds"], 1],
-  [["s", "sec", "secs", "second", "seconds"], 1000],
-  [["m", "min", "mins", "minute", "minutes"], 60_000],
-  [["h", "hr", "hrs", "hour", "hours"], 3_600_000],
-  [["d", "day", "days"], 86_400_000],
-  [["w", "wk", "wks", "week", "weeks"], 604_800_000],
-] as const) {
-  for (const name of names) DURATION_UNITS[name] = size;
-}
+const DURATION_UNITS: Record<string, number> = {
+  ms: 1, msec: 1, msecs: 1, millisecond: 1, milliseconds: 1,
+  s: 1000, sec: 1000, secs: 1000, second: 1000, seconds: 1000,
+  m: 60_000, min: 60_000, mins: 60_000, minute: 60_000, minutes: 60_000,
+  h: 3_600_000, hr: 3_600_000, hrs: 3_600_000, hour: 3_600_000, hours: 3_600_000,
+  d: 86_400_000, day: 86_400_000, days: 86_400_000,
+  w: 604_800_000, wk: 604_800_000, wks: 604_800_000, week: 604_800_000, weeks: 604_800_000,
+};
 
 const DURATION_PART = /\s*(?:,|\band\b)?\s*([0-9]*\.?[0-9]+)\s*([a-z]*)/iy;
 

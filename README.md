@@ -11,7 +11,7 @@
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
-  <img alt="Subpaths 0.3 to 13.7 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–13.7%20kB%20Brotli-0b5fff">
+  <img alt="Subpaths 0.3 to 14.1 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–14.1%20kB%20Brotli-0b5fff">
   <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
@@ -20,7 +20,7 @@
 
 - **Exact by default**: decimal and BigInt arithmetic, minor-unit money, compound interest, loan amortization, NPV/IRR, exact Web3 token units (0–78 decimals), basis points, and strict locale parsing.
 - **Edge-native Web Crypto & boundary security**: HS256 JWT (`signJwtHs256`/`verifyJwtHs256`), RFC 9562 UUIDv7, ULID, CSPRNG tokens, strict Base64URL/Base32/Base58/hex, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse & stringify, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
-- **Dates, async & auditable distribution**: DST-safe IANA timezones, five-field Cron schedules, ISO 8601 durations, business calendars, async streaming backpressure & circuit breakers — zero runtime dependencies, 16 domain subpaths (`0.3–13.7 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
+- **Dates, async & auditable distribution**: DST-safe IANA timezones, five-field Cron schedules, ISO 8601 durations, business calendars, async streaming backpressure & circuit breakers — zero runtime dependencies, 16 domain subpaths (`0.3–14.1 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -72,12 +72,12 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 
 | Production need | Typical multi-package stack | PreciseKit subpath (0 deps) |
 | --- | --- | --- |
-| Exact decimal math, minor-unit money, loans, NPV/IRR & token units | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (11.2 kB Brotli) · `/math` (7.5 kB) |
-| Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.2 kB Brotli) |
+| Exact decimal math, minor-unit money, loans, NPV/IRR & token units | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (11.3 kB Brotli) · `/math` (7.5 kB) |
+| Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.3 kB Brotli) |
 | IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (11.0 kB) |
 | Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
-| RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.5 kB Brotli) |
-| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.5 kB) · `/object` (2.8 kB) · `/runtime` (0.3 kB) |
+| RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.6 kB Brotli) |
+| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.8 kB) · `/object` (2.9 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
 
@@ -514,14 +514,16 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 - `setByPath`, `deleteByPath`, `unflattenObject` and `deepMerge` refuse `__proto__`, `constructor` and `prototype` keys. `pick`, `omit`, `pickBy` and `hasByPath` treat an own `__proto__` key as plain data and never change a prototype. `hasByPath` never runs getters; `getByPath` and `pickBy` read values, so own getters run.
 - `sanitizeFilename` strips ASCII control and Unicode bidi spoofing characters, traversal separators and Windows reserved names; `isSafeRelativePath` rejects traversal, absolute paths and backslashes; `escapeCsvCell` / `formatCsvRow` neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) by default; `parseCsv` enforces `maxBytes`/`maxRows` DoS bounds and defines `headers: true` properties via `Object.defineProperty`; `verifyHmacSha256` compares Web Crypto HMAC tags in constant time via `constantTimeEqual`.
 - `verifyJwtHs256` accepts HS256 only, checks the signature before parsing claims, and rejects duplicate JSON keys, deep nesting and oversized tokens. HS256 uses a shared secret: every verifier can also issue tokens. Tokens are signed, not encrypted, and cannot be revoked on their own.
-- `stringifyCsv` applies the same formula protection to headers and cells. It lowers the risk in common spreadsheets but cannot cover every program and import setting.
+- `stringifyCsv` applies the same formula protection to headers and cells. `maxBytes` counts all UTF-8 output bytes—including the 3-byte UTF-8 BOM when `includeBom: true` (so empty output with BOM requires `maxBytes >= 3`), headers, delimiters, escaping, and newlines. Formula protection lowers the risk in common spreadsheets but cannot cover every program and import setting.
 - `serializeError` omits stack traces by default (`includeStack: false`), handles circular references, BigInts and hostile getters safely, and skips unsafe keys.
 - `isSafeRedirectUrl` is not SSRF protection; redaction rejects unsupported structures instead of guessing.
 - Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## Migration
 
-- **Upgrading `1.4.3 → 1.4.4`:** drop-in patch release. Exports, types, 16 subpaths, 15 error codes, results and error messages are unchanged; `utf8ByteLength`, `parseCsv`, `stringifyCsv` and `decodeJwt` are faster with lower allocation overhead, and all active docs/guides are synchronized to live measurements.
+- **Upgrading `1.4.4 → 1.4.5`:** drop-in patch release with identical exports, types, 16 subpaths, and 15 error codes. Fixes `stringifyCsv` so `maxBytes` strictly includes the 3-byte UTF-8 BOM on empty outputs (`maxBytes < 3` with `includeBom: true` now throws `ERR_OUT_OF_RANGE`), recovers large ASCII `parseCsv` latency, accelerates `chunk`, `groupBy`, ASCII case helpers, and `deepEqual`, and shrinks isolated browser consumer bundles via improved tree-shaking.
+- **Upgrading `1.4.3 → 1.4.4`:** drop-in patch release. Exports, types, 16 subpaths, 15 error codes, results and error messages are unchanged; `utf8ByteLength`, short CSV `parseCsv`, `stringifyCsv`, and `decodeJwt` gained lower allocation overhead (large uninterrupted ASCII `parseCsv` inputs were subsequently recovered in `1.4.5`), and active docs/guides were synchronized to live measurements.
+- **Migrating from Lodash:** see [Migrating Selected Lodash Utilities to PreciseKit](docs/migration-from-lodash.md) for verified API mappings, validation/Unicode semantic differences, and cases where keeping Lodash is preferable.
 - **Upgrading to 1.4.3** — Token coefficients allow 1,024 digits including zeros, excluding sign, point and exponent. The decimal engine accepts nonzero leading exponents from −300,000 through 300,000. Decimal input is limited to 1,040 characters including exponent notation. Integer strings allow 1,024 digits plus one optional sign. Scales are 0–78. Parsed and converted units must have magnitude below 10^1024. Upscaling beyond that bound now raises `ERR_OUT_OF_RANGE`.
 - **Upgrading `1.4.1 → 1.4.2`:** drop-in patch release. Exports, types, results and error messages are unchanged, and `/crypto` is about 3% smaller.
 - **Upgrading `1.4.0 → 1.4.1`:** drop-in patch release with the same exports and types. Numeric offset zones such as `"+05:30"` now work in every time-zone function on Node.js 20, and `deepClone` or `deepMerge` on input too deep for the call stack throws a `RangeError` with `ERR_OUT_OF_RANGE` instead of an uncoded one.

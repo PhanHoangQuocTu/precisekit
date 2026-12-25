@@ -42,6 +42,23 @@ describe("deeply nested and cyclic objects", () => {
     expect(performance.now() - started).toBeLessThan(5_000);
   });
 
+  test("deepEqual handles array lengths, sparse holes, spoofed Array.prototype, and early/late mismatches", () => {
+    expect(deepEqual([1, 2, 3], [1, 2])).toBe(false);
+    expect(deepEqual([1, 2, 3], [1, 2, 4])).toBe(false);
+    const sparse = [1, , 3];
+    expect(deepEqual(sparse, [1, undefined, 3])).toBe(false);
+    expect(deepEqual(new Array(2), new Array(3))).toBe(false);
+    expect(deepEqual(new Array(2), new Array(2))).toBe(true);
+    const spoofed = Object.setPrototypeOf({ 0: 1, length: 1 }, Array.prototype);
+    expect(deepEqual([1], spoofed)).toBe(false);
+    expect(deepEqual(spoofed, [1])).toBe(false);
+    const left = Array.from({ length: 100 }, (_, i) => ({ id: i, nested: { v: i } }));
+    const rightEarly = Array.from({ length: 100 }, (_, i) => ({ id: i, nested: { v: i === 0 ? -1 : i } }));
+    const rightLate = Array.from({ length: 100 }, (_, i) => ({ id: i, nested: { v: i === 99 ? -1 : i } }));
+    expect(deepEqual(left, rightEarly)).toBe(false);
+    expect(deepEqual(left, rightLate)).toBe(false);
+  });
+
   test("deepClone and deepMerge report an exhausted call stack with a code", () => {
     // Runtimes differ in how deep they can recurse, so success is also fine; an uncoded error is not.
     for (const run of [() => deepClone(nested(1_000_000)), () => deepMerge(nested(200_000), {}), () => deepMerge({}, nested(200_000))]) {

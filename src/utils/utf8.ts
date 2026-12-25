@@ -28,10 +28,17 @@ export function encodeUtf8(value: string): Uint8Array {
   return new Uint8Array(bytes);
 }
 
-/** Returns UTF-8 byte length of a string without allocating a buffer or import-time work. */
+const NON_ASCII = /[^\x00-\x7f]/;
+
+/**
+ * Returns the exact UTF-8 byte length of a string without import-time work or buffer allocation.
+ * Short strings run a direct code-unit loop; longer strings take a fast ASCII regex check before
+ * falling back to exact UTF-16 surrogate-aware byte counting (matching `TextEncoder`).
+ */
 export function utf8ByteLength(value: string): number {
-  let bytes = 0;
   const len = value.length;
+  if (len >= 128 && !NON_ASCII.test(value)) return len;
+  let bytes = 0;
   for (let i = 0; i < len; i++) {
     const code = value.charCodeAt(i);
     if (code < 0x80) {

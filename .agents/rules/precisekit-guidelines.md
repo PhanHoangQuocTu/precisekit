@@ -23,7 +23,7 @@ Jump directly to the owning module instead of scanning the entire repository:
 | **Dates & Business Calendar** | `src/modules/date/{index,business,calendar,calendar-rules,iso-duration}.ts`, `src/modules/date/cron/{index,types,parser,calendar,matcher,search}.ts`, `src/utils/{date,date-format}.ts` | `src/__tests__/date/` |
 | **IANA Timezones & DST** | `src/modules/timezone/{index,types,parts,dst,offset-format}.ts`, `src/utils/zone.ts` | `src/__tests__/timezone/` |
 | **Locale & Intl** | `src/modules/locale/index.ts`, `src/utils/{intl,intl-cache}.ts` | `src/__tests__/locale/` |
-| **Security & Web Crypto** | `src/modules/security/{index,redirect,redaction,filename,csv,csv-options,csv-stringify,constant-time}.ts`, `src/modules/crypto/{index,internal,base64url,uuidv7,token,digest,hex,base32,base58,ulid,address,jwt,jwt-types,jwt-json,jwt-claims}.ts` | `src/__tests__/security/`, `src/__tests__/crypto/` |
+| **Security & Web Crypto** | `src/modules/security/{index,redirect,redaction,filename,csv,csv-options,csv-stringify,constant-time}.ts`, `src/utils/utf8.ts`, `src/modules/crypto/{index,internal,base64url,uuidv7,token,digest,hex,base32,base58,ulid,address,jwt,jwt-types,jwt-json,jwt-claims}.ts` | `src/__tests__/security/`, `src/__tests__/crypto/` |
 | **Object & Normalization** | `src/modules/object/{index,internal,path,pick-omit,clone-merge,flatten-diff}.ts`, `src/modules/normalization/index.ts` | `src/__tests__/object/` |
 | **Text & Formatting** | `src/modules/formatter/{index,case,cleaning,currency,country-currencies,date,date-core,number,text}.ts` | `src/__tests__/text/` |
 | **Errors & Diagnostics** | `src/utils/errors.ts`, `src/modules/helper/result.ts` | `src/__tests__/errors/` |
@@ -35,8 +35,8 @@ Jump directly to the owning module instead of scanning the entire repository:
 - **Token units:** all parsing and size limits live in `src/modules/money/units.ts`. Check the remainder before rounding so that missing `roundingMode` stays `ERR_PRECISION_LOSS`.
 - **NPV and IRR:** `src/modules/money/valuation-internal.ts` scales cash flows for both. An IRR result must stay proven by the exact sign at both rounding boundaries; do not return an unproven Newton iterate.
 - **Cron:** syntax belongs in `src/modules/date/cron/parser.ts`, day rules in `calendar.ts`, instants in `search.ts`. Get offsets only from `src/utils/zone.ts` and extend the minute-by-minute oracle in `src/__tests__/date/cron-search.test.ts` for each new rule.
-- **CSV:** cell escaping has one owner, `escapeCsvCell` in `src/modules/security/csv.ts`; `src/modules/security/csv-stringify.ts` only adds rows, headers and limits.
-- **All of them:** write computed module constants as literals, because bundlers keep expressions such as `1n << 80n` in unrelated consumers. Add a mutant in `scripts/verify-mutations.mjs`, a workload with `since` in `scripts/benchmark-contract.mjs` and a line in `scripts/smoke-v140.mjs`.
+- **CSV & UTF-8:** cell escaping has one owner, `escapeCsvCell` in `src/modules/security/csv.ts`; `src/modules/security/csv-stringify.ts` adds rows, headers, BOM accounting (`maxBytes` includes the 3-byte UTF-8 BOM, headers, delimiters, escaping, and newlines) and resource limits; UTF-8 byte counting lives in `src/utils/utf8.ts` (zero-allocation ASCII fast path + manual multi-byte/surrogate accounting).
+- **All of them:** write computed module constants as literals or annotate pure calls with `/* @__PURE__ */`, because bundlers otherwise keep expressions such as `1n << 80n` or `new RegExp(...)` in unrelated root consumers. Add a mutant in `scripts/verify-mutations.mjs`, a workload with `since` in `scripts/benchmark-contract.mjs` and a line in `scripts/smoke-v140.mjs`.
 
 ## 3. Focused & Full Verification Commands
 
@@ -47,7 +47,9 @@ Run the narrowest domain check while iterating, then run full gates before repor
 - **Large money stress matrix:** `node scripts/stress-money.mjs --seed 134001 --cases 5000`
 - **Core check gate:** `npm run check` (dual TS7/TS6 source + test typecheck, ESLint, module boundaries, agent guide verification, Jest with coverage thresholds, build, consumer types with `exactOptionalPropertyTypes` on/off, `api-surface.json` lock, `api-signatures.json` lock, Edge VM smoke)
 - **Targeted mutation testing:** `npm run test:mutations`
-- **Benchmark regression gate:** `npm run test:bench` and `npm run bench:ci`
+- **Benchmark regression gate:** `npm run test:bench`, `npm run bench:ci`, and `npm run bench:csv` (3-way historical CSV/UTF-8 matrix)
+- **Isolated memory profiling:** `npm run test:memory-bench` and `npm run bench:memory` (one isolated `--expose-gc` child process per workload; interpret RSS/heap deltas with documented limits rather than treating heapUsed delta as exact allocation count)
+- **Competitive benchmarks (isolated private workspace `benchmarks/competitive/`, pinned comparator versions, informational only — never replaces internal regression gates or weakens validation):** install with `npm --prefix benchmarks/competitive ci`, then run `npm run test:competitive`, `npm run bench:competitive`, and `npm run bench:competitive:bundle`
 - **Cross-runtime & distribution:** `npm run test:package`, `npm run test:bun`, `npm run test:deno`, `npm run test:tarball`, `npm run test:bundle`, `npm run test:docs`, `npm run test:site`
 - **Supply-chain audits:** `npm run audit` (`--omit=dev`) and `npm run audit:dev` (`--include=dev --audit-level=high`)
 
@@ -57,6 +59,7 @@ All canonical project invariants live in `.claude/rules/*.md` and apply equally 
 
 - **Risk Tiers:** Tier 0 (read-only/Q&A: no edits, no version bump), Tier 1 (patch `1.x.y`: audit -> concise plan -> TDD fix -> verify -> zero-stale sync), Tier 2 (minor/major: formal `plans/vX.Y.Z/design.md` approved before editing code).
 - **Hard invariants:** Zero runtime dependencies, `sideEffects: false`, readable unminified `dist/`, strict SemVer 2.0.0 (`1.x`), no silent precision loss, no `Number` money approximation, no ReDoS/prototype pollution, owner entity `Phan Hoàng Quốc Tú`.
+- **Verification & honesty discipline:** a competitor benchmark never replaces internal regression checks; performance optimizations must never weaken validation, error codes, or Unicode/prototype safety; higher coverage percentages never substitute for behavioral assertions; unsupported runtime limitations (such as Node.js 20 uninterrupted dictionary-based `countWords`) must be documented honestly; public API snapshots (`api-surface.json`, `api-signatures.json`) require independent review rather than blind regeneration; publishing is a separate authorized step.
 - **Actions requiring explicit maintainer permission:** `git commit`, `git push`, `git tag`, `git reset --hard`, `git clean -fd`, `npm publish`, `deno publish`, creating PRs/releases, modifying remote repository settings or secrets.
 
 Read task-relevant rule files on demand:

@@ -139,8 +139,11 @@ export function formatTokenUnits(units: bigint | string, decimals: number, optio
 
 /**
  * Re-expresses a quantity of smallest units at another decimal scale, for example 6-decimal units as 18-decimal units.
- * Scaling up is always exact. Scaling down throws `ERR_PRECISION_LOSS` if non-zero digits would be dropped and no
- * `roundingMode` is given. This is a unit conversion of the same quantity, not an exchange rate.
+ * Supports scales 0 through 78 and unit magnitudes strictly below 10^1024 (at most 1,024 decimal digits).
+ * Scaling up is exact within that limit and throws `ERR_OUT_OF_RANGE` when the converted result would exceed 1,024 digits.
+ * Scaling down throws `ERR_PRECISION_LOSS` if non-zero digits would be dropped and no `roundingMode` is given.
+ * This is a unit conversion of the same quantity, not an exchange rate.
+ * @throws RangeError `ERR_OUT_OF_RANGE` for out-of-range scales or magnitudes reaching 10^1024; `ERR_PRECISION_LOSS` for lossy downscaling without `roundingMode`.
  * @example convertTokenUnits(1500000n, 6, 18) // 1500000000000000000n
  */
 export function convertTokenUnits(

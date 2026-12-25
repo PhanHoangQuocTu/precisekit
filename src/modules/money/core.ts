@@ -25,7 +25,11 @@ export function assertRoundingMode(mode: unknown): void {
 }
 
 /** Precomputed powers of 10 from 10^0 through 10^18 for currency minor-unit scaling. */
-export const POW10_SCALE: readonly bigint[] = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
+export const POW10_SCALE: readonly bigint[] = [
+  1n, 10n, 100n, 1000n, 10000n, 100000n, 1000000n, 10000000n, 100000000n, 1000000000n,
+  10000000000n, 100000000000n, 1000000000000n, 10000000000000n, 100000000000000n,
+  1000000000000000n, 10000000000000000n, 100000000000000000n, 1000000000000000000n,
+];
 
 /** Largest non-negative minor-unit integer safe for fast `Number` string rendering. */
 export const MAX_FAST_RENDER = 9_007_199_254_740_991n;

@@ -163,6 +163,8 @@ const consumerKeys = {
   formatTokenUnits: "formatTokenUnits", netPresentValue: "netPresentValue",
   amortizeLoan: "amortizeLoan", nextCronDate: "nextCronDate",
   serializeError: "serializeError",
+  chunk: "chunk", groupBy: "groupBy", unique: "unique",
+  camelCase: "camelCase", deepClone: "deepClone", deepEqual: "deepEqual",
 };
 const subpathKeys = ["runtime", "validator", "errors", "crypto", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter"];
 const consumerRows = [...marker("bundle-consumers").matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
@@ -183,6 +185,17 @@ const count = GROUPS.reduce((sum, group) => sum + group.fns.length, 0);
 assert.ok(site.includes(`<span id="api-count">${count}</span>`), "static API count must match documentation inventory");
 assert.ok(site.includes(`placeholder="Search ${count} functions…"`), "search input placeholder must match documentation inventory");
 const changelog = await read("../CHANGELOG.md");
+for (const section of changelog.split(/^## /m).slice(1)) {
+  const [headingLine = "", ...bodyLines] = section.split("\n");
+  const heading = headingLine.trim();
+  if (!/^\d+\.\d+\.\d+$/.test(heading)) continue;
+  const firstProse = bodyLines.find((line) => line.trim().length > 0 && !line.startsWith("#")) ?? "";
+  assert.doesNotMatch(
+    firstProse,
+    /^\s*(?:Patch candidate|Pending release|Unreleased)\b/i,
+    `CHANGELOG.md section "${heading}" must not use stale candidate/unreleased wording: "${firstProse}"`,
+  );
+}
 const release = changelog.split(/^## /m).find(entry => entry.split("\n")[0].trim() === version);
 assert.ok(release, "current changelog section required");
 const releaseItems = release.split("\n").filter(line => line.startsWith("- ")).map(line => {
@@ -429,6 +442,7 @@ const docSources = [
   ["README.md", readme],
   ["llms.txt", rootLlms],
   ["docs/index.html", site],
+  ["docs/migration-from-lodash.md", await read("../docs/migration-from-lodash.md")],
   ...(await Promise.all(
     SEO_GUIDES.map(async (guide) => [`docs/guides/${guide.slug}/index.html`, await read(`../docs/guides/${guide.slug}/index.html`)]),
   )),

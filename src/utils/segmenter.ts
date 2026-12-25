@@ -43,6 +43,10 @@ export function splitGraphemes(text: string): string[] {
   return graphemes;
 }
 
+const isExtraHardWordSeparator = (code: number): boolean =>
+  code === 0x0d || code === 0x21 || code === 0x3b || code === 0x3f || code === 0x7c ||
+  code === 0x3001 || code === 0x3002 || code === 0xff01 || code === 0xff0c || code === 0xff1b || code === 0xff1f;
+
 /** Yields consecutive pieces of about one chunk that end after a hard word separator, where no word can continue. */
 export function* wordChunks(text: string): Generator<string> {
   let start = 0;
@@ -50,7 +54,7 @@ export function* wordChunks(text: string): Generator<string> {
     const code = text.charCodeAt(i);
     // A comma may join digits, but cannot join two ASCII letters under English word rules.
     const comma = code === 44 && /[A-Za-z]/.test(text.charAt(i - 1)) && /[A-Za-z]/.test(text.charAt(i + 1));
-    if (!comma && code !== 0x20 && code !== 0x0a && code !== 9 && code !== 0xa0 && code !== 47) continue;
+    if (!comma && code !== 0x20 && code !== 0x0a && code !== 9 && code !== 0xa0 && code !== 47 && !isExtraHardWordSeparator(code)) continue;
     yield text.slice(start, i + 1);
     start = i + 1;
     i += CHUNK;

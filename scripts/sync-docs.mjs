@@ -116,6 +116,9 @@ const CONSUMER_LABELS = [
   ["formatTokenUnits", "<code>formatTokenUnits</code>"], ["netPresentValue", "<code>netPresentValue</code>"],
   ["amortizeLoan", "<code>amortizeLoan</code>"], ["nextCronDate", "<code>nextCronDate</code>"],
   ["serializeError", "<code>serializeError</code>"],
+  ["chunk", "<code>chunk</code>"], ["groupBy", "<code>groupBy</code>"],
+  ["unique", "<code>unique</code>"], ["camelCase", "<code>camelCase</code>"],
+  ["deepClone", "<code>deepClone</code>"], ["deepEqual", "<code>deepEqual</code>"],
 ];
 const SUBPATH_LABELS = [
   "runtime", "validator", "errors", "crypto", "object", "text", "timezone", "security", "async", "date", "normalization", "array", "locale", "money", "math", "formatter",
@@ -337,6 +340,7 @@ npm install ${name}
 - **Full API reference (Markdown):** ${homepage}llms-full.txt
 - **Interactive docs & playground:** ${homepage}
 - **Migration guide (0.10.x → 1.x):** ${repository}/blob/master/docs/migration-v1.md
+- **Migrating from Lodash:** ${repository}/blob/master/docs/migration-from-lodash.md
 
 ## Author & Owner
 

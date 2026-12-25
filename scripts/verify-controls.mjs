@@ -52,6 +52,7 @@ try {
   changed("docs/index.html", /<span id="api-count">\d+/, '<span id="api-count">1', () => verify("site", /count/i));
   changed("dist/index.mjs", /$/, "\n// newer build", () => verify("site", /docs:sync|playground|bundle/i));
   changed("CHANGELOG.md", "## " + JSON.parse(read("package.json")).version, "## 0.0.0", () => run(["scripts/sync-docs.mjs"], /CHANGELOG\.md must describe/));
+  changed("CHANGELOG.md", "Patch release with unchanged public exports (336", "Patch candidate with unchanged public exports (336", () => verify("site", /stale candidate\/unreleased wording/));
   changed("README.md", /precisekit\/crypto` \(\d/, "precisekit/crypto` (9", () => verify("site", /stale size for \.\/crypto/));
   const bulk = randomBytes(12_000).toString("base64");
   changed("dist/subpaths/crypto.mjs", /$/, `\nexport const bulk = "${bulk}";\n`,

@@ -87,7 +87,7 @@ const TRANSLITERATIONS: Record<string, string> = {
   "ħ": "h", "Ħ": "H", "ı": "i", "ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE",
   "œ": "oe", "Œ": "OE", "þ": "th", "Þ": "Th",
 };
-const TRANSLITERATION_PATTERN = new RegExp(`[${Object.keys(TRANSLITERATIONS).join("")}]`, "g");
+const TRANSLITERATION_PATTERN = /[đĐðÐøØłŁħĦıßẞæÆœŒþÞ]/g;
 
 /** Strips Latin-style accents and transliterates letters such as đ, ø, ł and ß. Other scripts are left intact. */
 export function removeDiacritics(text: string): string {

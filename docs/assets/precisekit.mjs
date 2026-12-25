@@ -151,15 +151,18 @@ var ROUND_FLOOR = 3;
 var ROUND_HALF_UP = 4;
 var ROUND_HALF_DOWN = 5;
 var ROUND_HALF_EVEN = 6;
-var SMALL_POWERS = [];
-for (let i = 0, p = 1n; i <= 64; i++, p *= 10n) SMALL_POWERS.push(p);
+var SMALL_POWERS = /* @__PURE__ */ (() => {
+  const powers = [];
+  for (let i = 0, p = 1n; i <= 64; i++, p *= 10n) powers.push(p);
+  return powers;
+})();
 var pow10 = (n) => {
   const cached2 = SMALL_POWERS[n];
   return cached2 !== void 0 ? cached2 : 10n ** BigInt(n);
 };
 var CHUNK = 2048;
-var CHUNK_POWERS = [10n ** BigInt(CHUNK)];
-var chunkPower = (level) => CHUNK_POWERS[level] ?? (CHUNK_POWERS[level] = chunkPower(level - 1) ** 2n);
+var CHUNK_POWERS = [];
+var chunkPower = (level) => CHUNK_POWERS[level] ?? (CHUNK_POWERS[level] = level === 0 ? 10n ** BigInt(CHUNK) : chunkPower(level - 1) ** 2n);
 var paddedDigits = (n, level) => {
   if (level === 0) return n.toString().padStart(CHUNK, "0");
   const half = chunkPower(level - 1);
@@ -167,7 +170,7 @@ var paddedDigits = (n, level) => {
   return paddedDigits(high, level - 1) + paddedDigits(n - high * half, level - 1);
 };
 var digitsOf = (n) => {
-  if (n < CHUNK_POWERS[0]) return n.toString();
+  if (n < chunkPower(0)) return n.toString();
   const bound = Math.ceil(n.toString(16).length * 4 * Math.LOG10E * Math.LN2) + 1;
   let level = 1;
   while (CHUNK << level < bound) level++;
@@ -180,8 +183,32 @@ var parseDigits = (digits) => {
   const split = digits.length - (CHUNK << level);
   return parseDigits(digits.slice(0, split)) * chunkPower(level) + parseDigits(digits.slice(split));
 };
-var MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
-var POW10_NUM = Array.from({ length: 23 }, (_, i) => 10 ** i);
+var MAX_SAFE = 9007199254740991n;
+var POW10_NUM = [
+  1,
+  10,
+  100,
+  1e3,
+  1e4,
+  1e5,
+  1e6,
+  1e7,
+  1e8,
+  1e9,
+  1e10,
+  1e11,
+  1e12,
+  1e13,
+  1e14,
+  1e15,
+  1e16,
+  1e17,
+  1e18,
+  1e19,
+  1e20,
+  1e21,
+  1e22
+];
 var digitCount = (n) => n <= MAX_SAFE ? String(Number(n)).length : digitsOf(n).length;
 var divRound = (n, d, negative, mode) => {
   const q = n / d;
@@ -684,7 +711,7 @@ var DEFAULT_PRECISION = 40;
 var MAX_DECIMALS = MAX_EXPONENT2;
 var ExactDecimal = Decimal;
 var NUMERIC_STRING = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-var MAX_STRING_LENGTH = 2 * MAX_EXPONENT2 + 100;
+var MAX_STRING_LENGTH = 600100;
 var maxBigInt;
 var minBigInt;
 var FAST_SAFE_BIGINT = 9007199254740991n;
@@ -916,7 +943,7 @@ var ROUNDING_MODES = {
   "half-down": 5,
   "half-even": 6
 };
-var safe = Number.isSafeInteger;
+var safe = (n) => Number.isSafeInteger(n);
 var binary = (a, b, ops) => {
   if (typeof a === "number" && typeof b === "number") {
     if (!Number.isFinite(a)) throw invalidNumber("a", a);
@@ -1251,9 +1278,9 @@ var cached = (bucket, key, create) => {
   }
   return created;
 };
-var numberCache = makeBucket();
-var dateCache = makeBucket();
-var displayNamesCache = makeBucket();
+var numberCache = /* @__PURE__ */ makeBucket();
+var dateCache = /* @__PURE__ */ makeBucket();
+var displayNamesCache = /* @__PURE__ */ makeBucket();
 var getNumberFormat = (locale, options) => cached(numberCache, cacheKey(locale, options), () => new Intl.NumberFormat(locale, options));
 var getDateTimeFormat = (locale, options) => cached(dateCache, cacheKey(locale, options), () => new Intl.DateTimeFormat(locale, options));
 var getDisplayNames = (locale, options) => cached(displayNamesCache, cacheKey(locale, options), () => new Intl.DisplayNames(locale, options));
@@ -1454,12 +1481,13 @@ function splitGraphemes(text) {
   }
   return graphemes2;
 }
+var isExtraHardWordSeparator = (code) => code === 13 || code === 33 || code === 59 || code === 63 || code === 124 || code === 12289 || code === 12290 || code === 65281 || code === 65292 || code === 65307 || code === 65311;
 function* wordChunks(text) {
   let start = 0;
   for (let i = CHUNK2; i < text.length; i++) {
     const code = text.charCodeAt(i);
     const comma = code === 44 && /[A-Za-z]/.test(text.charAt(i - 1)) && /[A-Za-z]/.test(text.charAt(i + 1));
-    if (!comma && code !== 32 && code !== 10 && code !== 9 && code !== 160 && code !== 47) continue;
+    if (!comma && code !== 32 && code !== 10 && code !== 9 && code !== 160 && code !== 47 && !isExtraHardWordSeparator(code)) continue;
     yield text.slice(start, i + 1);
     start = i + 1;
     i += CHUNK2;
@@ -1539,7 +1567,7 @@ var TRANSLITERATIONS = {
   "\xFE": "th",
   "\xDE": "Th"
 };
-var TRANSLITERATION_PATTERN = new RegExp(`[${Object.keys(TRANSLITERATIONS).join("")}]`, "g");
+var TRANSLITERATION_PATTERN = /[đĐðÐøØłŁħĦıßẞæÆœŒþÞ]/g;
 function removeDiacritics(text) {
   assertText(text);
   return text.normalize("NFD").replace(LATIN_MARKS, "").normalize("NFC").replace(TRANSLITERATION_PATTERN, (char) => TRANSLITERATIONS[char] ?? char);
@@ -2273,12 +2301,12 @@ var truncatedQuotient = (diff, size) => {
   return whole === 0 && diff < 0 ? -0 : whole;
 };
 var RELATIVE_UNITS = [
-  ["year", 365.25 * 24 * 3600 * SECOND],
-  ["month", 365.25 / 12 * 24 * 3600 * SECOND],
-  ["week", 7 * 24 * 3600 * SECOND],
-  ["day", 24 * 3600 * SECOND],
-  ["hour", 3600 * SECOND],
-  ["minute", 60 * SECOND]
+  ["year", 315576e5],
+  ["month", 26298e5],
+  ["week", 6048e5],
+  ["day", 864e5],
+  ["hour", 36e5],
+  ["minute", 6e4]
 ];
 function formatRelativeTime(date, options = {}) {
   assertObject(options, "options");
@@ -2313,17 +2341,36 @@ function formatDuration(milliseconds, options = {}) {
   }
   return parts.slice(0, maxUnits).join(" ");
 }
-var DURATION_UNITS = {};
-for (const [names, size] of [
-  [["ms", "msec", "msecs", "millisecond", "milliseconds"], 1],
-  [["s", "sec", "secs", "second", "seconds"], 1e3],
-  [["m", "min", "mins", "minute", "minutes"], 6e4],
-  [["h", "hr", "hrs", "hour", "hours"], 36e5],
-  [["d", "day", "days"], 864e5],
-  [["w", "wk", "wks", "week", "weeks"], 6048e5]
-]) {
-  for (const name of names) DURATION_UNITS[name] = size;
-}
+var DURATION_UNITS = {
+  ms: 1,
+  msec: 1,
+  msecs: 1,
+  millisecond: 1,
+  milliseconds: 1,
+  s: 1e3,
+  sec: 1e3,
+  secs: 1e3,
+  second: 1e3,
+  seconds: 1e3,
+  m: 6e4,
+  min: 6e4,
+  mins: 6e4,
+  minute: 6e4,
+  minutes: 6e4,
+  h: 36e5,
+  hr: 36e5,
+  hrs: 36e5,
+  hour: 36e5,
+  hours: 36e5,
+  d: 864e5,
+  day: 864e5,
+  days: 864e5,
+  w: 6048e5,
+  wk: 6048e5,
+  wks: 6048e5,
+  week: 6048e5,
+  weeks: 6048e5
+};
 var DURATION_PART = /\s*(?:,|\band\b)?\s*([0-9]*\.?[0-9]+)\s*([a-z]*)/iy;
 function parseDuration(text) {
   if (typeof text !== "string") {
@@ -2371,20 +2418,82 @@ var upperFirst = (word) => {
   const [first2 = "", ...rest] = Array.from(word);
   return first2.toLocaleUpperCase() + rest.join("");
 };
+function transformAsciiCase(text, separator, capitalizeFirst, capitalizeRest) {
+  const len = text.length;
+  let out = "";
+  let hasWord = false;
+  let i = 0;
+  while (i < len) {
+    const first2 = text.charCodeAt(i);
+    if (first2 >= 128) return void 0;
+    const firstIsUpper = first2 >= 65 && first2 <= 90;
+    const firstIsLower = first2 >= 97 && first2 <= 122;
+    const firstIsDigit = first2 >= 48 && first2 <= 57;
+    if (!firstIsUpper && !firstIsLower && !firstIsDigit) {
+      i++;
+      continue;
+    }
+    const start = i;
+    let prevIsUpper = firstIsUpper;
+    let prevIsLowerOrDigit = firstIsLower || firstIsDigit;
+    let hasUpperAfterFirst = false;
+    i++;
+    while (i < len) {
+      const code = text.charCodeAt(i);
+      if (code >= 128) return void 0;
+      const isUpper = code >= 65 && code <= 90;
+      const isLower = code >= 97 && code <= 122;
+      const isDigit = code >= 48 && code <= 57;
+      if (!isUpper && !isLower && !isDigit) break;
+      if (isUpper) {
+        if (prevIsLowerOrDigit) break;
+        if (prevIsUpper && i + 1 < len) {
+          const next = text.charCodeAt(i + 1);
+          if (next >= 128) return void 0;
+          if (next >= 97 && next <= 122) break;
+        }
+        hasUpperAfterFirst = true;
+      }
+      prevIsUpper = isUpper;
+      prevIsLowerOrDigit = isLower || isDigit;
+      i++;
+    }
+    if (hasWord && separator.length > 0) out += separator;
+    const wantUpper = hasWord ? capitalizeRest : capitalizeFirst;
+    if (wantUpper || firstIsUpper) {
+      const head = wantUpper ? firstIsLower ? String.fromCharCode(first2 - 32) : String.fromCharCode(first2) : String.fromCharCode(first2 + 32);
+      const rest = hasUpperAfterFirst ? text.slice(start + 1, i).toLowerCase() : text.slice(start + 1, i);
+      out += head + rest;
+    } else {
+      out += text.slice(start, i);
+    }
+    hasWord = true;
+  }
+  return out;
+}
+function applyCase(text, separator, capitalizeFirst, capitalizeRest) {
+  assertText2(text);
+  const ascii = transformAsciiCase(text, separator, capitalizeFirst, capitalizeRest);
+  if (ascii !== void 0) return ascii;
+  return splitWords(text).map((word, index) => {
+    const lower = word.toLowerCase();
+    return (index === 0 ? capitalizeFirst : capitalizeRest) ? upperFirst(lower) : lower;
+  }).join(separator);
+}
 function camelCase(text) {
-  return splitWords(text).map((word, index) => index === 0 ? word.toLowerCase() : upperFirst(word.toLowerCase())).join("");
+  return applyCase(text, "", false, true);
 }
 function pascalCase(text) {
-  return splitWords(text).map((word) => upperFirst(word.toLowerCase())).join("");
+  return applyCase(text, "", true, true);
 }
 function kebabCase(text) {
-  return splitWords(text).map((word) => word.toLowerCase()).join("-");
+  return applyCase(text, "-", false, false);
 }
 function snakeCase(text) {
-  return splitWords(text).map((word) => word.toLowerCase()).join("_");
+  return applyCase(text, "_", false, false);
 }
 function titleCase(text) {
-  return splitWords(text).map((word) => upperFirst(word.toLowerCase())).join(" ");
+  return applyCase(text, " ", true, true);
 }
 var HTML_ESCAPES = {
   "&": "&amp;",
@@ -2731,9 +2840,9 @@ var assertRandom = (random) => {
 };
 
 // src/modules/math/random.ts
-var MAX_NUMBER_SPAN = 2 ** 53;
+var MAX_NUMBER_SPAN = 9007199254740992;
 var MAX_REJECTIONS = 64;
-var DIRECT_SPAN = 2n ** 32n;
+var DIRECT_SPAN = 4294967296n;
 var bitLength = (value) => value === 0n ? 0 : value.toString(16).length * 4;
 var randomBelow = (span, random) => {
   if (span <= DIRECT_SPAN) return BigInt(Math.floor(draw(random) * Number(span)));
@@ -2801,9 +2910,11 @@ function encodeUtf8(value) {
   }
   return new Uint8Array(bytes);
 }
+var NON_ASCII = /[^\x00-\x7f]/;
 function utf8ByteLength(value) {
-  let bytes = 0;
   const len = value.length;
+  if (len >= 128 && !NON_ASCII.test(value)) return len;
+  let bytes = 0;
   for (let i = 0; i < len; i++) {
     const code = value.charCodeAt(i);
     if (code < 128) {
@@ -4030,10 +4141,22 @@ var deepEqual = (a, b) => {
       const other = y;
       return x.size === other.size && [...x].every((v) => other.has(v));
     }
+    if (Array.isArray(x) || Array.isArray(y)) {
+      if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+      for (let i = x.length - 1; i >= 0; i--) {
+        if (i in x !== i in y || !compare(x[i], y[i])) return false;
+      }
+      return true;
+    }
     const keysX = Object.keys(x);
+    if (keysX.length !== Object.keys(y).length) return false;
     const left = x;
     const right = y;
-    return keysX.length === Object.keys(y).length && keysX.every((key) => hasOwn(y, key) && compare(left[key], right[key]));
+    for (let i = keysX.length - 1; i >= 0; i--) {
+      const key = keysX[i];
+      if (!hasOwn(y, key) || !compare(left[key], right[key])) return false;
+    }
+    return true;
   };
   if (!compare(a, b)) return false;
   for (let pair = pending.pop(); pair !== void 0; pair = pending.pop()) {
@@ -4256,10 +4379,14 @@ var chunk = (arr, size) => {
   if (size < 1) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "size must be a positive integer");
   }
-  return Array.from(
-    { length: Math.ceil(arr.length / size) },
-    (_, i) => arr.slice(i * size, i * size + size)
-  );
+  const len = arr.length;
+  if (len === 0) return [];
+  const count = Math.ceil(len / size);
+  const result = new Array(count);
+  for (let i = 0, offset = 0; i < count; i++, offset += size) {
+    result[i] = arr.slice(offset, offset + size);
+  }
+  return result;
 };
 var flatten = (arr) => {
   assertArray(arr, "arr");
@@ -4278,16 +4405,19 @@ var findIndexes = (arr, predicate) => {
 var groupBy = (arr, keySelector) => {
   assertArray(arr, "arr");
   assertFunction(keySelector, "keySelector");
-  return arr.reduce((result, item) => {
+  const result = /* @__PURE__ */ Object.create(null);
+  for (let i = 0; i < arr.length; i++) {
+    if (!(i in arr)) continue;
+    const item = arr[i];
     const key = String(keySelector(item));
-    let bucket = Object.prototype.hasOwnProperty.call(result, key) ? result[key] : void 0;
+    const bucket = result[key];
     if (bucket === void 0) {
-      bucket = [];
-      result[key] = bucket;
+      result[key] = [item];
+    } else {
+      bucket.push(item);
     }
-    bucket.push(item);
-    return result;
-  }, /* @__PURE__ */ Object.create(null));
+  }
+  return result;
 };
 
 // src/modules/array/collection.ts
@@ -5317,7 +5447,27 @@ function assertRoundingMode(mode) {
     throw outOfRange(`Invalid roundingMode: ${describeValue(mode)}`);
   }
 }
-var POW10_SCALE = Array.from({ length: 19 }, (_, i) => 10n ** BigInt(i));
+var POW10_SCALE = [
+  1n,
+  10n,
+  100n,
+  1000n,
+  10000n,
+  100000n,
+  1000000n,
+  10000000n,
+  100000000n,
+  1000000000n,
+  10000000000n,
+  100000000000n,
+  1000000000000n,
+  10000000000000n,
+  100000000000000n,
+  1000000000000000n,
+  10000000000000000n,
+  100000000000000000n,
+  1000000000000000000n
+];
 var MAX_FAST_RENDER = 9007199254740991n;
 var scaleCache = /* @__PURE__ */ new Map();
 var PLAIN_SHORT_MONEY = /^[+-]?\d{1,30}(?:\.\d{1,18})?$/;
@@ -7132,9 +7282,11 @@ function parseCsv(input, options = {}) {
   if (maxRows < 1 || maxRows > Number.MAX_SAFE_INTEGER) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxRows must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxRows)}`);
   }
-  const byteLength = utf8ByteLength(input);
-  if (byteLength > maxBytes) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
+  if (input.length * 3 > maxBytes) {
+    const byteLength = utf8ByteLength(input);
+    if (byteLength > maxBytes) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
+    }
   }
   const text = stripBom && input.charCodeAt(0) === 65279 ? input.slice(1) : input;
   const len = text.length;
@@ -7332,13 +7484,31 @@ function stringifyCsv(rows, options = {}) {
   if (rows.length > maxRows) throw exceeds("maxRows", maxRows);
   const lines = [];
   let bytes = includeBom ? 3 : 0;
+  if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
+  let upperBytes = bytes;
+  let exactBytes = false;
   let cells = 0;
   const separatorBytes = utf8ByteLength(delimiter);
+  const recomputeExactBytes = (rowFixedBytes, currentFields) => {
+    let total = includeBom ? 3 : 0;
+    for (let j = 0; j < lines.length; j++) {
+      if (j > 0) total += newline.length;
+      total += utf8ByteLength(lines[j]);
+    }
+    total += rowFixedBytes;
+    for (let j = 0; j < currentFields.length; j++) {
+      total += utf8ByteLength(currentFields[j]);
+    }
+    return total;
+  };
   const writeRecord = (count, at) => {
     if (count > maxColumns) throw exceeds("maxColumns", maxColumns);
     cells += count;
     if (cells > maxCells) throw exceeds("maxCells", maxCells);
-    bytes += (count - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    const rowFixedBytes = (count - 1) * separatorBytes + (lines.length > 0 ? newline.length : 0);
+    bytes += rowFixedBytes;
+    upperBytes += rowFixedBytes;
+    if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
     const fields = [];
     for (let i = 0; i < count; i++) {
       const value = at(i);
@@ -7347,6 +7517,17 @@ function stringifyCsv(rows, options = {}) {
       const isBlankRecord = field === "" && count === 1;
       const looksLikeBom = lines.length === 0 && i === 0 && !includeBom && field.charCodeAt(0) === 65279;
       if (isBlankRecord || looksLikeBom) field = `"${field}"`;
+      if (!exactBytes) {
+        upperBytes += field.length * 3;
+        if (upperBytes > maxBytes) {
+          exactBytes = true;
+          bytes = recomputeExactBytes(rowFixedBytes, fields);
+        } else {
+          bytes += field.length;
+          fields.push(field);
+          continue;
+        }
+      }
       bytes += utf8ByteLength(field);
       if (bytes > maxBytes) throw exceeds("maxBytes", maxBytes);
       fields.push(field);

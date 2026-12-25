@@ -71,6 +71,13 @@ const fixtures = {
   encodeHex: ["encodeHex"],
   nextCronDate: ["nextCronDate"],
   stringifyCsv: ["stringifyCsv"],
+  chunk: ["chunk"],
+  groupBy: ["groupBy"],
+  unique: ["unique"],
+  camelCase: ["camelCase"],
+  deepClone: ["deepClone"],
+  deepEqual: ["deepEqual"],
+  combinedSix: ["chunk", "groupBy", "unique", "camelCase", "deepClone", "deepEqual"],
 };
 /** The same named imports taken from their subpath. */
 const subpathFixtures = {
@@ -78,6 +85,9 @@ const subpathFixtures = {
   crypto: ["generateUlid", "verifyJwtHs256", "encodeHex"],
   date: ["nextCronDate"],
   security: ["stringifyCsv"],
+  array: ["chunk", "groupBy", "unique"],
+  text: ["camelCase"],
+  object: ["deepClone", "deepEqual"],
 };
 const sizes = bytes => ({ raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, brotli: brotliCompressSync(bytes).length });
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));

@@ -27,8 +27,11 @@ export type Rounding = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export type DecimalValue = Decimal | number | bigint | string;
 
-const SMALL_POWERS: bigint[] = [];
-for (let i = 0, p = 1n; i <= 64; i++, p *= 10n) SMALL_POWERS.push(p);
+const SMALL_POWERS: bigint[] = /* @__PURE__ */ (() => {
+  const powers: bigint[] = [];
+  for (let i = 0, p = 1n; i <= 64; i++, p *= 10n) powers.push(p);
+  return powers;
+})();
 const pow10 = (n: number): bigint => {
   const cached = SMALL_POWERS[n];
   return cached !== undefined ? cached : 10n ** BigInt(n);
@@ -40,8 +43,9 @@ const pow10 = (n: number): bigint => {
  * converted separately, which keeps worst-case inputs fast on every runtime.
  */
 const CHUNK = 2048;
-const CHUNK_POWERS: bigint[] = [10n ** BigInt(CHUNK)]; // CHUNK_POWERS[i] = 10 ^ (CHUNK * 2^i)
-const chunkPower = (level: number): bigint => (CHUNK_POWERS[level] ??= chunkPower(level - 1) ** 2n);
+const CHUNK_POWERS: bigint[] = []; // CHUNK_POWERS[i] = 10 ^ (CHUNK * 2^i), populated lazily
+const chunkPower = (level: number): bigint =>
+  (CHUNK_POWERS[level] ??= level === 0 ? 10n ** BigInt(CHUNK) : chunkPower(level - 1) ** 2n);
 
 /** `n` (below 10 ^ (CHUNK * 2^level)) as exactly CHUNK * 2^level digits, zero padded. */
 const paddedDigits = (n: bigint, level: number): string => {
@@ -53,7 +57,7 @@ const paddedDigits = (n: bigint, level: number): string => {
 
 /** Decimal digits of a non-negative bigint. */
 const digitsOf = (n: bigint): string => {
-  if (n < (CHUNK_POWERS[0] as bigint)) return n.toString();
+  if (n < chunkPower(0)) return n.toString();
   // Bit length from the (linear-time) hex form bounds the digit count; never build a power larger than n.
   const bound = Math.ceil(n.toString(16).length * 4 * Math.LOG10E * Math.LN2) + 1;
   let level = 1;
@@ -70,9 +74,12 @@ const parseDigits = (digits: string): bigint => {
   return parseDigits(digits.slice(0, split)) * chunkPower(level) + parseDigits(digits.slice(split));
 };
 
-const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+const MAX_SAFE = 9007199254740991n;
 /** Powers of 10 from 10^0 to 10^22 — every entry is an exact IEEE 754 binary64 double. */
-const POW10_NUM: readonly number[] = Array.from({ length: 23 }, (_, i) => 10 ** i);
+const POW10_NUM: readonly number[] = [
+  1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+  1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
+];
 /** Number of decimal digits in a non-negative bigint (1 for zero). */
 const digitCount = (n: bigint): number => (n <= MAX_SAFE ? String(Number(n)).length : digitsOf(n).length);
 

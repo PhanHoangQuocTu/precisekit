@@ -56,9 +56,14 @@ const chunk = <T>(arr: readonly T[], size: number): T[][] => {
   if (size < 1) {
     throw codedRangeError("ERR_OUT_OF_RANGE", "size must be a positive integer");
   }
-  return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
-    arr.slice(i * size, i * size + size)
-  );
+  const len = arr.length;
+  if (len === 0) return [];
+  const count = Math.ceil(len / size);
+  const result = new Array<T[]>(count);
+  for (let i = 0, offset = 0; i < count; i++, offset += size) {
+    result[i] = arr.slice(offset, offset + size);
+  }
+  return result;
 };
 
 // O(n) - Flatten array of arrays
@@ -90,16 +95,19 @@ const groupBy = <T>(
   assertArray(arr, "arr");
   assertFunction(keySelector, "keySelector");
   // Null-prototype object so keys like "__proto__" are treated as plain keys
-  return arr.reduce((result, item) => {
+  const result = Object.create(null) as Record<string, T[]>;
+  for (let i = 0; i < arr.length; i++) {
+    if (!(i in arr)) continue;
+    const item = arr[i] as T;
     const key = String(keySelector(item));
-    let bucket = Object.prototype.hasOwnProperty.call(result, key) ? result[key] : undefined;
+    const bucket = result[key];
     if (bucket === undefined) {
-      bucket = [];
-      result[key] = bucket;
+      result[key] = [item];
+    } else {
+      bucket.push(item);
     }
-    bucket.push(item);
-    return result;
-  }, Object.create(null) as Record<string, T[]>);
+  }
+  return result;
 };
 
 export { unique, filterBy, sortBy, chunk, flatten, findIndexes, groupBy };

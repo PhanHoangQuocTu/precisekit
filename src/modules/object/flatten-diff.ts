@@ -45,13 +45,22 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
       const other = y as Set<unknown>;
       return x.size === other.size && [...x].every((v) => other.has(v));
     }
+    if (Array.isArray(x) || Array.isArray(y)) {
+      if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+      for (let i = x.length - 1; i >= 0; i--) {
+        if ((i in x) !== (i in y) || !compare(x[i], y[i])) return false;
+      }
+      return true;
+    }
     const keysX = Object.keys(x);
+    if (keysX.length !== Object.keys(y).length) return false;
     const left = x as Record<string, unknown>;
     const right = y as Record<string, unknown>;
-    return (
-      keysX.length === Object.keys(y).length &&
-      keysX.every((key) => hasOwn(y, key) && compare(left[key], right[key]))
-    );
+    for (let i = keysX.length - 1; i >= 0; i--) {
+      const key = keysX[i] as string;
+      if (!hasOwn(y, key) || !compare(left[key], right[key])) return false;
+    }
+    return true;
   };
   if (!compare(a, b)) return false;
   for (let pair = pending.pop(); pair !== undefined; pair = pending.pop()) {

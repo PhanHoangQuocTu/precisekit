@@ -120,9 +120,13 @@ export function parseCsv(input: string, options: ParseCsvOptions = {}): string[]
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxRows must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxRows)}`);
   }
 
-  const byteLength = utf8ByteLength(input);
-  if (byteLength > maxBytes) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
+  // Every UTF-16 code unit encodes to at most 3 UTF-8 bytes (a 4-byte surrogate pair spans 2 units),
+  // so strings with `input.length * 3 <= maxBytes` can never exceed `maxBytes`.
+  if (input.length * 3 > maxBytes) {
+    const byteLength = utf8ByteLength(input);
+    if (byteLength > maxBytes) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds options.maxBytes (${byteLength} > ${maxBytes})`);
+    }
   }
 
   const text = stripBom && input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;

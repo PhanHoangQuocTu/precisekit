@@ -2,18 +2,29 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.5
+
+Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes) and zero runtime dependencies.
+
+- **CSV BOM byte-limit enforcement:** `stringifyCsv` now validates `maxBytes` immediately after accounting for the 3-byte UTF-8 BOM (and after each row delimiter/newline), so `stringifyCsv([], { includeBom: true, maxBytes: 1 })` and `maxBytes: 2` throw `RangeError` (`ERR_OUT_OF_RANGE`) instead of returning a 3-byte BOM.
+- **Recovered large ASCII CSV parsing & zero-alloc UTF-8 counting:** `utf8ByteLength` adds a zero-allocation ASCII fast path (`/[^\x00-\x7f]/` for inputs `>= 128` code units), and `parseCsv` skips redundant byte scans whenever `input.length * 3 <= maxBytes`, recovering the v1.4.4 large-ASCII regression (950k-character ASCII field `-40%` latency vs 1.4.4, within ~10% of 1.4.3 on Node 26) while keeping 2–3.8× gains on short CSV with headers and faster Unicode CSV parsing.
+- **Faster `chunk`, `groupBy`, ASCII case helpers & `deepEqual`:** `chunk` preallocates its output array (`~2×` faster on 1,000-element arrays); `groupBy` avoids callback iteration overhead while preserving sparse-array and null-prototype semantics (`~1.7×` faster); `camelCase`/`pascalCase`/`kebabCase`/`snakeCase`/`titleCase` add a linear single-pass ASCII fast path (`~7–9×` faster on short ASCII strings) with instant bailout to exact Unicode `splitWords` for non-ASCII inputs; `deepEqual` adds an `Array.isArray` fast path (with sparse-hole and spoofed-prototype checks) and left-to-right stack ordering (`~40×` faster on early mismatches, `~33%` faster on equal 100-object trees).
+- **Smaller isolated consumer bundles via pure module constants:** eliminated 11 top-level side-effect leaks across internal modules (`decimal`, `numeric`, `intl-cache`, `errors`, `money/core`, `formatter`, `math`), reducing isolated `es2022` browser Brotli consumers (`chunk` `1,173 → 712 B`, `groupBy` `993 → 475 B`, `unique` `973 → 456 B`, `camelCase` `1,024 → 820 B`, `deepClone` `834 → 321 B`, `deepEqual` `982 → 533 B`, combined 6-function consumer `2,023 → 1,923 B`) and making root named imports match subpath imports byte-for-byte.
+- **Text segmentation & Node.js 20 guidance:** `wordChunks` now also splits at unambiguous UAX #29 punctuation boundaries (`\r`, `!`, `;`, `?`, `|`, `、`, `。`, `！`, `，`, `；`, `？`) to improve punctuated CJK text on Node 20; uninterrupted zero-punctuation Japanese/Thai prose remains a documented ICU/Node 20 limitation.
+- **Benchmarks, isolated memory profiling & migration docs:** raised the internal A/B benchmark baseline to `1.4.4` (`6d8a65a`) with 98 total workloads, added a 39-workload historical CSV/UTF-8 matrix (`npm run bench:csv`), upgraded `npm run bench:memory` to one isolated `--expose-gc` child process per workload (19 required workloads with negative controls), added an isolated private competitive benchmark workspace (`benchmarks/competitive/`, never published), expanded targeted mutation testing from 63 to 77 valid mutants, added `docs/migration-from-lodash.md`, and clarified `convertTokenUnits` and `stringifyCsv` JSDoc limits.
+
 ## 1.4.4
 
 Patch release with unchanged public exports, 16 subpaths, 15 error codes, TypeScript declarations, results and error messages.
 
-- **Zero-allocation UTF-8 length:** `utf8ByteLength` now counts UTF-8 bytes directly in a single pass without allocating a `Uint8Array`, reducing GC pressure and accelerating `parseCsv` (~3× faster), `stringifyCsv` and `decodeJwt`.
+- **Zero-allocation UTF-8 length:** `utf8ByteLength` now counts UTF-8 bytes directly in a single pass without allocating a `Uint8Array`, reducing GC pressure and accelerating short CSV parsing with headers (~2× throughput in release CI, ~3.2–4.4× on small local fixtures), `stringifyCsv` and `decodeJwt`. *(Contextual note: large uninterrupted ASCII fields regressed in 1.4.4 relative to 1.4.3 and were recovered in 1.4.5.)*
 - **Faster CSV serialization:** `formatCsvRow` and `stringifyCsv` now use an internal pre-validated cell escaper in `csv.ts` and avoid per-row intermediate arrays for object rows, improving 1,000-row `stringifyCsv` throughput by ~50% while shrinking both `parseCsv` and `stringifyCsv` consumer bundles.
 - **Synchronized documentation & zero-stale guards:** refreshed `README.md` (above-the-fold summary, Contents link to `New in 1.4`, complete `Workflows` table covering all 1.4 APIs, and v1.4 Cookbook), added the 9 v1.4 named-import consumers to `docs/index.html`, replaced hardcoded subpath sizes/counts in all 13 SEO guides with live values from `docs/bundle-data.json`, updated UUIDv7 documentation to reflect RFC 9562 §6.2 73-bit entropy + 12-bit monotonic counter, and hardened `verify-site.mjs` and `verify-agent-guides.mjs` against stale metrics and versions.
 - **Benchmark baseline & tests:** raised the A/B benchmark contract baseline to `1.4.3` (`2f888c2`) and added differential `utf8ByteLength` tests (including surrogate pairs and lone surrogates) plus a targeted UTF-8 mutation check.
 
 ## 1.4.3
 
-Patch candidate with the same public exports and declarations.
+Patch release with the same public exports and declarations.
 
 - **Token units** accept signed 1,024-digit quantities and decimal points at the limit. Upscaling beyond 1,024 digits now throws `ERR_OUT_OF_RANGE` instead of producing a value that cannot be formatted.
 - **Cron** stops collecting wall minutes once later candidates cannot change the requested UTC prefix. Fold policies and the shared horizon still apply.

@@ -45,8 +45,8 @@ export type PreciseKitErrorCode =
   | "ERR_TIMEOUT"
   | "ERR_CIRCUIT_OPEN";
 
-const NUMERIC_TYPE_ERROR_TAG = Symbol.for("@fatdevcon/precisekit/NumericTypeError");
-const NUMERIC_RANGE_ERROR_TAG = Symbol.for("@fatdevcon/precisekit/NumericRangeError");
+const NUMERIC_TYPE_ERROR_TAG = /* @__PURE__ */ Symbol.for("@fatdevcon/precisekit/NumericTypeError");
+const NUMERIC_RANGE_ERROR_TAG = /* @__PURE__ */ Symbol.for("@fatdevcon/precisekit/NumericRangeError");
 
 function hasErrorTag(value: unknown, tag: symbol): boolean {
   if (typeof value !== "object" || value === null) return false;

@@ -1,5 +1,5 @@
 // Reviewed independently of measured reports. Change identities when inputs change.
-export const baseline = { version: "1.4.3", commit: "2f888c2d31926fbedf604d21a6a53d6b23606597" };
+export const baseline = { version: "1.4.4", commit: "6d8a65ac30edb0bc45a380ba36373af1c1fc417d" };
 export const policy = { harnessVersion: 5, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15, confirmations: 3 };
 export const workloads = [
   ["math.summary", "precisekit summary(0.1, 0.2)", 50_000, "precisekit", true],
@@ -85,6 +85,24 @@ export const workloads = [
   ["text.unbroken", "text.unbroken scaling", 10, "precisekit", true, "1.4.0"],
   ["text.multilingual", "text.multilingual scaling", 10, "precisekit", true, "1.4.0"],
   ["money.boundary", "money.boundary scaling", 10, "precisekit", true, "1.4.0"],
+  // Added in 1.4.5 (all target functions exist in 1.4.4, so compared directly A/B against 1.4.4).
+  ["security.parseCsv.tinyAscii", "parseCsv (tiny ASCII)", 20_000, "precisekit", true, "1.4.4"],
+  ["security.parseCsv.rows1000", "parseCsv (1,000 rows)", 20, "precisekit", true, "1.4.4"],
+  ["security.parseCsv.ascii32k", "parseCsv (32 KiB single ASCII field)", 200, "precisekit", true, "1.4.4"],
+  ["security.parseCsv.ascii200k", "parseCsv (200k single ASCII field)", 30, "precisekit", true, "1.4.4"],
+  ["security.parseCsv.ascii950k", "parseCsv (950k single ASCII field)", 10, "precisekit", true, "1.4.4"],
+  ["security.parseCsv.unicode", "parseCsv (Vietnamese/CJK/Emoji rows)", 40, "precisekit", true, "1.4.4"],
+  ["security.parseCsv.quotedMultiline", "parseCsv (quoted multiline, BOM, CRLF)", 200, "precisekit", true, "1.4.4"],
+  ["security.stringifyCsv.array1000", "stringifyCsv (1,000 array rows + BOM)", 10, "precisekit", true, "1.4.4"],
+  ["security.stringifyCsv.unicode", "stringifyCsv (Unicode + escaped + headers)", 40, "precisekit", true, "1.4.4"],
+  ["array.chunk.1000", "chunk (1,000 items, size 25)", 5_000, "precisekit", true, "1.4.4"],
+  ["array.groupBy.1000", "groupBy (1,000 items, 10 groups)", 1_000, "precisekit", true, "1.4.4"],
+  ["array.unique.1000", "unique (1,000 items, 250 unique)", 1_000, "precisekit", true, "1.4.4"],
+  ["text.camelCase.snake", "camelCase (hello_world_test)", 20_000, "precisekit", true, "1.4.4"],
+  ["text.camelCase.acronym", "camelCase (HTTPServerResponse)", 20_000, "precisekit", true, "1.4.4"],
+  ["text.camelCase.unicode", "camelCase (Crème brûlée déjà vu)", 5_000, "precisekit", true, "1.4.4"],
+  ["text.countWords.uninterruptedJa", "countWords (uninterrupted Japanese 8 KiB)", 5, "precisekit", true, "1.4.4"],
+  ["text.countWords.uninterruptedTh", "countWords (uninterrupted Thai 8 KiB)", 10, "precisekit", true, "1.4.4"],
 ].map(([id, name, iterations, category, required, since]) => ({
   id, name, iterations, category, required, direction: "higher-is-better", unit: "ops/sec", ...(since && { since }),
 }));

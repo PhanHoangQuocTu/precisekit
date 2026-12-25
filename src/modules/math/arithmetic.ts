@@ -68,7 +68,7 @@ interface BinaryOps {
   decimal: (a: Decimal, b: Decimal) => Decimal;
 }
 
-const safe = Number.isSafeInteger;
+const safe = (n: number): boolean => Number.isSafeInteger(n);
 
 const binary = (a: unknown, b: unknown, ops: BinaryOps): NumericInput => {
   if (typeof a === "number" && typeof b === "number") {

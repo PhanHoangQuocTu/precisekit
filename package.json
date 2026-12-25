@@ -1,6 +1,6 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "releaseDate": "2026-12-25",
   "packageManager": "npm@12.2.3",
   "description": "Zero-dependency TypeScript utilities for exact math, financial calculations, safe data handling, locale parsing, dates, security and async workflows.",
@@ -58,6 +58,10 @@
     "docs:sync": "node scripts/sync-docs.mjs",
     "test:bundle": "node scripts/measure-bundle.mjs",
     "bench": "node scripts/benchmark.mjs",
+    "bench:csv": "node scripts/benchmark-csv-matrix.mjs",
+    "bench:competitive": "node benchmarks/competitive/runners/run-perf.mjs",
+    "bench:competitive:bundle": "node benchmarks/competitive/runners/run-bundle.mjs",
+    "test:competitive": "node --test benchmarks/competitive/tests/competitive.test.mjs",
     "bench:memory": "node scripts/benchmark-memory.mjs",
     "bench:memory:ci": "npm run test:memory-bench && npm run bench:memory",
     "test:memory-bench": "node --test scripts/benchmark-memory.test.mjs",

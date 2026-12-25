@@ -24,6 +24,20 @@ export async function createV140Operations(api) {
   const unbroken = "alpha,beta,".repeat(1500);
   const multilingual = "Tiếng Việt/東京/ภาษาไทย".repeat(256);
   const boundary = 10n ** 1023n + 1n;
+  // v1.4.5 extended CSV, array, case, and uninterrupted multilingual fixtures
+  const csvTiny = "a,b\n1,2";
+  const csv1000Rows = Array.from({ length: 1000 }, (_, i) => `row${i},value_${i},${i * 10}`).join("\n");
+  const csvAscii32k = "a".repeat(32_768);
+  const csvAscii200k = "a".repeat(200_000);
+  const csvAscii950k = "a".repeat(950_000);
+  const csvUnicode = "Tiếng Việt,東京,🚀,café\n".repeat(400);
+  const csvQuotedMulti = "\uFEFF" + Array.from({ length: 80 }, (_, i) => `"line1\r\n""quoted"" ${i}","col2_${i}"`).join("\r\n");
+  const csvArrayRows1000 = Array.from({ length: 1000 }, (_, i) => [i, `item_${i}`, "=1+1"]);
+  const csvUnicodeObjRows = Array.from({ length: 100 }, (_, i) => ({ name: `Nguyễn "${i}"`, city: "東京", tag: "🚀" }));
+  const arr1000 = Array.from({ length: 1000 }, (_, i) => i);
+  const arr1000Dup = Array.from({ length: 1000 }, (_, i) => i % 250);
+  const uninterruptedJa = "日本語の文章解析精度確認".repeat(682);
+  const uninterruptedTh = "ภาษาไทยการตัดคำอัตโนมัติ".repeat(341);
   return {
     "date.cron.utc": () => api.nextCronDate(dense, { timeZone: "UTC", from: Date.parse("2026-11-01T05:10:00Z") }),
     "date.cron.fixed": () => api.nextCronDate(dense, { timeZone: "+05:45", from: Date.parse("2026-11-01T05:10:00Z") }),
@@ -70,5 +84,22 @@ export async function createV140Operations(api) {
     "date.nextCronDate.dst": () => api.nextCronDate("30 2 * * *", newYork),
     "date.nextCronOccurrences.max": () => api.nextCronOccurrences("* * * * *", 10_000, { from }),
     "security.stringifyCsv.1000": () => api.stringifyCsv(rows),
+    "security.parseCsv.tinyAscii": () => api.parseCsv(csvTiny),
+    "security.parseCsv.rows1000": () => api.parseCsv(csv1000Rows),
+    "security.parseCsv.ascii32k": () => api.parseCsv(csvAscii32k),
+    "security.parseCsv.ascii200k": () => api.parseCsv(csvAscii200k),
+    "security.parseCsv.ascii950k": () => api.parseCsv(csvAscii950k),
+    "security.parseCsv.unicode": () => api.parseCsv(csvUnicode),
+    "security.parseCsv.quotedMultiline": () => api.parseCsv(csvQuotedMulti),
+    "security.stringifyCsv.array1000": () => api.stringifyCsv(csvArrayRows1000, { includeBom: true }),
+    "security.stringifyCsv.unicode": () => api.stringifyCsv(csvUnicodeObjRows, { headers: ["name", "city", "tag"] }),
+    "array.chunk.1000": () => api.chunk(arr1000, 25),
+    "array.groupBy.1000": () => api.groupBy(arr1000, (x) => x % 10),
+    "array.unique.1000": () => api.unique(arr1000Dup),
+    "text.camelCase.snake": () => api.camelCase("hello_world_test"),
+    "text.camelCase.acronym": () => api.camelCase("HTTPServerResponse"),
+    "text.camelCase.unicode": () => api.camelCase("Crème brûlée déjà vu"),
+    "text.countWords.uninterruptedJa": () => api.countWords(uninterruptedJa),
+    "text.countWords.uninterruptedTh": () => api.countWords(uninterruptedTh),
   };
 }

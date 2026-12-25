@@ -21,31 +21,112 @@ const upperFirst = (word: string): string => {
   return first.toLocaleUpperCase() + rest.join("");
 };
 
+/**
+ * Single-pass O(n) ASCII case transformer matching `splitWords` word boundaries exactly.
+ * Returns `undefined` if any non-ASCII code unit (>= 128) is encountered so the caller
+ * falls back to full Unicode `splitWords` (preserving accents, Vietnamese, combining marks, etc.).
+ */
+function transformAsciiCase(
+  text: string,
+  separator: string,
+  capitalizeFirst: boolean,
+  capitalizeRest: boolean,
+): string | undefined {
+  const len = text.length;
+  let out = "";
+  let hasWord = false;
+  let i = 0;
+
+  while (i < len) {
+    const first = text.charCodeAt(i);
+    if (first >= 128) return undefined;
+    const firstIsUpper = first >= 65 && first <= 90;
+    const firstIsLower = first >= 97 && first <= 122;
+    const firstIsDigit = first >= 48 && first <= 57;
+    if (!firstIsUpper && !firstIsLower && !firstIsDigit) {
+      i++;
+      continue;
+    }
+
+    const start = i;
+    let prevIsUpper = firstIsUpper;
+    let prevIsLowerOrDigit = firstIsLower || firstIsDigit;
+    let hasUpperAfterFirst = false;
+    i++;
+
+    while (i < len) {
+      const code = text.charCodeAt(i);
+      if (code >= 128) return undefined;
+      const isUpper = code >= 65 && code <= 90;
+      const isLower = code >= 97 && code <= 122;
+      const isDigit = code >= 48 && code <= 57;
+      if (!isUpper && !isLower && !isDigit) break;
+      if (isUpper) {
+        if (prevIsLowerOrDigit) break;
+        if (prevIsUpper && i + 1 < len) {
+          const next = text.charCodeAt(i + 1);
+          if (next >= 128) return undefined;
+          if (next >= 97 && next <= 122) break;
+        }
+        hasUpperAfterFirst = true;
+      }
+      prevIsUpper = isUpper;
+      prevIsLowerOrDigit = isLower || isDigit;
+      i++;
+    }
+
+    if (hasWord && separator.length > 0) out += separator;
+    const wantUpper = hasWord ? capitalizeRest : capitalizeFirst;
+    if (wantUpper || firstIsUpper) {
+      const head = wantUpper
+        ? (firstIsLower ? String.fromCharCode(first - 32) : String.fromCharCode(first))
+        : String.fromCharCode(first + 32);
+      const rest = hasUpperAfterFirst ? text.slice(start + 1, i).toLowerCase() : text.slice(start + 1, i);
+      out += head + rest;
+    } else {
+      out += text.slice(start, i);
+    }
+    hasWord = true;
+  }
+
+  return out;
+}
+
+function applyCase(text: string, separator: string, capitalizeFirst: boolean, capitalizeRest: boolean): string {
+  assertText(text);
+  const ascii = transformAsciiCase(text, separator, capitalizeFirst, capitalizeRest);
+  if (ascii !== undefined) return ascii;
+  return splitWords(text)
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      return (index === 0 ? capitalizeFirst : capitalizeRest) ? upperFirst(lower) : lower;
+    })
+    .join(separator);
+}
+
 /** "hello world" -> "helloWorld" */
 export function camelCase(text: string): string {
-  return splitWords(text)
-    .map((word, index) => (index === 0 ? word.toLowerCase() : upperFirst(word.toLowerCase())))
-    .join("");
+  return applyCase(text, "", false, true);
 }
 
 /** "hello world" -> "HelloWorld" */
 export function pascalCase(text: string): string {
-  return splitWords(text).map(word => upperFirst(word.toLowerCase())).join("");
+  return applyCase(text, "", true, true);
 }
 
 /** "Hello World" -> "hello-world" */
 export function kebabCase(text: string): string {
-  return splitWords(text).map(word => word.toLowerCase()).join("-");
+  return applyCase(text, "-", false, false);
 }
 
 /** "Hello World" -> "hello_world" */
 export function snakeCase(text: string): string {
-  return splitWords(text).map(word => word.toLowerCase()).join("_");
+  return applyCase(text, "_", false, false);
 }
 
 /** "hello-world" -> "Hello World" */
 export function titleCase(text: string): string {
-  return splitWords(text).map(word => upperFirst(word.toLowerCase())).join(" ");
+  return applyCase(text, " ", true, true);
 }
 
 const HTML_ESCAPES: Record<string, string> = {

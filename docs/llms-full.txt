@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.4.4) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.4.5) — Full API Reference
 
-> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.4. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.5. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -282,7 +282,7 @@ formatTokenUnits(1500000n, 6, { minFractionDigits: 2 }); // "1.50"
 
 ### `convertTokenUnits`
 - **Signature:** `convertTokenUnits(units: bigint | string, fromDecimals: number, toDecimals: number, options?: TokenRoundingOptions): bigint`
-- **Summary:** Rescale base units between two decimal scales, for example a 6-decimal token to an 18-decimal vault. This changes the scale only and applies no exchange rate. Lossy reductions need roundingMode.
+- **Summary:** Rescale base units between two decimal scales (0 through 78), for example a 6-decimal token to an 18-decimal vault. This changes the scale only and applies no exchange rate. Converted output magnitude must remain below 10^1024 (at most 1,024 digits; upscaling beyond that throws ERR_OUT_OF_RANGE). Lossy downscaling throws ERR_PRECISION_LOSS unless roundingMode is provided.
 - **Parameters:** `units: bigint | string` — Integer base units at fromDecimals.; `fromDecimals: number` — Source decimals, 0 through 78.; `toDecimals: number` — Target decimals, 0 through 78.; `options: TokenRoundingOptions` (default: {}) — Optional roundingMode.
 - **Returns:** bigint base units at toDecimals.
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
@@ -864,7 +864,7 @@ formatCsvRow(["Alice", -42.5, "=SUM(A1)"]); // "Alice,-42.5,'=SUM(A1)"
 
 ### `stringifyCsv`
 - **Signature:** `stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Readonly<Record<string, unknown>>[], options?: StringifyCsvOptions): string`
-- **Summary:** Serialize array rows or plain-object rows with RFC 4180 quoting and formula protection, including header cells. Without a header list, columns come from the first object and an unexpected later key throws instead of losing data. Accessors, class instances and rows without columns are rejected. Formula protection lowers the risk in common spreadsheets but cannot cover every program.
+- **Summary:** Serialize array rows or plain-object rows with RFC 4180 quoting and formula protection, including header cells. Without a header list, columns come from the first object and an unexpected later key throws instead of losing data. Accessors, class instances and rows without columns are rejected. maxBytes accounts for all UTF-8 output bytes—including the 3-byte UTF-8 BOM when includeBom is true (so empty output with BOM requires maxBytes >= 3), headers, delimiters, escaping, and newlines. Formula protection lowers the risk in common spreadsheets but cannot cover every program.
 - **Parameters:** `rows: readonly (readonly unknown[])[] | readonly Readonly<Record<string, unknown>>[]` — Rows of one kind: all arrays or all plain objects.; `options: StringifyCsvOptions` (default: defaults) — delimiter (,), protectFormulas (true), headers, newline (\n or \r\n), includeBom (false), maxRows (100000), maxColumns (1024), maxCells (1000000) and maxBytes (1 MiB).
 - **Returns:** CSV text without a trailing newline.
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes

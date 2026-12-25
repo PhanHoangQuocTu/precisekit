@@ -25,7 +25,7 @@ export { Decimal };
 export type NumericKind = "number" | "bigint" | "string";
 
 const NUMERIC_STRING = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-const MAX_STRING_LENGTH = 2 * MAX_EXPONENT + 100;
+const MAX_STRING_LENGTH = 600_100; // 2 * MAX_EXPONENT + 100
 
 let maxBigInt: bigint | undefined;
 let minBigInt: bigint | undefined;

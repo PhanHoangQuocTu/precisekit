@@ -42,9 +42,9 @@ const cached = <T>(bucket: LruBucket<T>, key: string | undefined, create: () => 
   return created;
 };
 
-const numberCache = makeBucket<Intl.NumberFormat>();
-const dateCache = makeBucket<Intl.DateTimeFormat>();
-const displayNamesCache = makeBucket<Intl.DisplayNames>();
+const numberCache = /* @__PURE__ */ makeBucket<Intl.NumberFormat>();
+const dateCache = /* @__PURE__ */ makeBucket<Intl.DateTimeFormat>();
+const displayNamesCache = /* @__PURE__ */ makeBucket<Intl.DisplayNames>();
 
 /** `new Intl.NumberFormat` costs far more than `format`, so reuse instances for repeated option sets. */
 export const getNumberFormat = (locale: Intl.LocalesArgument, options: Intl.NumberFormatOptions): Intl.NumberFormat =>

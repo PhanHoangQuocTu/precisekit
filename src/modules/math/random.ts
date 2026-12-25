@@ -4,11 +4,11 @@ import { assertRandom, draw } from "../../utils/random";
 import { checkBigInt, guardBigInt, outOfRange } from "../../utils/numeric";
 
 /** Largest span a `number` range may cover: beyond 2^53 a double cannot hit every integer. */
-const MAX_NUMBER_SPAN = 2 ** 53;
+const MAX_NUMBER_SPAN = 9007199254740992;
 /** Draws made before falling back to a modulo reduction (only a degenerate `random` ever gets there). */
 const MAX_REJECTIONS = 64;
 /** Spans up to this size are drawn directly from a single `random()` value. */
-const DIRECT_SPAN = 2n ** 32n;
+const DIRECT_SPAN = 4294967296n;
 
 const bitLength = (value: bigint): number => (value === 0n ? 0 : value.toString(16).length * 4);
 

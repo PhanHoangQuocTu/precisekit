@@ -63,12 +63,12 @@ const truncatedQuotient = (diff: number, size: number): number => {
   return whole === 0 && diff < 0 ? -0 : whole;
 };
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365.25 * 24 * 3600 * SECOND],
-  ["month", (365.25 / 12) * 24 * 3600 * SECOND],
-  ["week", 7 * 24 * 3600 * SECOND],
-  ["day", 24 * 3600 * SECOND],
-  ["hour", 3600 * SECOND],
-  ["minute", 60 * SECOND],
+  ["year", 31_557_600_000],
+  ["month", 2_629_800_000],
+  ["week", 604_800_000],
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
 ];
 
 /** "3 hours ago", "in 2 days", "yesterday" using Intl.RelativeTimeFormat. */
