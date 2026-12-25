@@ -2,6 +2,13 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.6
+
+Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes) and zero runtime dependencies.
+
+- **Eliminated polynomial ReDoS hazards in `slugify` and `truncateText` (`src/modules/formatter/text.ts`):** replaced `.replace(/^-+|-+$/g, "")` in `slugify` (resolving CodeQL `js/polynomial-redos` alert `#9`) with `O(1)` boundary hyphen checks and replaced `prefix.search(/\s+\S*$/u)` in `truncateText(..., { preserveWords: true })` with a linear right-to-left whitespace boundary scan, keeping identical output on all Unicode inputs.
+- **Verification & baseline:** added linear-time regression tests for hostile repeated hyphen/whitespace inputs in `src/__tests__/text/formatter.test.ts`, expanded targeted mutation testing to `79/79` valid mutants (`M78`, `M79`), and raised the A/B benchmark contract baseline to `1.4.5` (`878462f`).
+
 ## 1.4.5
 
 Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes) and zero runtime dependencies.

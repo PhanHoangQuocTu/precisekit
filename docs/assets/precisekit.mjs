@@ -1526,8 +1526,9 @@ function truncateText(text, maxLength, options = {}) {
   const length = maxLength - marker.length;
   let prefix = chars.slice(0, length).join("");
   if (preserveWords && !/\s/u.test(chars[length] ?? "")) {
-    const boundary = prefix.search(/\s+\S*$/u);
-    if (boundary >= 0) prefix = prefix.slice(0, boundary);
+    let end = prefix.length;
+    while (end > 0 && !/\s/u.test(prefix.charAt(end - 1))) end--;
+    if (end > 0) prefix = prefix.slice(0, end);
   }
   return (preserveWords ? prefix.trimEnd() : prefix) + ellipsis;
 }
@@ -1573,7 +1574,10 @@ function removeDiacritics(text) {
   return text.normalize("NFD").replace(LATIN_MARKS, "").normalize("NFC").replace(TRANSLITERATION_PATTERN, (char) => TRANSLITERATIONS[char] ?? char);
 }
 function slugify(text) {
-  return removeDiacritics(text).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+  const slug = removeDiacritics(text).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-");
+  const start = slug.charCodeAt(0) === 45 ? 1 : 0;
+  const end = slug.length > start && slug.charCodeAt(slug.length - 1) === 45 ? slug.length - 1 : slug.length;
+  return start === 0 && end === slug.length ? slug : slug.slice(start, end);
 }
 function capitalize(text, locale) {
   assertText(text);

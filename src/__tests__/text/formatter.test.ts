@@ -103,6 +103,10 @@ describe("Unicode text formatting", () => {
     expect(truncateText("", 0)).toBe("");
     expect(truncateText("Hello beautiful world", 12, { preserveWords: true })).toBe("Hello...");
     expect(truncateText("Hello world", 8, { preserveWords: true })).toBe("Hello...");
+    expect(truncateText("supercalifragilistic", 10, { preserveWords: true })).toBe("superca...");
+    expect(truncateText("   hello world", 7, { preserveWords: true })).toBe("...");
+    expect(truncateText("Hello   world", 11, { preserveWords: true })).toBe("Hello...");
+    expect(truncateText(" ".repeat(50_000) + "abcdef", 50_004, { preserveWords: true })).toBe("...");
   });
   test("keeps emoji sequences, combining marks and flags intact", () => {
     expect(truncateText("👨‍👩‍👧‍👦🇻🇳e\u0301XYZ", 4, { ellipsis: "…" })).toBe("👨‍👩‍👧‍👦🇻🇳e\u0301…");
@@ -121,6 +125,12 @@ describe("Unicode text formatting", () => {
     expect(removeDiacritics("Đặng Thị Tú")).toBe("Dang Thi Tu");
     expect(slugify("  Đặng Thị Tú & 東京! ")).toBe("dang-thi-tu-東京");
     expect(slugify("!")).toBe("");
+    expect(slugify("")).toBe("");
+    expect(slugify("---")).toBe("");
+    expect(slugify("-leading")).toBe("leading");
+    expect(slugify("trailing-")).toBe("trailing");
+    expect(slugify("already-clean")).toBe("already-clean");
+    expect(slugify("-".repeat(100_000) + "alpha" + "-".repeat(100_000))).toBe("alpha");
     expect(capitalize("hello WORLD")).toBe("Hello WORLD");
     expect(capitalize("istanbul", "tr")).toBe("İstanbul");
     expect(capitalize("")).toBe("");

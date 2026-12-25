@@ -77,7 +77,7 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (11.0 kB) |
 | Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
 | RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.6 kB Brotli) |
-| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.8 kB) · `/object` (2.9 kB) · `/runtime` (0.3 kB) |
+| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.9 kB) · `/object` (2.9 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
 
@@ -521,6 +521,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.4.5 → 1.4.6`:** drop-in security & hardening patch release with identical exports, types, 16 subpaths, and 15 error codes. Eliminates polynomial ReDoS regular expressions in `slugify` (CodeQL `js/polynomial-redos`) and `truncateText(..., { preserveWords: true })` with linear-time boundary scans.
 - **Upgrading `1.4.4 → 1.4.5`:** drop-in patch release with identical exports, types, 16 subpaths, and 15 error codes. Fixes `stringifyCsv` so `maxBytes` strictly includes the 3-byte UTF-8 BOM on empty outputs (`maxBytes < 3` with `includeBom: true` now throws `ERR_OUT_OF_RANGE`), recovers large ASCII `parseCsv` latency, accelerates `chunk`, `groupBy`, ASCII case helpers, and `deepEqual`, and shrinks isolated browser consumer bundles via improved tree-shaking.
 - **Upgrading `1.4.3 → 1.4.4`:** drop-in patch release. Exports, types, 16 subpaths, 15 error codes, results and error messages are unchanged; `utf8ByteLength`, short CSV `parseCsv`, `stringifyCsv`, and `decodeJwt` gained lower allocation overhead (large uninterrupted ASCII `parseCsv` inputs were subsequently recovered in `1.4.5`), and active docs/guides were synchronized to live measurements.
 - **Migrating from Lodash:** see [Migrating Selected Lodash Utilities to PreciseKit](docs/migration-from-lodash.md) for verified API mappings, validation/Unicode semantic differences, and cases where keeping Lodash is preferable.

@@ -1,5 +1,5 @@
 // Reviewed independently of measured reports. Change identities when inputs change.
-export const baseline = { version: "1.4.4", commit: "6d8a65ac30edb0bc45a380ba36373af1c1fc417d" };
+export const baseline = { version: "1.4.5", commit: "878462f1c6ff8601c3dd98e8cab0c6a799249770" };
 export const policy = { harnessVersion: 5, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15, confirmations: 3 };
 export const workloads = [
   ["math.summary", "precisekit summary(0.1, 0.2)", 50_000, "precisekit", true],
