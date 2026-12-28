@@ -128,6 +128,23 @@ var assertObject = (value, name) => {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an object, received ${describeValue(value)}`);
   }
 };
+function assertString(value, name) {
+  if (typeof value !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
+  }
+}
+function assertBoolean(value, name) {
+  if (typeof value !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a boolean, received ${describeValue(value)}`);
+  }
+}
+function assertAbortSignal(signal) {
+  if (signal === void 0) return void 0;
+  if (!signal || typeof signal !== "object" || typeof signal.aborted !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
+  }
+  return signal;
+}
 
 // src/utils/compare.ts
 var defaultCompare = (a, b) => {
@@ -570,9 +587,6 @@ var Decimal = class _Decimal {
   }
   lt(other) {
     return this.cmp(other) === -1;
-  }
-  lte(other) {
-    return this.cmp(other) <= 0;
   }
   /** Round to `places` digits after the decimal point in `mode` (default half-up). */
   toDecimalPlaces(places, mode = ROUND_HALF_UP) {
@@ -1481,7 +1495,7 @@ function splitGraphemes(text) {
   }
   return graphemes2;
 }
-var isExtraHardWordSeparator = (code) => code === 13 || code === 33 || code === 59 || code === 63 || code === 124 || code === 12289 || code === 12290 || code === 65281 || code === 65292 || code === 65307 || code === 65311;
+var isExtraHardWordSeparator = (code) => code === 13 || code === 33 || code === 59 || code === 63 || code === 124 || code === 12288 || code === 12289 || code === 12290 || code >= 12296 && code <= 12305 || code === 65281 || code === 65288 || code === 65289 || code === 65292 || code === 65307 || code === 65311;
 function* wordChunks(text) {
   let start = 0;
   for (let i = CHUNK2; i < text.length; i++) {
@@ -1497,11 +1511,8 @@ function* wordChunks(text) {
 
 // src/modules/formatter/text.ts
 var PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
-function assertText(value, name = "text") {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
-}
 function graphemes(text, name = "text") {
-  assertText(text, name);
+  assertString(text, name);
   if (text.length === 0) return [];
   if (PRINTABLE_ASCII.test(text)) return text.split("");
   return splitGraphemes(text);
@@ -1510,15 +1521,10 @@ function assertLength(value, name) {
   if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a safe integer, received ${describeValue(value)}`);
   if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative, received ${describeValue(value)}`);
 }
-function assertOptions(options) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
-}
 function truncateText(text, maxLength, options = {}) {
   const chars = graphemes(text);
   assertLength(maxLength, "maxLength");
-  assertOptions(options);
+  assertObject(options, "options");
   const { ellipsis = "...", preserveWords = false } = options;
   const marker = graphemes(ellipsis, "options.ellipsis");
   if (chars.length <= maxLength) return text;
@@ -1534,7 +1540,7 @@ function truncateText(text, maxLength, options = {}) {
 }
 function shortenString(text, options = {}) {
   const chars = graphemes(text);
-  assertOptions(options);
+  assertObject(options, "options");
   const { startLength = 4, endLength = 4, separator = "..." } = options;
   assertLength(startLength, "startLength");
   assertLength(endLength, "endLength");
@@ -1543,7 +1549,7 @@ function shortenString(text, options = {}) {
   return chars.slice(0, startLength).join("") + separator + (endLength === 0 ? "" : chars.slice(-endLength).join(""));
 }
 function normalizeWhitespace(text) {
-  assertText(text);
+  assertString(text, "text");
   return text.trim().replace(/\s+/gu, " ");
 }
 var LATIN_MARKS = /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g;
@@ -1570,7 +1576,7 @@ var TRANSLITERATIONS = {
 };
 var TRANSLITERATION_PATTERN = /[đĐðÐøØłŁħĦıßẞæÆœŒþÞ]/g;
 function removeDiacritics(text) {
-  assertText(text);
+  assertString(text, "text");
   return text.normalize("NFD").replace(LATIN_MARKS, "").normalize("NFC").replace(TRANSLITERATION_PATTERN, (char) => TRANSLITERATIONS[char] ?? char);
 }
 function slugify(text) {
@@ -1580,7 +1586,7 @@ function slugify(text) {
   return start === 0 && end === slug.length ? slug : slug.slice(start, end);
 }
 function capitalize(text, locale) {
-  assertText(text);
+  assertString(text, "text");
   if (!text) return "";
   if (locale === void 0) {
     const c0 = text.charCodeAt(0);
@@ -1593,7 +1599,7 @@ function capitalize(text, locale) {
 }
 function maskString(text, options = {}) {
   const chars = graphemes(text);
-  assertOptions(options);
+  assertObject(options, "options");
   const { visibleStart = 0, visibleEnd = 4, mask = "*" } = options;
   assertLength(visibleStart, "visibleStart");
   assertLength(visibleEnd, "visibleEnd");
@@ -1605,7 +1611,7 @@ function maskString(text, options = {}) {
   ).join("");
 }
 function escapeRegExp(text) {
-  assertText(text);
+  assertString(text, "text");
   return text.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/-/g, "\\x2d");
 }
 
@@ -2411,11 +2417,9 @@ function parseDuration(text) {
 }
 
 // src/modules/formatter/case.ts
-function assertText2(value) {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(value)}`);
-}
+var assertText = (value) => assertString(value, "text");
 function splitWords(text) {
-  assertText2(text);
+  assertText(text);
   return text.replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, "$1 ").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
 }
 var upperFirst = (word) => {
@@ -2476,7 +2480,7 @@ function transformAsciiCase(text, separator, capitalizeFirst, capitalizeRest) {
   return out;
 }
 function applyCase(text, separator, capitalizeFirst, capitalizeRest) {
-  assertText2(text);
+  assertText(text);
   const ascii = transformAsciiCase(text, separator, capitalizeFirst, capitalizeRest);
   if (ascii !== void 0) return ascii;
   return splitWords(text).map((word, index) => {
@@ -2515,15 +2519,39 @@ var HTML_UNESCAPES = {
   "&#x27;": "'"
 };
 function escapeHtml(text) {
-  assertText2(text);
+  assertText(text);
   return text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
 }
 function unescapeHtml(text) {
-  assertText2(text);
+  assertText(text);
   return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => HTML_UNESCAPES[entity] ?? entity);
 }
+var isAsciiAlnum = (code) => code >= 65 && code <= 90 || code >= 97 && code <= 122 || code >= 48 && code <= 57;
+function countAsciiWords(text) {
+  const len = text.length;
+  let count = 0;
+  let inWord = false;
+  for (let i = 0; i < len; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 128 || code === 95) return void 0;
+    if (isAsciiAlnum(code)) {
+      if (!inWord) {
+        count++;
+        inWord = true;
+      }
+    } else {
+      if (inWord && (code === 39 || code === 44 || code === 46 || code === 58 || code === 59) && i + 1 < len && isAsciiAlnum(text.charCodeAt(i + 1))) {
+        return void 0;
+      }
+      inWord = false;
+    }
+  }
+  return count;
+}
 function countWords(text) {
-  assertText2(text);
+  assertText(text);
+  const ascii = countAsciiWords(text);
+  if (ascii !== void 0) return ascii;
   let count = 0;
   for (const chunk2 of wordChunks(text)) {
     for (const segment of getWordSegmenter().segment(chunk2)) {
@@ -2534,7 +2562,7 @@ function countWords(text) {
 }
 var PRINTABLE_ASCII2 = /^[\x20-\x7E]*$/;
 function reverseText(text) {
-  assertText2(text);
+  assertText(text);
   if (text.length <= 1) return text;
   if (PRINTABLE_ASCII2.test(text)) {
     let out = "";
@@ -2545,16 +2573,13 @@ function reverseText(text) {
 }
 
 // src/modules/formatter/cleaning.ts
-function assertText3(value, name = "text") {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
-}
 function previousIndex(text, end) {
   const last2 = text.charCodeAt(end - 1);
   const previous = text.charCodeAt(end - 2);
   return end - (last2 >= 56320 && last2 <= 57343 && previous >= 55296 && previous <= 56319 ? 2 : 1);
 }
 function stripCharacters(text, chars, left, right) {
-  assertText3(chars, "chars");
+  assertString(chars, "chars");
   if (!chars || !text) return text;
   const characters = new Set(chars);
   let start = 0;
@@ -2575,19 +2600,19 @@ function stripCharacters(text, chars, left, right) {
   return text.slice(start, end);
 }
 function strip(text, chars) {
-  assertText3(text);
+  assertString(text, "text");
   return chars === void 0 ? text.trim() : stripCharacters(text, chars, true, true);
 }
 function lstrip(text, chars) {
-  assertText3(text);
+  assertString(text, "text");
   return chars === void 0 ? text.trimStart() : stripCharacters(text, chars, true, false);
 }
 function rstrip(text, chars) {
-  assertText3(text);
+  assertString(text, "text");
   return chars === void 0 ? text.trimEnd() : stripCharacters(text, chars, false, true);
 }
 function title(text) {
-  assertText3(text);
+  assertString(text, "text");
   return text.replace(/\p{L}[\p{L}\p{M}]*(?:['’]\p{L}[\p{L}\p{M}]*)*/gu, (word) => {
     const lower = word.toLowerCase();
     const first2 = String.fromCodePoint(lower.codePointAt(0));
@@ -2595,7 +2620,7 @@ function title(text) {
   });
 }
 function endpoint(text, last2) {
-  assertText3(text);
+  assertString(text, "text");
   if (!text) return "";
   if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
     const segments = getGraphemeSegmenter().segment(text);
@@ -3033,9 +3058,7 @@ function safeJsonStringify(value, options) {
   let space;
   let maxBytes;
   if (options !== void 0) {
-    if (!options || typeof options !== "object" || Array.isArray(options)) {
-      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-    }
+    assertObject(options, "options");
     if (options.space !== void 0) {
       if (typeof options.space !== "string" && (typeof options.space !== "number" || !Number.isFinite(options.space))) {
         throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.space must be a string or finite number, received ${describeValue(options.space)}`);
@@ -3206,11 +3229,7 @@ function subCalendarMonths(date, amount) {
   if (!Number.isSafeInteger(amount)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   }
-  const negated = -amount;
-  if (!Number.isSafeInteger(negated)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return addCalendarMonths(date, negated);
+  return addCalendarMonths(date, -amount);
 }
 function addCalendarYears(date, amount) {
   parseCalendarDateSerial(date);
@@ -3231,11 +3250,7 @@ function subCalendarYears(date, amount) {
   if (!Number.isSafeInteger(amount)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   }
-  const negated = -amount;
-  if (!Number.isSafeInteger(negated)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return addCalendarYears(date, negated);
+  return addCalendarYears(date, -amount);
 }
 function differenceInCalendarDateDays(later, earlier) {
   const diff = parseCalendarDateSerial(later) - parseCalendarDateSerial(earlier);
@@ -3520,12 +3535,8 @@ function serializeError(error2, options = {}) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
   const { includeStack = false, maxDepth = 5, includeCustomProperties = true } = options;
-  if (typeof includeStack !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeStack must be a boolean, received ${describeValue(includeStack)}`);
-  }
-  if (typeof includeCustomProperties !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeCustomProperties must be a boolean, received ${describeValue(includeCustomProperties)}`);
-  }
+  assertBoolean(includeStack, "options.includeStack");
+  assertBoolean(includeCustomProperties, "options.includeCustomProperties");
   assertInteger(maxDepth, "options.maxDepth");
   if (maxDepth < 0 || maxDepth > 20) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxDepth must be an integer from 0 through 20, received ${describeValue(maxDepth)}`);
@@ -3719,24 +3730,62 @@ var assertSafeIntegers = (arr) => {
     }
   }
 };
+var QUICKSORT_INSERTION_CUTOFF = 16;
 var quickSort = (arr, compareFn = defaultCompare) => {
   assertArray(arr, "arr");
-  if (arr.length <= 1) return [...arr];
-  const pivot = getInBounds(arr, Math.floor(arr.length / 2));
-  const left = [];
-  const equal = [];
-  const right = [];
-  for (const item of arr) {
-    const cmp = compareFn(item, pivot);
-    if (cmp < 0) left.push(item);
-    else if (cmp > 0) right.push(item);
-    else equal.push(item);
+  const n = arr.length;
+  if (n <= 1) return [...arr];
+  const result = [...arr];
+  const stack = [0, n - 1];
+  while (stack.length > 0) {
+    let hi = stack.pop();
+    let lo = stack.pop();
+    while (hi - lo > QUICKSORT_INSERTION_CUTOFF) {
+      const mid = lo + hi >>> 1;
+      const a = result[lo];
+      const b = result[mid];
+      const c = result[hi];
+      const pivot = compareFn(a, b) < 0 ? compareFn(b, c) < 0 ? b : compareFn(a, c) < 0 ? c : a : compareFn(a, c) < 0 ? a : compareFn(b, c) < 0 ? c : b;
+      let lt = lo;
+      let i = lo;
+      let gt = hi;
+      while (i <= gt) {
+        const item = result[i];
+        const cmp = compareFn(item, pivot);
+        if (cmp < 0) {
+          result[i] = result[lt];
+          result[lt] = item;
+          lt++;
+          i++;
+        } else if (cmp > 0) {
+          result[i] = result[gt];
+          result[gt] = item;
+          gt--;
+        } else {
+          i++;
+        }
+      }
+      const leftSize = lt - lo;
+      const rightSize = hi - gt;
+      if (leftSize > rightSize) {
+        if (leftSize > 1) stack.push(lo, lt - 1);
+        lo = gt + 1;
+      } else {
+        if (rightSize > 1) stack.push(gt + 1, hi);
+        hi = lt - 1;
+      }
+    }
+    for (let i = lo + 1; i <= hi; i++) {
+      const current = result[i];
+      let j = i - 1;
+      while (j >= lo && compareFn(result[j], current) > 0) {
+        result[j + 1] = result[j];
+        j--;
+      }
+      result[j + 1] = current;
+    }
   }
-  return [
-    ...quickSort(left, compareFn),
-    ...equal,
-    ...quickSort(right, compareFn)
-  ];
+  return result;
 };
 var mergeSort = (arr, compareFn = defaultCompare) => {
   assertArray(arr, "arr");
@@ -4535,7 +4584,7 @@ var flattenDeep = (arr, depth = Infinity) => {
 
 // src/modules/function/index.ts
 function getAbortError(signal) {
-  if (signal?.reason) return signal.reason;
+  if (signal !== void 0 && signal.reason !== void 0) return signal.reason;
   if (typeof DOMException === "function") {
     return new DOMException("This operation was aborted", "AbortError");
   }
@@ -4703,9 +4752,7 @@ function throttle(fn, wait2, options = {}) {
 }
 function memoize(fn, options = {}) {
   assertFunction(fn, "fn");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { resolver, maxSize = Infinity } = options;
   if (resolver !== void 0) assertFunction(resolver, "resolver");
   if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {
@@ -4890,29 +4937,25 @@ function isUuid(value, version) {
 }
 function isValidLuhn(value) {
   if (typeof value !== "string" || value.length < 2 || value.length > 128) return false;
-  const digits = [];
-  for (let i = 0; i < value.length; i++) {
+  let sum = 0;
+  let digitCount2 = 0;
+  let doubleNext = false;
+  for (let i = value.length - 1; i >= 0; i--) {
     const code = value.charCodeAt(i);
     if (code >= 48 && code <= 57) {
-      digits.push(code - 48);
-      if (digits.length > 64) return false;
+      if (++digitCount2 > 64) return false;
+      let digit = code - 48;
+      if (doubleNext) {
+        digit *= 2;
+        if (digit > 9) digit -= 9;
+      }
+      sum += digit;
+      doubleNext = !doubleNext;
     } else if (code !== 32 && code !== 45) {
       return false;
     }
   }
-  if (digits.length < 2) return false;
-  let sum = 0;
-  let doubleNext = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let digit = digits[i];
-    if (doubleNext) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-    doubleNext = !doubleNext;
-  }
-  return sum % 10 === 0;
+  return digitCount2 >= 2 && sum % 10 === 0;
 }
 
 // src/modules/timezone/offset-format.ts
@@ -4978,9 +5021,7 @@ function isTimeZone(value) {
   }
 }
 function getTimeZoneOffset(date = /* @__PURE__ */ new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone, options = {}) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { unit: unit2 = "minutes", direction = "utc" } = options;
   if (unit2 !== "seconds" && unit2 !== "minutes" && unit2 !== "hours") {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.unit must be "seconds", "minutes", or "hours", received ${describeValue(unit2)}`);
@@ -5062,14 +5103,10 @@ function parseWallTime(input) {
   return { year, month, day, hour, minute, second, millisecond, wallMs };
 }
 function zonedTimeToUtc(input, timeZone, options = {}) {
-  if (typeof timeZone !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
-  }
+  assertString(timeZone, "timeZone");
   const fixedOffset = resolveFixedOffsetSeconds(timeZone);
   if (fixedOffset === void 0) getOffsetFormatter(timeZone);
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const disambiguation = options.disambiguation ?? "compatible";
   if (disambiguation !== "compatible" && disambiguation !== "earlier" && disambiguation !== "later" && disambiguation !== "reject") {
     throw codedRangeError(
@@ -6310,9 +6347,7 @@ var evaluate = (flows, places, num, den, digits, mode) => {
 function netPresentValue(rate, cashFlows, options) {
   const digits = scale2(options);
   const { initialAtZero = true } = options;
-  if (typeof initialAtZero !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.initialAtZero must be a boolean, received ${describeValue(initialAtZero)}`);
-  }
+  assertBoolean(initialAtZero, "options.initialAtZero");
   const [rateNum, rateDen] = decimalToRatio(toBoundedDecimal(rate, "rate"));
   if (rateNum + rateDen <= 0n) throw outOfRange(`rate must be greater than -1, received ${describeValue(rate)}`);
   const { flows, places } = scaleCashFlows(cashFlows, 1, MAX_CASH_FLOWS);
@@ -6484,9 +6519,7 @@ function formatTokenUnits(units, decimals, options = {}) {
   const scale3 = integerInRange(decimals, "decimals", MAX_TOKEN_DECIMALS);
   const mode = resolveMode(options);
   const { trimTrailingZeros = true } = options;
-  if (typeof trimTrailingZeros !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.trimTrailingZeros must be a boolean, received ${describeValue(trimTrailingZeros)}`);
-  }
+  assertBoolean(trimTrailingZeros, "options.trimTrailingZeros");
   const max = options.maxFractionDigits === void 0 ? scale3 : integerInRange(options.maxFractionDigits, "options.maxFractionDigits", scale3);
   const min = options.minFractionDigits === void 0 ? 0 : integerInRange(options.minFractionDigits, "options.minFractionDigits", scale3);
   if (min > max) {
@@ -7148,9 +7181,7 @@ var trimTrailingDotsAndSpaces = (value) => {
   return end === value.length ? value : value.slice(0, end);
 };
 function sanitizeFilename(filename, options = {}) {
-  if (typeof filename !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `filename must be a string, received ${describeValue(filename)}`);
-  }
+  assertString(filename, "filename");
   if (!options || typeof options !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
@@ -7209,9 +7240,7 @@ var resolveCsvOptions = (options) => {
   if (typeof delimiter !== "string" || delimiter.length !== 1 || delimiter === '"' || delimiter === "\r" || delimiter === "\n") {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single character other than quote or newline, received ${describeValue(delimiter)}`);
   }
-  if (typeof protectFormulas !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.protectFormulas must be a boolean, received ${describeValue(protectFormulas)}`);
-  }
+  assertBoolean(protectFormulas, "options.protectFormulas");
   return { delimiter, protectFormulas };
 };
 
@@ -7249,12 +7278,8 @@ function formatCsvRow(values, options = {}) {
   return values.map((cell) => escapeResolvedCsvCell(cell, resolved)).join(resolved.delimiter);
 }
 function parseCsv(input, options = {}) {
-  if (typeof input !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
-  }
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertString(input, "input");
+  assertObject(options, "options");
   const {
     delimiter = ",",
     headers = false,
@@ -7263,21 +7288,13 @@ function parseCsv(input, options = {}) {
     maxBytes = DEFAULT_CSV_MAX_BYTES,
     maxRows = DEFAULT_CSV_MAX_ROWS
   } = options;
-  if (typeof delimiter !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.delimiter must be a string, received ${describeValue(delimiter)}`);
-  }
+  assertString(delimiter, "options.delimiter");
   if (delimiter.length !== 1 || delimiter === "\n" || delimiter === "\r" || delimiter === '"') {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single non-quote, non-newline character, received ${describeValue(delimiter)}`);
   }
-  if (typeof headers !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean, received ${describeValue(headers)}`);
-  }
-  if (typeof stripBom !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.stripBom must be a boolean, received ${describeValue(stripBom)}`);
-  }
-  if (typeof skipEmptyLines !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.skipEmptyLines must be a boolean, received ${describeValue(skipEmptyLines)}`);
-  }
+  assertBoolean(headers, "options.headers");
+  assertBoolean(stripBom, "options.stripBom");
+  assertBoolean(skipEmptyLines, "options.skipEmptyLines");
   assertInteger(maxBytes, "options.maxBytes");
   if (maxBytes < 1 || maxBytes > Number.MAX_SAFE_INTEGER) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxBytes must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxBytes)}`);
@@ -7475,9 +7492,7 @@ function stringifyCsv(rows, options = {}) {
   if (newline !== "\n" && newline !== "\r\n") {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.newline must be "\\n" or "\\r\\n", received ${describeValue(newline)}`);
   }
-  if (typeof includeBom !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeBom must be a boolean, received ${describeValue(includeBom)}`);
-  }
+  assertBoolean(includeBom, "options.includeBom");
   if (headers !== void 0 && typeof headers !== "boolean" && !Array.isArray(headers)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean or an array of strings, received ${describeValue(headers)}`);
   }
@@ -7625,7 +7640,7 @@ function toBytes(input) {
   if (input instanceof Uint8Array) return input;
   throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string or Uint8Array, received ${describeValue(input)}`);
 }
-function assertText4(input, name) {
+function assertText2(input, name) {
   if (typeof input !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received a value of type ${typeof input}`);
   }
@@ -7786,7 +7801,7 @@ function generateUuidV7(options = {}) {
 }
 var UUIDV7_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function extractUuidV7Timestamp(uuid) {
-  assertText4(uuid, "uuid");
+  assertText2(uuid, "uuid");
   if (uuid.length !== 36 || !UUIDV7_RE.test(uuid)) {
     throw codedTypeError("ERR_INVALID_FORMAT", "uuid must be an RFC 9562 version 7 UUID");
   }
@@ -7875,7 +7890,7 @@ function encodeBase32(input, options = {}) {
   return padding ? out.padEnd(Math.ceil(out.length / 8) * 8, "=") : out;
 }
 function decodeBase32(input, options = {}) {
-  assertText4(input, "input");
+  assertText2(input, "input");
   assertObject(options, "options");
   const alphabet = resolveChoice(options.alphabet, "options.alphabet", "rfc4648", ALPHABETS);
   const maxBytes = resolveIntegerOption(options.maxBytes, "options.maxBytes", DEFAULT_DECODED_BYTES, 1, MAX_DECODED_BYTES);
@@ -7961,7 +7976,7 @@ function encodeBase58(input, options = {}) {
   return symbols[0].repeat(zeros) + digits;
 }
 function decodeBase58(input, options = {}) {
-  assertText4(input, "input");
+  assertText2(input, "input");
   const { symbols, maxBytes } = resolveBase58(options);
   if (input.length > Math.ceil(maxBytes * CHARS_PER_BYTE)) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `input exceeds the limit of ${maxBytes} decoded bytes`);
@@ -7995,7 +8010,7 @@ function encodeHex(input, options = {}) {
   return (prefix ? "0x" : "") + bytesToHex(toBytes(input));
 }
 function decodeHex(input, options = {}) {
-  assertText4(input, "input");
+  assertText2(input, "input");
   assertObject(options, "options");
   const prefix = resolveChoice(options.prefix, "options.prefix", "optional", ["optional", "required", "forbidden"]);
   const maxBytes = resolveIntegerOption(options.maxBytes, "options.maxBytes", DEFAULT_DECODED_BYTES, 1, MAX_DECODED_BYTES);
@@ -8059,7 +8074,7 @@ function generateUlid(options = {}) {
   return render2(lastMs, lastRandom);
 }
 function extractUlidTimestamp(ulid) {
-  assertText4(ulid, "ulid");
+  assertText2(ulid, "ulid");
   if (ulid.length !== 26 || !ULID_RE.test(ulid)) {
     throw codedTypeError("ERR_INVALID_FORMAT", "ulid must be a 26-character Crockford Base32 ULID");
   }
@@ -8366,7 +8381,7 @@ async function verifyJwtHs256(token, secret, options = {}) {
   assertObject(options, "options");
   const policy = resolveClaimPolicy(options);
   const maxBytes = resolveMaxBytes(options.maxBytes);
-  assertText4(token, "token");
+  assertText2(token, "token");
   const keyBytes = resolveSecret(secret);
   const compact2 = readCompact(token, maxBytes);
   if (typeof compact2 === "string") {
@@ -8387,7 +8402,7 @@ async function verifyJwtHs256(token, secret, options = {}) {
   return reason === void 0 ? { valid: true, header: compact2.header, payload } : { valid: false, reason };
 }
 function decodeJwt(token, options = {}) {
-  assertText4(token, "token");
+  assertText2(token, "token");
   assertObject(options, "options");
   const maxBytes = resolveMaxBytes(options.maxBytes);
   const compact2 = readCompact(token, maxBytes);
@@ -8423,7 +8438,7 @@ function createConcurrencyLimiter(concurrency) {
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
     }
     const { signal } = options;
-    if (signal?.aborted) return Promise.reject(signal.reason);
+    if (signal?.aborted) return Promise.reject(getAbortError(signal));
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => signal?.removeEventListener("abort", onAbort);
@@ -8437,7 +8452,7 @@ function createConcurrencyLimiter(concurrency) {
         if (settled) return;
         const index = queue.indexOf(entry);
         if (index >= 0) queue.splice(index, 1);
-        cancel(signal?.reason);
+        cancel(getAbortError(signal));
       };
       const run = () => {
         if (settled) return;
@@ -8778,10 +8793,10 @@ function createRateLimiter(options) {
     }
     const { signal } = callOptions;
     const invoke = () => {
-      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      if (signal?.aborted) throw getAbortError(signal);
       return fn();
     };
-    if (signal?.aborted) return Promise.reject(signal?.reason ?? getAbortError());
+    if (signal?.aborted) return Promise.reject(getAbortError(signal));
     const now = Date.now();
     prune(now);
     if (pendingInQueue() === 0 && activeInWindow() < limit) {
@@ -8808,7 +8823,7 @@ function createRateLimiter(options) {
         if (idx >= qHead) queue.splice(idx, 1);
         compactQueue();
         if (pendingInQueue() === 0) clearTimer();
-        cancel(signal?.reason ?? getAbortError());
+        cancel(getAbortError(signal));
       };
       const run = () => {
         if (settled) return;
@@ -8897,7 +8912,7 @@ async function pollUntil(fn, options = {}) {
   const deadline = timeoutMs !== void 0 ? Date.now() + timeoutMs : Infinity;
   const runAttempt = (context, remaining) => {
     const promise = Promise.resolve().then(() => {
-      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      if (signal?.aborted) throw getAbortError(signal);
       return fn(context);
     });
     if (remaining === Infinity && !signal) return promise;
@@ -8911,7 +8926,7 @@ async function pollUntil(fn, options = {}) {
         if (settled) return;
         settled = true;
         cleanup();
-        reject(signal?.reason ?? getAbortError());
+        reject(getAbortError(signal));
       };
       const timer = remaining === Infinity ? void 0 : setTimeout(() => {
         if (settled) return;
@@ -8937,7 +8952,7 @@ async function pollUntil(fn, options = {}) {
     });
   };
   for (let attempt = 0; ; attempt++) {
-    if (signal?.aborted) throw signal?.reason ?? getAbortError();
+    if (signal?.aborted) throw getAbortError(signal);
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
       throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);
@@ -8977,9 +8992,7 @@ function createCircuitOpenError(message = "Circuit breaker is open") {
   return error2;
 }
 function createCircuitBreaker(options = {}) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const {
     failureThreshold = 5,
     resetTimeoutMs = 3e4,
@@ -9126,9 +9139,7 @@ function createCircuitBreaker(options = {}) {
 // src/modules/function/fallback.ts
 async function withFallback(fn, fallback, options = {}) {
   assertFunction(fn, "fn");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const {
     shouldFallback = (error2) => !isAbortError(error2),
     onFallback
@@ -9145,10 +9156,6 @@ async function withFallback(fn, fallback, options = {}) {
 }
 
 // src/modules/function/stream-internal.ts
-function streamAbortReason(signal) {
-  const reason = signal?.reason;
-  return reason === void 0 ? getAbortError() : reason;
-}
 function getAsyncOrSyncIterator(source) {
   if (source === null || typeof source !== "object" && typeof source !== "string") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
@@ -9159,13 +9166,7 @@ function getAsyncOrSyncIterator(source) {
   if (typeof syncMethod === "function") return syncMethod.call(source);
   throw codedTypeError("ERR_INVALID_ARG_TYPE", `source must be an Iterable or AsyncIterable, received ${describeValue(source)}`);
 }
-function validateStreamSignal(signal) {
-  if (signal === void 0) return void 0;
-  if (!signal || typeof signal !== "object" || typeof signal.aborted !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
-  }
-  return signal;
-}
+var validateStreamSignal = assertAbortSignal;
 function isPromiseLike2(value) {
   return value !== null && (typeof value === "object" || typeof value === "function") && typeof value.then === "function";
 }
@@ -9192,23 +9193,19 @@ function createIteratorCloser(iterator) {
 function mapAsyncIterable(source, mapper, options = {}) {
   const iterator = getAsyncOrSyncIterator(source);
   assertFunction(mapper, "mapper");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { concurrency = 1, ordered = true } = options;
   assertInteger(concurrency, "options.concurrency");
   if (concurrency < 1) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.concurrency must be a positive integer, received ${describeValue(concurrency)}`);
   }
-  if (typeof ordered !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.ordered must be a boolean, received ${describeValue(ordered)}`);
-  }
+  assertBoolean(ordered, "options.ordered");
   const signal = validateStreamSignal(options.signal);
   const closer = createIteratorCloser(iterator);
   return (async function* () {
     if (signal?.aborted) {
       await closer.close(false);
-      throw streamAbortReason(signal);
+      throw getAbortError(signal);
     }
     let sourceDone = false;
     let closed = false;
@@ -9230,7 +9227,7 @@ function mapAsyncIterable(source, mapper, options = {}) {
       notifyWaiter = resolve;
     });
     const onAbort = () => {
-      if (fatalError === void 0) fatalError = { value: streamAbortReason(signal) };
+      if (fatalError === void 0) fatalError = { value: getAbortError(signal) };
       wake();
     };
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -9324,9 +9321,7 @@ function mapAsyncIterable(source, mapper, options = {}) {
 // src/modules/function/stream-batch.ts
 function batchAsyncIterable(source, options) {
   const iterator = getAsyncOrSyncIterator(source);
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { batchSize } = options;
   assertInteger(batchSize, "options.batchSize");
   if (batchSize < 1) {
@@ -9337,19 +9332,19 @@ function batchAsyncIterable(source, options) {
   return (async function* () {
     if (signal?.aborted) {
       await closer.close(false);
-      throw streamAbortReason(signal);
+      throw getAbortError(signal);
     }
     let done = false;
     let pullPending = false;
     let batch = [];
     let abortReject;
     const onAbort = () => {
-      abortReject?.(streamAbortReason(signal));
+      abortReject?.(getAbortError(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     try {
       while (true) {
-        if (signal?.aborted) throw streamAbortReason(signal);
+        if (signal?.aborted) throw getAbortError(signal);
         const rawNext = iterator.next();
         let step;
         if (isPromiseLike2(rawNext)) {
@@ -9370,15 +9365,15 @@ function batchAsyncIterable(source, options) {
         } else {
           step = rawNext;
         }
-        if (signal?.aborted) throw streamAbortReason(signal);
+        if (signal?.aborted) throw getAbortError(signal);
         const finished = step.done;
         if (finished) {
-          if (signal?.aborted) throw streamAbortReason(signal);
+          if (signal?.aborted) throw getAbortError(signal);
           done = true;
           break;
         }
         batch.push(step.value);
-        if (signal?.aborted) throw streamAbortReason(signal);
+        if (signal?.aborted) throw getAbortError(signal);
         if (batch.length >= batchSize) {
           const ready = batch;
           batch = [];
@@ -9400,17 +9395,8 @@ function batchAsyncIterable(source, options) {
 }
 
 // src/modules/function/token-bucket.ts
-function validateBucketSignal(signal) {
-  if (signal === void 0) return void 0;
-  if (!signal || typeof signal !== "object" || typeof signal.aborted !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
-  }
-  return signal;
-}
 function createTokenBucket(options) {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const {
     capacity,
     refillTokens,
@@ -9504,17 +9490,15 @@ function createTokenBucket(options) {
   };
   const bucket = ((fn, callOptions = {}) => {
     assertFunction(fn, "fn");
-    if (!callOptions || typeof callOptions !== "object" || Array.isArray(callOptions)) {
-      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
-    }
+    assertObject(callOptions, "options");
     const cost = validateCost(callOptions.cost);
-    const signal = validateBucketSignal(callOptions.signal);
+    const signal = assertAbortSignal(callOptions.signal);
     const invoke = () => {
-      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      if (signal?.aborted) throw getAbortError(signal);
       return fn();
     };
     if (signal?.aborted) {
-      return Promise.reject(signal.reason ?? getAbortError());
+      return Promise.reject(getAbortError(signal));
     }
     refill();
     if (pendingInQueue() === 0 && tokens + 1e-12 >= cost) {
@@ -9548,7 +9532,7 @@ function createTokenBucket(options) {
             schedule2();
           }
         }
-        cancel(signal?.reason ?? getAbortError());
+        cancel(getAbortError(signal));
       };
       const run = () => {
         if (settled) return;

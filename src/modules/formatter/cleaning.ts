@@ -1,10 +1,5 @@
-import { codedTypeError } from "../../utils/errors";
 import { getGraphemeSegmenter } from "../../utils/segmenter";
-import { describeValue } from "../../utils/validate";
-
-function assertText(value: unknown, name = "text"): asserts value is string {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
-}
+import { assertString } from "../../utils/validate";
 
 /** Index of the last code point before end; never splits a valid surrogate pair. */
 function previousIndex(text: string, end: number): number {
@@ -14,7 +9,7 @@ function previousIndex(text: string, end: number): number {
 }
 
 function stripCharacters(text: string, chars: string, left: boolean, right: boolean): string {
-  assertText(chars, "chars");
+  assertString(chars, "chars");
   if (!chars || !text) return text;
   const characters = new Set(chars);
   let start = 0;
@@ -37,19 +32,19 @@ function stripCharacters(text: string, chars: string, left: boolean, right: bool
 
 /** Trim ECMAScript whitespace from both ends, or a supplied Unicode code-point set (not a substring). */
 export function strip(text: string, chars?: string): string {
-  assertText(text);
+  assertString(text, "text");
   return chars === undefined ? text.trim() : stripCharacters(text, chars, true, true);
 }
 
 /** Trim whitespace or a supplied code-point set from the beginning only. Empty chars is a no-op. */
 export function lstrip(text: string, chars?: string): string {
-  assertText(text);
+  assertString(text, "text");
   return chars === undefined ? text.trimStart() : stripCharacters(text, chars, true, false);
 }
 
 /** Trim whitespace or a supplied code-point set from the end only. Empty chars is a no-op. */
 export function rstrip(text: string, chars?: string): string {
-  assertText(text);
+  assertString(text, "text");
   return chars === undefined ? text.trimEnd() : stripCharacters(text, chars, false, true);
 }
 
@@ -60,7 +55,7 @@ export function rstrip(text: string, chars?: string): string {
  * Unlike titleCase, this does not split camelCase or replace separators with spaces.
  */
 export function title(text: string): string {
-  assertText(text);
+  assertString(text, "text");
   return text.replace(/\p{L}[\p{L}\p{M}]*(?:['’]\p{L}[\p{L}\p{M}]*)*/gu, word => {
     const lower = word.toLowerCase();
     const first = String.fromCodePoint(lower.codePointAt(0)!);
@@ -69,7 +64,7 @@ export function title(text: string): string {
 }
 
 function endpoint(text: string, last: boolean): string {
-  assertText(text);
+  assertString(text, "text");
   if (!text) return "";
   if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
     const segments = getGraphemeSegmenter().segment(text);

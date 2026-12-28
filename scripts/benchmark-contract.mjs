@@ -1,5 +1,5 @@
 // Reviewed independently of measured reports. Change identities when inputs change.
-export const baseline = { version: "1.4.5", commit: "878462f1c6ff8601c3dd98e8cab0c6a799249770" };
+export const baseline = { version: "1.4.6", commit: "b3bc68753e759c4dc3a7d7b8f78396854d318b46" };
 export const policy = { harnessVersion: 5, schemaVersion: 1, minSamples: 5, warn: 10, fail: 20, noise: 15, confirmations: 3 };
 export const workloads = [
   ["math.summary", "precisekit summary(0.1, 0.2)", 50_000, "precisekit", true],
@@ -103,6 +103,8 @@ export const workloads = [
   ["text.camelCase.unicode", "camelCase (Crème brûlée déjà vu)", 5_000, "precisekit", true, "1.4.4"],
   ["text.countWords.uninterruptedJa", "countWords (uninterrupted Japanese 8 KiB)", 5, "precisekit", true, "1.4.4"],
   ["text.countWords.uninterruptedTh", "countWords (uninterrupted Thai 8 KiB)", 10, "precisekit", true, "1.4.4"],
+  ["text.countWords.ascii", "countWords (ASCII prose 8 KiB)", 500, "precisekit", true, "1.4.6"],
+  ["text.countWords.cjkPunctuated", "countWords (punctuated Japanese 8 KiB)", 20, "precisekit", true, "1.4.6"],
 ].map(([id, name, iterations, category, required, since]) => ({
   id, name, iterations, category, required, direction: "higher-is-better", unit: "ops/sec", ...(since && { since }),
 }));

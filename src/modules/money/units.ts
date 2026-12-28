@@ -1,7 +1,7 @@
 import { NumericRangeError, NumericTypeError, codedRangeError, codedTypeError } from "../../utils/errors";
 import { outOfRange, toDecimal } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
-import { assertInteger, assertObject, describeValue } from "../../utils/validate";
+import { assertBoolean, assertInteger, assertObject, describeValue } from "../../utils/validate";
 import type { RoundingMode } from "../math/arithmetic";
 import { assertRoundingMode, rounded } from "./core";
 
@@ -121,9 +121,7 @@ export function formatTokenUnits(units: bigint | string, decimals: number, optio
   const scale = integerInRange(decimals, "decimals", MAX_TOKEN_DECIMALS);
   const mode = resolveMode(options);
   const { trimTrailingZeros = true } = options;
-  if (typeof trimTrailingZeros !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.trimTrailingZeros must be a boolean, received ${describeValue(trimTrailingZeros)}`);
-  }
+  assertBoolean(trimTrailingZeros, "options.trimTrailingZeros");
   const max = options.maxFractionDigits === undefined ? scale : integerInRange(options.maxFractionDigits, "options.maxFractionDigits", scale);
   const min = options.minFractionDigits === undefined ? 0 : integerInRange(options.minFractionDigits, "options.minFractionDigits", scale);
   if (min > max) {

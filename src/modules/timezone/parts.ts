@@ -1,7 +1,7 @@
-import { codedRangeError, codedTypeError } from "../../utils/errors";
+import { codedRangeError } from "../../utils/errors";
 import { toValidDate } from "../../utils/date";
 import type { DateInput } from "../../utils/date";
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 import { assertTimeZone, extractZonedParts, getOffsetSeconds } from "../../utils/zone";
 import { formatZoned, zoneName } from "./offset-format";
 import type { TimeZoneNameStyle, TimeZoneOffsetOptions, ZonedDateTimeParts } from "./types";
@@ -37,9 +37,7 @@ export function getTimeZoneOffset(
   timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
   options: TimeZoneOffsetOptions = {},
 ): number {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { unit = "minutes", direction = "utc" } = options;
   if (unit !== "seconds" && unit !== "minutes" && unit !== "hours") {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.unit must be "seconds", "minutes", or "hours", received ${describeValue(unit)}`);

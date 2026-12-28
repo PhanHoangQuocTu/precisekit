@@ -1,6 +1,6 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { utf8ByteLength } from "../../utils/utf8";
-import { describeValue } from "../../utils/validate";
+import { assertObject, describeValue } from "../../utils/validate";
 
 /** A non-throwing JSON operation result. `ok: false` preserves the original failure. */
 export type SafeJsonResult<T> = { ok: true; value: T } | { ok: false; error: unknown };
@@ -130,9 +130,7 @@ export function safeJsonStringify(
   let space: string | number | undefined;
   let maxBytes: number | undefined;
   if (options !== undefined) {
-    if (!options || typeof options !== "object" || Array.isArray(options)) {
-      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-    }
+    assertObject(options, "options");
     if (options.space !== undefined) {
       if (
         typeof options.space !== "string" &&

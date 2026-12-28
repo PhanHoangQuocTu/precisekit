@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
-import { assertFiniteNumber, assertFunction, assertInteger, describeValue } from "../../utils/validate";
+import { assertFiniteNumber, assertFunction, assertInteger, assertObject, describeValue } from "../../utils/validate";
 import { getAbortError, isAbortError } from "./index";
 
 /** Lifecycle state of a {@link CircuitBreaker}. */
@@ -70,9 +70,7 @@ function createCircuitOpenError(message = "Circuit breaker is open"): Error & { 
  * @example const breaker = createCircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10_000 });
  */
 export function createCircuitBreaker(options: CircuitBreakerOptions = {}): CircuitBreaker {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const {
     failureThreshold = 5,
     resetTimeoutMs = 30_000,

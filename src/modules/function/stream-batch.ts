@@ -1,10 +1,10 @@
-import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { assertInteger, describeValue } from "../../utils/validate";
+import { codedRangeError } from "../../utils/errors";
+import { assertInteger, assertObject, describeValue } from "../../utils/validate";
+import { getAbortError } from "./index";
 import {
   createIteratorCloser,
   getAsyncOrSyncIterator,
   isPromiseLike,
-  streamAbortReason,
   validateStreamSignal,
 } from "./stream-internal";
 
@@ -26,9 +26,7 @@ export function batchAsyncIterable<T>(
   options: BatchAsyncIterableOptions,
 ): AsyncGenerator<T[], void, undefined> {
   const iterator = getAsyncOrSyncIterator(source);
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { batchSize } = options;
   assertInteger(batchSize, "options.batchSize");
   if (batchSize < 1) {
@@ -40,20 +38,20 @@ export function batchAsyncIterable<T>(
   return (async function* (): AsyncGenerator<T[], void, undefined> {
     if (signal?.aborted) {
       await closer.close(false);
-      throw streamAbortReason(signal);
+      throw getAbortError(signal);
     }
     let done = false;
     let pullPending = false;
     let batch: T[] = [];
     let abortReject: ((reason: unknown) => void) | undefined;
     const onAbort = (): void => {
-      abortReject?.(streamAbortReason(signal));
+      abortReject?.(getAbortError(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
       while (true) {
-        if (signal?.aborted) throw streamAbortReason(signal);
+        if (signal?.aborted) throw getAbortError(signal);
         const rawNext = iterator.next();
         let step: IteratorResult<T>;
         if (isPromiseLike<IteratorResult<T>>(rawNext)) {
@@ -75,15 +73,15 @@ export function batchAsyncIterable<T>(
         } else {
           step = rawNext;
         }
-        if (signal?.aborted) throw streamAbortReason(signal);
+        if (signal?.aborted) throw getAbortError(signal);
         const finished = step.done;
         if (finished) {
-          if (signal?.aborted) throw streamAbortReason(signal);
+          if (signal?.aborted) throw getAbortError(signal);
           done = true;
           break;
         }
         batch.push(step.value);
-        if (signal?.aborted) throw streamAbortReason(signal);
+        if (signal?.aborted) throw getAbortError(signal);
         if (batch.length >= batchSize) {
           const ready = batch;
           batch = [];

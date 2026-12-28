@@ -2,6 +2,16 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.7
+
+Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes) and zero runtime dependencies.
+
+- **Consistent falsy `AbortSignal.reason` preservation across `/async` (`src/modules/function/`):** updated `getAbortError(signal)` to check `signal.reason !== undefined` instead of truthiness and unified `pollUntil`, `createRateLimiter`, `createTokenBucket`, `createConcurrencyLimiter`, `mapAsyncIterable`, and `batchAsyncIterable` on `getAbortError(signal)`, preserving explicit falsy abort reasons (`0`, `false`, `""`, `null`) consistently while shrinking `/async` bundle size.
+- **Stack-safe iterative `quickSort` & zero-allocation `isValidLuhn` (`src/modules/algorithms/sort.ts`, `src/modules/validator/index.ts`):** replaced recursive `quickSort` with an immutable iterative 3-way Dutch National Flag partition using median-of-three pivots, insertion-sort cutoff, and `O(log n)` bounded stack depth (immune to call-stack overflow on adversarial 50k+ inputs); rewrote `isValidLuhn` as a single-pass right-to-left scan with zero temporary array allocation.
+- **Faster `countWords` on ASCII & punctuated CJK (`src/modules/formatter/case.ts`, `src/utils/segmenter.ts`):** added an exact UAX #29-compatible `O(n)` ASCII fast path in `countWords` (bailing out to `Intl.Segmenter` on non-ASCII, underscores, or mid-word UAX #29 joiners) and expanded `wordChunks` with ideographic space (`\u3000`) and unambiguous CJK bracket boundaries (`「」『』（）【】《》〈〉`).
+- **Comprehensive bundle budgets, validation deduplication & 100% function coverage:** expanded `scripts/measure-bundle.mjs` (`checkBudgets`) to enforce hard Brotli ceilings on all 16 curated subpaths, 10 key isolated root consumers, and root-vs-subpath raw parity; consolidated repeated option/string/boolean/signal validators onto shared helpers (`assertString`, `assertBoolean`, `assertObject`, `assertAbortSignal`), removed unused internal `Decimal#lte` (`src/utils/decimal.ts`) and unreachable `subCalendarMonths`/`subCalendarYears` negation checks (`src/modules/date/calendar.ts`); added tests covering high-budget rational fallbacks in `amortizeLoan` and `compoundInterest` as well as calendar/currency/async edge branches (lifting Jest function coverage to `100.00%`).
+- **Verification, documentation sync & DX:** expanded targeted mutation testing to `87/87` valid mutants (`M80`–`M87`), raised the A/B benchmark baseline to `1.4.6` (`b3bc687`) with two new `countWords` workloads (`text.countWords.ascii`, `text.countWords.cjkPunctuated`), updated `README.md`, `docs/api-data.js`, `llms.txt`, and SEO guides to reflect `1.4.7`, and added `codegraph.json` excluding generated docs bundles from local CodeGraph indexing.
+
 ## 1.4.6
 
 Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes) and zero runtime dependencies.

@@ -1,14 +1,11 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import { getGraphemeSegmenter, splitGraphemes } from "../../utils/segmenter";
-import { describeValue } from "../../utils/validate";
+import { assertObject, assertString, describeValue } from "../../utils/validate";
 
 const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
 
-function assertText(value: unknown, name = "text"): asserts value is string {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
-}
 function graphemes(text: string, name = "text"): string[] {
-  assertText(text, name);
+  assertString(text, name);
   if (text.length === 0) return [];
   if (PRINTABLE_ASCII.test(text)) return text.split("");
   return splitGraphemes(text);
@@ -16,11 +13,6 @@ function graphemes(text: string, name = "text"): string[] {
 function assertLength(value: number, name: string): void {
   if (!Number.isSafeInteger(value)) throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a safe integer, received ${describeValue(value)}`);
   if (value < 0) throw codedRangeError("ERR_OUT_OF_RANGE", `${name} must be non-negative, received ${describeValue(value)}`);
-}
-function assertOptions(options: unknown): void {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
 }
 
 /** Options for {@link truncateText}. */
@@ -34,7 +26,7 @@ export interface TruncateTextOptions {
 export function truncateText(text: string, maxLength: number, options: TruncateTextOptions = {}): string {
   const chars = graphemes(text);
   assertLength(maxLength, "maxLength");
-  assertOptions(options);
+  assertObject(options, "options");
   const { ellipsis = "...", preserveWords = false } = options;
   const marker = graphemes(ellipsis, "options.ellipsis");
   if (chars.length <= maxLength) return text;
@@ -59,7 +51,7 @@ export interface ShortenStringOptions {
 /** Keep both ends of an identifier. Does not expand an already short string. */
 export function shortenString(text: string, options: ShortenStringOptions = {}): string {
   const chars = graphemes(text);
-  assertOptions(options);
+  assertObject(options, "options");
   const { startLength = 4, endLength = 4, separator = "..." } = options;
   assertLength(startLength, "startLength");
   assertLength(endLength, "endLength");
@@ -75,7 +67,7 @@ export function shortenString(text: string, options: ShortenStringOptions = {}):
  * @example normalizeWhitespace("  a \n\t b  ") // "a b"
  */
 export function normalizeWhitespace(text: string): string {
-  assertText(text);
+  assertString(text, "text");
   return text.trim().replace(/\s+/gu, " ");
 }
 
@@ -92,7 +84,7 @@ const TRANSLITERATION_PATTERN = /[đĐðÐøØłŁħĦıßẞæÆœŒþÞ]/g;
 
 /** Strips Latin-style accents and transliterates letters such as đ, ø, ł and ß. Other scripts are left intact. */
 export function removeDiacritics(text: string): string {
-  assertText(text);
+  assertString(text, "text");
   return text
     .normalize("NFD")
     .replace(LATIN_MARKS, "")
@@ -110,7 +102,7 @@ export function slugify(text: string): string {
 
 /** Uppercase the first grapheme; leave the remaining text unchanged. */
 export function capitalize(text: string, locale?: Intl.LocalesArgument): string {
-  assertText(text);
+  assertString(text, "text");
   if (!text) return "";
   if (locale === undefined) {
     const c0 = text.charCodeAt(0);
@@ -132,7 +124,7 @@ export interface MaskStringOptions {
 /** Presentation helper, not encryption or secure redaction. */
 export function maskString(text: string, options: MaskStringOptions = {}): string {
   const chars = graphemes(text);
-  assertOptions(options);
+  assertObject(options, "options");
   const { visibleStart = 0, visibleEnd = 4, mask = "*" } = options;
   assertLength(visibleStart, "visibleStart");
   assertLength(visibleEnd, "visibleEnd");
@@ -145,6 +137,6 @@ export function maskString(text: string, options: MaskStringOptions = {}): strin
 }
 /** Escape every character with a special meaning in a regular expression, so `text` matches literally: `new RegExp(escapeRegExp("a.b*"))`. Safe inside character classes and with the `u` flag. */
 export function escapeRegExp(text: string): string {
-  assertText(text);
+  assertString(text, "text");
   return text.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/-/g, "\\x2d");
 }

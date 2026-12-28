@@ -598,7 +598,7 @@ kebabCase("XMLHttpRequest");  // "xml-http-request"` },
         params: [p("text", "string", "The text.")], returns: "string.", throws: [e("TypeError", "", "text is not a string")],
         ex: `unescapeHtml("&lt;b&gt; &amp;amp;"); // "<b> &amp;"` },
       { name: "countWords", sig: "countWords(text: string): number",
-        desc: "Counts words using Unicode word boundaries, so punctuation and emoji are ignored.",
+        desc: "Counts words using Unicode word boundaries, so punctuation and emoji are ignored. Pure ASCII text uses an exact UAX #29 O(n) fast path; Unicode text uses chunked Intl.Segmenter with safe whitespace and CJK punctuation boundaries.",
         params: [p("text", "string", "The text.")], returns: "number.", throws: [e("TypeError", "", "text is not a string")],
         ex: `countWords("Hello, world!"); // 2
 countWords("  ");            // 0` },
@@ -881,7 +881,7 @@ flattenDeep([1, [2, [3]]], 1);    // [1, 2, [3]]` },
     note: "Every sort returns a new array and leaves the input untouched. Comparison sorts take an optional compareFn and default to ascending order for numbers, bigints, strings and dates; the default refuses NaN. For numeric strings pass compareNumbers.",
     fns: [
       { name: "quickSort", sig: "quickSort<T>(arr: T[], compareFn?: Comparator<T>): T[]",
-        desc: "Quick sort with a middle pivot and three-way partition, so it stays fast on sorted or duplicate-heavy input.",
+        desc: "Immutable iterative quick sort using a median-of-three pivot, three-way Dutch National Flag partition, insertion-sort cutoff, and O(log n) bounded stack depth so it stays fast and stack-safe on sorted, duplicate-heavy, or adversarial inputs.",
         params: [p("arr", "T[]", "The array."), p("compareFn", "(a: T, b: T) => number", "Negative, zero or positive.", "ascending")], returns: "T[].", tags: ["O(n log n) average"], throws: [e("TypeError", "", "arr is not an array, or the default comparison meets NaN")],
         ex: `quickSort([5, 2, 9, 1]);                  // [1, 2, 5, 9]
 quickSort([5, 2, 9, 1], (a, b) => b - a); // [9, 5, 2, 1]
@@ -1076,7 +1076,7 @@ window.addEventListener("scroll", onScroll);` },
         ex: `const init = once(() => connect());
 init(); init(); // connect() runs once` },
       { name: "getAbortError", run: false, sig: "getAbortError(signal?: AbortSignal): AbortErrorType",
-        desc: "Returns signal.reason when it is present; otherwise creates an Error named AbortError with the standard abort message.",
+        desc: "Returns signal.reason whenever it is defined (including explicit falsy reasons such as 0, false, \"\", or null); otherwise creates an Error named AbortError with the standard abort message.",
         params: [p("signal", "AbortSignal", "An optional signal whose abort reason is preserved.", "undefined")], returns: "AbortErrorType.",
         ex: `const controller = new AbortController();
 controller.abort();
@@ -1136,7 +1136,7 @@ isUrl("ftp://host", { protocols: ["ftp:"] }); // true` },
         ex: `isUuid("123e4567-e89b-12d3-a456-426614174000");    // true
 isUuid("123e4567-e89b-12d3-a456-426614174000", 4); // false` },
       { name: "isValidLuhn", sig: "isValidLuhn(value: unknown): boolean",
-        desc: "Non-throwing, O(n), ReDoS-free Luhn checksum validator for payment card numbers and numeric identifiers. Accepts ASCII digits optionally separated by spaces or hyphens (2–64 digits).",
+        desc: "Non-throwing, zero-allocation, single-pass O(n) ReDoS-free Luhn checksum validator for payment card numbers and numeric identifiers. Accepts ASCII digits optionally separated by spaces or hyphens (2–64 digits).",
         params: [p("value", "unknown", "Candidate card number or identifier string.")], returns: "boolean.",
         ex: `isValidLuhn("79927398713");           // true
 isValidLuhn("4532 0151 1283 0366");   // true

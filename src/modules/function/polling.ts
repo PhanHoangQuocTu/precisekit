@@ -76,7 +76,7 @@ export async function pollUntil<T>(
 
   const runAttempt = (context: PollContext, remaining: number): Promise<T> => {
     const promise = Promise.resolve().then(() => {
-      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      if (signal?.aborted) throw getAbortError(signal);
       return fn(context);
     });
     if (remaining === Infinity && !signal) return promise;
@@ -90,7 +90,7 @@ export async function pollUntil<T>(
         if (settled) return;
         settled = true;
         cleanup();
-        reject(signal?.reason ?? getAbortError());
+        reject(getAbortError(signal));
       };
       const timer = remaining === Infinity ? undefined : setTimeout(() => {
         if (settled) return;
@@ -117,7 +117,7 @@ export async function pollUntil<T>(
   };
 
   for (let attempt = 0; ; attempt++) {
-    if (signal?.aborted) throw signal?.reason ?? getAbortError();
+    if (signal?.aborted) throw getAbortError(signal);
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
       throw createTimeoutError(`Polling timed out after ${timeoutMs}ms`);

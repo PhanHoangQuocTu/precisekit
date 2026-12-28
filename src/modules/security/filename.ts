@@ -1,5 +1,5 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { assertInteger, describeValue } from "../../utils/validate";
+import { assertInteger, assertString, describeValue } from "../../utils/validate";
 
 const CONTROL_AND_BIDI = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 const CONTROL_AND_BIDI_CHECK = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
@@ -40,9 +40,7 @@ export interface SanitizeFilenameOptions {
  * @example sanitizeFilename("../invoice\u202E.pdf") // "_invoice.pdf"
  */
 export function sanitizeFilename(filename: string, options: SanitizeFilenameOptions = {}): string {
-  if (typeof filename !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `filename must be a string, received ${describeValue(filename)}`);
-  }
+  assertString(filename, "filename");
   if (!options || typeof options !== "object") {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }

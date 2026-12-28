@@ -53,7 +53,7 @@ export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimite
       throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
     }
     const { signal } = options;
-    if (signal?.aborted) return Promise.reject(signal.reason);
+    if (signal?.aborted) return Promise.reject(getAbortError(signal));
 
     return new Promise<T>((resolve, reject) => {
       let settled = false;
@@ -68,7 +68,7 @@ export function createConcurrencyLimiter(concurrency: number): ConcurrencyLimite
         if (settled) return;
         const index = queue.indexOf(entry);
         if (index >= 0) queue.splice(index, 1);
-        cancel(signal?.reason);
+        cancel(getAbortError(signal));
       };
 
       const run = () => {

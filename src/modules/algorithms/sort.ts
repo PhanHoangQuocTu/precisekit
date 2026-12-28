@@ -18,33 +18,80 @@ const assertSafeIntegers = (arr: readonly unknown[]): void => {
   }
 };
 
-// O(n log n) average, O(n²) worst case - Quick sort
+const QUICKSORT_INSERTION_CUTOFF = 16;
+
+/**
+ * Immutable iterative quick sort using median-of-three pivot selection, three-way Dutch National Flag
+ * partitioning, an insertion-sort cutoff for tiny subarrays, and O(log n) bounded stack depth
+ * (pushing the larger partition first so adversarial inputs never overflow the call stack).
+ */
 const quickSort = <T>(
   arr: readonly T[],
   compareFn: Comparator<T> = defaultCompare
 ): T[] => {
   assertArray(arr, "arr");
-  if (arr.length <= 1) return [...arr];
+  const n = arr.length;
+  if (n <= 1) return [...arr];
 
-  // Middle pivot + three-way partition: avoids O(n²) on sorted input and
-  // on arrays with many duplicates
-  const pivot = getInBounds(arr, Math.floor(arr.length / 2));
-  const left: T[] = [];
-  const equal: T[] = [];
-  const right: T[] = [];
+  const result = [...arr];
+  const stack: number[] = [0, n - 1];
 
-  for (const item of arr) {
-    const cmp = compareFn(item, pivot);
-    if (cmp < 0) left.push(item);
-    else if (cmp > 0) right.push(item);
-    else equal.push(item);
+  while (stack.length > 0) {
+    let hi = stack.pop()!;
+    let lo = stack.pop()!;
+
+    while (hi - lo > QUICKSORT_INSERTION_CUTOFF) {
+      const mid = (lo + hi) >>> 1;
+      const a = result[lo]!;
+      const b = result[mid]!;
+      const c = result[hi]!;
+      const pivot = compareFn(a, b) < 0
+        ? (compareFn(b, c) < 0 ? b : compareFn(a, c) < 0 ? c : a)
+        : (compareFn(a, c) < 0 ? a : compareFn(b, c) < 0 ? c : b);
+
+      let lt = lo;
+      let i = lo;
+      let gt = hi;
+      while (i <= gt) {
+        const item = result[i]!;
+        const cmp = compareFn(item, pivot);
+        if (cmp < 0) {
+          result[i] = result[lt]!;
+          result[lt] = item;
+          lt++;
+          i++;
+        } else if (cmp > 0) {
+          result[i] = result[gt]!;
+          result[gt] = item;
+          gt--;
+        } else {
+          i++;
+        }
+      }
+
+      const leftSize = lt - lo;
+      const rightSize = hi - gt;
+      if (leftSize > rightSize) {
+        if (leftSize > 1) stack.push(lo, lt - 1);
+        lo = gt + 1;
+      } else {
+        if (rightSize > 1) stack.push(gt + 1, hi);
+        hi = lt - 1;
+      }
+    }
+
+    for (let i = lo + 1; i <= hi; i++) {
+      const current = result[i]!;
+      let j = i - 1;
+      while (j >= lo && compareFn(result[j]!, current) > 0) {
+        result[j + 1] = result[j]!;
+        j--;
+      }
+      result[j + 1] = current;
+    }
   }
 
-  return [
-    ...quickSort(left, compareFn),
-    ...equal,
-    ...quickSort(right, compareFn),
-  ];
+  return result;
 };
 
 // O(n log n) - Merge sort

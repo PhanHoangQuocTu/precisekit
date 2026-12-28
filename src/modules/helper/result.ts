@@ -1,5 +1,5 @@
 import { codedRangeError, codedTypeError, getErrorArgument, hasErrorCode } from "../../utils/errors";
-import { assertFunction, assertInteger, describeValue } from "../../utils/validate";
+import { assertBoolean, assertFunction, assertInteger, describeValue } from "../../utils/validate";
 
 /** Discriminated union returned by {@link trySync} and {@link tryAsync}. */
 export type TryResult<T, E = unknown> =
@@ -108,12 +108,8 @@ export function serializeError(
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
   }
   const { includeStack = false, maxDepth = 5, includeCustomProperties = true } = options;
-  if (typeof includeStack !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeStack must be a boolean, received ${describeValue(includeStack)}`);
-  }
-  if (typeof includeCustomProperties !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeCustomProperties must be a boolean, received ${describeValue(includeCustomProperties)}`);
-  }
+  assertBoolean(includeStack, "options.includeStack");
+  assertBoolean(includeCustomProperties, "options.includeCustomProperties");
   assertInteger(maxDepth, "options.maxDepth");
   if (maxDepth < 0 || maxDepth > 20) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxDepth must be an integer from 0 through 20, received ${describeValue(maxDepth)}`);

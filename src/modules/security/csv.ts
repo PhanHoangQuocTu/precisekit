@@ -1,7 +1,7 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS, resolveCsvOptions } from "./csv-options";
 import type { CsvOptions } from "./csv-options";
-import { assertArray, assertInteger, describeValue } from "../../utils/validate";
+import { assertArray, assertBoolean, assertInteger, assertObject, assertString, describeValue } from "../../utils/validate";
 import { utf8ByteLength } from "../../utils/utf8";
 
 const FORMULA_TRIGGER = /^[\s\uFEFF]*[=+\-@\t\r]/;
@@ -80,12 +80,8 @@ export function parseCsv(input: string, options: ParseCsvOptions & { headers: tr
 export function parseCsv(input: string, options?: ParseCsvOptions & { headers?: false }): string[][];
 export function parseCsv(input: string, options?: ParseCsvOptions): string[][] | Record<string, string>[];
 export function parseCsv(input: string, options: ParseCsvOptions = {}): string[][] | Record<string, string>[] {
-  if (typeof input !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `input must be a string, received ${describeValue(input)}`);
-  }
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertString(input, "input");
+  assertObject(options, "options");
 
   const {
     delimiter = ",",
@@ -96,21 +92,13 @@ export function parseCsv(input: string, options: ParseCsvOptions = {}): string[]
     maxRows = DEFAULT_CSV_MAX_ROWS,
   } = options;
 
-  if (typeof delimiter !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.delimiter must be a string, received ${describeValue(delimiter)}`);
-  }
+  assertString(delimiter, "options.delimiter");
   if (delimiter.length !== 1 || delimiter === "\n" || delimiter === "\r" || delimiter === '"') {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.delimiter must be a single non-quote, non-newline character, received ${describeValue(delimiter)}`);
   }
-  if (typeof headers !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean, received ${describeValue(headers)}`);
-  }
-  if (typeof stripBom !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.stripBom must be a boolean, received ${describeValue(stripBom)}`);
-  }
-  if (typeof skipEmptyLines !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.skipEmptyLines must be a boolean, received ${describeValue(skipEmptyLines)}`);
-  }
+  assertBoolean(headers, "options.headers");
+  assertBoolean(stripBom, "options.stripBom");
+  assertBoolean(skipEmptyLines, "options.skipEmptyLines");
   assertInteger(maxBytes, "options.maxBytes");
   if (maxBytes < 1 || maxBytes > Number.MAX_SAFE_INTEGER) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.maxBytes must be between 1 and ${Number.MAX_SAFE_INTEGER}, received ${describeValue(maxBytes)}`);

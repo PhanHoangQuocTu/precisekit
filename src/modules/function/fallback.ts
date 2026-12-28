@@ -1,5 +1,4 @@
-import { codedTypeError } from "../../utils/errors";
-import { assertFunction, describeValue } from "../../utils/validate";
+import { assertFunction, assertObject } from "../../utils/validate";
 import { isAbortError } from "./index";
 
 /** Options for {@link withFallback}. */
@@ -23,9 +22,7 @@ export async function withFallback<T, F = T>(
   options: WithFallbackOptions = {},
 ): Promise<T | F> {
   assertFunction(fn, "fn");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const {
     shouldFallback = (error: unknown) => !isAbortError(error),
     onFallback,

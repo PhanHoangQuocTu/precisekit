@@ -1,7 +1,7 @@
-import { NumericRangeError, codedTypeError } from "../../utils/errors";
+import { NumericRangeError } from "../../utils/errors";
 import { outOfRange } from "../../utils/numeric";
 import type { NumericInput } from "../../utils/numeric";
-import { describeValue } from "../../utils/validate";
+import { assertBoolean, describeValue } from "../../utils/validate";
 import type { RoundingMode } from "../math/arithmetic";
 import { decimalToRatio, gcdBigInt, render, rounded, scale } from "./core";
 import { MAX_RATIONAL_BIT_BUDGET, bigIntBitLength } from "./finance-internal";
@@ -87,9 +87,7 @@ const evaluate = (flows: readonly bigint[], places: number, num: bigint, den: bi
 export function netPresentValue(rate: NumericInput, cashFlows: readonly NumericInput[], options: NetPresentValueOptions): string {
   const digits = scale(options);
   const { initialAtZero = true } = options;
-  if (typeof initialAtZero !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.initialAtZero must be a boolean, received ${describeValue(initialAtZero)}`);
-  }
+  assertBoolean(initialAtZero, "options.initialAtZero");
   const [rateNum, rateDen] = decimalToRatio(toBoundedDecimal(rate, "rate"));
   if (rateNum + rateDen <= 0n) throw outOfRange(`rate must be greater than -1, received ${describeValue(rate)}`);
   const { flows, places } = scaleCashFlows(cashFlows, 1, MAX_CASH_FLOWS);

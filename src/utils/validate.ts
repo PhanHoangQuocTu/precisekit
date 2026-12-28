@@ -50,3 +50,23 @@ export const assertObject = (value: unknown, name: string): void => {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be an object, received ${describeValue(value)}`);
   }
 };
+
+export function assertString(value: unknown, name: string): asserts value is string {
+  if (typeof value !== "string") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a string, received ${describeValue(value)}`);
+  }
+}
+
+export function assertBoolean(value: unknown, name: string): asserts value is boolean {
+  if (typeof value !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `${name} must be a boolean, received ${describeValue(value)}`);
+  }
+}
+
+export function assertAbortSignal(signal: unknown): AbortSignal | undefined {
+  if (signal === undefined) return undefined;
+  if (!signal || typeof signal !== "object" || typeof (signal as AbortSignal).aborted !== "boolean") {
+    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
+  }
+  return signal as AbortSignal;
+}

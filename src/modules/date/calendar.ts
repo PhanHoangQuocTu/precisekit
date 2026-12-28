@@ -108,11 +108,7 @@ export function subCalendarMonths(date: CalendarDateInput, amount: number): Cale
   if (!Number.isSafeInteger(amount)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   }
-  const negated = -amount;
-  if (!Number.isSafeInteger(negated)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return addCalendarMonths(date, negated);
+  return addCalendarMonths(date, -amount);
 }
 
 /** Adds signed calendar years to a YYYY-MM-DD date with leap-day clamping (Feb 29 -> Feb 28), independent of timezone and DST.
@@ -147,11 +143,7 @@ export function subCalendarYears(date: CalendarDateInput, amount: number): Calen
   if (!Number.isSafeInteger(amount)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `amount must be a safe integer, received ${describeValue(amount)}`);
   }
-  const negated = -amount;
-  if (!Number.isSafeInteger(negated)) {
-    throw codedRangeError("ERR_OUT_OF_RANGE", "Calendar result outside years 0000 through 9999");
-  }
-  return addCalendarYears(date, negated);
+  return addCalendarYears(date, -amount);
 }
 
 /** Exact signed calendar day difference between two YYYY-MM-DD dates (`later - earlier`), independent of local timezone and DST.

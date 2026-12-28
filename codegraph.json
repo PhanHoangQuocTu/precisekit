@@ -1,0 +1,7 @@
+{
+  "exclude": [
+    "docs/assets/precisekit.mjs",
+    "docs/api-data.js",
+    "docs/v050-api.js"
+  ]
+}

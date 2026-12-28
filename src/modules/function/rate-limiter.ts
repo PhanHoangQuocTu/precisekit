@@ -133,10 +133,10 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
     }
     const { signal } = callOptions;
     const invoke = () => {
-      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      if (signal?.aborted) throw getAbortError(signal);
       return fn();
     };
-    if (signal?.aborted) return Promise.reject(signal?.reason ?? getAbortError());
+    if (signal?.aborted) return Promise.reject(getAbortError(signal));
 
     const now = Date.now();
     prune(now);
@@ -166,7 +166,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
         if (idx >= qHead) queue.splice(idx, 1);
         compactQueue();
         if (pendingInQueue() === 0) clearTimer();
-        cancel(signal?.reason ?? getAbortError());
+        cancel(getAbortError(signal));
       };
       const run = () => {
         if (settled) return;

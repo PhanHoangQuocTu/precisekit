@@ -10,15 +10,65 @@ import { runInNewContext } from "node:vm";
 import { build, version as esbuildVersion } from "esbuild";
 
 /** Hard Brotli limits in bytes. Raising one is a reviewed decision, never a side effect of a feature. */
-export const budgets = { root: 74_000, crypto: 7_500, money: 14_000, date: 15_000, security: 7_000 };
+export const budgets = {
+  root: 74_000,
+  crypto: 7_500,
+  money: 14_000,
+  date: 15_000,
+  security: 7_000,
+  formatter: 15_000,
+  math: 8_000,
+  async: 7_000,
+  normalization: 6_800,
+  array: 6_500,
+  locale: 6_000,
+  timezone: 4_500,
+  object: 3_200,
+  text: 3_200,
+  errors: 1_900,
+  validator: 850,
+  runtime: 400,
+};
+
+/** Hard Brotli limits in bytes for key isolated root consumers to block top-level side-effect leaks. */
+export const consumerBudgets = {
+  chunk: 780,
+  groupBy: 540,
+  unique: 520,
+  camelCase: 900,
+  deepClone: 380,
+  deepEqual: 600,
+  combinedSix: 2_050,
+  parseCsv: 1_780,
+  stringifyCsv: 2_380,
+  verifyJwtHs256: 3_300,
+};
 
 /** Messages for every missing measurement or exceeded limit; empty when the report is within budget. */
-export function checkBudgets(report, limits = budgets) {
-  return Object.entries(limits).flatMap(([name, limit]) => {
+export function checkBudgets(report, limits = budgets, consumerLimits = consumerBudgets) {
+  const issues = Object.entries(limits).flatMap(([name, limit]) => {
     const size = (name === "root" ? report.artifacts?.["index.mjs"] : report.subpaths?.[name])?.brotli;
     if (!Number.isInteger(size) || size <= 0) return [`${name}: no Brotli measurement`];
     return size > limit ? [`${name}: ${size} B Brotli exceeds the limit of ${limit} B`] : [];
   });
+  for (const [name, limit] of Object.entries(consumerLimits)) {
+    const size = report.consumers?.[name]?.brotli;
+    if (!Number.isInteger(size) || size <= 0) {
+      issues.push(`consumer/${name}: no Brotli measurement`);
+    } else if (size > limit) {
+      issues.push(`consumer/${name}: ${size} B Brotli exceeds the limit of ${limit} B`);
+    }
+  }
+  if (report.subpathConsumers && typeof report.subpathConsumers === "object") {
+    for (const [key, subSize] of Object.entries(report.subpathConsumers)) {
+      const fn = key.split("/")[1];
+      const rootRaw = fn ? report.consumers?.[fn]?.raw : undefined;
+      if (Number.isInteger(rootRaw) && Number.isInteger(subSize?.raw) && rootRaw - subSize.raw > 32) {
+        issues.push(`parity/${key}: root raw ${rootRaw} B exceeds subpath ${subSize.raw} B by more than 32 B`);
+      }
+    }
+  }
+  return issues;
 }
 
 export async function measureBundle(entry = resolve("dist/index.mjs")) {

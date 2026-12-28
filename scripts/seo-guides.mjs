@@ -512,7 +512,7 @@ const safeExportLine = formatCsvRow([records[0].sku, normalizedSla, "=SUM(A1)"])
     highlights: [
       ["Exact loan amortization", "amortizeLoan supports 0% BNPL installments and interest-bearing loans (1–1200 months), adjusting the final installment so ending balance is strictly 0.00 and sum(principal) === principal."],
       ["Compound interest & basis points", "compoundInterest guarantees principal + interest === total; basisPointsToRate, rateToBasisPoints, and percentageChange eliminate IEEE-754 rate drift."],
-      ["Linear-time Luhn validator", "isValidLuhn checks payment card and numeric ID checksums in O(n) time without throwing or regex backtracking."],
+      ["Zero-allocation linear-time Luhn validator", "isValidLuhn checks payment card and numeric ID checksums in a single O(n) pass with zero heap allocation, throwing, or regex backtracking."],
       ["Backpressure streams & token bucket", "mapAsyncIterable and batchAsyncIterable pull lazily with bounded concurrency and close upstream iterators on break/abort; createTokenBucket handles smooth-refill API bursts."],
     ],
     codeTitle: "Loan schedule + Luhn check + bounded async stream with token bucket",
@@ -541,7 +541,7 @@ export async function processPayments(stream: AsyncIterable<string>) {
     apis: [
       ["amortizeLoan, compoundInterest", "Exact currency-scale loan amortization schedules and compound interest."],
       ["basisPointsToRate, rateToBasisPoints, percentageChange", "Exact decimal rate, basis-point, and percentage-change arithmetic."],
-      ["isValidLuhn", "Non-throwing O(n) Luhn checksum validator for payment cards and IDs."],
+      ["isValidLuhn", "Non-throwing, zero-allocation O(n) Luhn checksum validator for payment cards and IDs."],
       ["mapAsyncIterable, batchAsyncIterable, createTokenBucket", "Pull-based bounded-concurrency async streaming and burst-friendly token bucket."],
     ],
     faq: [

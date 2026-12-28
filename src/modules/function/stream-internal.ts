@@ -1,12 +1,5 @@
 import { codedTypeError } from "../../utils/errors";
-import { describeValue } from "../../utils/validate";
-import { getAbortError } from "./index";
-
-/** @internal A supplied null reason is distinct from a missing reason. */
-export function streamAbortReason(signal: AbortSignal | undefined): unknown {
-  const reason = signal?.reason;
-  return reason === undefined ? getAbortError() : reason;
-}
+import { assertAbortSignal, describeValue } from "../../utils/validate";
 
 /** @internal */
 export function getAsyncOrSyncIterator<T>(source: AsyncIterable<T> | Iterable<T>): AsyncIterator<T> | Iterator<T> {
@@ -21,13 +14,7 @@ export function getAsyncOrSyncIterator<T>(source: AsyncIterable<T> | Iterable<T>
 }
 
 /** @internal */
-export function validateStreamSignal(signal: unknown): AbortSignal | undefined {
-  if (signal === undefined) return undefined;
-  if (!signal || typeof signal !== "object" || typeof (signal as AbortSignal).aborted !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
-  }
-  return signal as AbortSignal;
-}
+export const validateStreamSignal = assertAbortSignal;
 
 /** @internal */
 export function isPromiseLike<T>(value: unknown): value is PromiseLike<T> {

@@ -3,7 +3,7 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { classify, mutate } from "./mutation-results.mjs";
-import { budgets, checkBudgets } from "./measure-bundle.mjs";
+import { budgets, checkBudgets, consumerBudgets } from "./measure-bundle.mjs";
 import { checkIdentity, checkResults, checkVersion, gates, jobs } from "./release-gates.mjs";
 
 const read = file => readFileSync(file, "utf8");
@@ -78,12 +78,27 @@ test("mutations require unique edits and positive evidence of executed assertion
 });
 
 test("bundle budgets reject one byte over any limit and a missing measurement", () => {
-  const report = extra => ({ artifacts: { "index.mjs": { brotli: budgets.root + (extra.root ?? 0) } },
-    subpaths: Object.fromEntries(Object.entries(budgets).filter(([name]) => name !== "root").map(([name, limit]) => [name, { brotli: limit + (extra[name] ?? 0) }])) });
-  assert.deepEqual(checkBudgets(report({})), []);
+  const report = (extra = {}, consumerExtra = {}) => ({
+    artifacts: { "index.mjs": { brotli: budgets.root + (extra.root ?? 0) } },
+    subpaths: Object.fromEntries(
+      Object.entries(budgets).filter(([name]) => name !== "root").map(([name, limit]) => [name, { brotli: limit + (extra[name] ?? 0) }]),
+    ),
+    consumers: Object.fromEntries(
+      Object.entries(consumerBudgets).map(([name, limit]) => [name, { raw: 1000, brotli: limit + (consumerExtra[name] ?? 0) }]),
+    ),
+    subpathConsumers: { "array/chunk": { raw: 990, brotli: 700 } },
+  });
+  assert.deepEqual(checkBudgets(report()), []);
   for (const name of Object.keys(budgets)) {
     assert.match(checkBudgets(report({ [name]: 1 })).join(), new RegExp(`^${name}: \\d+ B Brotli exceeds`));
   }
-  assert.equal(checkBudgets({}).length, Object.keys(budgets).length);
-  assert.equal(checkBudgets({ ...report({}), subpaths: {} }).length, Object.keys(budgets).length - 1);
+  for (const name of Object.keys(consumerBudgets)) {
+    assert.match(checkBudgets(report({}, { [name]: 1 })).join(), new RegExp(`^consumer/${name}: \\d+ B Brotli exceeds`));
+  }
+  assert.match(
+    checkBudgets({ ...report(), subpathConsumers: { "array/chunk": { raw: 900, brotli: 700 } } }).join(),
+    /^parity\/array\/chunk: root raw 1000 B exceeds subpath 900 B/,
+  );
+  assert.equal(checkBudgets({}).length, Object.keys(budgets).length + Object.keys(consumerBudgets).length);
+  assert.equal(checkBudgets({ ...report(), subpaths: {} }).length, Object.keys(budgets).length - 1);
 });

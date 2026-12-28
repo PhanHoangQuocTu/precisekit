@@ -38,6 +38,8 @@ export async function createV140Operations(api) {
   const arr1000Dup = Array.from({ length: 1000 }, (_, i) => i % 250);
   const uninterruptedJa = "日本語の文章解析精度確認".repeat(682);
   const uninterruptedTh = "ภาษาไทยการตัดคำอัตโนมัติ".repeat(341);
+  const asciiProse8k = "Exact financial calculations require safe rounding and clear contracts. ".repeat(115);
+  const punctuatedJa8k = "日本語の文章　「括弧」（丸括弧）【隅付き】精度確認。".repeat(320);
   return {
     "date.cron.utc": () => api.nextCronDate(dense, { timeZone: "UTC", from: Date.parse("2026-11-01T05:10:00Z") }),
     "date.cron.fixed": () => api.nextCronDate(dense, { timeZone: "+05:45", from: Date.parse("2026-11-01T05:10:00Z") }),
@@ -101,5 +103,7 @@ export async function createV140Operations(api) {
     "text.camelCase.unicode": () => api.camelCase("Crème brûlée déjà vu"),
     "text.countWords.uninterruptedJa": () => api.countWords(uninterruptedJa),
     "text.countWords.uninterruptedTh": () => api.countWords(uninterruptedTh),
+    "text.countWords.ascii": () => api.countWords(asciiProse8k),
+    "text.countWords.cjkPunctuated": () => api.countWords(punctuatedJa8k),
   };
 }

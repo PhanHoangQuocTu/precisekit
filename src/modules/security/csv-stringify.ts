@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { utf8ByteLength } from "../../utils/utf8";
-import { assertArray, assertInteger, assertObject, describeValue } from "../../utils/validate";
+import { assertArray, assertBoolean, assertInteger, assertObject, describeValue } from "../../utils/validate";
 import { escapeResolvedCsvCell } from "./csv";
 import { DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS, resolveCsvOptions } from "./csv-options";
 import type { CsvOptions } from "./csv-options";
@@ -98,9 +98,7 @@ export function stringifyCsv(rows: readonly (readonly unknown[])[] | readonly Re
   if (newline !== "\n" && newline !== "\r\n") {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.newline must be "\\n" or "\\r\\n", received ${describeValue(newline)}`);
   }
-  if (typeof includeBom !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.includeBom must be a boolean, received ${describeValue(includeBom)}`);
-  }
+  assertBoolean(includeBom, "options.includeBom");
   if (headers !== undefined && typeof headers !== "boolean" && !Array.isArray(headers)) {
     throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.headers must be a boolean or an array of strings, received ${describeValue(headers)}`);
   }

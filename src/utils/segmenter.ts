@@ -45,7 +45,9 @@ export function splitGraphemes(text: string): string[] {
 
 const isExtraHardWordSeparator = (code: number): boolean =>
   code === 0x0d || code === 0x21 || code === 0x3b || code === 0x3f || code === 0x7c ||
-  code === 0x3001 || code === 0x3002 || code === 0xff01 || code === 0xff0c || code === 0xff1b || code === 0xff1f;
+  code === 0x3000 || code === 0x3001 || code === 0x3002 ||
+  (code >= 0x3008 && code <= 0x3011) ||
+  code === 0xff01 || code === 0xff08 || code === 0xff09 || code === 0xff0c || code === 0xff1b || code === 0xff1f;
 
 /** Yields consecutive pieces of about one chunk that end after a hard word separator, where no word can continue. */
 export function* wordChunks(text: string): Generator<string> {

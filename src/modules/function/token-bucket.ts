@@ -1,8 +1,10 @@
-import { codedRangeError, codedTypeError } from "../../utils/errors";
+import { codedRangeError } from "../../utils/errors";
 import {
+  assertAbortSignal,
   assertFiniteNumber,
   assertFunction,
   assertInteger,
+  assertObject,
   describeValue,
 } from "../../utils/validate";
 import { getAbortError } from "./index";
@@ -43,23 +45,13 @@ export type TokenBucket = (<T>(fn: () => Promise<T> | T, options?: TokenBucketCa
   clear(reason?: unknown): number;
 };
 
-function validateBucketSignal(signal: unknown): AbortSignal | undefined {
-  if (signal === undefined) return undefined;
-  if (!signal || typeof signal !== "object" || typeof (signal as AbortSignal).aborted !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.signal must be an AbortSignal, received ${describeValue(signal)}`);
-  }
-  return signal as AbortSignal;
-}
-
 /**
  * Creates a burst-friendly Token Bucket rate limiter supporting both synchronous `tryAcquire(cost?)`
  * (ideal for Edge/HTTP 429 middleware) and queued async execution with `AbortSignal` and `clear(reason?)`.
  * @example const bucket = createTokenBucket({ capacity: 10, refillTokens: 2, refillIntervalMs: 1000 });
  */
 export function createTokenBucket(options: TokenBucketOptions): TokenBucket {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const {
     capacity,
     refillTokens,
@@ -168,17 +160,15 @@ export function createTokenBucket(options: TokenBucketOptions): TokenBucket {
 
   const bucket = (<T>(fn: () => Promise<T> | T, callOptions: TokenBucketCallOptions = {}): Promise<T> => {
     assertFunction(fn, "fn");
-    if (!callOptions || typeof callOptions !== "object" || Array.isArray(callOptions)) {
-      throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(callOptions)}`);
-    }
+    assertObject(callOptions, "options");
     const cost = validateCost(callOptions.cost);
-    const signal = validateBucketSignal(callOptions.signal);
+    const signal = assertAbortSignal(callOptions.signal);
     const invoke = () => {
-      if (signal?.aborted) throw signal.reason ?? getAbortError();
+      if (signal?.aborted) throw getAbortError(signal);
       return fn();
     };
     if (signal?.aborted) {
-      return Promise.reject(signal.reason ?? getAbortError());
+      return Promise.reject(getAbortError(signal));
     }
 
     refill();
@@ -215,7 +205,7 @@ export function createTokenBucket(options: TokenBucketOptions): TokenBucket {
             schedule();
           }
         }
-        cancel(signal?.reason ?? getAbortError());
+        cancel(getAbortError(signal));
       };
       const run = (): void => {
         if (settled) return;

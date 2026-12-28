@@ -11,7 +11,7 @@
   <a href="https://github.com/PhanHoangQuocTu/precisekit/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/PhanHoangQuocTu/precisekit/ci.yml?branch=master&label=CI"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/@fatdevcon/precisekit?color=2da44e"></a>
   <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-2da44e">
-  <img alt="Subpaths 0.3 to 14.1 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–14.1%20kB%20Brotli-0b5fff">
+  <img alt="Subpaths 0.3 to 14.2 kB Brotli" src="https://img.shields.io/badge/subpaths-0.3–14.2%20kB%20Brotli-0b5fff">
   <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A520-5fa04e">
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/types-included-3178c6">
 </p>
@@ -20,7 +20,7 @@
 
 - **Exact by default**: decimal and BigInt arithmetic, minor-unit money, compound interest, loan amortization, NPV/IRR, exact Web3 token units (0–78 decimals), basis points, and strict locale parsing.
 - **Edge-native Web Crypto & boundary security**: HS256 JWT (`signJwtHs256`/`verifyJwtHs256`), RFC 9562 UUIDv7, ULID, CSPRNG tokens, strict Base64URL/Base32/Base58/hex, constant-time webhook HMAC-SHA256, RFC 4180 CSV parse & stringify, linear-time filename sanitization, Luhn checks, prototype-safe JSON/objects, and log redaction.
-- **Dates, async & auditable distribution**: DST-safe IANA timezones, five-field Cron schedules, ISO 8601 durations, business calendars, async streaming backpressure & circuit breakers — zero runtime dependencies, 16 domain subpaths (`0.3–14.1 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
+- **Dates, async & auditable distribution**: DST-safe IANA timezones, five-field Cron schedules, ISO 8601 durations, business calendars, async streaming backpressure & circuit breakers — zero runtime dependencies, 16 domain subpaths (`0.3–14.2 kB` Brotli), `sideEffects: false`, readable unminified ESM/CommonJS + bundled `.d.ts`/`.d.mts`, dual npm + JSR (`jsr:@fatdevcon/precisekit`), SLSA npm provenance, and tested on Node 20–26, Bun, Deno, Chromium, and WinterCG/Edge.
 
 [Documentation](https://phanhoangquoctu.github.io/precisekit/) ·
 [API reference](https://phanhoangquoctu.github.io/precisekit/#api) ·
@@ -74,10 +74,10 @@ Replace a fragmented multi-package utility stack with **one audited, zero-depend
 | --- | --- | --- |
 | Exact decimal math, minor-unit money, loans, NPV/IRR & token units | `decimal.js` + `dinero.js` + custom amortization | `@fatdevcon/precisekit/money` (11.3 kB Brotli) · `/math` (7.5 kB) |
 | Edge Web Crypto: HS256 JWT, UUIDv7, ULID, encodings & webhook HMAC | `uuid` + `nanoid` + `node:crypto` shims | `@fatdevcon/precisekit/crypto` (7.3 kB Brotli) |
-| IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (11.0 kB) |
-| Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.6 kB Brotli) |
+| IANA timezones, DST disambiguation, Cron, ISO durations & business calendars | `date-fns` + `date-fns-tz` + `tinyduration` | `@fatdevcon/precisekit/timezone` (4.2 kB) · `/date` (10.9 kB) |
+| Async streaming backpressure, token bucket, rate limiter & circuit breaker | `p-retry` + `p-limit` + `opossum` + `bottleneck` | `@fatdevcon/precisekit/async` (6.5 kB Brotli) |
 | RFC 4180 CSV parse/serialize, safe filenames, Luhn & prototype-safe JSON | `papaparse` + `sanitize-filename` + redactors | `@fatdevcon/precisekit/security` (6.6 kB Brotli) |
-| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (2.9 kB) · `/object` (2.9 kB) · `/runtime` (0.3 kB) |
+| Unicode grapheme text, Vietnamese slugs, object diff & runtime guards | `lodash-es` + `slugify` + `graphemer` | `@fatdevcon/precisekit/text` (3.0 kB) · `/object` (2.9 kB) · `/runtime` (0.3 kB) |
 
 <a id="api-index"></a>
 
@@ -128,7 +128,7 @@ Focused walkthroughs with copy-paste TypeScript examples, bundle budgets, and fr
 ## New in 1.3
 
 - **Edge-native Web Crypto & Identifiers (`@fatdevcon/precisekit/crypto`):** added subpath `#16` (expanded in `1.4` with HS256 JWT, ULID & Base32/Base58/hex) with RFC 9562 §6.2 monotonic `generateUuidV7` (strictly increasing up to 4,096 IDs/ms), `generateToken` (CSPRNG), strict RFC 4648 `encodeBase64Url` / `decodeBase64Url`, `sha256`, `hmacSha256`, and constant-time webhook `verifyHmacSha256` (`prefix: "sha256="`) — 100% Web Crypto, zero `node:*` or `Buffer` imports.
-- **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and linear-time `isValidLuhn`.
+- **Fintech & ledger precision (`@fatdevcon/precisekit/money`, `/math`, `/validator`):** added `compoundInterest`, `amortizeLoan` (0% BNPL and interest-bearing schedules with guaranteed `0.00` final balance), `basisPointsToRate`, `rateToBasisPoints`, `percentageChange`, and zero-allocation linear-time `isValidLuhn`.
 - **RFC 4180 CSV parsing & ISO 8601 durations (`@fatdevcon/precisekit/security`, `/date`):** added single-pass `parseCsv` (BOM stripping, multiline quotes, `maxBytes`/`maxRows` DoS guards, prototype-safe `headers: true`) plus `parseIsoDuration` and `formatIsoDuration`.
 - **Async streaming backpressure & Token Bucket (`@fatdevcon/precisekit/async`):** added pull-based `mapAsyncIterable` (bounded concurrency, ordered/unordered, upstream `iterator.return()` cleanup), `batchAsyncIterable`, and burst-friendly `createTokenBucket`.
 - **9 static SEO guides, JSR docs, live async Web Crypto Playground & v1.3.4 reliability hardening (`1.3.0`–`1.3.4`):** expanded static guides from `6 → 9` (`12` sitemap URLs), added a `Deno / JSR` install tab, live `sha256`/`hmacSha256`/`verifyHmacSha256` execution in **`Crypto & Fintech`**, a dedicated **`CSV & ISO Duration`** Playground tab, exact single-period/multi-period `amortizeLoan` & `compoundInterest` rounding, deadlock-free `mapAsyncIterable`/`batchAsyncIterable` cleanup, strict 7-flag TypeScript checking, AST SemVer signature locking (`api-signatures.json`), and a statistical benchmark regression gate.
@@ -521,6 +521,7 @@ Starting with `1.0.0`, `@fatdevcon/precisekit` follows strict [SemVer 2.0.0](htt
 
 ## Migration
 
+- **Upgrading `1.4.6 → 1.4.7`:** drop-in patch release with identical exports (336 root exports, 155 types, 16 subpaths, 15 error codes) and zero runtime dependencies. Preserves explicit falsy `AbortSignal.reason` values (`0`, `false`, `""`, `null`) consistently across `getAbortError` and all `/async` utilities, replaces recursive `quickSort` with an immutable iterative 3-way median-of-three implementation (`O(log n)` stack), upgrades `isValidLuhn` to a zero-allocation single-pass scan (`+40%` faster), accelerates `countWords` on ASCII prose (`7–11×` faster) and punctuated/ideographic-space CJK text, expands hard bundle budgets to all 16 subpaths and key isolated consumers, and lifts function coverage to `100%` (`87/87` mutants).
 - **Upgrading `1.4.5 → 1.4.6`:** drop-in security & hardening patch release with identical exports, types, 16 subpaths, and 15 error codes. Eliminates polynomial ReDoS regular expressions in `slugify` (CodeQL `js/polynomial-redos`) and `truncateText(..., { preserveWords: true })` with linear-time boundary scans.
 - **Upgrading `1.4.4 → 1.4.5`:** drop-in patch release with identical exports, types, 16 subpaths, and 15 error codes. Fixes `stringifyCsv` so `maxBytes` strictly includes the 3-byte UTF-8 BOM on empty outputs (`maxBytes < 3` with `includeBom: true` now throws `ERR_OUT_OF_RANGE`), recovers large ASCII `parseCsv` latency, accelerates `chunk`, `groupBy`, ASCII case helpers, and `deepEqual`, and shrinks isolated browser consumer bundles via improved tree-shaking.
 - **Upgrading `1.4.3 → 1.4.4`:** drop-in patch release. Exports, types, 16 subpaths, 15 error codes, results and error messages are unchanged; `utf8ByteLength`, short CSV `parseCsv`, `stringifyCsv`, and `decodeJwt` gained lower allocation overhead (large uninterrupted ASCII `parseCsv` inputs were subsequently recovered in `1.4.5`), and active docs/guides were synchronized to live measurements.
@@ -548,9 +549,12 @@ const injected = <T extends Pick<MoneyHelper, "add">>(money: T) => money.add("1"
 injected(lightweight);
 ```
 
-On Node.js 20, bound the length of untrusted text before calling `countWords`.
-Native segmentation of long uninterrupted text containing many words can still
-take quadratic time. Arbitrary cuts could change dictionary boundaries.
+On Node.js 20, bound the length of untrusted uninterrupted non-ASCII text before
+calling `countWords`. Pure ASCII inputs use an exact `O(n)` fast path and
+punctuated CJK / ideographic-space text chunks safely, while long uninterrupted
+dictionary-based text (e.g. Japanese or Thai without spaces or punctuation) can
+still take quadratic time in native `Intl.Segmenter`. Arbitrary cuts could
+change dictionary boundaries.
 
 ## Author and maintainer
 

@@ -389,7 +389,7 @@ ${subpathSummaryLines.join("\n")}
 - **Cron:** five fields, UTC unless \`timeZone\` is set. \`from\` and \`date\` take a \`Date\` or epoch milliseconds, not text. Repeated DST times occur twice unless \`fold\` is set.
 - **NPV timing:** \`netPresentValue\` does not discount the first cash flow; pass \`initialAtZero: false\` to match spreadsheet NPV functions. \`internalRateOfReturn\` needs exactly one sign change and returns a per-period fraction.
 - **Token units:** \`parseTokenUnits("1.5", 18)\` returns a \`bigint\`. Dropping non-zero digits throws \`ERR_PRECISION_LOSS\` unless \`roundingMode\` is set.
-- **Graceful shutdown:** \`createConcurrencyLimiter\` and \`createRateLimiter\` expose \`.clear(reason?)\`; \`createCircuitBreaker\` exposes \`.reset()\` and \`.trip()\`.
+- **Graceful shutdown & abort reasons:** \`createConcurrencyLimiter\`, \`createRateLimiter\`, and \`createTokenBucket\` expose \`.clear(reason?)\`; \`createCircuitBreaker\` exposes \`.reset()\` and \`.trip()\`. \`getAbortError(signal)\` and all \`/async\` utilities preserve any defined \`signal.reason\`, including explicit falsy reasons (\`0\`, \`false\`, \`""\`, \`null\`).
 
 ## Copy-Paste Production Recipes
 

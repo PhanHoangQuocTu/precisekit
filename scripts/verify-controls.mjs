@@ -57,6 +57,8 @@ try {
   const bulk = randomBytes(12_000).toString("base64");
   changed("dist/subpaths/crypto.mjs", /$/, `\nexport const bulk = "${bulk}";\n`,
     () => run(["scripts/measure-bundle.mjs"], /crypto: \d+ B Brotli exceeds the limit/));
+  changed("dist/index.mjs", /$/, `\nglobalThis.__precisekitSideEffectLeak = "${bulk}";\n`,
+    () => run(["scripts/measure-bundle.mjs"], /consumer\/chunk: \d+ B Brotli exceeds the limit/));
   write("src/control-a.ts", 'import "./control-b";');
   write("src/control-b.ts", 'import "./control-a";');
   verify("module-boundaries", /Runtime circular dependency/);

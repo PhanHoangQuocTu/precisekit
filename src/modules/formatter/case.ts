@@ -1,10 +1,7 @@
-import { describeValue } from "../../utils/validate";
-import { codedTypeError } from "../../utils/errors";
+import { assertString } from "../../utils/validate";
 import { getWordSegmenter, splitGraphemes, wordChunks } from "../../utils/segmenter";
 
-function assertText(value: unknown): asserts value is string {
-  if (typeof value !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `text must be a string, received ${describeValue(value)}`);
-}
+const assertText = (value: unknown): void => assertString(value, "text");
 
 /** Split on separators and camelCase / acronym boundaries, keeping Unicode letters. */
 function splitWords(text: string): string[] {
@@ -148,12 +145,51 @@ export function unescapeHtml(text: string): string {
   return text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, entity => HTML_UNESCAPES[entity] ?? entity);
 }
 
+const isAsciiAlnum = (code: number): boolean =>
+  (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
+
+/**
+ * Single-pass O(n) ASCII word counter matching UAX #29 (`Intl.Segmenter("en", { granularity: "word" })`).
+ * Returns `undefined` when non-ASCII code units, underscores, or mid-word UAX #29 joiners (`'`, `.`, `,`, `:`, `;`)
+ * between alphanumerics appear, deferring those cases to `Intl.Segmenter`.
+ */
+function countAsciiWords(text: string): number | undefined {
+  const len = text.length;
+  let count = 0;
+  let inWord = false;
+  for (let i = 0; i < len; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 128 || code === 95) return undefined;
+    if (isAsciiAlnum(code)) {
+      if (!inWord) {
+        count++;
+        inWord = true;
+      }
+    } else {
+      if (
+        inWord &&
+        (code === 39 || code === 44 || code === 46 || code === 58 || code === 59) &&
+        i + 1 < len &&
+        isAsciiAlnum(text.charCodeAt(i + 1))
+      ) {
+        return undefined;
+      }
+      inWord = false;
+    }
+  }
+  return count;
+}
+
 /**
  * Counts words by Unicode word boundaries, so punctuation and emoji are ignored.
- * On Node.js 20 very long text without any space or line feed takes quadratic time in `Intl.Segmenter`; limit its length first.
+ * Pure ASCII inputs use an exact O(n) fast path; Unicode inputs use chunked `Intl.Segmenter`.
+ * On Node.js 20 very long uninterrupted dictionary-based text (e.g. Japanese/Thai without spaces or punctuation)
+ * still takes quadratic time in `Intl.Segmenter`; limit its length first.
  */
 export function countWords(text: string): number {
   assertText(text);
+  const ascii = countAsciiWords(text);
+  if (ascii !== undefined) return ascii;
   let count = 0;
   for (const chunk of wordChunks(text)) {
     for (const segment of getWordSegmenter().segment(chunk)) {

@@ -1,6 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import type { DateInput } from "../../utils/date";
-import { describeValue } from "../../utils/validate";
+import { assertObject, assertString, describeValue } from "../../utils/validate";
 import {
   getOffsetFormatter,
   getOffsetSeconds,
@@ -90,14 +90,10 @@ export function zonedTimeToUtc(
   timeZone: string,
   options: ZonedTimeToUtcOptions = {},
 ): Date {
-  if (typeof timeZone !== "string") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `timeZone must be a string, received ${describeValue(timeZone)}`);
-  }
+  assertString(timeZone, "timeZone");
   const fixedOffset = resolveFixedOffsetSeconds(timeZone);
   if (fixedOffset === undefined) getOffsetFormatter(timeZone);
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const disambiguation = options.disambiguation ?? "compatible";
   if (
     disambiguation !== "compatible" &&

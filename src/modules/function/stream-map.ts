@@ -1,10 +1,10 @@
-import { codedRangeError, codedTypeError } from "../../utils/errors";
-import { assertFunction, assertInteger, describeValue } from "../../utils/validate";
+import { codedRangeError } from "../../utils/errors";
+import { assertBoolean, assertFunction, assertInteger, assertObject, describeValue } from "../../utils/validate";
+import { getAbortError } from "./index";
 import {
   createIteratorCloser,
   getAsyncOrSyncIterator,
   isPromiseLike,
-  streamAbortReason,
   validateStreamSignal,
 } from "./stream-internal";
 
@@ -35,24 +35,20 @@ export function mapAsyncIterable<T, R>(
 ): AsyncGenerator<R, void, undefined> {
   const iterator = getAsyncOrSyncIterator(source);
   assertFunction(mapper, "mapper");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { concurrency = 1, ordered = true } = options;
   assertInteger(concurrency, "options.concurrency");
   if (concurrency < 1) {
     throw codedRangeError("ERR_OUT_OF_RANGE", `options.concurrency must be a positive integer, received ${describeValue(concurrency)}`);
   }
-  if (typeof ordered !== "boolean") {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options.ordered must be a boolean, received ${describeValue(ordered)}`);
-  }
+  assertBoolean(ordered, "options.ordered");
   const signal = validateStreamSignal(options.signal);
   const closer = createIteratorCloser(iterator);
 
   return (async function* (): AsyncGenerator<R, void, undefined> {
     if (signal?.aborted) {
       await closer.close(false);
-      throw streamAbortReason(signal);
+      throw getAbortError(signal);
     }
 
     let sourceDone = false;
@@ -80,7 +76,7 @@ export function mapAsyncIterable<T, R>(
       });
 
     const onAbort = (): void => {
-      if (fatalError === undefined) fatalError = { value: streamAbortReason(signal) };
+      if (fatalError === undefined) fatalError = { value: getAbortError(signal) };
       wake();
     };
     signal?.addEventListener("abort", onAbort, { once: true });

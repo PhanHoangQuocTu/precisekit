@@ -2,6 +2,7 @@ import { codedTypeError, codedRangeError } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
 import { assertFiniteNumber, assertFunction, assertObject, describeValue } from "../../utils/validate";
 
+// Kept as `(...args: any[]) => any` for function parameter contravariance and SemVer 1.x signature stability.
 type AnyFunction = (...args: any[]) => any;
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -13,7 +14,7 @@ export type AbortErrorType = ErrorType<"AbortError">;
 
 /** Returns an AbortError, preserving an explicit reason from the signal when available. */
 export function getAbortError(signal?: AbortSignal | undefined): AbortErrorType {
-  if (signal?.reason) return signal.reason as AbortErrorType;
+  if (signal !== undefined && signal.reason !== undefined) return signal.reason as AbortErrorType;
   if (typeof DOMException === "function") {
     return new DOMException("This operation was aborted", "AbortError") as AbortErrorType;
   }
@@ -281,9 +282,7 @@ export type Memoized<F extends AnyFunction> = F & { cache: Map<unknown, ReturnTy
 /** Caches results by key. Without a `resolver` only the first argument is used as the key. */
 export function memoize<F extends AnyFunction>(fn: F, options: MemoizeOptions<F> = {}): Memoized<F> {
   assertFunction(fn, "fn");
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw codedTypeError("ERR_INVALID_ARG_TYPE", `options must be an object, received ${describeValue(options)}`);
-  }
+  assertObject(options, "options");
   const { resolver, maxSize = Infinity } = options;
   if (resolver !== undefined) assertFunction(resolver, "resolver");
   if (maxSize !== Infinity && (!Number.isInteger(maxSize) || maxSize < 1)) {

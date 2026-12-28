@@ -61,27 +61,23 @@ export function isUuid(value: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8):
  */
 export function isValidLuhn(value: unknown): boolean {
   if (typeof value !== "string" || value.length < 2 || value.length > 128) return false;
-  const digits: number[] = [];
-  for (let i = 0; i < value.length; i++) {
+  let sum = 0;
+  let digitCount = 0;
+  let doubleNext = false;
+  for (let i = value.length - 1; i >= 0; i--) {
     const code = value.charCodeAt(i);
     if (code >= 48 && code <= 57) {
-      digits.push(code - 48);
-      if (digits.length > 64) return false;
+      if (++digitCount > 64) return false;
+      let digit = code - 48;
+      if (doubleNext) {
+        digit *= 2;
+        if (digit > 9) digit -= 9;
+      }
+      sum += digit;
+      doubleNext = !doubleNext;
     } else if (code !== 32 && code !== 45) {
       return false;
     }
   }
-  if (digits.length < 2) return false;
-  let sum = 0;
-  let doubleNext = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let digit = digits[i]!;
-    if (doubleNext) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-    doubleNext = !doubleNext;
-  }
-  return sum % 10 === 0;
+  return digitCount >= 2 && sum % 10 === 0;
 }

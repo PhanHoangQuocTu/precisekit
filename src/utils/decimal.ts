@@ -480,9 +480,6 @@ export class Decimal {
   lt(other: DecimalValue): boolean {
     return this.cmp(other) === -1;
   }
-  lte(other: DecimalValue): boolean {
-    return this.cmp(other) <= 0;
-  }
 
   /** Round to `places` digits after the decimal point in `mode` (default half-up). */
   toDecimalPlaces(places: number, mode: Rounding = ROUND_HALF_UP): Decimal {
