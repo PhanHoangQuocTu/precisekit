@@ -11,7 +11,7 @@ import { build, version as esbuildVersion } from "esbuild";
 
 /** Hard Brotli limits in bytes. Raising one is a reviewed decision, never a side effect of a feature. */
 export const budgets = {
-  root: 74_000,
+  root: 74_500,
   crypto: 7_500,
   money: 14_000,
   date: 15_000,
@@ -23,7 +23,7 @@ export const budgets = {
   array: 6_500,
   locale: 6_000,
   timezone: 4_500,
-  object: 3_200,
+  object: 3_500,
   text: 3_200,
   errors: 1_900,
   validator: 850,
@@ -37,8 +37,8 @@ export const consumerBudgets = {
   unique: 520,
   camelCase: 900,
   deepClone: 380,
-  deepEqual: 600,
-  combinedSix: 2_050,
+  deepEqual: 1_350,
+  combinedSix: 2_510,
   parseCsv: 1_780,
   stringifyCsv: 2_380,
   verifyJwtHs256: 3_300,

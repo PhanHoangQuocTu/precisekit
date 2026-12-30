@@ -4099,10 +4099,13 @@ function omitBy(obj, predicate) {
 var omit = (obj, keys) => {
   assertObject(obj, "obj");
   assertArray(keys, "keys");
-  const excluded = new Set(keys);
+  const excluded = /* @__PURE__ */ new Set();
+  for (const key of keys) excluded.add(typeof key === "symbol" ? key : String(key));
   const result = {};
-  for (const key of Object.keys(obj)) {
-    if (!excluded.has(key)) setOwn2(result, key, obj[key]);
+  for (const key of Reflect.ownKeys(obj)) {
+    if (!excluded.has(key) && Object.prototype.propertyIsEnumerable.call(obj, key)) {
+      setOwn2(result, key, obj[key]);
+    }
   }
   return result;
 };
@@ -4111,7 +4114,7 @@ var mapValues = (obj, fn) => {
   assertFunction(fn, "fn");
   const result = {};
   for (const key of Object.keys(obj)) {
-    if (!UNSAFE_KEYS3.has(key)) result[key] = fn(obj[key], key);
+    setOwn2(result, key, fn(obj[key], key));
   }
   return result;
 };
@@ -4158,18 +4161,44 @@ var deepMerge = (target, source) => {
 };
 
 // src/modules/object/flatten-diff.ts
-var deepEqual = (a, b) => {
+var isObject = (value) => typeof value === "object" && value !== null;
+var isEnum = (obj, key) => Object.prototype.propertyIsEnumerable.call(obj, key);
+var enumSyms = (obj) => Object.getOwnPropertySymbols(obj).filter((key) => isEnum(obj, key));
+var bytesOf = (value) => {
+  const isView = ArrayBuffer.isView(value);
+  const bytes = isView ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(value);
+  return isView || bytes.buffer === value ? bytes : void 0;
+};
+var equalPairs = (a, b, assumed) => {
   const firstPartner = /* @__PURE__ */ new WeakMap();
   const morePartners = /* @__PURE__ */ new Map();
   const pending = [];
+  const isAssumed = (x, y) => firstPartner.get(x) === y || morePartners.get(x)?.has(y) === true || assumed?.(x, y) === true;
   const compare = (x, y) => {
     if (x === y || x !== x && y !== y) return true;
-    if (typeof x !== "object" || typeof y !== "object" || x === null || y === null) return false;
+    if (!isObject(x) || !isObject(y)) return false;
     pending.push([x, y]);
     return true;
   };
+  const compareIndexed = (x, y) => {
+    if (x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) if (!compare(x[i], y[i])) return false;
+    return true;
+  };
+  const matchRest = (left, right) => {
+    if (left.length !== right.length) return false;
+    if (left.length === 1) return compare(left[0], right[0]);
+    return left.every((item) => {
+      const index = right.findIndex((candidate) => equalPairs(item, candidate, isAssumed));
+      if (index < 0) return false;
+      right.splice(index, 1);
+      return true;
+    });
+  };
   const compareObjects = (x, y) => {
-    if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
+    const prototype = Object.getPrototypeOf(x);
+    if (prototype !== Object.getPrototypeOf(y)) return false;
+    if (assumed?.(x, y)) return true;
     const first2 = firstPartner.get(x);
     if (first2 === y) return true;
     if (first2 === void 0) {
@@ -4180,20 +4209,6 @@ var deepEqual = (a, b) => {
       if (partners) partners.add(y);
       else morePartners.set(x, /* @__PURE__ */ new Set([y]));
     }
-    if (x instanceof Date) {
-      const tx = x.getTime();
-      const ty = y.getTime();
-      return tx === ty || Number.isNaN(tx) && Number.isNaN(ty);
-    }
-    if (x instanceof RegExp) return String(x) === String(y);
-    if (x instanceof Map) {
-      const other = y;
-      return x.size === other.size && [...x].every(([k, v]) => other.has(k) && compare(v, other.get(k)));
-    }
-    if (x instanceof Set) {
-      const other = y;
-      return x.size === other.size && [...x].every((v) => other.has(v));
-    }
     if (Array.isArray(x) || Array.isArray(y)) {
       if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
       for (let i = x.length - 1; i >= 0; i--) {
@@ -4201,13 +4216,66 @@ var deepEqual = (a, b) => {
       }
       return true;
     }
-    const keysX = Object.keys(x);
-    if (keysX.length !== Object.keys(y).length) return false;
-    const left = x;
-    const right = y;
-    for (let i = keysX.length - 1; i >= 0; i--) {
-      const key = keysX[i];
-      if (!hasOwn(y, key) || !compare(left[key], right[key])) return false;
+    const plain2 = prototype === Object.prototype || prototype === null;
+    let opaque = !plain2;
+    if (!plain2) {
+      if (x instanceof Date) return compare(x.getTime(), y.getTime());
+      if (x instanceof RegExp) return String(x) === String(y);
+      if (x instanceof Map) {
+        const other = y;
+        if (x.size !== other.size) return false;
+        const rest = [];
+        for (const [key, value] of x) {
+          if (other.has(key)) {
+            if (!compare(value, other.get(key))) return false;
+          } else if (isObject(key)) rest.push([key, value]);
+          else return false;
+        }
+        return rest.length === 0 || matchRest(rest, [...other].filter(([key]) => !x.has(key)));
+      }
+      if (x instanceof Set) {
+        const other = y;
+        if (x.size !== other.size) return false;
+        const rest = [];
+        for (const item of x) {
+          if (other.has(item)) continue;
+          if (!isObject(item)) return false;
+          rest.push(item);
+        }
+        return rest.length === 0 || matchRest(rest, [...other].filter((item) => !x.has(item)));
+      }
+      const tag = Object.prototype.toString.call(x).slice(8, -1);
+      if (ArrayBuffer.isView(x) || /^(?:Shared)?ArrayBuffer$/.test(tag)) {
+        try {
+          const bx = bytesOf(x);
+          const by = bytesOf(y);
+          if (bx && by) {
+            return ArrayBuffer.isView(x) && !(x instanceof DataView) ? compareIndexed(x, y) : compareIndexed(bx, by);
+          }
+        } catch {
+          return false;
+        }
+      }
+      if (/^(?:Number|String|Boolean|BigInt|Symbol)$/.test(tag) && !isObject(x.valueOf())) return compare(x.valueOf(), y.valueOf());
+      if (/^URL(?:SearchParams)?$/.test(tag) && x.toString !== Object.prototype.toString) return String(x) === String(y);
+      if (x instanceof Error) {
+        opaque = false;
+        for (const key of ["name", "message", "cause", "errors"]) {
+          if (hasOwn(x, key) !== hasOwn(y, key) || !compare(x[key], y[key])) return false;
+        }
+      }
+    }
+    const keys = Object.keys(x);
+    if (keys.length !== Object.keys(y).length) return false;
+    if (Object.getOwnPropertySymbols(x).length + Object.getOwnPropertySymbols(y).length > 0) {
+      const enumX = enumSyms(x);
+      if (enumX.length !== enumSyms(y).length) return false;
+      keys.push(...enumX);
+    }
+    if (opaque && keys.length === 0) return false;
+    for (let i = keys.length - 1; i >= 0; i--) {
+      const key = keys[i];
+      if (!(typeof key === "symbol" ? isEnum(y, key) : hasOwn(y, key)) || !compare(x[key], y[key])) return false;
     }
     return true;
   };
@@ -4217,6 +4285,7 @@ var deepEqual = (a, b) => {
   }
   return true;
 };
+var deepEqual = (a, b) => guardDepth("deepEqual inputs", () => equalPairs(a, b));
 var isEmpty = (value) => {
   if (value === null || value === void 0) return true;
   if (typeof value === "string" || Array.isArray(value)) return value.length === 0;
@@ -4362,19 +4431,18 @@ var diffObjects = (before, after, options = {}) => {
       seen.set(left, seenRight);
     }
     seenRight.add(right);
-    const isEnumOwn = (obj, key) => Object.prototype.propertyIsEnumerable.call(obj, key);
     const allKeys = [];
     for (const key of Object.keys(left)) {
       if (!UNSAFE_KEYS3.has(key)) allKeys.push(key);
     }
     for (const key of Object.keys(right)) {
-      if (!UNSAFE_KEYS3.has(key) && !isEnumOwn(left, key)) allKeys.push(key);
+      if (!UNSAFE_KEYS3.has(key) && !isEnum(left, key)) allKeys.push(key);
     }
     allKeys.sort();
     for (const key of allKeys) {
       const path = prefix ? `${prefix}${delimiter}${key}` : key;
-      const inLeft = isEnumOwn(left, key);
-      const inRight = isEnumOwn(right, key);
+      const inLeft = isEnum(left, key);
+      const inRight = isEnum(right, key);
       if (!inLeft && inRight) {
         diffs.push({ path, kind: "added", after: right[key] });
       } else if (inLeft && !inRight) {
@@ -4384,7 +4452,7 @@ var diffObjects = (before, after, options = {}) => {
         const rVal = right[key];
         if (depth < maxDepth && isPlainObject3(lVal) && isPlainObject3(rVal)) {
           walk(lVal, rVal, path, depth + 1);
-        } else if (!deepEqual(lVal, rVal)) {
+        } else if (lVal !== rVal && !deepEqual(lVal, rVal)) {
           diffs.push({ path, kind: "changed", before: lVal, after: rVal });
         }
       }
@@ -4582,6 +4650,20 @@ var flattenDeep = (arr, depth = Infinity) => {
   return arr.flat(depth);
 };
 
+// src/utils/timer.ts
+var MAX_TIMER_DELAY = 2147483647;
+var startTimer = (callback, delay) => {
+  let remaining = delay;
+  let timer;
+  const next = () => {
+    const step = Math.min(remaining, MAX_TIMER_DELAY);
+    remaining -= step;
+    timer = setTimeout(remaining > 0 ? next : callback, step);
+  };
+  next();
+  return () => clearTimeout(timer);
+};
+
 // src/modules/function/index.ts
 function getAbortError(signal) {
   if (signal !== void 0 && signal.reason !== void 0) return signal.reason;
@@ -4605,12 +4687,12 @@ async function wait(time, options = {}) {
       return;
     }
     const cleanup = () => signal?.removeEventListener("abort", onAbort);
-    const timeout = setTimeout(() => {
+    const cancel = startTimer(() => {
       cleanup();
       resolve();
     }, time);
     const onAbort = () => {
-      clearTimeout(timeout);
+      cancel();
       cleanup();
       reject(getAbortError(signal));
     };
@@ -4674,7 +4756,7 @@ function debounce(fn, wait2, options = {}) {
   assertWait(wait2, "wait");
   assertObject(options, "options");
   const { leading = false, trailing = true } = options;
-  let timer;
+  let cancelTimer;
   let pending;
   let result;
   const invoke = () => {
@@ -4683,11 +4765,11 @@ function debounce(fn, wait2, options = {}) {
     result = run();
   };
   const debounced = function(...args) {
-    const startsBurst = timer === void 0;
+    const startsBurst = cancelTimer === void 0;
     pending = () => fn.apply(this, args);
-    if (timer !== void 0) clearTimeout(timer);
-    timer = setTimeout(() => {
-      timer = void 0;
+    cancelTimer?.();
+    cancelTimer = startTimer(() => {
+      cancelTimer = void 0;
       if (trailing && pending) invoke();
       pending = void 0;
     }, wait2);
@@ -4695,14 +4777,14 @@ function debounce(fn, wait2, options = {}) {
     return result;
   };
   debounced.cancel = () => {
-    if (timer !== void 0) clearTimeout(timer);
-    timer = void 0;
+    cancelTimer?.();
+    cancelTimer = void 0;
     pending = void 0;
   };
   debounced.flush = () => {
-    if (timer !== void 0) {
-      clearTimeout(timer);
-      timer = void 0;
+    if (cancelTimer !== void 0) {
+      cancelTimer();
+      cancelTimer = void 0;
       if (pending) invoke();
     }
     return result;
@@ -4714,7 +4796,7 @@ function throttle(fn, wait2, options = {}) {
   assertWait(wait2, "wait");
   assertObject(options, "options");
   const { leading = true, trailing = true } = options;
-  let timer;
+  let cancelTimer;
   let lastCall = 0;
   let pending;
   let result;
@@ -4724,14 +4806,14 @@ function throttle(fn, wait2, options = {}) {
     const remaining = wait2 - (now - lastCall);
     pending = () => fn.apply(this, args);
     if (remaining <= 0 || remaining > wait2) {
-      if (timer !== void 0) clearTimeout(timer);
-      timer = void 0;
+      cancelTimer?.();
+      cancelTimer = void 0;
       lastCall = now;
       pending = void 0;
       result = fn.apply(this, args);
-    } else if (timer === void 0 && trailing) {
-      timer = setTimeout(() => {
-        timer = void 0;
+    } else if (cancelTimer === void 0 && trailing) {
+      cancelTimer = startTimer(() => {
+        cancelTimer = void 0;
         lastCall = leading ? Date.now() : 0;
         if (pending) {
           const run = pending;
@@ -4743,8 +4825,8 @@ function throttle(fn, wait2, options = {}) {
     return result;
   };
   throttled.cancel = () => {
-    if (timer !== void 0) clearTimeout(timer);
-    timer = void 0;
+    cancelTimer?.();
+    cancelTimer = void 0;
     lastCall = 0;
     pending = void 0;
   };
@@ -4842,7 +4924,7 @@ function withTimeout(promise, ms, optionsOrMessage) {
     }
     let settled = false;
     const cleanup = () => {
-      clearTimeout(timer);
+      cancel();
       signal?.removeEventListener("abort", onAbort);
     };
     const onAbort = () => {
@@ -4851,7 +4933,7 @@ function withTimeout(promise, ms, optionsOrMessage) {
       cleanup();
       reject(getAbortError(signal));
     };
-    const timer = setTimeout(() => {
+    const cancel = startTimer(() => {
       if (settled) return;
       settled = true;
       cleanup();
@@ -8779,7 +8861,7 @@ function createRateLimiter(options) {
       return;
     }
     if (timer === void 0) {
-      const waitMs = Math.max(0, timestamps[tsHead] + windowMs - Date.now());
+      const waitMs = Math.min(Math.max(0, timestamps[tsHead] + windowMs - Date.now()), MAX_TIMER_DELAY);
       timer = setTimeout(() => {
         timer = void 0;
         schedule2();
@@ -8919,7 +9001,7 @@ async function pollUntil(fn, options = {}) {
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => {
-        clearTimeout(timer);
+        cancel?.();
         signal?.removeEventListener("abort", onAbort);
       };
       const onAbort = () => {
@@ -8928,7 +9010,7 @@ async function pollUntil(fn, options = {}) {
         cleanup();
         reject(getAbortError(signal));
       };
-      const timer = remaining === Infinity ? void 0 : setTimeout(() => {
+      const cancel = remaining === Infinity ? void 0 : startTimer(() => {
         if (settled) return;
         settled = true;
         cleanup();

@@ -1,10 +1,10 @@
 import { codedTypeError, codedRangeError } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
+import { startTimer } from "../../utils/timer";
 import { assertFiniteNumber, assertFunction, assertObject, describeValue } from "../../utils/validate";
 
 // Kept as `(...args: any[]) => any` for function parameter contravariance and SemVer 1.x signature stability.
 type AnyFunction = (...args: any[]) => any;
-type Timer = ReturnType<typeof setTimeout>;
 
 /** An Error with a specific `name` property. */
 export type ErrorType<Name extends string = "Error"> = Error & { name: Name };
@@ -33,7 +33,10 @@ export function isAbortError(error: unknown): error is AbortErrorType {
   );
 }
 
-/** Resolves after `time` ms, or rejects with an AbortError when `signal` is aborted. */
+/**
+ * Resolves after `time` ms (including delays beyond the 32-bit signed timer limit),
+ * or rejects with an AbortError when `signal` is aborted.
+ */
 export async function wait(
   time: number,
   options: { signal?: AbortSignal | undefined } = {},
@@ -48,12 +51,12 @@ export async function wait(
     }
 
     const cleanup = () => signal?.removeEventListener("abort", onAbort);
-    const timeout = setTimeout(() => {
+    const cancel = startTimer(() => {
       cleanup();
       resolve();
     }, time);
     const onAbort = () => {
-      clearTimeout(timeout);
+      cancel();
       cleanup();
       reject(getAbortError(signal));
     };
@@ -166,7 +169,7 @@ export function debounce<F extends AnyFunction>(
   assertWait(wait, "wait");
   assertObject(options, "options");
   const { leading = false, trailing = true } = options;
-  let timer: Timer | undefined;
+  let cancelTimer: (() => void) | undefined;
   let pending: (() => ReturnType<F>) | undefined; // latest call, bound to its `this` and arguments
   let result: ReturnType<F> | undefined;
 
@@ -177,11 +180,11 @@ export function debounce<F extends AnyFunction>(
   };
 
   const debounced = function (this: unknown, ...args: Parameters<F>) {
-    const startsBurst = timer === undefined;
+    const startsBurst = cancelTimer === undefined;
     pending = () => fn.apply(this, args);
-    if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(() => {
-      timer = undefined;
+    cancelTimer?.();
+    cancelTimer = startTimer(() => {
+      cancelTimer = undefined;
       if (trailing && pending) invoke();
       pending = undefined;
     }, wait);
@@ -190,14 +193,14 @@ export function debounce<F extends AnyFunction>(
   } as Debounced<F>;
 
   debounced.cancel = () => {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
+    cancelTimer?.();
+    cancelTimer = undefined;
     pending = undefined;
   };
   debounced.flush = () => {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
+    if (cancelTimer !== undefined) {
+      cancelTimer();
+      cancelTimer = undefined;
       if (pending) invoke();
     }
     return result;
@@ -229,7 +232,7 @@ export function throttle<F extends AnyFunction>(
   assertWait(wait, "wait");
   assertObject(options, "options");
   const { leading = true, trailing = true } = options;
-  let timer: Timer | undefined;
+  let cancelTimer: (() => void) | undefined;
   let lastCall = 0;
   let pending: (() => ReturnType<F>) | undefined;
   let result: ReturnType<F> | undefined;
@@ -240,14 +243,14 @@ export function throttle<F extends AnyFunction>(
     const remaining = wait - (now - lastCall);
     pending = () => fn.apply(this, args);
     if (remaining <= 0 || remaining > wait) {
-      if (timer !== undefined) clearTimeout(timer);
-      timer = undefined;
+      cancelTimer?.();
+      cancelTimer = undefined;
       lastCall = now;
       pending = undefined;
       result = fn.apply(this, args);
-    } else if (timer === undefined && trailing) {
-      timer = setTimeout(() => {
-        timer = undefined;
+    } else if (cancelTimer === undefined && trailing) {
+      cancelTimer = startTimer(() => {
+        cancelTimer = undefined;
         lastCall = leading ? Date.now() : 0;
         if (pending) {
           const run = pending;
@@ -260,8 +263,8 @@ export function throttle<F extends AnyFunction>(
   } as Throttled<F>;
 
   throttled.cancel = () => {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
+    cancelTimer?.();
+    cancelTimer = undefined;
     lastCall = 0;
     pending = undefined;
   };
@@ -384,8 +387,9 @@ export interface WithTimeoutOptions {
 }
 
 /**
- * Rejects with an Error named "TimeoutError" and `code` `"ERR_TIMEOUT"` if `promise` is not settled within `ms`,
- * or with an AbortError if `signal` aborts. Abort reasons are passed through without a code.
+ * Rejects with an Error named "TimeoutError" and `code` `"ERR_TIMEOUT"` if `promise` is not settled within `ms`
+ * (including durations beyond the 32-bit signed timer limit), or with an AbortError if `signal` aborts.
+ * Abort reasons are passed through without a code.
  */
 export function withTimeout<T>(
   promise: PromiseLike<T>,
@@ -416,7 +420,7 @@ export function withTimeout<T>(
     }
     let settled = false;
     const cleanup = () => {
-      clearTimeout(timer);
+      cancel();
       signal?.removeEventListener("abort", onAbort);
     };
     const onAbort = () => {
@@ -425,7 +429,7 @@ export function withTimeout<T>(
       cleanup();
       reject(getAbortError(signal));
     };
-    const timer = setTimeout(() => {
+    const cancel = startTimer(() => {
       if (settled) return;
       settled = true;
       cleanup();

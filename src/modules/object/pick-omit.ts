@@ -1,5 +1,5 @@
 import { assertArray, assertFunction, assertObject } from "../../utils/validate";
-import { UNSAFE_KEYS, hasOwn, setOwn } from "./internal";
+import { hasOwn, setOwn } from "./internal";
 
 /** Copy of `obj` with only the listed own keys. */
 const pick = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> => {
@@ -65,19 +65,28 @@ function omitBy<T extends object>(
   return pickBy(obj, (value, key, source) => !predicate(value, key, source));
 }
 
-/** Copy of `obj` without the listed keys. */
+/**
+ * Copy of `obj` without the listed keys, preserving remaining own enumerable string and symbol keys
+ * in `Reflect.ownKeys` order without invoking getters on omitted or non-enumerable properties.
+ */
 const omit = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> => {
   assertObject(obj, "obj");
   assertArray(keys, "keys");
-  const excluded = new Set<PropertyKey>(keys);
-  const result: Record<string, unknown> = {};
-  for (const key of Object.keys(obj)) {
-    if (!excluded.has(key)) setOwn(result, key, (obj as Record<string, unknown>)[key]);
+  const excluded = new Set<PropertyKey>();
+  for (const key of keys) excluded.add(typeof key === "symbol" ? key : String(key));
+  const result: Record<PropertyKey, unknown> = {};
+  for (const key of Reflect.ownKeys(obj)) {
+    if (!excluded.has(key) && Object.prototype.propertyIsEnumerable.call(obj, key)) {
+      setOwn(result, key, (obj as Record<PropertyKey, unknown>)[key]);
+    }
   }
   return result as Omit<T, K>;
 };
 
-/** Same keys, transformed values. */
+/**
+ * Same own enumerable string keys (including `constructor`, `prototype`, and own `__proto__`), transformed values.
+ * Defines own data properties safely without mutating `Object.prototype`.
+ */
 const mapValues = <T, R>(
   obj: Record<string, T>,
   fn: (value: T, key: string) => R
@@ -86,7 +95,7 @@ const mapValues = <T, R>(
   assertFunction(fn, "fn");
   const result: Record<string, R> = {};
   for (const key of Object.keys(obj)) {
-    if (!UNSAFE_KEYS.has(key)) result[key] = fn(obj[key] as T, key);
+    setOwn(result, key, fn(obj[key] as T, key));
   }
   return result;
 };

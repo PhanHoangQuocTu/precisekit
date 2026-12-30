@@ -30,7 +30,7 @@ import { deepClone, deepEqual, getByPath, setByPath, hasByPath } from "@fatdevco
 | `_.groupBy(arr, fn)` | `groupBy(arr, fn)` | `./array` | Requires a callback function (no string property shorthand). Returns a **null-prototype** object (`Object.create(null)`). |
 | `_.uniq(arr)` | `unique(arr)` | `./array` | SameValueZero deduplication preserving first-seen order. Optional `keySelector` callback replaces `_.uniqBy`. |
 | `_.cloneDeep(val)` | `deepClone(val)` | `./object` | Delegates to `structuredClone` (preserves `Date`, `Map`, `Set`, `BigInt`, circular refs; throws on functions/symbols; maps stack overflow to `ERR_OUT_OF_RANGE`). |
-| `_.isEqual(a, b)` | `deepEqual(a, b)` | `./object` | Iterative SameValueZero equality for primitives, arrays, plain objects, `Date`, `RegExp`, `Map`, `Set`, and cycles of arbitrary depth/length. |
+| `_.isEqual(a, b)` | `deepEqual(a, b)` | `./object` | SameValueZero equality for primitives, arrays, plain objects, own enumerable string & symbol keys, `Date`, `RegExp`, `Error` (`name`, `message`, `cause`, `errors`, own keys; ignores `stack`), `ArrayBuffer`/`SharedArrayBuffer`/`DataView`, typed arrays/`Buffer`, boxed primitives, `URL`/`URLSearchParams`, structural `Map`/`Set` object matching, and cycles; opaque non-plain objects with no own enumerable keys compare by reference only. |
 | `_.camelCase(str)` | `camelCase(str)` | `./text` | Preserves Unicode diacritics (e.g. `"Crème brûlée déjà vu"` → `"crèmeBrûléeDéjàVu"`) instead of stripping accents. Rejects non-strings with `ERR_INVALID_ARG_TYPE`. |
 | `_.get(obj, path, def)` | `getByPath(obj, path, def)` | `./object` | Own properties only; never traverses prototype chain (`__proto__`, `toString`). |
 | `_.set(obj, path, val)` | `setByPath(obj, path, val)` | `./object` | **Immutable** (returns a new object instead of mutating `obj`). Rejects `__proto__`, `constructor`, and `prototype` keys with `ERR_UNSAFE_KEY`. |
@@ -102,7 +102,7 @@ hasByPath(updated, "toString");   // false (inherited property ignored)
 
 - Strict TypeScript signatures accept `readonly` arrays (`readonly T[]`) and preserve exact generic element inference without `any`.
 - Browser ESM minified Brotli size for the combined 6-function consumer (`chunk`, `groupBy`, `unique`, `camelCase`, `deepClone`, `deepEqual`, measured with `esbuild 0.28.2`, `target: "es2022"`):
-  - `@fatdevcon/precisekit` (root or subpaths): **~1.9 kB Brotli**
+  - `@fatdevcon/precisekit` (root or subpaths): **~2.5 kB Brotli**
   - `lodash-es@4.18.1`: **~9.9 kB Brotli**
   - `lodash@4.18.1` (per-function imports): **~12.5 kB Brotli**
   - `lodash@4.18.1` (root import): **~23.9 kB Brotli**

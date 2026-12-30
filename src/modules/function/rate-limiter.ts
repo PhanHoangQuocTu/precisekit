@@ -1,4 +1,5 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
+import { MAX_TIMER_DELAY } from "../../utils/timer";
 import { assertFiniteNumber, assertFunction, assertInteger, describeValue } from "../../utils/validate";
 import { getAbortError } from "./index";
 
@@ -115,7 +116,7 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
       return;
     }
     if (timer === undefined) {
-      const waitMs = Math.max(0, timestamps[tsHead]! + windowMs - Date.now());
+      const waitMs = Math.min(Math.max(0, timestamps[tsHead]! + windowMs - Date.now()), MAX_TIMER_DELAY);
       timer = setTimeout(() => {
         timer = undefined;
         schedule();

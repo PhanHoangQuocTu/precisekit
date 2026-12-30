@@ -52,9 +52,12 @@ const mergePlainObjects = (
 
 /**
  * Recursively merges plain objects into a new object; `source` wins and arrays
- * are replaced, not concatenated. Never writes `__proto__`, `constructor` or
- * `prototype` keys and rejects circular plain-object references. Input nested
- * deeper than the runtime call stack allows throws `ERR_OUT_OF_RANGE`.
+ * are replaced, not concatenated. Non-plain values (arrays, `Date`, `Map`, `Set`,
+ * class instances) are copied by reference and shared with the inputs; wrap with
+ * `deepClone(deepMerge(a, b))` when a detached copy is needed (note `deepClone`
+ * throws for functions). Never writes `__proto__`, `constructor` or `prototype`
+ * keys and rejects circular plain-object references. Input nested deeper than
+ * the runtime call stack allows throws `ERR_OUT_OF_RANGE`.
  */
 const deepMerge = <T extends object, U extends object>(target: T, source: U): T & U => {
   assertObject(target, "target");

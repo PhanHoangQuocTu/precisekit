@@ -1,5 +1,6 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import type { PreciseKitErrorCode } from "../../utils/errors";
+import { startTimer } from "../../utils/timer";
 import { assertFiniteNumber, assertFunction, assertInteger, describeValue } from "../../utils/validate";
 import { getAbortError, wait } from "./index";
 
@@ -83,7 +84,7 @@ export async function pollUntil<T>(
     return new Promise<T>((resolve, reject) => {
       let settled = false;
       const cleanup = () => {
-        clearTimeout(timer);
+        cancel?.();
         signal?.removeEventListener("abort", onAbort);
       };
       const onAbort = () => {
@@ -92,7 +93,7 @@ export async function pollUntil<T>(
         cleanup();
         reject(getAbortError(signal));
       };
-      const timer = remaining === Infinity ? undefined : setTimeout(() => {
+      const cancel = remaining === Infinity ? undefined : startTimer(() => {
         if (settled) return;
         settled = true;
         cleanup();

@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.4.7) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.4.8) — Full API Reference
 
-> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.7. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.8. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -2694,7 +2694,7 @@ mergeObjects({ a: 1, b: 1 }, { b: 2, c: 3 }); // { a: 1, b: 2, c: 3 }
 
 ### `deepMerge`
 - **Signature:** `deepMerge<T extends object, U extends object>(target: T, source: U): T & U`
-- **Summary:** Recursively merges plain objects into a new object. source wins and arrays are replaced, not concatenated. The keys __proto__, constructor and prototype are never copied, so untrusted JSON cannot pollute Object.prototype.
+- **Summary:** Recursively merges plain objects into a new object. source wins and arrays are replaced, not concatenated. Non-plain values (arrays, Date, Map, Set, class instances) are copied by reference and shared with the inputs; wrap with deepClone(deepMerge(a, b)) when a detached copy is needed (note deepClone throws for functions). The keys __proto__, constructor and prototype are never copied, so untrusted JSON cannot pollute Object.prototype.
 - **Parameters:** `target: object` — Base object.; `source: object` — Wins on conflicts.
 - **Returns:** T & U.
 - **Throws:** TypeError: an argument is null, not an object, or an array; RangeError (`ERR_OUT_OF_RANGE`): an input is nested deeper than the runtime call stack allows
@@ -2704,12 +2704,14 @@ deepMerge({ x: { y: 1, z: 1 } }, { x: { z: 2 } }); // { x: { y: 1, z: 2 } }
 
 ### `deepEqual`
 - **Signature:** `deepEqual(a: unknown, b: unknown): boolean`
-- **Summary:** Structural equality. Primitives compare with SameValueZero, so NaN equals NaN. Handles arrays, plain objects, Date, RegExp, Map, Set and circular references at any nesting depth.
+- **Summary:** Structural equality. Primitives compare with SameValueZero (NaN equals NaN, 0 equals -0). Handles arrays, plain objects, own enumerable string and symbol keys, Date, RegExp, Error (name, message, cause, errors and own enumerable keys; ignores stack), ArrayBuffer, SharedArrayBuffer, DataView, typed arrays/Buffer, boxed primitives, URL, URLSearchParams, circular references, and Map/Set (including structurally equal distinct object keys/elements; O(n^2) worst case on large unshared object Sets/Maps). Opaque non-plain objects with no own enumerable keys (Promise, WeakMap, WeakSet, private-only classes) compare by reference only; class instances with both public and private fields compare only by observable own enumerable fields.
 - **Parameters:** `a: unknown` — First value.; `b: unknown` — Second value.
 - **Returns:** boolean.
+- **Throws:** RangeError (`ERR_OUT_OF_RANGE`): deeply nested multi-element Set/Map matching exhausts the call stack
 ```ts
 deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }); // true
 deepEqual(NaN, NaN);                                   // true
+deepEqual(new Set([{ a: 1 }]), new Set([{ a: 1 }]));   // true
 deepEqual([1, 2], { 0: 1, 1: 2 });                     // false
 ```
 
@@ -2749,7 +2751,7 @@ omitBy({ id: 7, name: "An" }, (_value, key) => key === "name");  // { id: 7 }
 
 ### `omit`
 - **Signature:** `omit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K>`
-- **Summary:** Copy of obj without the listed keys.
+- **Summary:** Copy of obj without the listed keys, preserving all remaining own enumerable string and symbol keys in Reflect.ownKeys order. Supports omitting symbol keys, skips non-enumerable properties, and never invokes getters for omitted keys.
 - **Parameters:** `obj: T` — Source object.; `keys: K[]` — Keys to drop.
 - **Returns:** Omit<T, K>.
 - **Throws:** TypeError: obj is not an object or keys is not an array
@@ -2759,7 +2761,7 @@ omit({ id: 1, name: "An", role: "dev" }, ["role"]); // { id: 1, name: "An" }
 
 ### `mapValues`
 - **Signature:** `mapValues<T, R>(obj: Record<string, T>, fn: (value: T, key: string) => R): Record<string, R>`
-- **Summary:** Same keys, transformed values.
+- **Summary:** Same own enumerable string keys (including constructor, prototype and own __proto__ keys), transformed values. Defines own data properties safely without mutating Object.prototype.
 - **Parameters:** `obj: Record<string, T>` — Source object.; `fn: (value, key) => R` — Returns the new value.
 - **Returns:** Record<string, R>.
 - **Throws:** TypeError: obj is not an object or fn is not a function
@@ -2843,7 +2845,7 @@ unflattenObject({ "user.name": "An" }); // { user: { name: "An" } }
 
 ### `diffObjects`
 - **Signature:** `diffObjects(before: Record<string, unknown>, after: Record<string, unknown>, options?: DiffObjectsOptions): ObjectDiffEntry[]`
-- **Summary:** Computes deterministic structural differences between two plain objects (added, removed, changed). Nested plain objects recurse; leaves compare using deepEqual.
+- **Summary:** Computes deterministic structural differences between two plain objects (added, removed, changed). Nested plain objects recurse; leaves compare using deepEqual (including Error, URL, ArrayBuffer, typed arrays, symbol keys, and structural Set/Map matching).
 - **Parameters:** `before: Record<string, unknown>` — Original plain object.; `after: Record<string, unknown>` — Updated plain object.; `options: DiffObjectsOptions` (default: defaults) — Optional delimiter (.) and maxDepth (32).
 - **Returns:** Array of { path, kind, before?, after? } entries.
 - **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): before, after or options are invalid; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): delimiter or maxDepth is invalid
@@ -2955,7 +2957,7 @@ try {
 
 ### `wait`
 - **Signature:** `wait(time: number, options?: { signal?: AbortSignal }): Promise<void>`
-- **Summary:** Resolves after time milliseconds. If the signal aborts before then, clears its timer and rejects with the signal reason or an AbortError.
+- **Summary:** Resolves after time milliseconds, including delays beyond the 32-bit signed timer limit (about 24.8 days) via chunked timers. If the signal aborts before then, clears its timer and rejects with the signal reason or an AbortError.
 - **Parameters:** `time: number` — Delay in milliseconds.; `options.signal: AbortSignal` (default: undefined) — Cancels the pending wait.
 - **Returns:** Promise<void>.
 ```ts
@@ -2979,7 +2981,7 @@ const data = await withRetry(() => fetchJson(url), {
 
 ### `withTimeout`
 - **Signature:** `withTimeout<T>(promise: PromiseLike<T>, ms: number, optionsOrMessage?: string | WithTimeoutOptions): Promise<T>`
-- **Summary:** Rejects with an Error named "TimeoutError" when the promise is not settled within ms, or with an AbortError if options.signal aborts. Clears its timer and abort listener as soon as the promise settles. It does not cancel the underlying work. Node and browsers cap timer delays at 2147483647 ms (about 24.8 days): a larger ms fires almost immediately, so keep ms below that.
+- **Summary:** Rejects with an Error named "TimeoutError" when the promise is not settled within ms (including durations beyond the 32-bit signed timer limit), or with an AbortError if options.signal aborts. Clears its timer and abort listener as soon as the promise settles. It does not cancel the underlying work.
 - **Parameters:** `promise: PromiseLike<T>` — The operation to wait for.; `ms: number` — Time limit in milliseconds, 0 or more.; `optionsOrMessage: string | WithTimeoutOptions` (default: "Timed out after {ms}ms") — Custom timeout message or { message?, signal? }.
 - **Returns:** Promise<T>.
 - **Throws:** TypeError: ms is not a finite number or options is invalid; RangeError: ms is negative

@@ -1,26 +1,58 @@
 import { codedRangeError, codedTypeError } from "../../utils/errors";
 import { describeValue } from "../../utils/validate";
-import { UNSAFE_KEYS, hasOwn, isPlainObject, setOwn } from "./internal";
+import { UNSAFE_KEYS, guardDepth, hasOwn, isPlainObject, setOwn } from "./internal";
 
-/**
- * Structural equality using SameValueZero for primitives (NaN equals NaN).
- * Handles arrays, plain objects, Date, RegExp, Map, Set and circular references, at any nesting depth.
- */
-const deepEqual = (a: unknown, b: unknown): boolean => {
+type SeenPair = (x: object, y: object) => boolean;
+
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
+const isEnum = (obj: object, key: PropertyKey): boolean => Object.prototype.propertyIsEnumerable.call(obj, key);
+
+const enumSyms = (obj: object): symbol[] => Object.getOwnPropertySymbols(obj).filter((key) => isEnum(obj, key));
+
+const bytesOf = (value: object): Uint8Array | undefined => {
+  const isView = ArrayBuffer.isView(value);
+  const bytes = isView
+    ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+    : new Uint8Array(value as ArrayBufferLike);
+  return isView || bytes.buffer === value ? bytes : undefined;
+};
+
+const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
   // Pairs are assumed equal until a difference is found. Remembering every partner of a left-hand object, not only the
   // latest, ends cycles even when the two sides repeat with different lengths. The Set is needed only from the second partner on.
   const firstPartner = new WeakMap<object, object>();
   const morePartners = new Map<object, Set<object>>();
   const pending: [object, object][] = [];
+  const isAssumed: SeenPair = (x, y) =>
+    firstPartner.get(x) === y || morePartners.get(x)?.has(y) === true || assumed?.(x, y) === true;
   /** Decides primitives at once and queues objects; false means a difference was found. */
   const compare = (x: unknown, y: unknown): boolean => {
     if (x === y || (x !== x && y !== y)) return true;
-    if (typeof x !== "object" || typeof y !== "object" || x === null || y === null) return false;
+    if (!isObject(x) || !isObject(y)) return false;
     pending.push([x, y]);
     return true;
   };
+  const compareIndexed = (x: ArrayLike<number | bigint>, y: ArrayLike<number | bigint>): boolean => {
+    if (x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) if (!compare(x[i], y[i])) return false;
+    return true;
+  };
+  /** Pairs leftovers that have no identical partner; a lone pair is queued, so chains stay iterative. */
+  const matchRest = (left: unknown[], right: unknown[]): boolean => {
+    if (left.length !== right.length) return false;
+    if (left.length === 1) return compare(left[0], right[0]);
+    return left.every((item) => {
+      const index = right.findIndex((candidate) => equalPairs(item, candidate, isAssumed));
+      if (index < 0) return false;
+      right.splice(index, 1);
+      return true;
+    });
+  };
   const compareObjects = (x: object, y: object): boolean => {
-    if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
+    const prototype = Object.getPrototypeOf(x);
+    if (prototype !== Object.getPrototypeOf(y)) return false;
+    if (assumed?.(x, y)) return true;
     const first = firstPartner.get(x);
     if (first === y) return true;
     if (first === undefined) {
@@ -31,20 +63,6 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
       if (partners) partners.add(y);
       else morePartners.set(x, new Set([y]));
     }
-    if (x instanceof Date) {
-      const tx = x.getTime();
-      const ty = (y as Date).getTime();
-      return tx === ty || (Number.isNaN(tx) && Number.isNaN(ty));
-    }
-    if (x instanceof RegExp) return String(x) === String(y);
-    if (x instanceof Map) {
-      const other = y as Map<unknown, unknown>;
-      return x.size === other.size && [...x].every(([k, v]) => other.has(k) && compare(v, other.get(k)));
-    }
-    if (x instanceof Set) {
-      const other = y as Set<unknown>;
-      return x.size === other.size && [...x].every((v) => other.has(v));
-    }
     if (Array.isArray(x) || Array.isArray(y)) {
       if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
       for (let i = x.length - 1; i >= 0; i--) {
@@ -52,13 +70,71 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
       }
       return true;
     }
-    const keysX = Object.keys(x);
-    if (keysX.length !== Object.keys(y).length) return false;
-    const left = x as Record<string, unknown>;
-    const right = y as Record<string, unknown>;
-    for (let i = keysX.length - 1; i >= 0; i--) {
-      const key = keysX[i] as string;
-      if (!hasOwn(y, key) || !compare(left[key], right[key])) return false;
+    const plain = prototype === Object.prototype || prototype === null;
+    let opaque = !plain;
+    if (!plain) {
+      if (x instanceof Date) return compare(x.getTime(), (y as Date).getTime());
+      if (x instanceof RegExp) return String(x) === String(y);
+      if (x instanceof Map) {
+        const other = y as Map<unknown, unknown>;
+        if (x.size !== other.size) return false;
+        const rest: [unknown, unknown][] = [];
+        for (const [key, value] of x) {
+          if (other.has(key)) {
+            if (!compare(value, other.get(key))) return false;
+          } else if (isObject(key)) rest.push([key, value]);
+          else return false;
+        }
+        return rest.length === 0 || matchRest(rest, [...other].filter(([key]) => !x.has(key)));
+      }
+      if (x instanceof Set) {
+        const other = y as Set<unknown>;
+        if (x.size !== other.size) return false;
+        const rest: unknown[] = [];
+        for (const item of x) {
+          if (other.has(item)) continue;
+          if (!isObject(item)) return false;
+          rest.push(item);
+        }
+        return rest.length === 0 || matchRest(rest, [...other].filter((item) => !x.has(item)));
+      }
+      const tag = Object.prototype.toString.call(x).slice(8, -1);
+      if (ArrayBuffer.isView(x) || /^(?:Shared)?ArrayBuffer$/.test(tag)) {
+        try {
+          const bx = bytesOf(x);
+          const by = bytesOf(y);
+          if (bx && by) {
+            return ArrayBuffer.isView(x) && !(x instanceof DataView)
+              ? compareIndexed(x as unknown as ArrayLike<number | bigint>, y as unknown as ArrayLike<number | bigint>)
+              : compareIndexed(bx, by);
+          }
+        } catch {
+          return false;
+        }
+      }
+      if (/^(?:Number|String|Boolean|BigInt|Symbol)$/.test(tag) && !isObject(x.valueOf())) return compare(x.valueOf(), y.valueOf());
+      if (/^URL(?:SearchParams)?$/.test(tag) && x.toString !== Object.prototype.toString) return String(x) === String(y);
+      if (x instanceof Error) {
+        opaque = false;
+        for (const key of ["name", "message", "cause", "errors"]) {
+          if (hasOwn(x, key) !== hasOwn(y, key) || !compare((x as unknown as Record<string, unknown>)[key], (y as unknown as Record<string, unknown>)[key])) return false;
+        }
+      }
+    }
+    const keys: PropertyKey[] = Object.keys(x);
+    if (keys.length !== Object.keys(y).length) return false;
+    if (Object.getOwnPropertySymbols(x).length + Object.getOwnPropertySymbols(y).length > 0) {
+      const enumX = enumSyms(x);
+      if (enumX.length !== enumSyms(y).length) return false;
+      keys.push(...enumX);
+    }
+    if (opaque && keys.length === 0) return false;
+    for (let i = keys.length - 1; i >= 0; i--) {
+      const key = keys[i] as PropertyKey;
+      if (
+        !(typeof key === "symbol" ? isEnum(y, key) : hasOwn(y, key)) ||
+        !compare((x as Record<PropertyKey, unknown>)[key], (y as Record<PropertyKey, unknown>)[key])
+      ) return false;
     }
     return true;
   };
@@ -68,6 +144,21 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
   }
   return true;
 };
+
+/**
+ * Structural equality using SameValueZero for primitives (`NaN` equals `NaN`, `0` equals `-0`).
+ * Compares arrays, plain objects, own enumerable string and symbol keys, `Date`, `RegExp`, `Error`
+ * (`name`, `message`, `cause`, `errors`, and own enumerable keys; ignores `stack`), `ArrayBuffer`,
+ * `SharedArrayBuffer`, `DataView`, typed arrays/`Buffer`, boxed primitives, `URL`, `URLSearchParams`,
+ * circular references, and `Map`/`Set` (including structurally equal distinct object keys/elements;
+ * O(n^2) worst case when many distinct objects lack reference matches—avoid huge untrusted Sets/Maps).
+ * Non-plain opaque objects with no own enumerable keys (`Promise`, `WeakMap`, `WeakSet`, private-only
+ * classes) are equal only by reference. Detached buffers/views never throw and compare by reference only.
+ * Class instances with both public and private fields are compared only by their observable own enumerable
+ * fields because JavaScript cannot inspect private fields externally.
+ * @throws RangeError `ERR_OUT_OF_RANGE` if deeply nested multi-element `Set`/`Map` matching exhausts the call stack.
+ */
+const deepEqual = (a: unknown, b: unknown): boolean => guardDepth("deepEqual inputs", () => equalPairs(a, b));
 
 /** True for null/undefined, "", [], empty Map/Set and plain objects with no keys; false for every other value. */
 const isEmpty = (value: unknown): boolean => {
@@ -283,20 +374,19 @@ const diffObjects = (
     }
     seenRight.add(right);
 
-    const isEnumOwn = (obj: object, key: string): boolean => Object.prototype.propertyIsEnumerable.call(obj, key);
     const allKeys: string[] = [];
     for (const key of Object.keys(left)) {
       if (!UNSAFE_KEYS.has(key)) allKeys.push(key);
     }
     for (const key of Object.keys(right)) {
-      if (!UNSAFE_KEYS.has(key) && !isEnumOwn(left, key)) allKeys.push(key);
+      if (!UNSAFE_KEYS.has(key) && !isEnum(left, key)) allKeys.push(key);
     }
     allKeys.sort();
 
     for (const key of allKeys) {
       const path = prefix ? `${prefix}${delimiter}${key}` : key;
-      const inLeft = isEnumOwn(left, key);
-      const inRight = isEnumOwn(right, key);
+      const inLeft = isEnum(left, key);
+      const inRight = isEnum(right, key);
       if (!inLeft && inRight) {
         diffs.push({ path, kind: "added", after: right[key] });
       } else if (inLeft && !inRight) {
@@ -306,7 +396,7 @@ const diffObjects = (
         const rVal = right[key];
         if (depth < maxDepth && isPlainObject(lVal) && isPlainObject(rVal)) {
           walk(lVal, rVal, path, depth + 1);
-        } else if (!deepEqual(lVal, rVal)) {
+        } else if (lVal !== rVal && !deepEqual(lVal, rVal)) {
           diffs.push({ path, kind: "changed", before: lVal, after: rVal });
         }
       }
