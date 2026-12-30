@@ -1,5 +1,12 @@
 import { codedTypeError } from "../../utils/errors";
 
+const DEFAULT_SENSITIVE_QUERY_KEYS = [
+  "token", "access_token", "refresh_token", "id_token", "auth_token", "csrf_token", "jwt", "authorization", "auth", "code", "code_verifier",
+  "password", "passwd", "pwd", "secret", "client_secret", "client_assertion", "assertion", "private_key", "api_key", "api-key", "apikey", "x-api-key",
+  "session", "session_id", "sessionid", "sid", "signature", "sig", "x-amz-signature", "x-amz-credential", "x-amz-security-token",
+  "x-goog-signature", "x-goog-credential",
+] as const;
+
 /** Options controlling sensitive key matching and masking in {@link redactSensitiveFields}. */
 export interface RedactionOptions {
   keys?: readonly string[];
@@ -85,8 +92,11 @@ export function redactSensitiveFields<T>(value: T, options: RedactionOptions): R
 
 /**
  * Remove credentials and, by default, fragments; replace every sensitive query
- * value (case-insensitive). WHATWG URL canonicalizes encoding. Malformed or
- * non-HTTP(S) URLs return "[INVALID_URL]", never the original input.
+ * value (case-insensitive) matching the built-in default list (tokens, secrets,
+ * OAuth `code`, cloud signatures, session IDs, API keys). Passing `options.sensitiveQueryKeys`
+ * replaces the default list; generic keys such as `key` and `state` are not redacted by
+ * default and must be listed explicitly when used for secrets. WHATWG URL canonicalizes
+ * encoding. Malformed or non-HTTP(S) URLs return "[INVALID_URL]", never the original input.
  * @param value Absolute HTTP(S) URL.
  * @param options Query redaction and fragment-retention policies.
  * @returns Canonical URL or the fixed invalid marker.
@@ -101,7 +111,7 @@ export function sanitizeUrlForLogging(value: string, options: UrlLoggingOptions 
     if (url.protocol !== "http:" && url.protocol !== "https:") return "[INVALID_URL]";
     url.username = ""; url.password = "";
     if (!options.preserveFragment) url.hash = "";
-    const keys = new Set((options.sensitiveQueryKeys ?? ["token", "password", "secret", "api_key", "access_token", "authorization"]).map(key => options.caseSensitive ? key : key.toLowerCase()));
+    const keys = new Set((options.sensitiveQueryKeys ?? DEFAULT_SENSITIVE_QUERY_KEYS).map(key => options.caseSensitive ? key : key.toLowerCase()));
     const params = new URLSearchParams();
     url.searchParams.forEach((entry, key) => params.append(key, keys.has(options.caseSensitive ? key : key.toLowerCase()) ? options.replacement ?? "[REDACTED]" : entry));
     url.search = params.toString();

@@ -45,7 +45,7 @@ const DURATION_UNITS: Record<string, number> = {
   w: 604_800_000, wk: 604_800_000, wks: 604_800_000, week: 604_800_000, weeks: 604_800_000,
 };
 
-const DURATION_PART = /\s*(?:,|\band\b)?\s*([0-9]*\.?[0-9]+)\s*([a-z]*)/iy;
+const DURATION_PART = /(?:\s*(?:,|\band\b))?\s*([0-9]*\.?[0-9]+)\s*([a-z]*)/iy;
 
 /**
  * Inverse of `formatDuration`: `"1h 2m 3s"`, `"1.5h"`, `"2 days, 4 hours"` or `"500ms"` to whole milliseconds.

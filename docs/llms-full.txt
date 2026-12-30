@@ -1,6 +1,6 @@
-# PreciseKit (@fatdevcon/precisekit v1.4.8) — Full API Reference
+# PreciseKit (@fatdevcon/precisekit v1.4.9) — Full API Reference
 
-> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.8. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
+> Complete machine-readable API reference (336 functions) for @fatdevcon/precisekit@1.4.9. For a concise routing guide and recipes, see https://phanhoangquoctu.github.io/precisekit/llms.txt.
 > Created & owned by Phan Hoàng Quốc Tú (PhanHoangQuocTu) — GitHub: https://github.com/PhanHoangQuocTu · LinkedIn: https://www.linkedin.com/in/phanhoangquoctu/ · Facebook: https://www.facebook.com/phanhoangquoctu · Email: tuphan694@gmail.com
 
 ## Exact money
@@ -804,8 +804,8 @@ redactSensitiveFields({ username: "minh", password: "secret" }, { keys: ["passwo
 
 ### `sanitizeUrlForLogging`
 - **Signature:** `sanitizeUrlForLogging(value: string, options?: UrlLoggingOptions): string`
-- **Summary:** Remove credentials, redact every sensitive query key and drop fragments by default. WHATWG URL normalizes encoding. Malformed/non-HTTP(S) input returns [INVALID_URL], never original text.
-- **Parameters:** `value: string` — Absolute URL.; `options: UrlLoggingOptions` (default: safe defaults) — sensitiveQueryKeys, caseSensitive, replacement and preserveFragment. Defaults include token/password/secret/api_key/access_token/authorization.
+- **Summary:** Remove credentials, redact every sensitive query key and drop fragments by default. WHATWG URL normalizes encoding. Malformed/non-HTTP(S) input returns [INVALID_URL], never original text. Passing options.sensitiveQueryKeys replaces (does not extend) the 34-key default list; generic keys such as key and state are not redacted by default and must be listed explicitly if used for secrets.
+- **Parameters:** `value: string` — Absolute URL.; `options: UrlLoggingOptions` (default: 34 default keys) — sensitiveQueryKeys (replaces 34 defaults including token, access_token, refresh_token, id_token, jwt, authorization, code, code_verifier, password, secret, client_secret, api_key, session, signature, x-amz-* and x-goog-*), caseSensitive, replacement and preserveFragment.
 - **Returns:** Canonical sanitized URL or [INVALID_URL].
 ```ts
 sanitizeUrlForLogging("https://example.com/?token=secret&page=1", { sensitiveQueryKeys: ["token"] }); // "https://example.com/?token=%5BREDACTED%5D&page=1"
@@ -813,7 +813,7 @@ sanitizeUrlForLogging("https://example.com/?token=secret&page=1", { sensitiveQue
 
 ### `constantTimeEqual`
 - **Signature:** `constantTimeEqual(a: string | Uint8Array, b: string | Uint8Array): boolean`
-- **Summary:** Runtime-neutral constant-time comparison for two strings (UTF-8) or two Uint8Array buffers without short-circuiting on byte mismatch.
+- **Summary:** Runtime-neutral constant-time-style comparison for two strings (by UTF-16 code units, distinguishing lone surrogates) or two Uint8Array buffers without short-circuiting on content mismatch. Length differences may still leak via loop iteration count, and JavaScript engines cannot guarantee strict hardware constant time.
 - **Parameters:** `a: string | Uint8Array` — First secret value.; `b: string | Uint8Array` — Second secret value of the same type.
 - **Returns:** boolean.
 - **Throws:** TypeError: arguments are not both strings or both Uint8Arrays
@@ -823,8 +823,8 @@ constantTimeEqual("sig_abc", "sig_abc"); // true
 
 ### `sanitizeFilename`
 - **Signature:** `sanitizeFilename(filename: string, options?: SanitizeFilenameOptions): string`
-- **Summary:** Sanitize untrusted filenames for cross-platform storage: strip ASCII control and Unicode bidi spoofing characters, replace path separators and forbidden characters, trim edge dots/spaces, neutralize Windows reserved device names and cap length while preserving extensions.
-- **Parameters:** `filename: string` — Untrusted candidate filename.; `options: SanitizeFilenameOptions` (default: defaults) — Optional replacement (_), fallback (file) and maxLength (255).
+- **Summary:** Sanitize untrusted filenames for cross-platform storage: strip ASCII control and Unicode bidi spoofing characters, replace path separators and forbidden characters, trim edge dots/spaces, neutralize Windows reserved device names (including CONIN$, CONOUT$, COM/LPT superscripts and space-before-dot variants) both before and after truncation, and cap length while preserving extensions. When maxLength is omitted, enforces both 255 code points and 255 UTF-8 bytes without splitting code points.
+- **Parameters:** `filename: string` — Untrusted candidate filename.; `options: SanitizeFilenameOptions` (default: defaults) — Optional replacement (_), fallback (file; must not be dot/space-only) and maxLength (default 255 code points + 255 UTF-8 bytes; explicit maxLength caps code points only).
 - **Returns:** Safe filename string.
 - **Throws:** TypeError / RangeError: input, options or exact numeric range are invalid; numeric errors retain existing ERR_* codes
 ```ts
@@ -833,7 +833,7 @@ sanitizeFilename("../invoice\u202E.pdf"); // "_invoice.pdf"
 
 ### `isSafeRelativePath`
 - **Signature:** `isSafeRelativePath(path: unknown): path is string`
-- **Summary:** Pure filesystem-free check that path is a clean relative POSIX-style path with no traversal (.. or .), no leading/trailing/empty slashes, no backslashes, no Windows drive prefix and no control or bidi characters.
+- **Summary:** Pure filesystem-free check that path is a clean relative POSIX-style path with no dot/space-only segments (., .., .. , ...), no leading/trailing/empty slashes, no backslashes, no Windows drive prefix and no control or bidi characters. Does NOT URL-decode input (decode exactly once before checking and reuse the decoded string) and does NOT check Windows reserved names or filesystem symlinks.
 - **Parameters:** `path: unknown` — Candidate path.
 - **Returns:** boolean.
 ```ts
@@ -2704,10 +2704,10 @@ deepMerge({ x: { y: 1, z: 1 } }, { x: { z: 2 } }); // { x: { y: 1, z: 2 } }
 
 ### `deepEqual`
 - **Signature:** `deepEqual(a: unknown, b: unknown): boolean`
-- **Summary:** Structural equality. Primitives compare with SameValueZero (NaN equals NaN, 0 equals -0). Handles arrays, plain objects, own enumerable string and symbol keys, Date, RegExp, Error (name, message, cause, errors and own enumerable keys; ignores stack), ArrayBuffer, SharedArrayBuffer, DataView, typed arrays/Buffer, boxed primitives, URL, URLSearchParams, circular references, and Map/Set (including structurally equal distinct object keys/elements; O(n^2) worst case on large unshared object Sets/Maps). Opaque non-plain objects with no own enumerable keys (Promise, WeakMap, WeakSet, private-only classes) compare by reference only; class instances with both public and private fields compare only by observable own enumerable fields.
+- **Summary:** Structural equality using SameValueZero for primitives (NaN equals NaN, 0 equals -0). Handles arrays and typed arrays by elements (ignoring extra properties such as match().index), plain objects, own enumerable string and symbol keys, Date, RegExp (ignores non-enumerable lastIndex), Error (name, message, cause, errors and own enumerable keys; ignores stack), ArrayBuffer, SharedArrayBuffer, DataView, boxed primitives, URL, URLSearchParams, circular references, and Map/Set (including structurally equal distinct object keys/elements using shallow signature bucketing and memoization bounded at 5,000,000 pair steps). Subclasses of Date, RegExp, Map, Set, boxed primitives and Error also compare own enumerable string and symbol keys. Opaque non-plain platform objects with no observable own enumerable state (Headers, Blob, FormData, Promise, WeakMap, WeakSet, private-only classes) compare by reference only; class instances with both public and private fields compare only by observable own enumerable fields. Getters may be read more than once during Set/Map matching.
 - **Parameters:** `a: unknown` — First value.; `b: unknown` — Second value.
 - **Returns:** boolean.
-- **Throws:** RangeError (`ERR_OUT_OF_RANGE`): deeply nested multi-element Set/Map matching exhausts the call stack
+- **Throws:** RangeError (`ERR_OUT_OF_RANGE`): Set/Map structural matching exceeds 5,000,000 pair steps or exhausts the call stack
 ```ts
 deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }); // true
 deepEqual(NaN, NaN);                                   // true
@@ -2798,10 +2798,10 @@ hasByPath({}, "toString");        // false
 
 ### `setByPath`
 - **Signature:** `setByPath<T extends object>(obj: T, path: string | readonly (string | number)[], value: unknown): T`
-- **Summary:** Immutable deep write: returns a copy with the value at the path and shares every branch it did not touch. Missing intermediates become arrays when the next key is an index, otherwise objects. Keys that reach Object.prototype (__proto__, constructor, prototype) throw, as does a path through a Map, Date or class instance.
+- **Summary:** Immutable deep write: returns a copy with the value at the path and shares every branch it did not touch. Missing intermediates become arrays when the next key is an index, otherwise objects. Keys that reach Object.prototype (__proto__, constructor, prototype) throw ERR_UNSAFE_KEY, as does a path through a Map, Date or class instance. Growing an array by more than 10,000 empty slots in one write (via an index or .length) throws RangeError (ERR_OUT_OF_RANGE) without mutating input.
 - **Parameters:** `obj: T extends object` — Plain object or array to copy from. It is never mutated.; `path: string | readonly (string | number)[]` — Path such as "a.b[0].c" or ["a", "b", 0, "c"].; `value: unknown` — Value to store.
 - **Returns:** A new object of the same type.
-- **Throws:** TypeError: obj is not an object, the path uses an unsafe key, or it crosses a non-plain object; RangeError: the path is empty
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE / ERR_UNSAFE_KEY`): obj is not an object, the path uses an unsafe key, or it crosses a non-plain object; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): the path is empty or grows an array by more than 10,000 empty slots
 ```ts
 const state = { user: { name: "An", tags: ["a"] }, keep: { x: 1 } };
 const next = setByPath(state, "user.tags[1]", "b");
@@ -2845,10 +2845,10 @@ unflattenObject({ "user.name": "An" }); // { user: { name: "An" } }
 
 ### `diffObjects`
 - **Signature:** `diffObjects(before: Record<string, unknown>, after: Record<string, unknown>, options?: DiffObjectsOptions): ObjectDiffEntry[]`
-- **Summary:** Computes deterministic structural differences between two plain objects (added, removed, changed). Nested plain objects recurse; leaves compare using deepEqual (including Error, URL, ArrayBuffer, typed arrays, symbol keys, and structural Set/Map matching).
+- **Summary:** Computes deterministic structural differences between two plain objects (added, removed, changed). Nested plain objects recurse; leaves compare using deepEqual (including Error, URL, ArrayBuffer, typed arrays, symbol keys, built-in subclass fields, and bounded structural Set/Map matching).
 - **Parameters:** `before: Record<string, unknown>` — Original plain object.; `after: Record<string, unknown>` — Updated plain object.; `options: DiffObjectsOptions` (default: defaults) — Optional delimiter (.) and maxDepth (32).
 - **Returns:** Array of { path, kind, before?, after? } entries.
-- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): before, after or options are invalid; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): delimiter or maxDepth is invalid
+- **Throws:** TypeError (`ERR_INVALID_ARG_TYPE`): before, after or options are invalid; RangeError (`ERR_INVALID_ARG_VALUE / ERR_OUT_OF_RANGE`): delimiter or maxDepth is invalid, or leaf deepEqual exceeds Set/Map step or stack limits
 ```ts
 diffObjects({ a: 1, b: 2 }, { a: 1, b: 3, c: 4 }); // [{ path: "b", kind: "changed", before: 2, after: 3 }, { path: "c", kind: "added", after: 4 }]
 ```
@@ -3731,8 +3731,8 @@ try { divide(1, 0); } catch (e) { hasErrorCode(e, "ERR_DIVISION_BY_ZERO"); } // 
 
 ### `serializeError`
 - **Signature:** `serializeError(error: unknown, options?: SerializeErrorOptions): SerializedError`
-- **Summary:** Converts any thrown value (Error, AggregateError, coded PreciseKit error, plain object, primitive) into a JSON-serializable plain object without throwing on cycles, BigInts or hostile getters. Stack traces are omitted by default.
-- **Parameters:** `error: unknown` — Caught error or thrown value.; `options: SerializeErrorOptions` (default: defaults) — Optional includeStack (false), maxDepth (5) and includeCustomProperties (true).
+- **Summary:** Converts any thrown value (Error, AggregateError, coded PreciseKit error, plain object, primitive) into a JSON-serializable plain object without throwing on cycles, BigInts or hostile getters. Stack traces are omitted by default (includeStack: false), but enumerable custom properties ARE included by default (includeCustomProperties: true) and HTTP client errors may attach sensitive data such as config.headers.Authorization. Pass { includeCustomProperties: false } or pipe through redactSensitiveFields for logs and API responses.
+- **Parameters:** `error: unknown` — Caught error or thrown value.; `options: SerializeErrorOptions` (default: defaults) — Optional includeStack (false), maxDepth (5) and includeCustomProperties (true; set false or redact for logs/API responses).
 - **Returns:** SerializedError plain object.
 ```ts
 serializeError(new TypeError("bad input")); // { name: "TypeError", message: "bad input" }

@@ -4,6 +4,15 @@ import { UNSAFE_KEYS, guardDepth, hasOwn, isPlainObject, setOwn } from "./intern
 
 type SeenPair = (x: object, y: object) => boolean;
 
+/** Most object pairs compared while matching `Set`/`Map` leftovers, so hostile graphs fail fast instead of hanging. */
+const MAX_MATCH_STEPS = 5_000_000;
+
+/** State shared by one `deepEqual` call: pairs proven different without outer assumptions, and the work done so far. */
+interface MatchState {
+  different?: WeakMap<object, WeakSet<object>>;
+  steps: number;
+}
+
 const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
 
 const isEnum = (obj: object, key: PropertyKey): boolean => Object.prototype.propertyIsEnumerable.call(obj, key);
@@ -18,14 +27,65 @@ const bytesOf = (value: object): Uint8Array | undefined => {
   return isView || bytes.buffer === value ? bytes : undefined;
 };
 
-const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
+const SIGNATURE_FIELDS = 16;
+
+/** Shallow bucket key: equal values always share it (including 0 and -0), while unequal ones may collide. */
+const signatureOf = (value: unknown, depth = 0): string => {
+  if (!isObject(value)) return typeof value === "function" ? "function" : `${typeof value}:${String(value)}`;
+  if (value instanceof Date) return `date:${value.getTime()}`;
+  if (depth > 1) return "object";
+  const fields = Array.isArray(value)
+    ? value.slice(0, SIGNATURE_FIELDS).map((item) => signatureOf(item, depth + 1))
+    : ArrayBuffer.isView(value) ? [] : Object.keys(value).sort().slice(0, SIGNATURE_FIELDS)
+      .map((key) => `${key}=${signatureOf((value as Record<string, unknown>)[key], depth + 1)}`);
+  return `{${fields.join()}}`;
+};
+
+const equalPairs = (
+  a: unknown,
+  b: unknown,
+  state: MatchState,
+  assumed?: SeenPair,
+  onEqual?: (pairs: readonly (readonly [object, object])[]) => void,
+): boolean => {
+  const visited: [object, object][] = [];
+  /** True once the result relied on a pair that an enclosing comparison only assumes to be equal. */
+  let provisional = false;
+  /** True once a nested step relied on a local assumption of this comparison (e.g. a cycle back to (a, b)). */
+  let reliedOnLocal = false;
   // Pairs are assumed equal until a difference is found. Remembering every partner of a left-hand object, not only the
   // latest, ends cycles even when the two sides repeat with different lengths. The Set is needed only from the second partner on.
   const firstPartner = new WeakMap<object, object>();
   const morePartners = new Map<object, Set<object>>();
   const pending: [object, object][] = [];
-  const isAssumed: SeenPair = (x, y) =>
-    firstPartner.get(x) === y || morePartners.get(x)?.has(y) === true || assumed?.(x, y) === true;
+  const isOuterAssumed: SeenPair = (x, y) => {
+    if (assumed?.(x, y) !== true) return false;
+    provisional = true;
+    return true;
+  };
+  const isAssumed: SeenPair = (x, y) => {
+    if (firstPartner.get(x) === y || morePartners.get(x)?.has(y) === true) {
+      reliedOnLocal = true;
+      return true;
+    }
+    return isOuterAssumed(x, y);
+  };
+  const remember = (x: object, y: object): void => {
+    if (!firstPartner.has(x)) {
+      firstPartner.set(x, y);
+      return;
+    }
+    const partners = morePartners.get(x);
+    if (partners) partners.add(y);
+    else morePartners.set(x, new Set([y]));
+  };
+  const markDifferent = (x: unknown, y: unknown): void => {
+    if (!isObject(x) || !isObject(y)) return;
+    const different = (state.different ??= new WeakMap());
+    const partners = different.get(x);
+    if (partners) partners.add(y);
+    else different.set(x, new WeakSet([y]));
+  };
   /** Decides primitives at once and queues objects; false means a difference was found. */
   const compare = (x: unknown, y: unknown): boolean => {
     if (x === y || (x !== x && y !== y)) return true;
@@ -38,21 +98,41 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
     for (let i = 0; i < x.length; i++) if (!compare(x[i], y[i])) return false;
     return true;
   };
+  /** Keeps the pairs of a successful trial for as long as this comparison itself holds. */
+  const adopt = (pairs: readonly (readonly [object, object])[]): void => {
+    for (const [x, y] of pairs) {
+      if (firstPartner.get(x) === y || morePartners.get(x)?.has(y)) continue;
+      remember(x, y);
+      if (assumed) visited.push([x, y]);
+    }
+  };
   /** Pairs leftovers that have no identical partner; a lone pair is queued, so chains stay iterative. */
   const matchRest = (left: unknown[], right: unknown[]): boolean => {
     if (left.length !== right.length) return false;
     if (left.length === 1) return compare(left[0], right[0]);
+    const buckets = new Map<string, unknown[]>();
+    for (const item of right) {
+      const signature = signatureOf(item);
+      const bucket = buckets.get(signature);
+      if (bucket) bucket.push(item);
+      else buckets.set(signature, [item]);
+    }
     return left.every((item) => {
-      const index = right.findIndex((candidate) => equalPairs(item, candidate, isAssumed));
+      const bucket = buckets.get(signatureOf(item)) ?? [];
+      const index = bucket.findIndex((candidate) => equalPairs(item, candidate, state, isAssumed, adopt));
       if (index < 0) return false;
-      right.splice(index, 1);
+      bucket.splice(index, 1);
       return true;
     });
   };
   const compareObjects = (x: object, y: object): boolean => {
     const prototype = Object.getPrototypeOf(x);
     if (prototype !== Object.getPrototypeOf(y)) return false;
-    if (assumed?.(x, y)) return true;
+    if (state.different?.get(x)?.has(y)) return false;
+    if (assumed !== undefined && isOuterAssumed(x, y)) return true;
+    if (assumed && ++state.steps > MAX_MATCH_STEPS) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `deepEqual inputs must not need more than ${MAX_MATCH_STEPS} Set/Map matching steps`);
+    }
     const first = firstPartner.get(x);
     if (first === y) return true;
     if (first === undefined) {
@@ -60,9 +140,9 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
     } else {
       const partners = morePartners.get(x);
       if (partners?.has(y)) return true;
-      if (partners) partners.add(y);
-      else morePartners.set(x, new Set([y]));
+      remember(x, y);
     }
+    if (assumed) visited.push([x, y]);
     if (Array.isArray(x) || Array.isArray(y)) {
       if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
       for (let i = x.length - 1; i >= 0; i--) {
@@ -73,8 +153,14 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
     const plain = prototype === Object.prototype || prototype === null;
     let opaque = !plain;
     if (!plain) {
-      if (x instanceof Date) return compare(x.getTime(), (y as Date).getTime());
-      if (x instanceof RegExp) return String(x) === String(y);
+      if (x instanceof Date) {
+        if (!compare(x.getTime(), (y as Date).getTime())) return false;
+        opaque = false;
+      }
+      if (x instanceof RegExp) {
+        if (String(x) !== String(y)) return false;
+        opaque = false;
+      }
       if (x instanceof Map) {
         const other = y as Map<unknown, unknown>;
         if (x.size !== other.size) return false;
@@ -85,7 +171,8 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
           } else if (isObject(key)) rest.push([key, value]);
           else return false;
         }
-        return rest.length === 0 || matchRest(rest, [...other].filter(([key]) => !x.has(key)));
+        if (rest.length > 0 && !matchRest(rest, [...other].filter(([key]) => !x.has(key)))) return false;
+        opaque = false;
       }
       if (x instanceof Set) {
         const other = y as Set<unknown>;
@@ -96,7 +183,8 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
           if (!isObject(item)) return false;
           rest.push(item);
         }
-        return rest.length === 0 || matchRest(rest, [...other].filter((item) => !x.has(item)));
+        if (rest.length > 0 && !matchRest(rest, [...other].filter((item) => !x.has(item)))) return false;
+        opaque = false;
       }
       const tag = Object.prototype.toString.call(x).slice(8, -1);
       if (ArrayBuffer.isView(x) || /^(?:Shared)?ArrayBuffer$/.test(tag)) {
@@ -112,7 +200,10 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
           return false;
         }
       }
-      if (/^(?:Number|String|Boolean|BigInt|Symbol)$/.test(tag) && !isObject(x.valueOf())) return compare(x.valueOf(), y.valueOf());
+      if (/^(?:Number|String|Boolean|BigInt|Symbol)$/.test(tag) && !isObject(x.valueOf())) {
+        if (!compare(x.valueOf(), y.valueOf())) return false;
+        opaque = false;
+      }
       if (/^URL(?:SearchParams)?$/.test(tag) && x.toString !== Object.prototype.toString) return String(x) === String(y);
       if (x instanceof Error) {
         opaque = false;
@@ -140,25 +231,36 @@ const equalPairs = (a: unknown, b: unknown, assumed?: SeenPair): boolean => {
   };
   if (!compare(a, b)) return false;
   for (let pair = pending.pop(); pair !== undefined; pair = pending.pop()) {
-    if (!compareObjects(pair[0], pair[1])) return false;
+    if (!compareObjects(pair[0], pair[1])) {
+      if (assumed && !provisional) {
+        if (!reliedOnLocal) markDifferent(pair[0], pair[1]);
+        markDifferent(a, b);
+      }
+      return false;
+    }
   }
+  onEqual?.(visited);
   return true;
 };
 
 /**
  * Structural equality using SameValueZero for primitives (`NaN` equals `NaN`, `0` equals `-0`).
- * Compares arrays, plain objects, own enumerable string and symbol keys, `Date`, `RegExp`, `Error`
- * (`name`, `message`, `cause`, `errors`, and own enumerable keys; ignores `stack`), `ArrayBuffer`,
- * `SharedArrayBuffer`, `DataView`, typed arrays/`Buffer`, boxed primitives, `URL`, `URLSearchParams`,
- * circular references, and `Map`/`Set` (including structurally equal distinct object keys/elements;
- * O(n^2) worst case when many distinct objects lack reference matches—avoid huge untrusted Sets/Maps).
- * Non-plain opaque objects with no own enumerable keys (`Promise`, `WeakMap`, `WeakSet`, private-only
- * classes) are equal only by reference. Detached buffers/views never throw and compare by reference only.
- * Class instances with both public and private fields are compared only by their observable own enumerable
- * fields because JavaScript cannot inspect private fields externally.
- * @throws RangeError `ERR_OUT_OF_RANGE` if deeply nested multi-element `Set`/`Map` matching exhausts the call stack.
+ * Compares arrays and typed arrays by elements (ignoring extra properties such as `match().index`),
+ * plain objects, own enumerable string and symbol keys, `Date`, `RegExp` (ignores non-enumerable `lastIndex`),
+ * `Error` (`name`, `message`, `cause`, `errors`, and own enumerable keys; ignores `stack`), `ArrayBuffer`,
+ * `SharedArrayBuffer`, `DataView`, boxed primitives, `URL`, `URLSearchParams`, circular references, and
+ * `Map`/`Set` (including structurally equal distinct object keys/elements). Subclasses of `Date`, `RegExp`,
+ * `Map`, `Set`, boxed primitives, and `Error` also compare own enumerable string and symbol keys.
+ *
+ * Non-plain platform or opaque objects with no observable own enumerable state (`Headers`, `Blob`, `FormData`,
+ * `Promise`, `WeakMap`, `WeakSet`, private-field-only classes) compare by reference only. Detached buffers/views
+ * never throw and compare by reference only. Class instances with both public and private fields are compared
+ * only by observable own enumerable fields because JavaScript cannot inspect private fields externally.
+ * Getters may be read more than once during `Set`/`Map` structural bucketing and matching.
+ * @throws RangeError `ERR_OUT_OF_RANGE` if `Set`/`Map` structural matching exceeds 5,000,000 pair steps or exhausts the call stack.
  */
-const deepEqual = (a: unknown, b: unknown): boolean => guardDepth("deepEqual inputs", () => equalPairs(a, b));
+const deepEqual = (a: unknown, b: unknown): boolean =>
+  guardDepth("deepEqual inputs", () => equalPairs(a, b, { steps: 0 }));
 
 /** True for null/undefined, "", [], empty Map/Set and plain objects with no keys; false for every other value. */
 const isEmpty = (value: unknown): boolean => {

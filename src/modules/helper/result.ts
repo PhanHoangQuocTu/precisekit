@@ -53,11 +53,15 @@ export async function tryAsync<T>(
 
 /** Options for {@link serializeError}, controlling stack traces, nesting depth, and custom properties. */
 export interface SerializeErrorOptions {
-  /** Include the error stack trace string. Default: `false` (safe for API responses and logs). */
+  /** Include the error stack trace string. Default: `false` (omits stack traces; note custom properties are still included by default). */
   includeStack?: boolean;
   /** Maximum recursion depth for nested `cause`, `errors` and custom properties (0 through 20). Default: `5`. */
   maxDepth?: number;
-  /** Include enumerable own custom properties on Error instances. Default: `true`. */
+  /**
+   * Include enumerable own custom properties on Error instances. Default: `true`.
+   * Set to `false` (or pipe through `redactSensitiveFields`) for logs and API responses, because HTTP client errors
+   * may attach sensitive fields such as `config.headers.Authorization`.
+   */
   includeCustomProperties?: boolean;
 }
 
@@ -97,7 +101,10 @@ const isErrorLike = (value: unknown): value is Error => {
 /**
  * Converts any thrown value (`Error`, `AggregateError`, coded PreciseKit error, plain object, primitive)
  * into a JSON-serializable plain object without throwing on circular references, BigInts or hostile getters.
- * Stack traces are omitted by default (`options.includeStack: false`).
+ * Stack traces are omitted by default (`options.includeStack: false`), but enumerable custom properties ARE
+ * included by default (`options.includeCustomProperties: true`), so errors from HTTP clients can carry sensitive
+ * data such as `config.headers.Authorization`. For logs or API responses, pass `{ includeCustomProperties: false }`
+ * or redact the result with `redactSensitiveFields`.
  * @example serializeError(new Error("bad input")) // { name: "Error", message: "bad input" }
  */
 export function serializeError(

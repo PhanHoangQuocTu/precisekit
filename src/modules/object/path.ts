@@ -10,6 +10,16 @@ const parsePath = (path: ObjectPath): string[] => {
   return path.split(/[.[\]]+/).filter(Boolean);
 };
 
+/** Most empty slots one write may add to an array, so an untrusted path cannot allocate gigabytes. */
+const MAX_ARRAY_GAP = 10_000;
+
+const assertArrayGrowth = (length: number, key: string, value: unknown, isLeaf: boolean): void => {
+  const next = key === "length" && isLeaf ? Number(value) : /^(?:0|[1-9]\d*)$/.test(key) ? Number(key) : 0;
+  if (next > length + MAX_ARRAY_GAP) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `path must not extend an array by more than ${MAX_ARRAY_GAP} empty slots`);
+  }
+};
+
 /** Safe deep read: getByPath(user, "address.lines[0]", "n/a"). Only own properties are followed. */
 const getByPath = (
   obj: unknown,
@@ -51,7 +61,9 @@ const hasByPath = (obj: unknown, path: ObjectPath): boolean => {
 /**
  * Immutable deep write: returns a copy of `obj` with `value` at `path`, sharing everything it did not touch.
  * Missing or primitive intermediates become arrays when the next key is an index, otherwise objects.
- * Throws for `__proto__`, `constructor` and `prototype` keys, and when the path crosses a Map, Date or class instance.
+ * Throws `ERR_UNSAFE_KEY` for `__proto__`, `constructor` and `prototype`, `ERR_INVALID_ARG_TYPE` when crossing
+ * a Map, Date or class instance, and `ERR_OUT_OF_RANGE` when extending an array by more than 10,000 empty slots
+ * (including via `length`).
  */
 const setByPath = <T extends object>(obj: T, path: ObjectPath, value: unknown): T => {
   if (typeof obj !== "object" || obj === null) throw codedTypeError("ERR_INVALID_ARG_TYPE", `obj must be an object or an array, received ${describeValue(obj)}`);
@@ -61,12 +73,21 @@ const setByPath = <T extends object>(obj: T, path: ObjectPath, value: unknown): 
   if (unsafe !== undefined) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe}"`);
   const write = (node: unknown, depth: number): unknown => {
     const key = keys[depth] as string;
+    const isLeaf = depth === keys.length - 1;
     let copy: Record<string, unknown>;
-    if (Array.isArray(node)) copy = [...node] as unknown as Record<string, unknown>;
-    else if (isPlainObject(node)) copy = { ...node };
-    else if (node === null || typeof node !== "object") copy = (/^(?:0|[1-9]\d*)$/.test(key) ? [] : {}) as Record<string, unknown>;
-    else throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
-    copy[key] = depth === keys.length - 1 ? value : write(hasOwn(copy, key) ? copy[key] : undefined, depth + 1);
+    if (Array.isArray(node)) {
+      assertArrayGrowth(node.length, key, value, isLeaf);
+      copy = [...node] as unknown as Record<string, unknown>;
+    } else if (isPlainObject(node)) {
+      copy = { ...node };
+    } else if (node === null || typeof node !== "object") {
+      const isIndex = /^(?:0|[1-9]\d*)$/.test(key);
+      if (isIndex) assertArrayGrowth(0, key, value, isLeaf);
+      copy = (isIndex ? [] : {}) as Record<string, unknown>;
+    } else {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
+    }
+    copy[key] = isLeaf ? value : write(hasOwn(copy, key) ? copy[key] : undefined, depth + 1);
     return copy;
   };
   return write(obj, 0) as T;

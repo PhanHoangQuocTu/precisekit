@@ -241,14 +241,14 @@ const errPayload = serializeError(new TypeError("Invalid payload"));`,
       ["escapeCsvCell / formatCsvRow", "RFC 4180 CSV quoting + spreadsheet formula injection defense."],
       ["sanitizeFilename / isSafeRelativePath", "Cross-platform filename sanitization and traversal checks."],
       ["safeJsonParse / safeJsonStringify", "Prototype-pollution and depth/byte-limit protected JSON helpers."],
-      ["constantTimeEqual", "Timing-safe UTF-8 string comparison without Node crypto dependency."],
+      ["constantTimeEqual", "Constant-time-style UTF-16 string and Uint8Array comparison without Node crypto dependency."],
       ["isSafeRedirectUrl / getSafeRedirectTarget", "Open-redirect defense with explicit origin allowlists."],
-      ["redactSensitiveFields / sanitizeUrlForLogging / serializeError", "Safe structured logging without secret leaks or crashes."],
+      ["redactSensitiveFields / sanitizeUrlForLogging / serializeError", "Structured log hygiene (pass includeCustomProperties: false or redactSensitiveFields with serializeError)."],
     ],
     faq: [
       {
         q: "Does constantTimeEqual work in browsers and Cloudflare Workers?",
-        a: "Yes. It compares UTF-8 byte lengths and contents in constant time using standard TextEncoder without importing node:crypto.",
+        a: "Yes. It compares UTF-16 code units (for strings) or bytes (for Uint8Array) across the full length without early exit and without importing node:crypto. Length differences may still leak and JS runtimes cannot guarantee strict hardware constant time.",
       },
       {
         q: "Does escapeCsvCell corrupt negative numbers like -42.5?",

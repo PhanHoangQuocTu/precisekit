@@ -2381,7 +2381,7 @@ var DURATION_UNITS = {
   week: 6048e5,
   weeks: 6048e5
 };
-var DURATION_PART = /\s*(?:,|\band\b)?\s*([0-9]*\.?[0-9]+)\s*([a-z]*)/iy;
+var DURATION_PART = /(?:\s*(?:,|\band\b))?\s*([0-9]*\.?[0-9]+)\s*([a-z]*)/iy;
 function parseDuration(text) {
   if (typeof text !== "string") {
     throw new NumericTypeError("ERR_INVALID_FORMAT", `text must be a string, received ${describeValue(text)}`);
@@ -3481,7 +3481,8 @@ function parseQueryString(query) {
     if (UNSAFE_KEYS.has(key)) throw codedTypeError("ERR_UNSAFE_KEY", `query must not contain the unsafe key "${key}"`);
     const previous = result[key];
     if (previous === void 0) result[key] = value;
-    else result[key] = Array.isArray(previous) ? [...previous, value] : [previous, value];
+    else if (Array.isArray(previous)) previous.push(value);
+    else result[key] = [previous, value];
   }
   return result;
 }
@@ -3994,6 +3995,13 @@ var parsePath = (path) => {
   if (typeof path !== "string") throw codedTypeError("ERR_INVALID_ARG_TYPE", `path must be a string or an array, received ${describeValue(path)}`);
   return path.split(/[.[\]]+/).filter(Boolean);
 };
+var MAX_ARRAY_GAP = 1e4;
+var assertArrayGrowth = (length, key, value, isLeaf) => {
+  const next = key === "length" && isLeaf ? Number(value) : /^(?:0|[1-9]\d*)$/.test(key) ? Number(key) : 0;
+  if (next > length + MAX_ARRAY_GAP) {
+    throw codedRangeError("ERR_OUT_OF_RANGE", `path must not extend an array by more than ${MAX_ARRAY_GAP} empty slots`);
+  }
+};
 var getByPath = (obj, path, defaultValue) => {
   let current = obj;
   for (const key of parsePath(path)) {
@@ -4028,12 +4036,21 @@ var setByPath = (obj, path, value) => {
   if (unsafe2 !== void 0) throw codedTypeError("ERR_UNSAFE_KEY", `path must not contain the unsafe key "${unsafe2}"`);
   const write = (node, depth) => {
     const key = keys[depth];
+    const isLeaf = depth === keys.length - 1;
     let copy;
-    if (Array.isArray(node)) copy = [...node];
-    else if (isPlainObject3(node)) copy = { ...node };
-    else if (node === null || typeof node !== "object") copy = /^(?:0|[1-9]\d*)$/.test(key) ? [] : {};
-    else throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
-    copy[key] = depth === keys.length - 1 ? value : write(hasOwn(copy, key) ? copy[key] : void 0, depth + 1);
+    if (Array.isArray(node)) {
+      assertArrayGrowth(node.length, key, value, isLeaf);
+      copy = [...node];
+    } else if (isPlainObject3(node)) {
+      copy = { ...node };
+    } else if (node === null || typeof node !== "object") {
+      const isIndex = /^(?:0|[1-9]\d*)$/.test(key);
+      if (isIndex) assertArrayGrowth(0, key, value, isLeaf);
+      copy = isIndex ? [] : {};
+    } else {
+      throw codedTypeError("ERR_INVALID_ARG_TYPE", `path crosses a non-plain object at "${keys.slice(0, depth).join(".") || "(root)"}"`);
+    }
+    copy[key] = isLeaf ? value : write(hasOwn(copy, key) ? copy[key] : void 0, depth + 1);
     return copy;
   };
   return write(obj, 0);
@@ -4161,6 +4178,7 @@ var deepMerge = (target, source) => {
 };
 
 // src/modules/object/flatten-diff.ts
+var MAX_MATCH_STEPS = 5e6;
 var isObject = (value) => typeof value === "object" && value !== null;
 var isEnum = (obj, key) => Object.prototype.propertyIsEnumerable.call(obj, key);
 var enumSyms = (obj) => Object.getOwnPropertySymbols(obj).filter((key) => isEnum(obj, key));
@@ -4169,11 +4187,49 @@ var bytesOf = (value) => {
   const bytes = isView ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(value);
   return isView || bytes.buffer === value ? bytes : void 0;
 };
-var equalPairs = (a, b, assumed) => {
+var SIGNATURE_FIELDS = 16;
+var signatureOf = (value, depth = 0) => {
+  if (!isObject(value)) return typeof value === "function" ? "function" : `${typeof value}:${String(value)}`;
+  if (value instanceof Date) return `date:${value.getTime()}`;
+  if (depth > 1) return "object";
+  const fields = Array.isArray(value) ? value.slice(0, SIGNATURE_FIELDS).map((item) => signatureOf(item, depth + 1)) : ArrayBuffer.isView(value) ? [] : Object.keys(value).sort().slice(0, SIGNATURE_FIELDS).map((key) => `${key}=${signatureOf(value[key], depth + 1)}`);
+  return `{${fields.join()}}`;
+};
+var equalPairs = (a, b, state, assumed, onEqual) => {
+  const visited = [];
+  let provisional = false;
+  let reliedOnLocal = false;
   const firstPartner = /* @__PURE__ */ new WeakMap();
   const morePartners = /* @__PURE__ */ new Map();
   const pending = [];
-  const isAssumed = (x, y) => firstPartner.get(x) === y || morePartners.get(x)?.has(y) === true || assumed?.(x, y) === true;
+  const isOuterAssumed = (x, y) => {
+    if (assumed?.(x, y) !== true) return false;
+    provisional = true;
+    return true;
+  };
+  const isAssumed = (x, y) => {
+    if (firstPartner.get(x) === y || morePartners.get(x)?.has(y) === true) {
+      reliedOnLocal = true;
+      return true;
+    }
+    return isOuterAssumed(x, y);
+  };
+  const remember = (x, y) => {
+    if (!firstPartner.has(x)) {
+      firstPartner.set(x, y);
+      return;
+    }
+    const partners = morePartners.get(x);
+    if (partners) partners.add(y);
+    else morePartners.set(x, /* @__PURE__ */ new Set([y]));
+  };
+  const markDifferent = (x, y) => {
+    if (!isObject(x) || !isObject(y)) return;
+    const different = state.different ?? (state.different = /* @__PURE__ */ new WeakMap());
+    const partners = different.get(x);
+    if (partners) partners.add(y);
+    else different.set(x, new WeakSet([y]));
+  };
   const compare = (x, y) => {
     if (x === y || x !== x && y !== y) return true;
     if (!isObject(x) || !isObject(y)) return false;
@@ -4185,20 +4241,39 @@ var equalPairs = (a, b, assumed) => {
     for (let i = 0; i < x.length; i++) if (!compare(x[i], y[i])) return false;
     return true;
   };
+  const adopt = (pairs) => {
+    for (const [x, y] of pairs) {
+      if (firstPartner.get(x) === y || morePartners.get(x)?.has(y)) continue;
+      remember(x, y);
+      if (assumed) visited.push([x, y]);
+    }
+  };
   const matchRest = (left, right) => {
     if (left.length !== right.length) return false;
     if (left.length === 1) return compare(left[0], right[0]);
+    const buckets = /* @__PURE__ */ new Map();
+    for (const item of right) {
+      const signature = signatureOf(item);
+      const bucket = buckets.get(signature);
+      if (bucket) bucket.push(item);
+      else buckets.set(signature, [item]);
+    }
     return left.every((item) => {
-      const index = right.findIndex((candidate) => equalPairs(item, candidate, isAssumed));
+      const bucket = buckets.get(signatureOf(item)) ?? [];
+      const index = bucket.findIndex((candidate) => equalPairs(item, candidate, state, isAssumed, adopt));
       if (index < 0) return false;
-      right.splice(index, 1);
+      bucket.splice(index, 1);
       return true;
     });
   };
   const compareObjects = (x, y) => {
     const prototype = Object.getPrototypeOf(x);
     if (prototype !== Object.getPrototypeOf(y)) return false;
-    if (assumed?.(x, y)) return true;
+    if (state.different?.get(x)?.has(y)) return false;
+    if (assumed !== void 0 && isOuterAssumed(x, y)) return true;
+    if (assumed && ++state.steps > MAX_MATCH_STEPS) {
+      throw codedRangeError("ERR_OUT_OF_RANGE", `deepEqual inputs must not need more than ${MAX_MATCH_STEPS} Set/Map matching steps`);
+    }
     const first2 = firstPartner.get(x);
     if (first2 === y) return true;
     if (first2 === void 0) {
@@ -4206,9 +4281,9 @@ var equalPairs = (a, b, assumed) => {
     } else {
       const partners = morePartners.get(x);
       if (partners?.has(y)) return true;
-      if (partners) partners.add(y);
-      else morePartners.set(x, /* @__PURE__ */ new Set([y]));
+      remember(x, y);
     }
+    if (assumed) visited.push([x, y]);
     if (Array.isArray(x) || Array.isArray(y)) {
       if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
       for (let i = x.length - 1; i >= 0; i--) {
@@ -4219,8 +4294,14 @@ var equalPairs = (a, b, assumed) => {
     const plain2 = prototype === Object.prototype || prototype === null;
     let opaque = !plain2;
     if (!plain2) {
-      if (x instanceof Date) return compare(x.getTime(), y.getTime());
-      if (x instanceof RegExp) return String(x) === String(y);
+      if (x instanceof Date) {
+        if (!compare(x.getTime(), y.getTime())) return false;
+        opaque = false;
+      }
+      if (x instanceof RegExp) {
+        if (String(x) !== String(y)) return false;
+        opaque = false;
+      }
       if (x instanceof Map) {
         const other = y;
         if (x.size !== other.size) return false;
@@ -4231,7 +4312,8 @@ var equalPairs = (a, b, assumed) => {
           } else if (isObject(key)) rest.push([key, value]);
           else return false;
         }
-        return rest.length === 0 || matchRest(rest, [...other].filter(([key]) => !x.has(key)));
+        if (rest.length > 0 && !matchRest(rest, [...other].filter(([key]) => !x.has(key)))) return false;
+        opaque = false;
       }
       if (x instanceof Set) {
         const other = y;
@@ -4242,7 +4324,8 @@ var equalPairs = (a, b, assumed) => {
           if (!isObject(item)) return false;
           rest.push(item);
         }
-        return rest.length === 0 || matchRest(rest, [...other].filter((item) => !x.has(item)));
+        if (rest.length > 0 && !matchRest(rest, [...other].filter((item) => !x.has(item)))) return false;
+        opaque = false;
       }
       const tag = Object.prototype.toString.call(x).slice(8, -1);
       if (ArrayBuffer.isView(x) || /^(?:Shared)?ArrayBuffer$/.test(tag)) {
@@ -4256,7 +4339,10 @@ var equalPairs = (a, b, assumed) => {
           return false;
         }
       }
-      if (/^(?:Number|String|Boolean|BigInt|Symbol)$/.test(tag) && !isObject(x.valueOf())) return compare(x.valueOf(), y.valueOf());
+      if (/^(?:Number|String|Boolean|BigInt|Symbol)$/.test(tag) && !isObject(x.valueOf())) {
+        if (!compare(x.valueOf(), y.valueOf())) return false;
+        opaque = false;
+      }
       if (/^URL(?:SearchParams)?$/.test(tag) && x.toString !== Object.prototype.toString) return String(x) === String(y);
       if (x instanceof Error) {
         opaque = false;
@@ -4281,11 +4367,18 @@ var equalPairs = (a, b, assumed) => {
   };
   if (!compare(a, b)) return false;
   for (let pair = pending.pop(); pair !== void 0; pair = pending.pop()) {
-    if (!compareObjects(pair[0], pair[1])) return false;
+    if (!compareObjects(pair[0], pair[1])) {
+      if (assumed && !provisional) {
+        if (!reliedOnLocal) markDifferent(pair[0], pair[1]);
+        markDifferent(a, b);
+      }
+      return false;
+    }
   }
+  onEqual?.(visited);
   return true;
 };
-var deepEqual = (a, b) => guardDepth("deepEqual inputs", () => equalPairs(a, b));
+var deepEqual = (a, b) => guardDepth("deepEqual inputs", () => equalPairs(a, b, { steps: 0 }));
 var isEmpty = (value) => {
   if (value === null || value === void 0) return true;
   if (typeof value === "string" || Array.isArray(value)) return value.length === 0;
@@ -7155,6 +7248,42 @@ function getSafeRedirectTarget(value, options) {
 }
 
 // src/modules/security/redaction.ts
+var DEFAULT_SENSITIVE_QUERY_KEYS = [
+  "token",
+  "access_token",
+  "refresh_token",
+  "id_token",
+  "auth_token",
+  "csrf_token",
+  "jwt",
+  "authorization",
+  "auth",
+  "code",
+  "code_verifier",
+  "password",
+  "passwd",
+  "pwd",
+  "secret",
+  "client_secret",
+  "client_assertion",
+  "assertion",
+  "private_key",
+  "api_key",
+  "api-key",
+  "apikey",
+  "x-api-key",
+  "session",
+  "session_id",
+  "sessionid",
+  "sid",
+  "signature",
+  "sig",
+  "x-amz-signature",
+  "x-amz-credential",
+  "x-amz-security-token",
+  "x-goog-signature",
+  "x-goog-credential"
+];
 function redactSensitiveFields(value, options) {
   try {
     if (!options || typeof options !== "object" || options.keys === void 0 && options.keyPatterns === void 0 || options.keys !== void 0 && (!Array.isArray(options.keys) || !options.keys.every((key) => typeof key === "string")) || options.keyPatterns !== void 0 && (!Array.isArray(options.keyPatterns) || !options.keyPatterns.every((pattern) => pattern instanceof RegExp)) || options.replacement !== void 0 && typeof options.replacement !== "string" || options.caseSensitive !== void 0 && typeof options.caseSensitive !== "boolean" || options.mask !== void 0 && typeof options.mask !== "function") throw new TypeError();
@@ -7212,7 +7341,7 @@ function sanitizeUrlForLogging(value, options = {}) {
     url.username = "";
     url.password = "";
     if (!options.preserveFragment) url.hash = "";
-    const keys = new Set((options.sensitiveQueryKeys ?? ["token", "password", "secret", "api_key", "access_token", "authorization"]).map((key) => options.caseSensitive ? key : key.toLowerCase()));
+    const keys = new Set((options.sensitiveQueryKeys ?? DEFAULT_SENSITIVE_QUERY_KEYS).map((key) => options.caseSensitive ? key : key.toLowerCase()));
     const params = new URLSearchParams();
     url.searchParams.forEach((entry, key) => params.append(key, keys.has(options.caseSensitive ? key : key.toLowerCase()) ? options.replacement ?? "[REDACTED]" : entry));
     url.search = params.toString();
@@ -7227,8 +7356,10 @@ function constantTimeEqual(a, b) {
   let left;
   let right;
   if (typeof a === "string" && typeof b === "string") {
-    left = encodeUtf8(a);
-    right = encodeUtf8(b);
+    const length = Math.max(a.length, b.length);
+    let difference2 = a.length ^ b.length;
+    for (let i = 0; i < length; i++) difference2 |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+    return difference2 === 0;
   } else if (a instanceof Uint8Array && b instanceof Uint8Array) {
     left = a;
     right = b;
@@ -7248,7 +7379,7 @@ var CONTROL_AND_BIDI = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u206
 var CONTROL_AND_BIDI_CHECK = /[\u0000-\u001F\u007F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 var FORBIDDEN_FILENAME_CHARS = /[<>:"/\\|?*]/g;
 var FORBIDDEN_FILENAME_CHECK = /[<>:"/\\|?*]/;
-var WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
+var WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])\s*(?:\.|$)/i;
 var isEdgeDotOrSpace = (ch) => ch === "." || ch.trim().length === 0;
 var trimEdgeDotsAndSpaces = (value) => {
   let start = 0;
@@ -7262,6 +7393,33 @@ var trimTrailingDotsAndSpaces = (value) => {
   while (end > 0 && isEdgeDotOrSpace(value[end - 1])) end--;
   return end === value.length ? value : value.slice(0, end);
 };
+var takeCharacters = (text, maxLength, maxBytes) => {
+  let result = "";
+  let count = 0;
+  let bytes = 0;
+  for (const character of text) {
+    bytes += utf8ByteLength(character);
+    if (++count > maxLength || bytes > maxBytes) break;
+    result += character;
+  }
+  return result;
+};
+var truncateFilename = (name, maxLength, maxBytes) => {
+  if (name.length <= maxLength && (maxBytes === Infinity || name.length * 3 <= maxBytes || utf8ByteLength(name) <= maxBytes)) {
+    return name;
+  }
+  const whole = takeCharacters(name, maxLength, maxBytes);
+  if (whole === name) return name;
+  const lastDot = name.lastIndexOf(".");
+  if (lastDot > 0 && lastDot < name.length - 1) {
+    const extension = name.slice(lastDot);
+    const stem = trimTrailingDotsAndSpaces(
+      takeCharacters(name.slice(0, lastDot), maxLength - Array.from(extension).length, maxBytes - utf8ByteLength(extension))
+    );
+    if (stem.length > 0) return `${stem}${extension}`;
+  }
+  return trimTrailingDotsAndSpaces(whole) || "_";
+};
 function sanitizeFilename(filename, options = {}) {
   assertString(filename, "filename");
   if (!options || typeof options !== "object") {
@@ -7271,7 +7429,7 @@ function sanitizeFilename(filename, options = {}) {
   if (typeof replacement !== "string" || CONTROL_AND_BIDI_CHECK.test(replacement) || FORBIDDEN_FILENAME_CHECK.test(replacement)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.replacement must be a safe string, received ${describeValue(replacement)}`);
   }
-  if (typeof fallback !== "string" || fallback.trim().length === 0 || CONTROL_AND_BIDI_CHECK.test(fallback) || FORBIDDEN_FILENAME_CHECK.test(fallback)) {
+  if (typeof fallback !== "string" || trimEdgeDotsAndSpaces(fallback).length === 0 || CONTROL_AND_BIDI_CHECK.test(fallback) || FORBIDDEN_FILENAME_CHECK.test(fallback)) {
     throw codedRangeError("ERR_INVALID_ARG_VALUE", `options.fallback must be a non-empty safe filename, received ${describeValue(fallback)}`);
   }
   assertInteger(maxLength, "options.maxLength");
@@ -7283,21 +7441,14 @@ function sanitizeFilename(filename, options = {}) {
   );
   if (cleaned.length === 0) cleaned = fallback;
   if (WINDOWS_RESERVED_NAME.test(cleaned)) {
-    cleaned = `${replacement || "_"}${cleaned}`;
+    cleaned = `${trimEdgeDotsAndSpaces(replacement) || "_"}${cleaned}`;
   }
-  const chars = Array.from(cleaned);
-  if (chars.length <= maxLength) return cleaned;
-  const lastDot = cleaned.lastIndexOf(".");
-  if (lastDot > 0 && lastDot < cleaned.length - 1) {
-    const extChars = Array.from(cleaned.slice(lastDot));
-    if (extChars.length < maxLength) {
-      const stem = trimTrailingDotsAndSpaces(
-        Array.from(cleaned.slice(0, lastDot)).slice(0, maxLength - extChars.length).join("")
-      );
-      if (stem.length > 0) return `${stem}${extChars.join("")}`;
-    }
-  }
-  return trimTrailingDotsAndSpaces(chars.slice(0, maxLength).join("")) || Array.from(fallback).slice(0, maxLength).join("");
+  const maxBytes = options.maxLength === void 0 ? 255 : Infinity;
+  const fitted = truncateFilename(cleaned, maxLength, maxBytes);
+  if (!WINDOWS_RESERVED_NAME.test(fitted)) return fitted;
+  const prefix = trimEdgeDotsAndSpaces(replacement) || "_";
+  const neutralized = truncateFilename(`${prefix}${fitted}`, maxLength, maxBytes);
+  return WINDOWS_RESERVED_NAME.test(neutralized) ? truncateFilename(`_${fitted}`, maxLength, maxBytes) : neutralized;
 }
 function isSafeRelativePath(path) {
   if (typeof path !== "string" || path.length === 0) return false;
@@ -7306,7 +7457,7 @@ function isSafeRelativePath(path) {
   if (/^[A-Za-z]:/.test(path)) return false;
   const segments = path.split("/");
   for (const segment of segments) {
-    if (segment.length === 0 || segment === "." || segment === "..") return false;
+    if (trimTrailingDotsAndSpaces(segment).length === 0) return false;
   }
   return true;
 }

@@ -267,6 +267,25 @@ describe("deepEqual type-aware equality (PK148-001)", () => {
       expectSymmetric(new Spoof(1), new Spoof(1), true);
       expectSymmetric(new Spoof(1), new Spoof(2), false);
     }
+
+    // Opaque class spoofing a boxed-primitive Symbol.toStringTag must stay opaque (equal only by reference).
+    class OpaqueFakeNumber {
+      #v: number;
+      constructor(v: number) {
+        this.#v = v;
+      }
+      read(): number {
+        return this.#v;
+      }
+      get [Symbol.toStringTag](): string {
+        return "Number";
+      }
+    }
+    const ofn1 = new OpaqueFakeNumber(1);
+    const ofn2 = new OpaqueFakeNumber(2);
+    expect(ofn1.read()).toBe(1);
+    expectSymmetric(ofn1, ofn1, true);
+    expectSymmetric(ofn1, ofn2, false);
   });
 
   test("diffObjects detects leaf changes in Error, URL and ArrayBuffer", () => {

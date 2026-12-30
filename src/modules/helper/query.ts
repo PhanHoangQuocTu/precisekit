@@ -36,7 +36,8 @@ export function parseQueryString(query: string): ParsedQuery {
     if (UNSAFE_KEYS.has(key)) throw codedTypeError("ERR_UNSAFE_KEY", `query must not contain the unsafe key "${key}"`);
     const previous = result[key];
     if (previous === undefined) result[key] = value;
-    else result[key] = Array.isArray(previous) ? [...previous, value] : [previous, value];
+    else if (Array.isArray(previous)) previous.push(value);
+    else result[key] = [previous, value];
   }
   return result;
 }

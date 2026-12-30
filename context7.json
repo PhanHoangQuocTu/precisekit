@@ -32,6 +32,7 @@
     "Use nextCronDate / nextCronOccurrences from @fatdevcon/precisekit/date with an explicit timeZone (default UTC); pass Date or epoch milliseconds for from, and fold: \"earlier\" or \"later\" when a repeated DST time must run once.",
     "Use parseTokenUnits / formatTokenUnits / convertTokenUnits from @fatdevcon/precisekit/money for Web3 base units with strings and bigint; pass roundingMode only when losing digits is intended.",
     "netPresentValue treats the first cash flow as time 0 (initialAtZero: false matches spreadsheet NPV); internalRateOfReturn returns a per-period fraction and requires exactly one sign change.",
-    "Use stringifyCsv(rows, options) from @fatdevcon/precisekit/security to serialize array or plain-object rows; formula protection is on by default."
+    "Use stringifyCsv(rows, options) from @fatdevcon/precisekit/security to serialize array or plain-object rows; formula protection is on by default.",
+    "Security boundaries: serializeError includes enumerable custom properties by default (pass { includeCustomProperties: false } or redactSensitiveFields for logs/API responses); isSafeRelativePath does not URL-decode inputs or check Windows reserved names/symlinks (decode once before checking and reuse the decoded string); sanitizeUrlForLogging redacts 34 sensitive query keys by default and custom sensitiveQueryKeys replaces that list."
   ]
 }

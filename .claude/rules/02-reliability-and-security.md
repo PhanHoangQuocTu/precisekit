@@ -32,3 +32,4 @@ paths:
 
 - Null/undefined where meaningful, malformed input, out-of-range input, large values, Unicode, date invalidity, overflow/underflow, permission-independent operation, abort/failure propagation.
 - Where unsafe input is accepted, assert no pollution of `Object.prototype`, no leaked timers/listeners and no caller mutation after failure.
+- Every new function that accepts untrusted string input (parsers, sanitizers, formatters, validators, decoders, path/query helpers) must be registered in `src/__tests__/security/input-scaling.test.ts` to guard against super-linear time regressions.
