@@ -2,6 +2,12 @@
 
 All notable changes to `@fatdevcon/precisekit`. The project follows [semantic versioning](https://semver.org/).
 
+## 1.4.10
+
+Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes), unchanged runtime code, and zero runtime dependencies.
+
+- **Consistent LF line endings on Windows checkouts (`.gitattributes`):** Git for Windows defaults to `core.autocrlf=true`, which converted text files to CRLF and made `npm run test:docs` and `npm run test:site` fail on an unmodified clone. Text files now always check out with LF; PNG files are marked binary.
+
 ## 1.4.9
 
 Patch release with unchanged public exports (336 root runtime exports, 155 root public types, 16 curated subpaths, 15 error codes) and zero runtime dependencies.

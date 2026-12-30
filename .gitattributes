@@ -1,0 +1,3 @@
+# Keep LF on every platform: generated docs are compared byte for byte.
+* text=auto eol=lf
+*.png binary

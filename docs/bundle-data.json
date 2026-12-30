@@ -1,7 +1,7 @@
 {
   "name": "@fatdevcon/precisekit",
-  "version": "1.4.9",
-  "node": "v26.15.0",
+  "version": "1.4.10",
+  "node": "v26.15.1",
   "esbuild": "0.28.2",
   "schemaVersion": 1,
   "entry": "dist/index.mjs",
